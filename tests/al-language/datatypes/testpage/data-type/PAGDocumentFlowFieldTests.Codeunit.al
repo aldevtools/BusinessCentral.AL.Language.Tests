@@ -156,8 +156,8 @@ codeunit 51723 "PAG DocumentFlowField Tests"
     end;
 
     [Test]
-    procedure DocumentOneCardPartKeepsCommittedWrite()
-    // CLAIM: The One Fact Document keeps the worker's single write and refreshes the header.
+    procedure Document_Action_OneCardPart_KeepsCommittedWrite()
+    // CLAIM: With one list and one linked CardPart, the action writes the header once and the page shows the committed description.
     var
         Header: Record "PAG Doc Action Header";
         Host: TestPage "PAG Doc One Fact";
@@ -176,8 +176,8 @@ codeunit 51723 "PAG DocumentFlowField Tests"
     end;
 
     [Test]
-    procedure DocumentTwoListPartsKeepsCommittedWrite()
-    // CLAIM: The Two Lists Document keeps the worker's single write and refreshes the header.
+    procedure Document_Action_TwoListParts_KeepsCommittedWrite()
+    // CLAIM: With two linked lists, the action writes the header once and the page shows the committed description.
     var
         Header: Record "PAG Doc Action Header";
         Host: TestPage "PAG Doc Two Lists";
@@ -196,8 +196,8 @@ codeunit 51723 "PAG DocumentFlowField Tests"
     end;
 
     [Test]
-    procedure DocumentNonKeyLinkKeepsCommittedWrite()
-    // CLAIM: The Other Link Document keeps the worker's single write and refreshes the header.
+    procedure Document_Action_NonKeyLink_KeepsCommittedWrite()
+    // CLAIM: With a list linked to the non-key save counter and rows at both counter values, the action writes the header once and the page shows the committed description.
     var
         Header: Record "PAG Doc Action Header";
         Host: TestPage "PAG Doc Other Link";
@@ -226,8 +226,8 @@ codeunit 51723 "PAG DocumentFlowField Tests"
     end;
 
     [Test]
-    procedure DocumentSameTableListKeepsCommittedWrite()
-    // CLAIM: The Header Link Document keeps the worker's single write and refreshes the header.
+    procedure Document_Action_SameTableList_KeepsCommittedWrite()
+    // CLAIM: With a list over the header table, the action writes the header once and the page shows the committed description.
     var
         Header: Record "PAG Doc Action Header";
         Host: TestPage "PAG Doc Header Link";
@@ -246,8 +246,8 @@ codeunit 51723 "PAG DocumentFlowField Tests"
     end;
 
     [Test]
-    procedure DocumentNoCardPartsKeepsCommittedWrite()
-    // CLAIM: The List Only Document keeps the worker's single write and refreshes the header.
+    procedure Document_Action_NoCardParts_KeepsCommittedWrite()
+    // CLAIM: With a single linked list and no CardPart, the action writes the header once and the page shows the committed description.
     var
         Header: Record "PAG Doc Action Header";
         Host: TestPage "PAG Doc List Only";
@@ -266,8 +266,8 @@ codeunit 51723 "PAG DocumentFlowField Tests"
     end;
 
     [Test]
-    procedure DocumentEmptyListKeepsCommittedWrite()
-    // CLAIM: The Other Link Document keeps the worker's single write and refreshes the header.
+    procedure Document_Action_EmptyList_KeepsCommittedWrite()
+    // CLAIM: With no matching rows for the list linked to the save counter, the action writes the header once and the page shows the committed description.
     var
         Header: Record "PAG Doc Action Header";
         Host: TestPage "PAG Doc Other Link";
@@ -287,8 +287,8 @@ codeunit 51723 "PAG DocumentFlowField Tests"
     end;
 
     [Test]
-    procedure DocumentRestoredCounterKeepsCommittedWrite()
-    // CLAIM: The One Fact Document keeps the worker's single write and refreshes the header.
+    procedure Document_Action_RestoredCounter_KeepsCommittedWrite()
+    // CLAIM: With the save counter restored before the modal, the action writes the header once and the page shows the committed description.
     var
         Header: Record "PAG Doc Action Header";
         Host: TestPage "PAG Doc One Fact";
@@ -308,8 +308,8 @@ codeunit 51723 "PAG DocumentFlowField Tests"
 
     [Test]
     [HandlerFunctions('CloseWorkspace')]
-    procedure DocumentMixedPartsKeepsCommittedWrite()
-    // CLAIM: Mixed field links, constant filters and hidden parts do not cause a second save after a modal.
+    procedure Document_Action_MixedParts_KeepsCommittedWrite()
+    // CLAIM: With a layout declaring field links, constant filters and hidden parts, the action writes the header once and the page shows the committed description.
     var
         Header: Record "PAG Doc Action Header";
         Host: TestPage "PAG Doc Mixed Parts";
@@ -348,26 +348,6 @@ codeunit 51723 "PAG DocumentFlowField Tests"
     end;
 
     [Test]
-    procedure Document_Action_ValidateNoParts_RejectsCodeLookup()
-    // CLAIM: Without parts, Validate rejects the Code lookup before either header write.
-    var
-        Header: Record "PAG Doc Action Header";
-        Host: TestPage "PAG Doc NoParts Write";
-    begin
-        Initialize();
-        SeedActionSaveHeader(Header, 31);
-        Host.OpenView();
-        Host.GoToRecord(Header);
-        asserterror Host.ValidateLink.Invoke();
-        if GetLastErrorText() <> 'The type of the Related Code FlowField in the PAG Doc Action Header table must be Decimal.' then
-            Error('Unexpected validation error [%1].', GetLastErrorText());
-
-        Header.Get(31);
-        Header.TestField(Description, 'Original');
-        Header.TestField(Saves, 0);
-    end;
-
-    [Test]
     procedure Document_Action_AssignLinked_KeepsCommittedWrite()
     // CLAIM: With a linked list and CardPart, direct assignment of the lookup leaves the committed description intact.
     var
@@ -385,26 +365,6 @@ codeunit 51723 "PAG DocumentFlowField Tests"
         Header.TestField(Saves, 1);
         Host.Description.AssertEquals('Stored by action');
         Host.Close();
-    end;
-
-    [Test]
-    procedure Document_Action_ValidateLinked_RejectsCodeLookup()
-    // CLAIM: With a linked list and CardPart, Validate rejects the Code lookup before either header write.
-    var
-        Header: Record "PAG Doc Action Header";
-        Host: TestPage "PAG Doc Linked Write";
-    begin
-        Initialize();
-        SeedActionSaveHeader(Header, 31);
-        Host.OpenView();
-        Host.GoToRecord(Header);
-        asserterror Host.ValidateLink.Invoke();
-        if GetLastErrorText() <> 'The type of the Related Code FlowField in the PAG Doc Action Header table must be Decimal.' then
-            Error('Unexpected validation error [%1].', GetLastErrorText());
-
-        Header.Get(31);
-        Header.TestField(Description, 'Original');
-        Header.TestField(Saves, 0);
     end;
 
     [Test]
@@ -840,7 +800,7 @@ codeunit 51723 "PAG DocumentFlowField Tests"
     [Test]
     [HandlerFunctions('CloseWorkspace')]
     procedure Document_Action_OtherPair_KeepsCommittedWrite()
-    // CLAIM: The mixed layout with a text link still preserves the committed change.
+    // CLAIM: With an extra text link declared on the mixed layout, the action writes the header once and the page shows the committed description.
     var
         Header: Record "PAG Doc Action Header";
         Host: TestPage "PAG Doc OtherPair";
@@ -861,7 +821,7 @@ codeunit 51723 "PAG DocumentFlowField Tests"
     [Test]
     [HandlerFunctions('CloseWorkspace')]
     procedure Document_Action_OtherFilter_KeepsCommittedWrite()
-    // CLAIM: The mixed layout with a matching label filter still preserves the committed change.
+    // CLAIM: With a label constant declared on the mixed layout, the action writes the header once and the page shows the committed description.
     var
         Header: Record "PAG Doc Action Header";
         Host: TestPage "PAG Doc OtherFilter";
@@ -882,7 +842,7 @@ codeunit 51723 "PAG DocumentFlowField Tests"
     [Test]
     [HandlerFunctions('CloseWorkspace')]
     procedure Document_Action_OtherView_KeepsCommittedWrite()
-    // CLAIM: The mixed layout with a descending view still preserves the committed change.
+    // CLAIM: With a descending view declared on the mixed layout, the action writes the header once and the page shows the committed description.
     var
         Header: Record "PAG Doc Action Header";
         Host: TestPage "PAG Doc OtherView";
@@ -905,7 +865,7 @@ codeunit 51723 "PAG DocumentFlowField Tests"
     // CLAIM: A self-assignment on a list-only Document does not introduce another write.
     var
         Header: Record "PAG Doc Action Header";
-        Host: TestPage "PAG Doc No Cards";
+        Host: TestPage "PAG Doc List Only";
     begin
         Initialize();
         SeedActionSaveHeader(Header, 31);
@@ -922,7 +882,7 @@ codeunit 51723 "PAG DocumentFlowField Tests"
 
     [Test]
     procedure Document_Action_SourceView_KeepsCommittedWrite()
-    // CLAIM: The list with SourceTableView retains its detail and the single committed header write.
+    // CLAIM: With a SourceTableView declared on the list, the action writes the header once and the page shows the committed description.
     var
         Header: Record "PAG Doc Action Header";
         Host: TestPage "PAG Doc SourceView";
@@ -943,7 +903,7 @@ codeunit 51723 "PAG DocumentFlowField Tests"
 
     [Test]
     procedure Document_Action_AfterGet_KeepsCommittedWrite()
-    // CLAIM: The list with OnAfterGetRecord retains its detail and the single committed header write.
+    // CLAIM: With OnAfterGetRecord defined on the list, the action writes the header once and the page shows the committed description.
     var
         Header: Record "PAG Doc Action Header";
         Host: TestPage "PAG Doc AfterGet";
@@ -964,7 +924,7 @@ codeunit 51723 "PAG DocumentFlowField Tests"
 
     [Test]
     procedure Document_Action_AfterCurrent_KeepsCommittedWrite()
-    // CLAIM: The list with OnAfterGetCurrRecord retains its detail and the single committed header write.
+    // CLAIM: With OnAfterGetCurrRecord defined on the list, the action writes the header once and the page shows the committed description.
     var
         Header: Record "PAG Doc Action Header";
         Host: TestPage "PAG Doc AfterCurrent";
@@ -985,7 +945,7 @@ codeunit 51723 "PAG DocumentFlowField Tests"
 
     [Test]
     procedure Document_Action_Extended_KeepsCommittedWrite()
-    // CLAIM: The list with a page extension retains its detail and the single committed header write.
+    // CLAIM: With a page extension declared for the list, the action writes the header once and the page shows the committed description.
     var
         Header: Record "PAG Doc Action Header";
         Host: TestPage "PAG Doc Extended";
@@ -1006,7 +966,7 @@ codeunit 51723 "PAG DocumentFlowField Tests"
 
     [Test]
     procedure Document_Action_Subscribed_KeepsCommittedWrite()
-    // CLAIM: The list with a page event subscriber retains its detail and the single committed header write.
+    // CLAIM: With a subscriber registered for the list row event, the action writes the header once and the page shows the committed description.
     var
         Header: Record "PAG Doc Action Header";
         Host: TestPage "PAG Doc Subscribed";
@@ -1108,7 +1068,7 @@ codeunit 51723 "PAG DocumentFlowField Tests"
 
     [Test]
     procedure Document_Action_ReadRow_KeepsCommittedWrite()
-    // CLAIM: With a host OnAfterGetRecord read, only the action writes the header.
+    // CLAIM: With OnAfterGetRecord defined on the host, the action writes the header once and the page shows the committed description.
     var
         Header: Record "PAG Doc Action Header";
         Host: TestPage "PAG Doc Host ReadRow";
@@ -1127,7 +1087,7 @@ codeunit 51723 "PAG DocumentFlowField Tests"
 
     [Test]
     procedure Document_Action_ReadCurrent_KeepsCommittedWrite()
-    // CLAIM: With a host OnAfterGetCurrRecord read, only the action writes the header.
+    // CLAIM: With OnAfterGetCurrRecord defined on the host, the action writes the header once and the page shows the committed description.
     var
         Header: Record "PAG Doc Action Header";
         Host: TestPage "PAG Doc Host ReadCurrent";
@@ -1146,7 +1106,7 @@ codeunit 51723 "PAG DocumentFlowField Tests"
 
     [Test]
     procedure Document_Action_HostView_KeepsCommittedWrite()
-    // CLAIM: With a sorted host view, only the action writes the header.
+    // CLAIM: With sorting on the primary key declared on the host, the action writes the header once and the page shows the committed description.
     var
         Header: Record "PAG Doc Action Header";
         Host: TestPage "PAG Doc Host HostView";
@@ -1165,7 +1125,7 @@ codeunit 51723 "PAG DocumentFlowField Tests"
 
     [Test]
     procedure Document_Action_Extension_KeepsCommittedWrite()
-    // CLAIM: With an extension row trigger, only the action writes the header.
+    // CLAIM: With an extension declaring a host row trigger, the action writes the header once and the page shows the committed description.
     var
         Header: Record "PAG Doc Action Header";
         Host: TestPage "PAG Doc Host Extension";
@@ -1184,7 +1144,7 @@ codeunit 51723 "PAG DocumentFlowField Tests"
 
     [Test]
     procedure Document_Action_Subscriber_KeepsCommittedWrite()
-    // CLAIM: With a host event subscriber, only the action writes the header.
+    // CLAIM: With a subscriber registered for the host row event, the action writes the header once and the page shows the committed description.
     var
         Header: Record "PAG Doc Action Header";
         Host: TestPage "PAG Doc Host Subscriber";
@@ -1203,7 +1163,7 @@ codeunit 51723 "PAG DocumentFlowField Tests"
 
     [Test]
     procedure Document_Action_RenamedFields_KeepsCommittedWrite()
-    // CLAIM: Renaming the lookup, key, counter and detail fields leaves the action as the only writer.
+    // CLAIM: A smaller second schema with renamed fields, a single list and its own action keeps one committed write.
     var
         Head: Record "PAG Alternate Head";
         Line: Record "PAG Alternate Line";

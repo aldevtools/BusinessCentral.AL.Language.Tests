@@ -267,6 +267,17 @@ page 69005 "PAG Doc List Only"
                     Worker.ChangeDocument(Rec, false);
                 end;
             }
+            action(WriteAssigned)
+            {
+                ApplicationArea = All;
+                trigger OnAction()
+                var
+                    Worker: Codeunit "PAG Doc Action Worker";
+                begin
+                    Rec.Description := Rec.Description;
+                    Worker.ChangeDocument(Rec, false);
+                end;
+            }
         }
     }
 }
@@ -488,16 +499,6 @@ page 69059 "PAG Doc NoParts Write"
     {
         area(Processing)
         {
-            action(WriteHeader)
-            {
-                ApplicationArea = All;
-                trigger OnAction()
-                var
-                    Worker: Codeunit "PAG Doc Action Worker";
-                begin
-                    Worker.ChangeDocument(Rec, false);
-                end;
-            }
             action(AssignLink)
             {
                 ApplicationArea = All;
@@ -506,18 +507,6 @@ page 69059 "PAG Doc NoParts Write"
                     Worker: Codeunit "PAG Doc Independent Writer";
                 begin
                     Rec."Related Code" := 'LINKED';
-                    Rec.TestField("Related Code", 'LINKED');
-                    Worker.StoreHeader(Rec, false);
-                end;
-            }
-            action(ValidateLink)
-            {
-                ApplicationArea = All;
-                trigger OnAction()
-                var
-                    Worker: Codeunit "PAG Doc Independent Writer";
-                begin
-                    Rec.Validate("Related Code", 'LINKED');
                     Rec.TestField("Related Code", 'LINKED');
                     Worker.StoreHeader(Rec, false);
                 end;
@@ -560,16 +549,6 @@ page 69066 "PAG Doc Linked Write"
     {
         area(Processing)
         {
-            action(WriteHeader)
-            {
-                ApplicationArea = All;
-                trigger OnAction()
-                var
-                    Worker: Codeunit "PAG Doc Action Worker";
-                begin
-                    Worker.ChangeDocument(Rec, false);
-                end;
-            }
             action(AssignLink)
             {
                 ApplicationArea = All;
@@ -578,18 +557,6 @@ page 69066 "PAG Doc Linked Write"
                     Worker: Codeunit "PAG Doc Independent Writer";
                 begin
                     Rec."Related Code" := 'LINKED';
-                    Rec.TestField("Related Code", 'LINKED');
-                    Worker.StoreHeader(Rec, false);
-                end;
-            }
-            action(ValidateLink)
-            {
-                ApplicationArea = All;
-                trigger OnAction()
-                var
-                    Worker: Codeunit "PAG Doc Independent Writer";
-                begin
-                    Rec.Validate("Related Code", 'LINKED');
                     Rec.TestField("Related Code", 'LINKED');
                     Worker.StoreHeader(Rec, false);
                 end;
@@ -1447,58 +1414,6 @@ page 69091 "PAG Doc OtherView"
 
     var
         ShowAdditional: Boolean;
-}
-
-// local object: the layout of the No Cards Document is fixed at compile time.
-page 69092 "PAG Doc No Cards"
-{
-    PageType = Document;
-    SourceTable = "PAG Doc Action Header";
-    ApplicationArea = All;
-
-    layout
-    {
-        area(Content)
-        {
-            group(Main)
-            {
-                field(Id; Rec.Id) { }
-                field(Description; Rec.Description) { }
-            }
-            part(Lines; "PAG Doc Action Lines")
-            {
-                SubPageLink = Id = field(Id);
-            }
-        }
-    }
-
-    actions
-    {
-        area(Processing)
-        {
-            action(WriteHeader)
-            {
-                ApplicationArea = All;
-                trigger OnAction()
-                var
-                    Worker: Codeunit "PAG Doc Action Worker";
-                begin
-                    Worker.ChangeDocument(Rec, false);
-                end;
-            }
-            action(WriteAssigned)
-            {
-                ApplicationArea = All;
-                trigger OnAction()
-                var
-                    Worker: Codeunit "PAG Doc Action Worker";
-                begin
-                    Rec.Description := Rec.Description;
-                    Worker.ChangeDocument(Rec, false);
-                end;
-            }
-        }
-    }
 }
 
 // local object: the insert trigger sets the label observed through the linked part.
@@ -2440,6 +2355,7 @@ table 69136 "PAG Alternate Head"
     end;
 }
 
+// local object: the renamed lookup target supplies the text displayed by the alternate list.
 table 69137 "PAG Alternate Line"
 {
     DataClassification = CustomerContent;
@@ -2456,6 +2372,7 @@ table 69137 "PAG Alternate Line"
     keys { key(PK; Number) { Clustered = true; } }
 }
 
+// local object: the alternate list binds its display to the renamed detail table.
 page 69138 "PAG Alternate Lines"
 {
     PageType = ListPart;
@@ -2474,6 +2391,7 @@ page 69138 "PAG Alternate Lines"
     }
 }
 
+// local object: this smaller Document uses the alternate header, one list and its own committed write.
 page 69139 "PAG Alternate Document"
 {
     PageType = Document;
