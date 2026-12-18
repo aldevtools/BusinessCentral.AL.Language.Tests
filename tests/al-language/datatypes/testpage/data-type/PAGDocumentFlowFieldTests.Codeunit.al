@@ -46,7 +46,9 @@ codeunit 51723 "PAG DocumentFlowField Tests"
         ProbeTable2: Record "Action Link Row";
         PartDetail: Record "PAG Doc Action Detail";
         PartHeader: Record "PAG Doc Action Header";
+        Derived: Record "PAG Doc Derived Detail";
     begin
+        Derived.DeleteAll();
         PartDetail.DeleteAll();
         PartHeader.DeleteAll();
         ProbeTable2.DeleteAll();
@@ -318,6 +320,729 @@ codeunit 51723 "PAG DocumentFlowField Tests"
         Header.TestField(Saves, 1);
         Host.Description.AssertEquals('Stored by action');
         Host.Lines.LabelText.AssertEquals('Existing line');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure Document_Action_AssignNoParts_KeepsCommittedWrite()
+    // CLAIM: Without parts, direct assignment of the lookup leaves the committed description intact.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc NoParts Write";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.AssignLink.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure Document_Action_ValidateNoParts_KeepsCommittedWrite()
+    // CLAIM: Without parts, validation of the lookup leaves the committed description intact.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc NoParts Write";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.ValidateLink.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure Document_Action_AssignLinked_KeepsCommittedWrite()
+    // CLAIM: With a linked list and CardPart, direct assignment of the lookup leaves the committed description intact.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Linked Write";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.AssignLink.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure Document_Action_ValidateLinked_KeepsCommittedWrite()
+    // CLAIM: With a linked list and CardPart, validation of the lookup leaves the committed description intact.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Linked Write";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.ValidateLink.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure Document_Action_TwoCards_KeepsCommittedWrite()
+    // CLAIM: With 1 list part(s) and 2 CardPart(s) the action writes the stored description once.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Two Cards";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure Document_Action_SevenCards_KeepsCommittedWrite()
+    // CLAIM: With 1 list part(s) and 7 CardPart(s) the action writes the stored description once.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Seven Cards";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure Document_Action_NineCards_KeepsCommittedWrite()
+    // CLAIM: With 1 list part(s) and 9 CardPart(s) the action writes the stored description once.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Nine Cards";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure Document_Action_OnlyCard_KeepsCommittedWrite()
+    // CLAIM: With 0 list part(s) and 1 CardPart(s) the action writes the stored description once.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Only Card";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure Document_Action_ThreeLists_KeepsCommittedWrite()
+    // CLAIM: With 3 list part(s) and 1 CardPart(s) the action writes the stored description once.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Three Lists";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure Document_Action_HiddenCard_KeepsCommittedWrite()
+    // CLAIM: One expression-hidden CardPart next to a list leaves a single stored write.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Hidden Card";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure Document_Action_Propagation_KeepsCommittedWrite()
+    // CLAIM: The linked list with UpdatePropagation = Both leaves the committed header intact.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Propagation";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure Document_Action_ReadOnly_KeepsCommittedWrite()
+    // CLAIM: The linked list with Editable = false leaves the committed header intact.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc ReadOnly";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure Document_Action_Disabled_KeepsCommittedWrite()
+    // CLAIM: The linked list with Enabled = false leaves the committed header intact.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Disabled";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure Document_Action_Sorted_KeepsCommittedWrite()
+    // CLAIM: The linked list with SubPageView = sorting(Id) leaves the committed header intact.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Sorted";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure Document_Action_Rows2_KeepsCommittedWrite()
+    // CLAIM: The linked view matches 2 details while the header is written once.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Multiple Rows";
+        Detail: Record "PAG Doc Action Detail";
+        Index: Integer;
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Detail.Get(31);
+        Detail.SequenceNo := 31;
+        Detail.Modify();
+        for Index := 2 to 2 do begin
+            Detail.Id := 31 + Index;
+            Detail.Insert();
+        end;
+        Commit();
+        Detail.SetRange(SequenceNo, 31);
+        if Detail.Count() <> 2 then
+            Error('Wrong detail count.');
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Lines.LabelText.AssertEquals('Existing line');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure Document_Action_Rows257_KeepsCommittedWrite()
+    // CLAIM: The linked view matches 257 details while the header is written once.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Multiple Rows";
+        Detail: Record "PAG Doc Action Detail";
+        Index: Integer;
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Detail.Get(31);
+        Detail.SequenceNo := 31;
+        Detail.Modify();
+        for Index := 2 to 257 do begin
+            Detail.Id := 31 + Index;
+            Detail.Insert();
+        end;
+        Commit();
+        Detail.SetRange(SequenceNo, 31);
+        if Detail.Count() <> 257 then
+            Error('Wrong detail count.');
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Lines.LabelText.AssertEquals('Existing line');
+        Host.Close();
+    end;
+
+    [Test]
+    [HandlerFunctions('CloseWorkspace')]
+    procedure Document_Action_MixedLabelLookup_KeepsCommittedWrite()
+    // CLAIM: The mixed Document calculates Detail Label and retains the single committed header write.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Mixed Parts";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.ReadLabelLookup.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    [HandlerFunctions('CloseWorkspace')]
+    procedure Document_Action_MixedNonKeyLookup_KeepsCommittedWrite()
+    // CLAIM: The mixed Document calculates By Sequence and retains the single committed header write.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Mixed Parts";
+        Detail: Record "PAG Doc Action Detail";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Detail.Get(31);
+        Detail.SequenceNo := 31;
+        Detail.Modify();
+        Commit();
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.ReadNonKeyLookup.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    [HandlerFunctions('CloseWorkspace')]
+    procedure Document_Action_MixedSum_KeepsCommittedWrite()
+    // CLAIM: The mixed Document calculates Total Sequence and retains the single committed header write.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Mixed Parts";
+        Detail: Record "PAG Doc Action Detail";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Detail.Get(31);
+        Detail.SequenceNo := 31;
+        Detail.Modify();
+        Commit();
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.ReadSum.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    [HandlerFunctions('CloseWorkspace')]
+    procedure Document_Action_MixedCount_KeepsCommittedWrite()
+    // CLAIM: The mixed Document calculates Detail Count and retains the single committed header write.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Mixed Parts";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.ReadCount.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    [HandlerFunctions('CloseWorkspace')]
+    procedure Document_Action_MixedExist_KeepsCommittedWrite()
+    // CLAIM: The mixed Document calculates Has Detail and retains the single committed header write.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Mixed Parts";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.ReadExist.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    [HandlerFunctions('CloseWorkspace')]
+    procedure Document_Action_MixedNegatedSum_KeepsCommittedWrite()
+    // CLAIM: The mixed Document calculates Negative Sequence and retains the single committed header write.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Mixed Parts";
+        Detail: Record "PAG Doc Action Detail";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Detail.Get(31);
+        Detail.SequenceNo := 31;
+        Detail.Modify();
+        Commit();
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.ReadNegatedSum.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    [HandlerFunctions('CloseWorkspace')]
+    procedure Document_Action_TwoFlowFields_KeepsCommittedWrite()
+    // CLAIM: Two changed calculated fields still leave the action as the only writer.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Mixed Parts";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.ReadTwo.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    [HandlerFunctions('CloseWorkspace')]
+    procedure Document_Action_OtherPair_KeepsCommittedWrite()
+    // CLAIM: The mixed layout with a text link still preserves the committed change.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc OtherPair";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    [HandlerFunctions('CloseWorkspace')]
+    procedure Document_Action_OtherFilter_KeepsCommittedWrite()
+    // CLAIM: The mixed layout with a matching label filter still preserves the committed change.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc OtherFilter";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    [HandlerFunctions('CloseWorkspace')]
+    procedure Document_Action_OtherView_KeepsCommittedWrite()
+    // CLAIM: The mixed layout with a descending view still preserves the committed change.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc OtherView";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure Document_Action_NoCardsAssigned_KeepsCommittedWrite()
+    // CLAIM: A self-assignment on a list-only Document does not introduce another write.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc No Cards";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteAssigned.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure Document_Action_SourceView_KeepsCommittedWrite()
+    // CLAIM: The list with SourceTableView retains its detail and the single committed header write.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc SourceView";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Lines.LabelText.AssertEquals('Existing line');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure Document_Action_AfterGet_KeepsCommittedWrite()
+    // CLAIM: The list with OnAfterGetRecord retains its detail and the single committed header write.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc AfterGet";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Lines.LabelText.AssertEquals('Existing line');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure Document_Action_AfterCurrent_KeepsCommittedWrite()
+    // CLAIM: The list with OnAfterGetCurrRecord retains its detail and the single committed header write.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc AfterCurrent";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Lines.LabelText.AssertEquals('Existing line');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure Document_Action_Extended_KeepsCommittedWrite()
+    // CLAIM: The list with a page extension retains its detail and the single committed header write.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Extended";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Lines.LabelText.AssertEquals('Existing line');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure Document_Action_Subscribed_KeepsCommittedWrite()
+    // CLAIM: The list with a page event subscriber retains its detail and the single committed header write.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Subscribed";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Lines.LabelText.AssertEquals('Existing line');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure Document_Action_Derived_KeepsCommittedWrite()
+    // CLAIM: The list with an insert trigger on the part table retains its detail and the single committed header write.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Derived";
+        Derived: Record "PAG Doc Derived Detail";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 31);
+        Derived.Id := 31;
+        Derived.Insert(true);
+        Commit();
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+
+        Header.Get(31);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Lines.LabelText.AssertEquals('Derived line');
         Host.Close();
     end;
 }
