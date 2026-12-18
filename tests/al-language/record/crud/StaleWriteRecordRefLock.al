@@ -35,9 +35,10 @@
 //   another table, or all three, before Modify(false); the lock alone before Modify(true) or Delete(false); and the lock after a second Commit. The Record
 //   cells repeat on purpose corpus pull request 2325 (FailedInsertEdgeShapes.al, Q3 to Q8 of StaleModifyLockOtherCompany.al, K1, W1, W-Delete) as the control
 //   of each RecordRef pair. Predicted: each raises DB:RecordChanged, as its control.
-// Commits and a current row (PREDICTED, not measured yet; the 8 tests after LockInOtherCompany): the buffer of an Insert with three and with five Commits
+// Commits and a current row (PREDICTED, not measured yet; the 9 tests after LockInOtherCompany): the buffer of an Insert with three and with five Commits
 //   after it, then a lock of the table by a Record or a RecordRef; and a lock by a variable that read the row first, by Get or FindFirst, a Record
-//   (the control) or a RecordRef. Predicted: each write goes through, as with the lock alone.
+//   (the control) or a RecordRef. The RecordRef Get comes twice: after a Get of a Record (AfterRecordGetThenRefGet, the steps of its Record
+//   control and then the RecordRef) and alone (AfterRefGetOnly). Predicted: each write goes through, as with the lock alone.
 // Not measured: RecordRef.LockTable with arguments, a lock after a failed write, a Rename, triggers of a table extension, events.
 // Object ids 59516, 59517 and 59520 (tables), 59518 and 59519 (codeunits).
 // BC versions: 27, 28, 29 by CI
@@ -1392,13 +1393,29 @@ codeunit 59518 "REC RefLm Tests"
     end;
 
     [Test]
-    procedure InsertBuffer_ModifyFalse_RecordRefLock_AfterGetOnIt()
-    // CLAIM: The buffer of the variable's own Insert, a RecordRef reads the row by Get and then locks the table: Modify(false) goes through, and stored reads 'stale'.
+    procedure InsertBuffer_ModifyFalse_RecordRefLock_AfterRecordGetThenRefGet()
+    // CLAIM: The buffer of the variable's own Insert, another Record variable reads the row by Get, then a RecordRef reads it by Get of that
+    //   RecordId and locks the table: Modify(false) goes through, and stored reads 'stale'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
     begin
         Cells.ObserveWrite(Observer, 'insert', 'getreflock', 'modify');
+        Observer.Expect('write|text', 'none');
+        Observer.Expect('write|code', 'none');
+        Observer.Expect('stored', 'stale');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure InsertBuffer_ModifyFalse_RecordRefLock_AfterRefGetOnly()
+    // CLAIM: The buffer of the variable's own Insert, a RecordRef alone reads the row by Get (of a RecordId no read made) and then locks the
+    //   table: Modify(false) goes through, and stored reads 'stale'.
+    var
+        Observer: Codeunit "Probe Observer";
+        Cells: Codeunit "REC RefLm Cells";
+    begin
+        Cells.ObserveWrite(Observer, 'insert', 'refgetlock', 'modify');
         Observer.Expect('write|text', 'none');
         Observer.Expect('write|code', 'none');
         Observer.Expect('stored', 'stale');
@@ -1732,6 +1749,15 @@ codeunit 59519 "REC RefLm Cells"
             'getreflock':
                 begin
                     Any.Get(1);
+                    Ref.Open(Database::"REC RefLm Row");
+                    Ref.Get(Any.RecordId());
+                    Ref.LockTable();
+                end;
+            'refgetlock':
+                begin
+                    // Init and the key give the RecordId of row 1 without a read: only the RecordRef reads the row.
+                    Any.Init();
+                    Any.Id := 1;
                     Ref.Open(Database::"REC RefLm Row");
                     Ref.Get(Any.RecordId());
                     Ref.LockTable();
