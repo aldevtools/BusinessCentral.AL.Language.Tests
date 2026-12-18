@@ -3,7 +3,8 @@
 // Scope: what the later tests of a test codeunit read from a number sequence when a test between the draws and the reads fails, opens a
 //   TestPage, traps an error or runs a codeunit, when the drawing test has other counts and orders of Range and Next beside a trapped error, and
 //   when the trapped error is of another kind, under a test runner codeunit with TestIsolation = Function ("Isol Probe Runner Function", 61300).
-// Fixtures used: the helpers "LT SQPR ..." of SqCodeunitRunFunction.al and "LT SQTE Errors" of SqTrappedErrorFunction.al; the helpers 55778-55781 below.
+// Fixtures used: the helpers "LT SQPR ..." of SqCodeunitRunFunction.al and "LT SQTE Errors" of SqTrappedErrorFunction.al; the helpers below
+//   (table 55778, codeunits 55794 and 55795, page 55781).
 // Probe (AL Runner issue 10628). The route, the form of a cell and the names of the values are those of SqCodeunitRunFunction.al. A trapped Error is an
 //   asserterror around a literal Error, where the cell says nothing else.
 // The last letter: C = company-specific, the overloads without CompanySpecific; F = CompanySpecific = false.
@@ -41,7 +42,8 @@
 // M2 C, M2 F and M5 C each have a RunTests call of their own: a TestPage in a web-service session has no reading yet, and a call without a result
 //   would cost the readings of the other cells.
 // Not measured: a report or an XMLport in between; a run that fails inside a run; another isolation than Function.
-// Object ids 55778-55804: the helpers first, then the cells in the order of the RunTests calls.
+// Object ids: table 55778, page 55781, codeunits 55794-55805 and 55856-55868 (the free ids of the app's ranges): the helpers first, then the
+//   cells in the order of the RunTests calls.
 // BC versions: 27.5, 28.5 and 29.0 by CI
 
 // A table whose OnInsert trigger fails (cell E1).
@@ -73,7 +75,7 @@ table 55778 "LT SQBS Trigger Row"
 }
 
 // The event of cell E2.
-codeunit 55779 "LT SQBS Events"
+codeunit 55794 "LT SQBS Events"
 {
     procedure Ping()
     begin
@@ -87,7 +89,7 @@ codeunit 55779 "LT SQBS Events"
 }
 
 // The subscriber of cell E2: it fails.
-codeunit 55780 "LT SQBS Subscriber"
+codeunit 55795 "LT SQBS Subscriber"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"LT SQBS Events", 'OnPing', '', false, false)]
     local procedure FailOnPing()
@@ -120,7 +122,7 @@ page 55781 "LT SQBS Row Card"
 }
 
 // A: Range(3), Next. B: reads, then fails.
-codeunit 55782 "LT SQBS M1 C"
+codeunit 55796 "LT SQBS M1 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -164,7 +166,7 @@ codeunit 55782 "LT SQBS M1 C"
 }
 
 // A: Range(3), Next. B: reads, then fails.
-codeunit 55783 "LT SQBS M1 F"
+codeunit 55797 "LT SQBS M1 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -208,7 +210,7 @@ codeunit 55783 "LT SQBS M1 F"
 }
 
 // A: Range(3), Next. B: only reads (the control).
-codeunit 55784 "LT SQBS M3 C"
+codeunit 55798 "LT SQBS M3 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -251,7 +253,7 @@ codeunit 55784 "LT SQBS M3 C"
 }
 
 // A: Range(3), Next, a row, a trapped Error. B: reads, then fails.
-codeunit 55785 "LT SQBS M4 F"
+codeunit 55799 "LT SQBS M4 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -298,7 +300,7 @@ codeunit 55785 "LT SQBS M4 F"
 }
 
 // A: Range(3), Range(3), Next, a row, a trapped Error.
-codeunit 55786 "LT SQBS L1 C"
+codeunit 55800 "LT SQBS L1 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -345,7 +347,7 @@ codeunit 55786 "LT SQBS L1 C"
 }
 
 // A: Next, Range(3), a row, a trapped Error.
-codeunit 55787 "LT SQBS L2 F"
+codeunit 55801 "LT SQBS L2 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -391,7 +393,7 @@ codeunit 55787 "LT SQBS L2 F"
 }
 
 // A: Range(3), Next, Next, a row, a trapped Error.
-codeunit 55788 "LT SQBS L3 C"
+codeunit 55802 "LT SQBS L3 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -438,7 +440,7 @@ codeunit 55788 "LT SQBS L3 C"
 }
 
 // A: Range(2), Next, a row, a trapped Error.
-codeunit 55789 "LT SQBS L4 F"
+codeunit 55803 "LT SQBS L4 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -484,7 +486,7 @@ codeunit 55789 "LT SQBS L4 F"
 }
 
 // A: Range(3), Next, a row, a trapped Error in the OnInsert trigger of a table.
-codeunit 55790 "LT SQBS E1 C"
+codeunit 55804 "LT SQBS E1 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -534,7 +536,7 @@ codeunit 55790 "LT SQBS E1 C"
 }
 
 // A: Range(3), Next, a row, a trapped Error in an event subscriber.
-codeunit 55791 "LT SQBS E2 F"
+codeunit 55805 "LT SQBS E2 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -583,7 +585,7 @@ codeunit 55791 "LT SQBS E2 F"
 }
 
 // A: Range(3), Next, a row, a trapped Insert of a row whose key exists.
-codeunit 55792 "LT SQBS E3 C"
+codeunit 55856 "LT SQBS E3 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -633,7 +635,7 @@ codeunit 55792 "LT SQBS E3 C"
 }
 
 // A: Range(3), Next, a row, a trapped Evaluate that fails.
-codeunit 55793 "LT SQBS E4 F"
+codeunit 55857 "LT SQBS E4 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -681,7 +683,7 @@ codeunit 55793 "LT SQBS E4 F"
 }
 
 // A: Range(3), Next, a row, a trapped NumberSequence.Current of a sequence that does not exist.
-codeunit 55794 "LT SQBS E5 C"
+codeunit 55858 "LT SQBS E5 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -729,7 +731,7 @@ codeunit 55794 "LT SQBS E5 C"
 }
 
 // A: Range(3), Next. B: reads, then a TestPage OpenView and Close.
-codeunit 55795 "LT SQBS M2 C"
+codeunit 55859 "LT SQBS M2 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -776,7 +778,7 @@ codeunit 55795 "LT SQBS M2 C"
 }
 
 // A: Range(3), Next. B: reads, then a TestPage OpenView and Close.
-codeunit 55796 "LT SQBS M2 F"
+codeunit 55860 "LT SQBS M2 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -823,7 +825,7 @@ codeunit 55796 "LT SQBS M2 F"
 }
 
 // A: Range(3), Next, a row, a trapped Error. B: reads, then a TestPage OpenView and Close.
-codeunit 55797 "LT SQBS M5 C"
+codeunit 55861 "LT SQBS M5 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -873,7 +875,7 @@ codeunit 55797 "LT SQBS M5 C"
 }
 
 // A: Range(3), Next, a row, a trapped Error. B: only reads (the control of the cells with a trap).
-codeunit 55798 "LT SQBS M6 C"
+codeunit 55862 "LT SQBS M6 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -920,7 +922,7 @@ codeunit 55798 "LT SQBS M6 C"
 }
 
 // A: Range(3), Next. B: reads, then a trapped Error.
-codeunit 55799 "LT SQBS M7 C"
+codeunit 55863 "LT SQBS M7 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -966,7 +968,7 @@ codeunit 55799 "LT SQBS M7 C"
 }
 
 // A: Range(3), Next, a row, a trapped Error. B: reads, then a trapped Error.
-codeunit 55800 "LT SQBS M8 F"
+codeunit 55864 "LT SQBS M8 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1015,7 +1017,7 @@ codeunit 55800 "LT SQBS M8 F"
 }
 
 // A: Range(3), Next. B: reads, then a guarded Codeunit.Run that fails, its error caught.
-codeunit 55801 "LT SQBS M9 C"
+codeunit 55865 "LT SQBS M9 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1060,7 +1062,7 @@ codeunit 55801 "LT SQBS M9 C"
 }
 
 // A: Range(3), Next, a row, a trapped Error. B: reads, then a guarded Codeunit.Run that fails, its error caught.
-codeunit 55802 "LT SQBS M10 F"
+codeunit 55866 "LT SQBS M10 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1108,7 +1110,7 @@ codeunit 55802 "LT SQBS M10 F"
 }
 
 // A: Range(3), Next. B: reads, then a guarded Codeunit.Run that ends well.
-codeunit 55803 "LT SQBS M11 C"
+codeunit 55867 "LT SQBS M11 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1153,7 +1155,7 @@ codeunit 55803 "LT SQBS M11 C"
 }
 
 // A: Range(3), Next, a row, a trapped Error. B: reads, then a guarded Codeunit.Run that ends well.
-codeunit 55804 "LT SQBS M12 F"
+codeunit 55868 "LT SQBS M12 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
