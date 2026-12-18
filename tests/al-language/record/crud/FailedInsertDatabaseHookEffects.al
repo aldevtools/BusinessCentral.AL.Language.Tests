@@ -108,6 +108,7 @@ codeunit 69692 "REC Hook Effect Observer"
 
     internal procedure PreparePage()
     begin
+        Clear(Held);
         Held.OpenView();
         Held.Qty.AssertEquals(123);
     end;
