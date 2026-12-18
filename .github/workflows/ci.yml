@@ -565,8 +565,8 @@ jobs:
       sql_memory_limit_mb:    4096
       # The full app needs more memory at its publish than the runner has (add-swap.sh says how much).
       pre_compile_script:     bash .github/scripts/add-swap.sh
-      timeout_minutes:        100
-      publish_timeout:        "2700"
+      timeout_minutes:        110
+      publish_timeout:        "3600"
       rdlc_renderer:          true
       rdlc_trust_layouts:     true
 

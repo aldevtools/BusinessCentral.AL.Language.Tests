@@ -5,10 +5,12 @@
 # (measured on BC 28.5, 2026-12-18). With SQL Server next to it, the 16 GB runner and its 3 GB of swap are not always
 # enough: the kernel kills the NST in some jobs. A cap on the GC heap does not help, it ends in OutOfMemoryException.
 #
-# It also caps the RAM of the BC container, so the GitHub runner process keeps some. Without the cap, BC took all RAM during the
-# publish and GitHub stopped the job with "The hosted runner lost communication with the server": 3 jobs of run 50282627892,
-# all on machines with 15700 MB of RAM (the others have 15983 MB). Above the cap BC uses the swap. The cap is set with
-# `docker update` once BC runs: .NET reads a container limit only at its start and would cap its heap at 75 % of it, which
+# On the smaller runners it also caps the RAM of the BC container, so the GitHub runner process keeps some. GitHub runners have
+# 15983 MB or 15700 MB of RAM. Without the cap, BC took all RAM during the publish and GitHub stopped the job with "The hosted
+# runner lost communication with the server": 3 jobs of run 50282627892, all with 15700 MB. Above the cap BC uses the swap, which
+# is slow: with the cap on every runner, 2 of 12 full publishes ran into the publish limit of 2700 s (run 50311152803, both on
+# runners with 15983 MB; the slowest publish without the cap took 2438 s). So only runners below 15850 MB get it. The cap is set
+# with `docker update` once BC runs: .NET reads a container limit only at its start and would cap its heap at 75 % of it, which
 # ends in OutOfMemoryException. This script runs before the container exists, so a background loop waits for it.
 #
 # usage: add-swap.sh [SIZE_GB]   (default 8)
@@ -32,6 +34,10 @@ sudo chmod 600 "$file"
 sudo mkswap "$file"
 sudo swapon "$file"
 free -m
+
+total_mb="$(free -m | awk '/^Mem:/ {print $2}')"
+if [ "$total_mb" -ge 15850 ]; then echo "add-swap: $total_mb MB of RAM, BC gets no cap"; exit 0; fi
+echo "add-swap: $total_mb MB of RAM, BC gets a cap once it runs"
 
 # 12 GB for BC leaves about 3.5 GB for SQL Server (limit 2 GB), the system and the runner process.
 cap_bc() {
