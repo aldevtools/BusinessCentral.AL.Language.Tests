@@ -14,8 +14,11 @@
 //   - Pg_Own_*: the three A_Validate_Proc_PageAction_* cells (a List run with a filtered record, a List that filters itself in OnOpenPage, a Card run with a
 //     filtered record); the statements are Rec.Mode := 1, Rec.Validate(Rec.Code, 'X'), Reader.Record('caller after').
 //   - Pg_Act_*: a List and a Card whose action itself does Rec.FilterGroup(2), Rec.SetRange(Flag, true), Rec.FilterGroup(0) before the statements of Pg_Own_*.
-//   Each test ends in the values of the slots (page rec, copy, trigger rec, caller after, each with its view). The P1 and P2 tests also run the D form of the
-//   same setup first and observe 'equals the direct form' (all slot values equal, as text).
+//   Each test ends in the values of the slots (page rec, copy, trigger rec, caller after, each with its view). The P1 and P2 tests (_OneProcedure, _TwoProcedures) first run
+//   the D form of the same setup and observe 'equals the direct form' (all slot values equal, as text). The D form of a Tab and of an Own setup has no test of its own:
+//   its values are those asserted by the existing cell (A_Validate_TabPage_* from ByValueHandOnTableProcedure.al:426, A_Validate_Proc_PageAction_ListRunFiltered,
+//   _ListFilteredInOnOpenPage and _CardRunFiltered in ByValueHandOnView.al:2421, :2445, :2466; the observed values were compared with those Expect lines and are equal),
+//   so the procedure tests assert them. The two Act setups are new, so they have a _Direct test too.
 // Facts (BC 29.0 measured locally, 27.5 and 28.5 by the corpus CI): in all 27 setups (22 Tab routes, 3 Own cells, 2 Act cells) the form with one page procedure and the form with two page procedures read, slot by slot (page rec, copy, trigger rec, caller after and their views), as the direct form of the same setup; 54 comparisons, all equal, in two identical runs on BC 29. The direct forms read as the cells they copy (copy view-less with the whole table, Rec in the trigger and after the Validate with the page's view). The Act cells: a filter set in the action (FilterGroup(2), SetRange(Flag, true), FilterGroup(0)) shows in group 2 of Rec in the trigger and after, on a List and on a Card, as in the Own cell with the filter in OnOpenPage.
 //   Claim: each test has one CLAIM line; its Observer.Expect lines are the values.
 // BC versions: 27.5, 28.5, 29.0
@@ -2470,27 +2473,8 @@ codeunit 91025 "BVP Page Procedure Tests"
     end;
 
     [Test]
-    procedure Pg_Tab_CardSourceTableView_OpenEdit_Direct()
-    // CLAIM: the action of a page validates Code on Rec itself in the setup of the cell A_Validate_TabPage_CardSourceTableView_OpenEdit: the slot values below are what the direct form reads (the twin of the procedure forms in this file).
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Run_Tab_CardSourceTableView_OpenEdit('D');
-        ObserveTab(Observer, true);
-        Observer.Expect('page rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code= pos=Id=CONST(3)');
-        Observer.Expect('page rec view', 'VERSION(1) SORTING(Name)');
-        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
-        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
-        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Name)');
-        Observer.Expect('caller after', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
-        Observer.Expect('caller after view', 'VERSION(1) SORTING(Name)');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure Pg_Tab_CardSourceTableView_OpenEdit_OneProcedure()
-    // CLAIM: when the action calls one local page procedure that does the same statements, the setup of the cell A_Validate_TabPage_CardSourceTableView_OpenEdit reads in every slot (page rec, copy, trigger rec, caller after, each with its view) as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls one local page procedure that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_CardSourceTableView_OpenEdit.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -2514,7 +2498,7 @@ codeunit 91025 "BVP Page Procedure Tests"
 
     [Test]
     procedure Pg_Tab_CardSourceTableView_OpenEdit_TwoProcedures()
-    // CLAIM: when the action calls a local page procedure that calls a second one which does the same statements, the setup of the cell A_Validate_TabPage_CardSourceTableView_OpenEdit reads in every slot as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls a local page procedure that calls a second one that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_CardSourceTableView_OpenEdit.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -2537,27 +2521,8 @@ codeunit 91025 "BVP Page Procedure Tests"
     end;
 
     [Test]
-    procedure Pg_Tab_CardSourceTableView_OpenView_Direct()
-    // CLAIM: the action of a page validates Code on Rec itself in the setup of the cell A_Validate_TabPage_CardSourceTableView_OpenView: the slot values below are what the direct form reads (the twin of the procedure forms in this file).
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Run_Tab_CardSourceTableView_OpenView('D');
-        ObserveTab(Observer, true);
-        Observer.Expect('page rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code= pos=Id=CONST(3)');
-        Observer.Expect('page rec view', 'VERSION(1) SORTING(Name)');
-        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
-        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
-        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Name)');
-        Observer.Expect('caller after', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
-        Observer.Expect('caller after view', 'VERSION(1) SORTING(Name)');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure Pg_Tab_CardSourceTableView_OpenView_OneProcedure()
-    // CLAIM: when the action calls one local page procedure that does the same statements, the setup of the cell A_Validate_TabPage_CardSourceTableView_OpenView reads in every slot (page rec, copy, trigger rec, caller after, each with its view) as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls one local page procedure that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_CardSourceTableView_OpenView.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -2581,7 +2546,7 @@ codeunit 91025 "BVP Page Procedure Tests"
 
     [Test]
     procedure Pg_Tab_CardSourceTableView_OpenView_TwoProcedures()
-    // CLAIM: when the action calls a local page procedure that calls a second one which does the same statements, the setup of the cell A_Validate_TabPage_CardSourceTableView_OpenView reads in every slot as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls a local page procedure that calls a second one that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_CardSourceTableView_OpenView.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -2604,27 +2569,8 @@ codeunit 91025 "BVP Page Procedure Tests"
     end;
 
     [Test]
-    procedure Pg_Tab_CardSourceTableView_OpenNew_Direct()
-    // CLAIM: the action of a page validates Code on Rec itself in the setup of the cell A_Validate_TabPage_CardSourceTableView_OpenNew: the slot values below are what the direct form reads (the twin of the procedure forms in this file).
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Run_Tab_CardSourceTableView_OpenNew('D');
-        ObserveTab(Observer, true);
-        Observer.Expect('page rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=0 name= status=0 amt=0 total=0 code= pos=Id=CONST(0)');
-        Observer.Expect('page rec view', 'VERSION(1) SORTING(Name)');
-        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=0 name= status=0 amt=0 total=0 code=X pos=Id=CONST(0)');
-        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=0 name= status=0 amt=0 total=0 code=X pos=Id=CONST(0)');
-        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Name)');
-        Observer.Expect('caller after', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=0 name= status=0 amt=0 total=0 code=X pos=Id=CONST(0)');
-        Observer.Expect('caller after view', 'VERSION(1) SORTING(Name)');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure Pg_Tab_CardSourceTableView_OpenNew_OneProcedure()
-    // CLAIM: when the action calls one local page procedure that does the same statements, the setup of the cell A_Validate_TabPage_CardSourceTableView_OpenNew reads in every slot (page rec, copy, trigger rec, caller after, each with its view) as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls one local page procedure that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_CardSourceTableView_OpenNew.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -2648,7 +2594,7 @@ codeunit 91025 "BVP Page Procedure Tests"
 
     [Test]
     procedure Pg_Tab_CardSourceTableView_OpenNew_TwoProcedures()
-    // CLAIM: when the action calls a local page procedure that calls a second one which does the same statements, the setup of the cell A_Validate_TabPage_CardSourceTableView_OpenNew reads in every slot as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls a local page procedure that calls a second one that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_CardSourceTableView_OpenNew.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -2671,27 +2617,8 @@ codeunit 91025 "BVP Page Procedure Tests"
     end;
 
     [Test]
-    procedure Pg_Tab_CardSourceTableView_OpenNewIdTyped_Direct()
-    // CLAIM: the action of a page validates Code on Rec itself in the setup of the cell A_Validate_TabPage_CardSourceTableView_OpenNewIdTyped: the slot values below are what the direct form reads (the twin of the procedure forms in this file).
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Run_Tab_CardSourceTableView_OpenNewIdTyped('D');
-        ObserveTab(Observer, true);
-        Observer.Expect('page rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=3 key=Name asc=true mo=false id=7 name= status=0 amt=0 total=0 code= pos=Id=CONST(7)');
-        Observer.Expect('page rec view', 'VERSION(1) SORTING(Name)');
-        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=5 key=Id asc=true mo=false id=7 name= status=0 amt=0 total=0 code=X pos=Id=CONST(7)');
-        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=3 key=Name asc=true mo=false id=7 name= status=0 amt=0 total=0 code=X pos=Id=CONST(7)');
-        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Name)');
-        Observer.Expect('caller after', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=3 key=Name asc=true mo=false id=7 name= status=0 amt=0 total=0 code=X pos=Id=CONST(7)');
-        Observer.Expect('caller after view', 'VERSION(1) SORTING(Name)');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure Pg_Tab_CardSourceTableView_OpenNewIdTyped_OneProcedure()
-    // CLAIM: when the action calls one local page procedure that does the same statements, the setup of the cell A_Validate_TabPage_CardSourceTableView_OpenNewIdTyped reads in every slot (page rec, copy, trigger rec, caller after, each with its view) as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls one local page procedure that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_CardSourceTableView_OpenNewIdTyped.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -2715,7 +2642,7 @@ codeunit 91025 "BVP Page Procedure Tests"
 
     [Test]
     procedure Pg_Tab_CardSourceTableView_OpenNewIdTyped_TwoProcedures()
-    // CLAIM: when the action calls a local page procedure that calls a second one which does the same statements, the setup of the cell A_Validate_TabPage_CardSourceTableView_OpenNewIdTyped reads in every slot as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls a local page procedure that calls a second one that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_CardSourceTableView_OpenNewIdTyped.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -2738,27 +2665,8 @@ codeunit 91025 "BVP Page Procedure Tests"
     end;
 
     [Test]
-    procedure Pg_Tab_Card_OpenEdit_Direct()
-    // CLAIM: the action of a page validates Code on Rec itself in the setup of the cell A_Validate_TabPage_Card_OpenEdit: the slot values below are what the direct form reads (the twin of the procedure forms in this file).
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Run_Tab_Card_OpenEdit('D');
-        ObserveTab(Observer, true);
-        Observer.Expect('page rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code= pos=Id=CONST(1)');
-        Observer.Expect('page rec view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
-        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
-        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('caller after', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
-        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure Pg_Tab_Card_OpenEdit_OneProcedure()
-    // CLAIM: when the action calls one local page procedure that does the same statements, the setup of the cell A_Validate_TabPage_Card_OpenEdit reads in every slot (page rec, copy, trigger rec, caller after, each with its view) as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls one local page procedure that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_Card_OpenEdit.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -2782,7 +2690,7 @@ codeunit 91025 "BVP Page Procedure Tests"
 
     [Test]
     procedure Pg_Tab_Card_OpenEdit_TwoProcedures()
-    // CLAIM: when the action calls a local page procedure that calls a second one which does the same statements, the setup of the cell A_Validate_TabPage_Card_OpenEdit reads in every slot as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls a local page procedure that calls a second one that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_Card_OpenEdit.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -2805,27 +2713,8 @@ codeunit 91025 "BVP Page Procedure Tests"
     end;
 
     [Test]
-    procedure Pg_Tab_Card_OpenNew_Direct()
-    // CLAIM: the action of a page validates Code on Rec itself in the setup of the cell A_Validate_TabPage_Card_OpenNew: the slot values below are what the direct form reads (the twin of the procedure forms in this file).
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Run_Tab_Card_OpenNew('D');
-        ObserveTab(Observer, true);
-        Observer.Expect('page rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=0 name= status=0 amt=0 total=0 code= pos=Id=CONST(0)');
-        Observer.Expect('page rec view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=0 name= status=0 amt=0 total=0 code=X pos=Id=CONST(0)');
-        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=0 name= status=0 amt=0 total=0 code=X pos=Id=CONST(0)');
-        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('caller after', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=0 name= status=0 amt=0 total=0 code=X pos=Id=CONST(0)');
-        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure Pg_Tab_Card_OpenNew_OneProcedure()
-    // CLAIM: when the action calls one local page procedure that does the same statements, the setup of the cell A_Validate_TabPage_Card_OpenNew reads in every slot (page rec, copy, trigger rec, caller after, each with its view) as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls one local page procedure that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_Card_OpenNew.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -2849,7 +2738,7 @@ codeunit 91025 "BVP Page Procedure Tests"
 
     [Test]
     procedure Pg_Tab_Card_OpenNew_TwoProcedures()
-    // CLAIM: when the action calls a local page procedure that calls a second one which does the same statements, the setup of the cell A_Validate_TabPage_Card_OpenNew reads in every slot as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls a local page procedure that calls a second one that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_Card_OpenNew.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -2872,27 +2761,8 @@ codeunit 91025 "BVP Page Procedure Tests"
     end;
 
     [Test]
-    procedure Pg_Tab_Card_OpenNewIdTyped_Direct()
-    // CLAIM: the action of a page validates Code on Rec itself in the setup of the cell A_Validate_TabPage_Card_OpenNewIdTyped: the slot values below are what the direct form reads (the twin of the procedure forms in this file).
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Run_Tab_Card_OpenNewIdTyped('D');
-        ObserveTab(Observer, true);
-        Observer.Expect('page rec', 'ld=true temp=false gs={} grp=0 n=5 key=Id asc=true mo=false id=7 name= status=0 amt=0 total=0 code= pos=Id=CONST(7)');
-        Observer.Expect('page rec view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=5 key=Id asc=true mo=false id=7 name= status=0 amt=0 total=0 code=X pos=Id=CONST(7)');
-        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=true temp=false gs={} grp=0 n=5 key=Id asc=true mo=false id=7 name= status=0 amt=0 total=0 code=X pos=Id=CONST(7)');
-        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('caller after', 'ld=true temp=false gs={} grp=0 n=5 key=Id asc=true mo=false id=7 name= status=0 amt=0 total=0 code=X pos=Id=CONST(7)');
-        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure Pg_Tab_Card_OpenNewIdTyped_OneProcedure()
-    // CLAIM: when the action calls one local page procedure that does the same statements, the setup of the cell A_Validate_TabPage_Card_OpenNewIdTyped reads in every slot (page rec, copy, trigger rec, caller after, each with its view) as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls one local page procedure that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_Card_OpenNewIdTyped.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -2916,7 +2786,7 @@ codeunit 91025 "BVP Page Procedure Tests"
 
     [Test]
     procedure Pg_Tab_Card_OpenNewIdTyped_TwoProcedures()
-    // CLAIM: when the action calls a local page procedure that calls a second one which does the same statements, the setup of the cell A_Validate_TabPage_Card_OpenNewIdTyped reads in every slot as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls a local page procedure that calls a second one that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_Card_OpenNewIdTyped.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -2939,27 +2809,8 @@ codeunit 91025 "BVP Page Procedure Tests"
     end;
 
     [Test]
-    procedure Pg_Tab_CardSourceTableView_OpenEditGoToKey_Direct()
-    // CLAIM: the action of a page validates Code on Rec itself in the setup of the cell A_Validate_TabPage_CardSourceTableView_OpenEditGoToKey: the slot values below are what the direct form reads (the twin of the procedure forms in this file).
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Run_Tab_CardSourceTableView_OpenEditGoToKey('D');
-        ObserveTab(Observer, true);
-        Observer.Expect('page rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code= pos=Id=CONST(1)');
-        Observer.Expect('page rec view', 'VERSION(1) SORTING(Name)');
-        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
-        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
-        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Name)');
-        Observer.Expect('caller after', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
-        Observer.Expect('caller after view', 'VERSION(1) SORTING(Name)');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure Pg_Tab_CardSourceTableView_OpenEditGoToKey_OneProcedure()
-    // CLAIM: when the action calls one local page procedure that does the same statements, the setup of the cell A_Validate_TabPage_CardSourceTableView_OpenEditGoToKey reads in every slot (page rec, copy, trigger rec, caller after, each with its view) as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls one local page procedure that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_CardSourceTableView_OpenEditGoToKey.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -2983,7 +2834,7 @@ codeunit 91025 "BVP Page Procedure Tests"
 
     [Test]
     procedure Pg_Tab_CardSourceTableView_OpenEditGoToKey_TwoProcedures()
-    // CLAIM: when the action calls a local page procedure that calls a second one which does the same statements, the setup of the cell A_Validate_TabPage_CardSourceTableView_OpenEditGoToKey reads in every slot as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls a local page procedure that calls a second one that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_CardSourceTableView_OpenEditGoToKey.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -3006,27 +2857,8 @@ codeunit 91025 "BVP Page Procedure Tests"
     end;
 
     [Test]
-    procedure Pg_Tab_ListSourceTableView_OpenEditGoToKeySecondRow_Direct()
-    // CLAIM: the action of a page validates Code on Rec itself in the setup of the cell A_Validate_TabPage_ListSourceTableView_OpenEditGoToKeySecondRow: the slot values below are what the direct form reads (the twin of the procedure forms in this file).
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Run_Tab_ListSourceTableView_OpenEditGoToKeySecondRow('D');
-        ObserveTab(Observer, true);
-        Observer.Expect('page rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code= pos=Id=CONST(1)');
-        Observer.Expect('page rec view', 'VERSION(1) SORTING(Name)');
-        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
-        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
-        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Name)');
-        Observer.Expect('caller after', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
-        Observer.Expect('caller after view', 'VERSION(1) SORTING(Name)');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure Pg_Tab_ListSourceTableView_OpenEditGoToKeySecondRow_OneProcedure()
-    // CLAIM: when the action calls one local page procedure that does the same statements, the setup of the cell A_Validate_TabPage_ListSourceTableView_OpenEditGoToKeySecondRow reads in every slot (page rec, copy, trigger rec, caller after, each with its view) as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls one local page procedure that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_ListSourceTableView_OpenEditGoToKeySecondRow.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -3050,7 +2882,7 @@ codeunit 91025 "BVP Page Procedure Tests"
 
     [Test]
     procedure Pg_Tab_ListSourceTableView_OpenEditGoToKeySecondRow_TwoProcedures()
-    // CLAIM: when the action calls a local page procedure that calls a second one which does the same statements, the setup of the cell A_Validate_TabPage_ListSourceTableView_OpenEditGoToKeySecondRow reads in every slot as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls a local page procedure that calls a second one that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_ListSourceTableView_OpenEditGoToKeySecondRow.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -3073,27 +2905,8 @@ codeunit 91025 "BVP Page Procedure Tests"
     end;
 
     [Test]
-    procedure Pg_Tab_ListSourceTableView_OpenEditFirstRow_Direct()
-    // CLAIM: the action of a page validates Code on Rec itself in the setup of the cell A_Validate_TabPage_ListSourceTableView_OpenEditFirstRow: the slot values below are what the direct form reads (the twin of the procedure forms in this file).
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Run_Tab_ListSourceTableView_OpenEditFirstRow('D');
-        ObserveTab(Observer, true);
-        Observer.Expect('page rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code= pos=Id=CONST(3)');
-        Observer.Expect('page rec view', 'VERSION(1) SORTING(Name)');
-        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
-        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
-        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Name)');
-        Observer.Expect('caller after', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
-        Observer.Expect('caller after view', 'VERSION(1) SORTING(Name)');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure Pg_Tab_ListSourceTableView_OpenEditFirstRow_OneProcedure()
-    // CLAIM: when the action calls one local page procedure that does the same statements, the setup of the cell A_Validate_TabPage_ListSourceTableView_OpenEditFirstRow reads in every slot (page rec, copy, trigger rec, caller after, each with its view) as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls one local page procedure that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_ListSourceTableView_OpenEditFirstRow.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -3117,7 +2930,7 @@ codeunit 91025 "BVP Page Procedure Tests"
 
     [Test]
     procedure Pg_Tab_ListSourceTableView_OpenEditFirstRow_TwoProcedures()
-    // CLAIM: when the action calls a local page procedure that calls a second one which does the same statements, the setup of the cell A_Validate_TabPage_ListSourceTableView_OpenEditFirstRow reads in every slot as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls a local page procedure that calls a second one that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_ListSourceTableView_OpenEditFirstRow.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -3140,27 +2953,8 @@ codeunit 91025 "BVP Page Procedure Tests"
     end;
 
     [Test]
-    procedure Pg_Tab_ListSourceTableView_OpenViewGoToKeySecondRow_Direct()
-    // CLAIM: the action of a page validates Code on Rec itself in the setup of the cell A_Validate_TabPage_ListSourceTableView_OpenViewGoToKeySecondRow: the slot values below are what the direct form reads (the twin of the procedure forms in this file).
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Run_Tab_ListSourceTableView_OpenViewGoToKeySecondRow('D');
-        ObserveTab(Observer, true);
-        Observer.Expect('page rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code= pos=Id=CONST(1)');
-        Observer.Expect('page rec view', 'VERSION(1) SORTING(Name)');
-        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
-        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
-        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Name)');
-        Observer.Expect('caller after', 'ld=true temp=false gs={2:Status: Open;} grp=0 n=2 key=Name asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
-        Observer.Expect('caller after view', 'VERSION(1) SORTING(Name)');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure Pg_Tab_ListSourceTableView_OpenViewGoToKeySecondRow_OneProcedure()
-    // CLAIM: when the action calls one local page procedure that does the same statements, the setup of the cell A_Validate_TabPage_ListSourceTableView_OpenViewGoToKeySecondRow reads in every slot (page rec, copy, trigger rec, caller after, each with its view) as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls one local page procedure that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_ListSourceTableView_OpenViewGoToKeySecondRow.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -3184,7 +2978,7 @@ codeunit 91025 "BVP Page Procedure Tests"
 
     [Test]
     procedure Pg_Tab_ListSourceTableView_OpenViewGoToKeySecondRow_TwoProcedures()
-    // CLAIM: when the action calls a local page procedure that calls a second one which does the same statements, the setup of the cell A_Validate_TabPage_ListSourceTableView_OpenViewGoToKeySecondRow reads in every slot as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls a local page procedure that calls a second one that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_ListSourceTableView_OpenViewGoToKeySecondRow.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -3207,27 +3001,8 @@ codeunit 91025 "BVP Page Procedure Tests"
     end;
 
     [Test]
-    procedure Pg_Tab_List_OpenEditGoToKeySecondRow_Direct()
-    // CLAIM: the action of a page validates Code on Rec itself in the setup of the cell A_Validate_TabPage_List_OpenEditGoToKeySecondRow: the slot values below are what the direct form reads (the twin of the procedure forms in this file).
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Run_Tab_List_OpenEditGoToKeySecondRow('D');
-        ObserveTab(Observer, true);
-        Observer.Expect('page rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code= pos=Id=CONST(2)');
-        Observer.Expect('page rec view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
-        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
-        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('caller after', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
-        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure Pg_Tab_List_OpenEditGoToKeySecondRow_OneProcedure()
-    // CLAIM: when the action calls one local page procedure that does the same statements, the setup of the cell A_Validate_TabPage_List_OpenEditGoToKeySecondRow reads in every slot (page rec, copy, trigger rec, caller after, each with its view) as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls one local page procedure that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_List_OpenEditGoToKeySecondRow.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -3251,7 +3026,7 @@ codeunit 91025 "BVP Page Procedure Tests"
 
     [Test]
     procedure Pg_Tab_List_OpenEditGoToKeySecondRow_TwoProcedures()
-    // CLAIM: when the action calls a local page procedure that calls a second one which does the same statements, the setup of the cell A_Validate_TabPage_List_OpenEditGoToKeySecondRow reads in every slot as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls a local page procedure that calls a second one that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_List_OpenEditGoToKeySecondRow.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -3274,27 +3049,8 @@ codeunit 91025 "BVP Page Procedure Tests"
     end;
 
     [Test]
-    procedure Pg_Tab_List_OpenEditFirstRow_Direct()
-    // CLAIM: the action of a page validates Code on Rec itself in the setup of the cell A_Validate_TabPage_List_OpenEditFirstRow: the slot values below are what the direct form reads (the twin of the procedure forms in this file).
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Run_Tab_List_OpenEditFirstRow('D');
-        ObserveTab(Observer, true);
-        Observer.Expect('page rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code= pos=Id=CONST(1)');
-        Observer.Expect('page rec view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
-        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
-        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('caller after', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
-        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure Pg_Tab_List_OpenEditFirstRow_OneProcedure()
-    // CLAIM: when the action calls one local page procedure that does the same statements, the setup of the cell A_Validate_TabPage_List_OpenEditFirstRow reads in every slot (page rec, copy, trigger rec, caller after, each with its view) as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls one local page procedure that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_List_OpenEditFirstRow.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -3318,7 +3074,7 @@ codeunit 91025 "BVP Page Procedure Tests"
 
     [Test]
     procedure Pg_Tab_List_OpenEditFirstRow_TwoProcedures()
-    // CLAIM: when the action calls a local page procedure that calls a second one which does the same statements, the setup of the cell A_Validate_TabPage_List_OpenEditFirstRow reads in every slot as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls a local page procedure that calls a second one that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_List_OpenEditFirstRow.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -3341,27 +3097,8 @@ codeunit 91025 "BVP Page Procedure Tests"
     end;
 
     [Test]
-    procedure Pg_Tab_List_OpenEditNext_Direct()
-    // CLAIM: the action of a page validates Code on Rec itself in the setup of the cell A_Validate_TabPage_List_OpenEditNext: the slot values below are what the direct form reads (the twin of the procedure forms in this file).
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Run_Tab_List_OpenEditNext('D');
-        ObserveTab(Observer, true);
-        Observer.Expect('page rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code= pos=Id=CONST(2)');
-        Observer.Expect('page rec view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
-        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
-        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('caller after', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
-        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure Pg_Tab_List_OpenEditNext_OneProcedure()
-    // CLAIM: when the action calls one local page procedure that does the same statements, the setup of the cell A_Validate_TabPage_List_OpenEditNext reads in every slot (page rec, copy, trigger rec, caller after, each with its view) as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls one local page procedure that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_List_OpenEditNext.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -3385,7 +3122,7 @@ codeunit 91025 "BVP Page Procedure Tests"
 
     [Test]
     procedure Pg_Tab_List_OpenEditNext_TwoProcedures()
-    // CLAIM: when the action calls a local page procedure that calls a second one which does the same statements, the setup of the cell A_Validate_TabPage_List_OpenEditNext reads in every slot as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls a local page procedure that calls a second one that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_List_OpenEditNext.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -3408,27 +3145,8 @@ codeunit 91025 "BVP Page Procedure Tests"
     end;
 
     [Test]
-    procedure Pg_Tab_List_OpenEditLast_Direct()
-    // CLAIM: the action of a page validates Code on Rec itself in the setup of the cell A_Validate_TabPage_List_OpenEditLast: the slot values below are what the direct form reads (the twin of the procedure forms in this file).
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Run_Tab_List_OpenEditLast('D');
-        ObserveTab(Observer, true);
-        Observer.Expect('page rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=4 name=D-NAME status=1 amt=40 total=0 code= pos=Id=CONST(4)');
-        Observer.Expect('page rec view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=4 name=D-NAME status=1 amt=40 total=0 code=X pos=Id=CONST(4)');
-        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=4 name=D-NAME status=1 amt=40 total=0 code=X pos=Id=CONST(4)');
-        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('caller after', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=4 name=D-NAME status=1 amt=40 total=0 code=X pos=Id=CONST(4)');
-        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure Pg_Tab_List_OpenEditLast_OneProcedure()
-    // CLAIM: when the action calls one local page procedure that does the same statements, the setup of the cell A_Validate_TabPage_List_OpenEditLast reads in every slot (page rec, copy, trigger rec, caller after, each with its view) as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls one local page procedure that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_List_OpenEditLast.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -3452,7 +3170,7 @@ codeunit 91025 "BVP Page Procedure Tests"
 
     [Test]
     procedure Pg_Tab_List_OpenEditLast_TwoProcedures()
-    // CLAIM: when the action calls a local page procedure that calls a second one which does the same statements, the setup of the cell A_Validate_TabPage_List_OpenEditLast reads in every slot as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls a local page procedure that calls a second one that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_List_OpenEditLast.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -3475,27 +3193,8 @@ codeunit 91025 "BVP Page Procedure Tests"
     end;
 
     [Test]
-    procedure Pg_Tab_List_OpenEditGoToKeyThirdRow_Direct()
-    // CLAIM: the action of a page validates Code on Rec itself in the setup of the cell A_Validate_TabPage_List_OpenEditGoToKeyThirdRow: the slot values below are what the direct form reads (the twin of the procedure forms in this file).
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Run_Tab_List_OpenEditGoToKeyThirdRow('D');
-        ObserveTab(Observer, true);
-        Observer.Expect('page rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code= pos=Id=CONST(3)');
-        Observer.Expect('page rec view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
-        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
-        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('caller after', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
-        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure Pg_Tab_List_OpenEditGoToKeyThirdRow_OneProcedure()
-    // CLAIM: when the action calls one local page procedure that does the same statements, the setup of the cell A_Validate_TabPage_List_OpenEditGoToKeyThirdRow reads in every slot (page rec, copy, trigger rec, caller after, each with its view) as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls one local page procedure that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_List_OpenEditGoToKeyThirdRow.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -3519,7 +3218,7 @@ codeunit 91025 "BVP Page Procedure Tests"
 
     [Test]
     procedure Pg_Tab_List_OpenEditGoToKeyThirdRow_TwoProcedures()
-    // CLAIM: when the action calls a local page procedure that calls a second one which does the same statements, the setup of the cell A_Validate_TabPage_List_OpenEditGoToKeyThirdRow reads in every slot as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls a local page procedure that calls a second one that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_List_OpenEditGoToKeyThirdRow.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -3542,27 +3241,8 @@ codeunit 91025 "BVP Page Procedure Tests"
     end;
 
     [Test]
-    procedure Pg_Tab_List_RunFilteredGoToKeyThirdRow_Direct()
-    // CLAIM: the action of a page validates Code on Rec itself in the setup of the cell A_Validate_TabPage_List_RunFilteredGoToKeyThirdRow: the slot values below are what the direct form reads (the twin of the procedure forms in this file).
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Run_Tab_List_RunFilteredGoToKeyThirdRow('D');
-        ObserveTab(Observer, true);
-        Observer.Expect('page rec', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code= pos=Id=CONST(3)');
-        Observer.Expect('page rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
-        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
-        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
-        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
-        Observer.Expect('caller after', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
-        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure Pg_Tab_List_RunFilteredGoToKeyThirdRow_OneProcedure()
-    // CLAIM: when the action calls one local page procedure that does the same statements, the setup of the cell A_Validate_TabPage_List_RunFilteredGoToKeyThirdRow reads in every slot (page rec, copy, trigger rec, caller after, each with its view) as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls one local page procedure that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_List_RunFilteredGoToKeyThirdRow.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -3586,7 +3266,7 @@ codeunit 91025 "BVP Page Procedure Tests"
 
     [Test]
     procedure Pg_Tab_List_RunFilteredGoToKeyThirdRow_TwoProcedures()
-    // CLAIM: when the action calls a local page procedure that calls a second one which does the same statements, the setup of the cell A_Validate_TabPage_List_RunFilteredGoToKeyThirdRow reads in every slot as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls a local page procedure that calls a second one that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_List_RunFilteredGoToKeyThirdRow.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -3609,29 +3289,9 @@ codeunit 91025 "BVP Page Procedure Tests"
     end;
 
     [Test]
-    [HandlerFunctions('CardHD')]
-    procedure Pg_Tab_Card_RunModalFiltered_Direct()
-    // CLAIM: the action of a page validates Code on Rec itself in the setup of the cell A_Validate_TabPage_Card_RunModalFiltered: the slot values below are what the direct form reads (the twin of the procedure forms in this file).
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Run_Tab_Card_RunModalFiltered('D');
-        ObserveTab(Observer, true);
-        Observer.Expect('page rec', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code= pos=Id=CONST(1)');
-        Observer.Expect('page rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
-        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
-        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
-        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
-        Observer.Expect('caller after', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=1 name=C-NAME status=0 amt=30 total=0 code=X pos=Id=CONST(1)');
-        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
-        Observer.Verify();
-    end;
-
-    [Test]
     [HandlerFunctions('CardHD,CardHP1')]
     procedure Pg_Tab_Card_RunModalFiltered_OneProcedure()
-    // CLAIM: when the action calls one local page procedure that does the same statements, the setup of the cell A_Validate_TabPage_Card_RunModalFiltered reads in every slot (page rec, copy, trigger rec, caller after, each with its view) as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls one local page procedure that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_Card_RunModalFiltered.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -3656,7 +3316,7 @@ codeunit 91025 "BVP Page Procedure Tests"
     [Test]
     [HandlerFunctions('CardHD,CardHP2')]
     procedure Pg_Tab_Card_RunModalFiltered_TwoProcedures()
-    // CLAIM: when the action calls a local page procedure that calls a second one which does the same statements, the setup of the cell A_Validate_TabPage_Card_RunModalFiltered reads in every slot as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls a local page procedure that calls a second one that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_Card_RunModalFiltered.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -3679,29 +3339,9 @@ codeunit 91025 "BVP Page Procedure Tests"
     end;
 
     [Test]
-    [HandlerFunctions('CardHD')]
-    procedure Pg_Tab_Card_RunModalFilteredAfterGet_Direct()
-    // CLAIM: the action of a page validates Code on Rec itself in the setup of the cell A_Validate_TabPage_Card_RunModalFilteredAfterGet: the slot values below are what the direct form reads (the twin of the procedure forms in this file).
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Run_Tab_Card_RunModalFilteredAfterGet('D');
-        ObserveTab(Observer, true);
-        Observer.Expect('page rec', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code= pos=Id=CONST(3)');
-        Observer.Expect('page rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
-        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
-        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
-        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
-        Observer.Expect('caller after', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
-        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
-        Observer.Verify();
-    end;
-
-    [Test]
     [HandlerFunctions('CardHD,CardHP1')]
     procedure Pg_Tab_Card_RunModalFilteredAfterGet_OneProcedure()
-    // CLAIM: when the action calls one local page procedure that does the same statements, the setup of the cell A_Validate_TabPage_Card_RunModalFilteredAfterGet reads in every slot (page rec, copy, trigger rec, caller after, each with its view) as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls one local page procedure that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_Card_RunModalFilteredAfterGet.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -3726,7 +3366,7 @@ codeunit 91025 "BVP Page Procedure Tests"
     [Test]
     [HandlerFunctions('CardHD,CardHP2')]
     procedure Pg_Tab_Card_RunModalFilteredAfterGet_TwoProcedures()
-    // CLAIM: when the action calls a local page procedure that calls a second one which does the same statements, the setup of the cell A_Validate_TabPage_Card_RunModalFilteredAfterGet reads in every slot as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls a local page procedure that calls a second one that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_Card_RunModalFilteredAfterGet.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -3749,29 +3389,9 @@ codeunit 91025 "BVP Page Procedure Tests"
     end;
 
     [Test]
-    [HandlerFunctions('CardHD')]
-    procedure Pg_Tab_Card_RunModalUnfilteredAfterGet_Direct()
-    // CLAIM: the action of a page validates Code on Rec itself in the setup of the cell A_Validate_TabPage_Card_RunModalUnfilteredAfterGet: the slot values below are what the direct form reads (the twin of the procedure forms in this file).
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Run_Tab_Card_RunModalUnfilteredAfterGet('D');
-        ObserveTab(Observer, true);
-        Observer.Expect('page rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code= pos=Id=CONST(2)');
-        Observer.Expect('page rec view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
-        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
-        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('caller after', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=2 name=B-NAME status=1 amt=20 total=0 code=X pos=Id=CONST(2)');
-        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
-        Observer.Verify();
-    end;
-
-    [Test]
     [HandlerFunctions('CardHD,CardHP1')]
     procedure Pg_Tab_Card_RunModalUnfilteredAfterGet_OneProcedure()
-    // CLAIM: when the action calls one local page procedure that does the same statements, the setup of the cell A_Validate_TabPage_Card_RunModalUnfilteredAfterGet reads in every slot (page rec, copy, trigger rec, caller after, each with its view) as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls one local page procedure that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_Card_RunModalUnfilteredAfterGet.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -3796,7 +3416,7 @@ codeunit 91025 "BVP Page Procedure Tests"
     [Test]
     [HandlerFunctions('CardHD,CardHP2')]
     procedure Pg_Tab_Card_RunModalUnfilteredAfterGet_TwoProcedures()
-    // CLAIM: when the action calls a local page procedure that calls a second one which does the same statements, the setup of the cell A_Validate_TabPage_Card_RunModalUnfilteredAfterGet reads in every slot as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls a local page procedure that calls a second one that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_Card_RunModalUnfilteredAfterGet.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -3819,29 +3439,9 @@ codeunit 91025 "BVP Page Procedure Tests"
     end;
 
     [Test]
-    [HandlerFunctions('ListHD')]
-    procedure Pg_Tab_List_RunModalFilteredGoToKeyThirdRow_Direct()
-    // CLAIM: the action of a page validates Code on Rec itself in the setup of the cell A_Validate_TabPage_List_RunModalFilteredGoToKeyThirdRow: the slot values below are what the direct form reads (the twin of the procedure forms in this file).
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Run_Tab_List_RunModalFilteredGoToKeyThirdRow('D');
-        ObserveTab(Observer, true);
-        Observer.Expect('page rec', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code= pos=Id=CONST(3)');
-        Observer.Expect('page rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
-        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
-        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
-        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
-        Observer.Expect('caller after', 'ld=true temp=false gs={0:Status: Open;} grp=0 n=2 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
-        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
-        Observer.Verify();
-    end;
-
-    [Test]
     [HandlerFunctions('ListHD,ListHP1')]
     procedure Pg_Tab_List_RunModalFilteredGoToKeyThirdRow_OneProcedure()
-    // CLAIM: when the action calls one local page procedure that does the same statements, the setup of the cell A_Validate_TabPage_List_RunModalFilteredGoToKeyThirdRow reads in every slot (page rec, copy, trigger rec, caller after, each with its view) as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls one local page procedure that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_List_RunModalFilteredGoToKeyThirdRow.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -3866,7 +3466,7 @@ codeunit 91025 "BVP Page Procedure Tests"
     [Test]
     [HandlerFunctions('ListHD,ListHP2')]
     procedure Pg_Tab_List_RunModalFilteredGoToKeyThirdRow_TwoProcedures()
-    // CLAIM: when the action calls a local page procedure that calls a second one which does the same statements, the setup of the cell A_Validate_TabPage_List_RunModalFilteredGoToKeyThirdRow reads in every slot as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls a local page procedure that calls a second one that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_List_RunModalFilteredGoToKeyThirdRow.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -3889,29 +3489,9 @@ codeunit 91025 "BVP Page Procedure Tests"
     end;
 
     [Test]
-    [HandlerFunctions('ListHD')]
-    procedure Pg_Tab_List_RunModalUnfilteredGoToKeyThirdRow_Direct()
-    // CLAIM: the action of a page validates Code on Rec itself in the setup of the cell A_Validate_TabPage_List_RunModalUnfilteredGoToKeyThirdRow: the slot values below are what the direct form reads (the twin of the procedure forms in this file).
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Run_Tab_List_RunModalUnfilteredGoToKeyThirdRow('D');
-        ObserveTab(Observer, true);
-        Observer.Expect('page rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code= pos=Id=CONST(3)');
-        Observer.Expect('page rec view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('copy', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
-        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
-        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('caller after', 'ld=true temp=false gs={} grp=0 n=4 key=Id asc=true mo=false id=3 name=A-NAME status=0 amt=10 total=0 code=X pos=Id=CONST(3)');
-        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
-        Observer.Verify();
-    end;
-
-    [Test]
     [HandlerFunctions('ListHD,ListHP1')]
     procedure Pg_Tab_List_RunModalUnfilteredGoToKeyThirdRow_OneProcedure()
-    // CLAIM: when the action calls one local page procedure that does the same statements, the setup of the cell A_Validate_TabPage_List_RunModalUnfilteredGoToKeyThirdRow reads in every slot (page rec, copy, trigger rec, caller after, each with its view) as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls one local page procedure that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_List_RunModalUnfilteredGoToKeyThirdRow.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -3936,7 +3516,7 @@ codeunit 91025 "BVP Page Procedure Tests"
     [Test]
     [HandlerFunctions('ListHD,ListHP2')]
     procedure Pg_Tab_List_RunModalUnfilteredGoToKeyThirdRow_TwoProcedures()
-    // CLAIM: when the action calls a local page procedure that calls a second one which does the same statements, the setup of the cell A_Validate_TabPage_List_RunModalUnfilteredGoToKeyThirdRow reads in every slot as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls a local page procedure that calls a second one that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_TabPage_List_RunModalUnfilteredGoToKeyThirdRow.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -3959,25 +3539,8 @@ codeunit 91025 "BVP Page Procedure Tests"
     end;
 
     [Test]
-    procedure Pg_Own_ListRunFiltered_Direct()
-    // CLAIM: the action of a page validates Code on Rec itself in the setup of the cell A_Validate_Proc_PageAction_ListRunFiltered: the slot values below are what the direct form reads (the twin of the procedure forms in this file).
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Run_Own_ListRunFiltered('D');
-        ObserveOwn(Observer, false);
-        Observer.Expect('copy', 'ld=Yes temp=No gs={} grp=0 n=3 key=Id asc=Yes iso=Default mo=No id=1 name=C-NAME');
-        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=Yes temp=No gs={0:Status: Open;} grp=0 n=2 key=Id asc=Yes iso=Default mo=No id=1 name=C-NAME');
-        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
-        Observer.Expect('caller after', 'ld=Yes temp=No gs={0:Status: Open;} grp=0 n=2 key=Id asc=Yes iso=Default mo=No id=1 name=C-NAME');
-        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure Pg_Own_ListRunFiltered_OneProcedure()
-    // CLAIM: when the action calls one local page procedure that does the same statements, the setup of the cell A_Validate_Proc_PageAction_ListRunFiltered reads in every slot (page rec, copy, trigger rec, caller after, each with its view) as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls one local page procedure that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_Proc_PageAction_ListRunFiltered.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -3999,7 +3562,7 @@ codeunit 91025 "BVP Page Procedure Tests"
 
     [Test]
     procedure Pg_Own_ListRunFiltered_TwoProcedures()
-    // CLAIM: when the action calls a local page procedure that calls a second one which does the same statements, the setup of the cell A_Validate_Proc_PageAction_ListRunFiltered reads in every slot as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls a local page procedure that calls a second one that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_Proc_PageAction_ListRunFiltered.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -4020,25 +3583,8 @@ codeunit 91025 "BVP Page Procedure Tests"
     end;
 
     [Test]
-    procedure Pg_Own_ListFilteredInOnOpenPage_Direct()
-    // CLAIM: the action of a page validates Code on Rec itself in the setup of the cell A_Validate_Proc_PageAction_ListFilteredInOnOpenPage: the slot values below are what the direct form reads (the twin of the procedure forms in this file).
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Run_Own_ListFilteredInOnOpenPage('D');
-        ObserveOwn(Observer, false);
-        Observer.Expect('copy', 'ld=Yes temp=No gs={} grp=0 n=3 key=Id asc=Yes iso=Default mo=No id=1 name=C-NAME');
-        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=Yes temp=No gs={2:Flag: Yes;} grp=0 n=2 key=Id asc=Yes iso=Default mo=No id=1 name=C-NAME');
-        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('caller after', 'ld=Yes temp=No gs={2:Flag: Yes;} grp=0 n=2 key=Id asc=Yes iso=Default mo=No id=1 name=C-NAME');
-        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id)');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure Pg_Own_ListFilteredInOnOpenPage_OneProcedure()
-    // CLAIM: when the action calls one local page procedure that does the same statements, the setup of the cell A_Validate_Proc_PageAction_ListFilteredInOnOpenPage reads in every slot (page rec, copy, trigger rec, caller after, each with its view) as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls one local page procedure that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_Proc_PageAction_ListFilteredInOnOpenPage.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -4060,7 +3606,7 @@ codeunit 91025 "BVP Page Procedure Tests"
 
     [Test]
     procedure Pg_Own_ListFilteredInOnOpenPage_TwoProcedures()
-    // CLAIM: when the action calls a local page procedure that calls a second one which does the same statements, the setup of the cell A_Validate_Proc_PageAction_ListFilteredInOnOpenPage reads in every slot as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls a local page procedure that calls a second one that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_Proc_PageAction_ListFilteredInOnOpenPage.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -4081,25 +3627,8 @@ codeunit 91025 "BVP Page Procedure Tests"
     end;
 
     [Test]
-    procedure Pg_Own_CardRunFiltered_Direct()
-    // CLAIM: the action of a page validates Code on Rec itself in the setup of the cell A_Validate_Proc_PageAction_CardRunFiltered: the slot values below are what the direct form reads (the twin of the procedure forms in this file).
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Run_Own_CardRunFiltered('D');
-        ObserveOwn(Observer, false);
-        Observer.Expect('copy', 'ld=Yes temp=No gs={} grp=0 n=3 key=Id asc=Yes iso=Default mo=No id=1 name=C-NAME');
-        Observer.Expect('copy view', 'VERSION(1) SORTING(Id)');
-        Observer.Expect('trigger rec', 'ld=Yes temp=No gs={0:Status: Open;} grp=0 n=2 key=Id asc=Yes iso=Default mo=No id=1 name=C-NAME');
-        Observer.Expect('trigger rec view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
-        Observer.Expect('caller after', 'ld=Yes temp=No gs={0:Status: Open;} grp=0 n=2 key=Id asc=Yes iso=Default mo=No id=1 name=C-NAME');
-        Observer.Expect('caller after view', 'VERSION(1) SORTING(Id) WHERE(Status=FILTER(Open))');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure Pg_Own_CardRunFiltered_OneProcedure()
-    // CLAIM: when the action calls one local page procedure that does the same statements, the setup of the cell A_Validate_Proc_PageAction_CardRunFiltered reads in every slot (page rec, copy, trigger rec, caller after, each with its view) as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls one local page procedure that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_Proc_PageAction_CardRunFiltered.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
@@ -4121,7 +3650,7 @@ codeunit 91025 "BVP Page Procedure Tests"
 
     [Test]
     procedure Pg_Own_CardRunFiltered_TwoProcedures()
-    // CLAIM: when the action calls a local page procedure that calls a second one which does the same statements, the setup of the cell A_Validate_Proc_PageAction_CardRunFiltered reads in every slot as the direct form of the same setup, run in this test first (equals the direct form: true).
+    // CLAIM: when the action calls a local page procedure that calls a second one that does the same statements, every slot (page rec, copy, trigger rec, caller after, each with its view) reads as in the direct form of the same setup, which this test runs first (equals the direct form: true) and whose values are those of the existing cell A_Validate_Proc_PageAction_CardRunFiltered.
     var
         Observer: Codeunit "Probe Observer";
         DirectText: Text;
