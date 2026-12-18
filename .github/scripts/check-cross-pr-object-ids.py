@@ -35,11 +35,11 @@ until one of them renumbers.
 Shared history
 --------------
 An id that two PRs both claim is not a collision when it is already declared
-at the merge base of the two heads: both got the object from the same commit,
+at a merge base of the two heads: both got the object from the same commit,
 so it is one object. This covers a PR contained in another (a merge train, a
 stacked PR: the merge base is the contained head) and two PRs that share a
 third PR's commits (a PR stacked on a PR that a train also merges: the merge
-base is that third PR's head). The check uses `git merge-base` on the
+base is that third PR's head). The check uses `git merge-base --all` on the
 pull/N/head refs it already fetches.
 
 Modes
@@ -194,6 +194,21 @@ def base_decls(base, ref):
     return _base_cache[mb]
 
 
+def shared_decls(ref_a, ref_b):
+    """Set of (kind, id) declared at any merge base of two PR heads.
+
+    Two heads that both merged master and a third PR have more than one best
+    common ancestor, and plain `git merge-base` prints only one of them.
+    """
+    out = run("git", "merge-base", "--all", ref_a, ref_b, check=False).stdout
+    shared = set()
+    for mb in out.split():
+        if mb not in _base_cache:
+            _base_cache[mb] = set(decls_at(mb))
+        shared |= _base_cache[mb]
+    return shared
+
+
 def fetch_pr(repo_unused, number, sha):
     ref = f"refs/remotes/xpr/{number}"
     run("git", "fetch", "--no-tags", "--quiet", "origin",
@@ -251,14 +266,14 @@ def main() -> int:
     else:
         pairs = list(combinations(sorted(claimed), 2))
 
-    # An id both PRs claim that is already declared at the merge base of the two
+    # An id both PRs claim that is already declared at a merge base of the two
     # heads came to both from the same commit: one object, not two claims.
     collisions = []
     for a, b in pairs:
         both = set(claimed[a]) & set(claimed[b])
         if not both:
             continue
-        shared = base_decls(refs[a], refs[b])
+        shared = shared_decls(refs[a], refs[b])
         same = both & shared
         if same:
             print(f"  PR #{a} and PR #{b}: {len(same)} shared id(s) come from their "

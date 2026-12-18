@@ -117,6 +117,18 @@ def build(root: Path):
     (root / "Q1.al").write_text(obj("codeunit", 61900, "Stacked Dup"))
     git("add", "-A", cwd=root)
     git("commit", "-qm", "Q", cwd=root)
+    # "V" and "W" each merged A and the newer master in a different order, so
+    # they have two best common ancestors: A's head and master.
+    git("checkout", "-q", "-B", "V", "A", cwd=root)
+    git("merge", "-q", "--no-edit", "master", cwd=root)
+    (root / "V1.al").write_text(obj("codeunit", 61902, "V Own"))
+    git("add", "-A", cwd=root)
+    git("commit", "-qm", "V", cwd=root)
+    git("checkout", "-q", "-B", "W", "master", cwd=root)
+    git("merge", "-q", "--no-edit", "A", cwd=root)
+    (root / "W1.al").write_text(obj("codeunit", 61903, "W Own"))
+    git("add", "-A", cwd=root)
+    git("commit", "-qm", "W", cwd=root)
     git("checkout", "-q", "master", cwd=root)
 
 
@@ -203,6 +215,8 @@ def main() -> int:
              {1: "A", 2: "T"}, "", 0),
             ("two PRs that share a third PR's commits do NOT collide",
              {1: "T", 2: "P"}, "1", 0),
+            ("two PRs that both merged a third PR and master do NOT collide",
+             {1: "V", 2: "W"}, "1", 0),
             ("shared commits do not hide a real clash",
              {1: "T", 2: "Q"}, "1", 1),
             # label, refs, PR_NUMBER, expected, advisory
