@@ -7,6 +7,7 @@ table 88235 "LT ERQ XA Row"
 
 // Fixtures of the request page matrix of a report extension (al-runner issue 10580), app A: the log, a base report, an extension of it in this app,
 // and a caller that raises an event with the report variable by var.
+// singleinstance-shared-on-purpose: the log is one session-wide record that the reports and extensions write to; every test clears it (Reset in its setup) before it runs, so no test reads what another test codeunit left.
 codeunit 88231 "LT ERQ XA Log"
 {
     SingleInstance = true;

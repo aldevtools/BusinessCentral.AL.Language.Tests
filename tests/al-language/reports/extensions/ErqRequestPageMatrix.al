@@ -11,7 +11,10 @@
 //   subscriber that calls a procedure of the extension, then run by the caller. One extension and two extensions of one report. Base report in
 //   another app than the extensions (ErqRequestPageXApp.al).
 //   Compiler facts (must-not-compile): OnInit on the request page of a reportextension and OnAfterLookup in modify() are not valid triggers.
-// BC versions: 27 to 29 (CI matrix)
+// singleinstance-shared-on-purpose: the log is one session-wide record that the reports and extensions write to; every test clears it (Reset in its setup) before it runs, so no test reads what another test codeunit left.
+// BC versions: 27 to 29 (CI matrix). Measured on 27.5, 28.5 and 29.0: the same in every cell except one. BC 27.5 never runs the OnAfterGetCurrRecord
+//   trigger of an extension on the request page (28.5 and 29.0 run it after the open and after Cancel, lookup and assist edit); the log
+//   entries 'eN aftergetcurrrecord' are therefore under #if BC28PLUS. BC 28.0 was not measured.
 
 codeunit 88211 "LT ERQ Log"
 {
@@ -344,13 +347,12 @@ codeunit 88220 "LT ERQ1 Query"
         Log.Reset();
     end;
 
-    local procedure Finish()
+    local procedure ObserveLogAndRows()
     var
         Row: Record "LT ERQ Row";
     begin
         Observer.Observe('log', Log.Take());
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
     end;
 
     [TryFunction]
@@ -385,7 +387,17 @@ codeunit 88220 "LT ERQ1 Query"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;h after OK;base PreReport base=1;e1 PreReport opened=Yes ext=0 explicit=No base=1;e1 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;h after OK;base PreReport base=1;e1 PreReport opened=Yes ext=0 explicit=No base=1;e1 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -396,7 +408,17 @@ codeunit 88220 "LT ERQ1 Query"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;h ext1=[0];h base=[1];e1 aftergetcurrrecord;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;h after Cancel;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;h ext1=[0];h base=[1];base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;h after Cancel;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -408,7 +430,17 @@ codeunit 88220 "LT ERQ1 Query"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', 'The page cannot be closed at this time.');
+        Observer.Expect('run|code', 'FormCloseNotAllowed');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;h after OK;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;h after OK;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -420,7 +452,17 @@ codeunit 88220 "LT ERQ1 Query"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', 'The page cannot be closed at this time.');
+        Observer.Expect('run|code', 'FormCloseNotAllowed');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;h after OK;e1 aftergetcurrrecord;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;h after Cancel;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;h after OK;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;h after Cancel;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -432,7 +474,17 @@ codeunit 88220 "LT ERQ1 Query"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', 'The page cannot be closed at this time.');
+        Observer.Expect('run|code', 'FormCloseNotAllowed');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;h after OK;base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;h after OK 2;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;h after OK;base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;h after OK 2;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -444,7 +496,17 @@ codeunit 88220 "LT ERQ1 Query"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', 'The page cannot be closed at this time.');
+        Observer.Expect('run|code', 'FormCloseNotAllowed');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;h ext1=[0];h base=[1];e1 aftergetcurrrecord;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;h after Cancel;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base PreReport base=1;e1 PreReport opened=Yes ext=0 explicit=No base=1;e1 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;h ext1=[0];h base=[1];base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;h after Cancel;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base PreReport base=1;e1 PreReport opened=Yes ext=0 explicit=No base=1;e1 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -456,7 +518,17 @@ codeunit 88220 "LT ERQ1 Query"
         ClearLastError();
         Observer.Observe('ok', Format(TryRunRequestPage()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', 'The page cannot be closed at this time.');
+        Observer.Expect('run|code', 'FormCloseNotAllowed');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;h after OK;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;parameters=empty;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;h after OK;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;parameters=empty;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -468,7 +540,17 @@ codeunit 88220 "LT ERQ1 Query"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;h ext1=[0];h base=[1];h leave;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;h ext1=[0];h base=[1];h leave;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -480,7 +562,17 @@ codeunit 88220 "LT ERQ1 Query"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', 'The page cannot be closed at this time.');
+        Observer.Expect('run|code', 'FormCloseNotAllowed');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;h after OK;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;h after OK;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -492,7 +584,17 @@ codeunit 88220 "LT ERQ1 Query"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', 'The page cannot be closed at this time.');
+        Observer.Expect('run|code', 'FormCloseNotAllowed');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;h after OK;e1 aftergetcurrrecord;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;h after Cancel;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;h after OK;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;h after Cancel;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -504,7 +606,17 @@ codeunit 88220 "LT ERQ1 Query"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', 'The page cannot be closed at this time.');
+        Observer.Expect('run|code', 'FormCloseNotAllowed');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;h ext1=[0];h base=[1];e1 aftergetcurrrecord;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;h after Cancel;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base PreReport base=1;e1 PreReport opened=Yes ext=0 explicit=No base=1;e1 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;h ext1=[0];h base=[1];base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;h after Cancel;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base PreReport base=1;e1 PreReport opened=Yes ext=0 explicit=No base=1;e1 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -517,7 +629,17 @@ codeunit 88220 "LT ERQ1 Query"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', 'The page cannot be closed at this time.');
+        Observer.Expect('run|code', 'FormCloseNotAllowed');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;h after OK;e1 aftergetcurrrecord;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;h after Cancel;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;h after OK;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;h after Cancel;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     local procedure Show(var RP: TestRequestPage "LT ERQ1 Base")
@@ -605,13 +727,12 @@ codeunit 88221 "LT ERQ1 Error"
         Log.Reset();
     end;
 
-    local procedure Finish()
+    local procedure ObserveLogAndRows()
     var
         Row: Record "LT ERQ Row";
     begin
         Observer.Observe('log', Log.Take());
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
     end;
 
     [TryFunction]
@@ -647,7 +768,12 @@ codeunit 88221 "LT ERQ1 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ1 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'e1 error in Open');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -660,7 +786,12 @@ codeunit 88221 "LT ERQ1 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ1 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'e1 error in Open');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -674,7 +805,12 @@ codeunit 88221 "LT ERQ1 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ1 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'e1 error in Open');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -686,7 +822,16 @@ codeunit 88221 "LT ERQ1 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ1 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'Unhandled UI: Message e1 error in Query');
+        Observer.Expect('run|code', 'TestWrapped:MissingUIHandler');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -699,7 +844,16 @@ codeunit 88221 "LT ERQ1 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ1 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'Unhandled UI: Message e1 error in Query');
+        Observer.Expect('run|code', 'TestWrapped:MissingUIHandler');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -713,7 +867,16 @@ codeunit 88221 "LT ERQ1 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ1 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'Unhandled UI: Message e1 error in Query');
+        Observer.Expect('run|code', 'TestWrapped:MissingUIHandler');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;');
+#endif
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -725,7 +888,16 @@ codeunit 88221 "LT ERQ1 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ1 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'One or more errors occurred while closing the page.\\e1 error in Close');
+        Observer.Expect('run|code', 'TestWrapped');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -738,7 +910,16 @@ codeunit 88221 "LT ERQ1 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ1 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'One or more errors occurred while closing the page.\\e1 error in Close');
+        Observer.Expect('run|code', 'TestWrapped');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -752,7 +933,16 @@ codeunit 88221 "LT ERQ1 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ1 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'One or more errors occurred while closing the page.\\e1 error in Close');
+        Observer.Expect('run|code', 'TestWrapped');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#endif
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -764,7 +954,16 @@ codeunit 88221 "LT ERQ1 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ1 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'Unhandled UI: Message e1 error in Query');
+        Observer.Expect('run|code', 'TestWrapped:MissingUIHandler');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;h ext1=[0];h base=[1];e1 aftergetcurrrecord;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;h ext1=[0];h base=[1];base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -776,7 +975,16 @@ codeunit 88221 "LT ERQ1 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ1 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'One or more errors occurred while closing the page.\\e1 error in Close');
+        Observer.Expect('run|code', 'TestWrapped');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;h ext1=[0];h base=[1];e1 aftergetcurrrecord;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;h ext1=[0];h base=[1];base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -790,7 +998,12 @@ codeunit 88221 "LT ERQ1 Error"
         ClearLastError();
         asserterror Parameters := Report.RunRequestPage(Report::"LT ERQ1 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'e1 error in Open');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -804,7 +1017,16 @@ codeunit 88221 "LT ERQ1 Error"
         ClearLastError();
         asserterror Parameters := Report.RunRequestPage(Report::"LT ERQ1 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'One or more errors occurred while closing the page.\\e1 error in Close');
+        Observer.Expect('run|code', 'TestWrapped');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     local procedure Show(var RP: TestRequestPage "LT ERQ1 Base")
@@ -892,13 +1114,12 @@ codeunit 88222 "LT ERQ1 HandlerEnd"
         Log.Reset();
     end;
 
-    local procedure Finish()
+    local procedure ObserveLogAndRows()
     var
         Row: Record "LT ERQ Row";
     begin
         Observer.Observe('log', Log.Take());
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
     end;
 
     [TryFunction]
@@ -933,7 +1154,17 @@ codeunit 88222 "LT ERQ1 HandlerEnd"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;h ext1=[0];h base=[1];h leave;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;h ext1=[0];h base=[1];h leave;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -944,7 +1175,17 @@ codeunit 88222 "LT ERQ1 HandlerEnd"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('run|text', 'handler raised');
+        Observer.Expect('run|code', 'Dialog');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;h ext1=[0];h base=[1];h raise;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;h ext1=[0];h base=[1];h raise;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -955,7 +1196,17 @@ codeunit 88222 "LT ERQ1 HandlerEnd"
         ClearLastError();
         Observer.Observe('ok', Format(TryRunRequestPage()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;h ext1=[0];h base=[1];h leave;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;parameters=empty;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;h ext1=[0];h base=[1];h leave;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;parameters=empty;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -966,7 +1217,17 @@ codeunit 88222 "LT ERQ1 HandlerEnd"
         ClearLastError();
         Observer.Observe('ok', Format(TryRunRequestPage()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('run|text', 'handler raised');
+        Observer.Expect('run|code', 'Dialog');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;h ext1=[0];h base=[1];h raise;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;h ext1=[0];h base=[1];h raise;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -978,7 +1239,17 @@ codeunit 88222 "LT ERQ1 HandlerEnd"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('run|text', 'handler raised');
+        Observer.Expect('run|code', 'Dialog');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;h ext1=[0];h base=[1];h raise;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;h ext1=[0];h base=[1];h raise;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -990,7 +1261,17 @@ codeunit 88222 "LT ERQ1 HandlerEnd"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('run|text', 'handler raised');
+        Observer.Expect('run|code', 'Dialog');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;h ext1=[0];h base=[1];h raise;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;h ext1=[0];h base=[1];h raise;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1002,7 +1283,17 @@ codeunit 88222 "LT ERQ1 HandlerEnd"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('run|text', 'One or more errors occurred while closing the page.\\e1 error in Close');
+        Observer.Expect('run|code', 'TestWrapped');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;h ext1=[0];h base=[1];h leave;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;h ext1=[0];h base=[1];h leave;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1015,7 +1306,17 @@ codeunit 88222 "LT ERQ1 HandlerEnd"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('run|text', 'handler raised');
+        Observer.Expect('run|code', 'Dialog');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;h ext1=[0];h base=[1];h raise;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;h ext1=[0];h base=[1];h raise;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     local procedure Show(var RP: TestRequestPage "LT ERQ1 Base")
@@ -1103,13 +1404,12 @@ codeunit 88223 "LT ERQ1 Reuse"
         Log.Reset();
     end;
 
-    local procedure Finish()
+    local procedure ObserveLogAndRows()
     var
         Row: Record "LT ERQ Row";
     begin
         Observer.Observe('log', Log.Take());
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
     end;
 
     [TryFunction]
@@ -1149,7 +1449,20 @@ codeunit 88223 "LT ERQ1 Reuse"
         Log.Add('--- second run');
         Observer.Observe('ok2', Format(TryRunModal(Rep)));
         Observer.ObserveError('run2');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok1', 'Yes');
+        Observer.Expect('run1|text', '');
+        Observer.Expect('run1|code', '');
+        Observer.Expect('ok2', 'No');
+        Observer.Expect('run2|text', 'The object has been run. Use the function CLEAR(Report).');
+        Observer.Expect('run2|code', 'ObjectHasAlreadyBeenRun');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;e1 validate 11;base validate 5;e1 aftervalidate base=5;h ext1=[11];h base=[5];base queryclose OK;e1 queryclose OK opened=Yes ext=11 explicit=No base=5;base close base=5;e1 close opened=Yes ext=11 explicit=No base=5;h after OK;base PreReport base=5;e1 PreReport opened=Yes ext=11 explicit=No base=5;e1 BeforePreDataItem opened=Yes ext=11 explicit=No base=5;base PreDataItem;base Row 1;base Row 2;base PostReport;--- second run;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 validate 11;base validate 5;e1 aftervalidate base=5;h ext1=[11];h base=[5];base queryclose OK;e1 queryclose OK opened=Yes ext=11 explicit=No base=5;base close base=5;e1 close opened=Yes ext=11 explicit=No base=5;h after OK;base PreReport base=5;e1 PreReport opened=Yes ext=11 explicit=No base=5;e1 BeforePreDataItem opened=Yes ext=11 explicit=No base=5;base PreDataItem;base Row 1;base Row 2;base PostReport;--- second run;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1165,7 +1478,20 @@ codeunit 88223 "LT ERQ1 Reuse"
         Log.Add('--- second run');
         Observer.Observe('ok2', Format(TryRunModal(Rep)));
         Observer.ObserveError('run2');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok1', 'Yes');
+        Observer.Expect('run1|text', '');
+        Observer.Expect('run1|code', '');
+        Observer.Expect('ok2', 'No');
+        Observer.Expect('run2|text', 'The object has been run. Use the function CLEAR(Report).');
+        Observer.Expect('run2|code', 'ObjectHasAlreadyBeenRun');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;h after OK;base PreReport base=1;e1 PreReport opened=Yes ext=0 explicit=No base=1;e1 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;--- second run;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;h after OK;base PreReport base=1;e1 PreReport opened=Yes ext=0 explicit=No base=1;e1 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;--- second run;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1182,7 +1508,20 @@ codeunit 88223 "LT ERQ1 Reuse"
         Clear(Rep);
         Observer.Observe('ok2', Format(TryRunModal(Rep)));
         Observer.ObserveError('run2');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok1', 'Yes');
+        Observer.Expect('run1|text', '');
+        Observer.Expect('run1|code', '');
+        Observer.Expect('ok2', 'Yes');
+        Observer.Expect('run2|text', '');
+        Observer.Expect('run2|code', '');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;e1 validate 11;base validate 5;e1 aftervalidate base=5;h ext1=[11];h base=[5];base queryclose OK;e1 queryclose OK opened=Yes ext=11 explicit=No base=5;base close base=5;e1 close opened=Yes ext=11 explicit=No base=5;h after OK;base PreReport base=5;e1 PreReport opened=Yes ext=11 explicit=No base=5;e1 BeforePreDataItem opened=Yes ext=11 explicit=No base=5;base PreDataItem;base Row 1;base Row 2;base PostReport;--- clear;base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;e1 validate 11;base validate 5;e1 aftervalidate base=5;h ext1=[11];h base=[5];base queryclose OK;e1 queryclose OK opened=Yes ext=11 explicit=No base=5;base close base=5;e1 close opened=Yes ext=11 explicit=No base=5;h after OK;base PreReport base=5;e1 PreReport opened=Yes ext=11 explicit=No base=5;e1 BeforePreDataItem opened=Yes ext=11 explicit=No base=5;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 validate 11;base validate 5;e1 aftervalidate base=5;h ext1=[11];h base=[5];base queryclose OK;e1 queryclose OK opened=Yes ext=11 explicit=No base=5;base close base=5;e1 close opened=Yes ext=11 explicit=No base=5;h after OK;base PreReport base=5;e1 PreReport opened=Yes ext=11 explicit=No base=5;e1 BeforePreDataItem opened=Yes ext=11 explicit=No base=5;base PreDataItem;base Row 1;base Row 2;base PostReport;--- clear;base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 validate 11;base validate 5;e1 aftervalidate base=5;h ext1=[11];h base=[5];base queryclose OK;e1 queryclose OK opened=Yes ext=11 explicit=No base=5;base close base=5;e1 close opened=Yes ext=11 explicit=No base=5;h after OK;base PreReport base=5;e1 PreReport opened=Yes ext=11 explicit=No base=5;e1 BeforePreDataItem opened=Yes ext=11 explicit=No base=5;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1199,7 +1538,20 @@ codeunit 88223 "LT ERQ1 Reuse"
         Log.Add('--- second run');
         Observer.Observe('ok2', Format(TryRunModal(Rep)));
         Observer.ObserveError('run2');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok1', 'Yes');
+        Observer.Expect('run1|text', '');
+        Observer.Expect('run1|code', '');
+        Observer.Expect('ok2', 'No');
+        Observer.Expect('run2|text', 'The object has been run. Use the function CLEAR(Report).');
+        Observer.Expect('run2|code', 'ObjectHasAlreadyBeenRun');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;h after OK;base PreReport base=1;e1 PreReport opened=Yes ext=0 explicit=No base=1;e1 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;e1 set explicit 7;--- second run;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;h after OK;base PreReport base=1;e1 PreReport opened=Yes ext=0 explicit=No base=1;e1 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;e1 set explicit 7;--- second run;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1213,7 +1565,17 @@ codeunit 88223 "LT ERQ1 Reuse"
         ClearLastError();
         Observer.Observe('ok', Format(TryRunModal(Rep)));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+#if BC28PLUS
+        Observer.Expect('log', 'e1 set explicit 7;base open base=0;e1 open opened=No ext=7 explicit=Yes base=1;e1 aftergetcurrrecord;h ext1=[7];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=7 explicit=Yes base=1;base close base=1;e1 close opened=Yes ext=7 explicit=Yes base=1;h after OK;base PreReport base=1;e1 PreReport opened=Yes ext=7 explicit=Yes base=1;e1 BeforePreDataItem opened=Yes ext=7 explicit=Yes base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#else
+        Observer.Expect('log', 'e1 set explicit 7;base open base=0;e1 open opened=No ext=7 explicit=Yes base=1;h ext1=[7];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=7 explicit=Yes base=1;base close base=1;e1 close opened=Yes ext=7 explicit=Yes base=1;h after OK;base PreReport base=1;e1 PreReport opened=Yes ext=7 explicit=Yes base=1;e1 BeforePreDataItem opened=Yes ext=7 explicit=Yes base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1227,7 +1589,20 @@ codeunit 88223 "LT ERQ1 Reuse"
         Log.Add('--- second run');
         Observer.Observe('ok2', Format(TryRun()));
         Observer.ObserveError('run2');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok1', 'Yes');
+        Observer.Expect('run1|text', '');
+        Observer.Expect('run1|code', '');
+        Observer.Expect('ok2', 'Yes');
+        Observer.Expect('run2|text', '');
+        Observer.Expect('run2|code', '');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;e1 validate 11;base validate 5;e1 aftervalidate base=5;h ext1=[11];h base=[5];base queryclose OK;e1 queryclose OK opened=Yes ext=11 explicit=No base=5;base close base=5;e1 close opened=Yes ext=11 explicit=No base=5;h after OK;base PreReport base=5;e1 PreReport opened=Yes ext=11 explicit=No base=5;e1 BeforePreDataItem opened=Yes ext=11 explicit=No base=5;base PreDataItem;base Row 1;base Row 2;base PostReport;--- second run;base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;e1 validate 11;base validate 5;e1 aftervalidate base=5;h ext1=[11];h base=[5];base queryclose OK;e1 queryclose OK opened=Yes ext=11 explicit=No base=5;base close base=5;e1 close opened=Yes ext=11 explicit=No base=5;h after OK;base PreReport base=5;e1 PreReport opened=Yes ext=11 explicit=No base=5;e1 BeforePreDataItem opened=Yes ext=11 explicit=No base=5;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 validate 11;base validate 5;e1 aftervalidate base=5;h ext1=[11];h base=[5];base queryclose OK;e1 queryclose OK opened=Yes ext=11 explicit=No base=5;base close base=5;e1 close opened=Yes ext=11 explicit=No base=5;h after OK;base PreReport base=5;e1 PreReport opened=Yes ext=11 explicit=No base=5;e1 BeforePreDataItem opened=Yes ext=11 explicit=No base=5;base PreDataItem;base Row 1;base Row 2;base PostReport;--- second run;base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 validate 11;base validate 5;e1 aftervalidate base=5;h ext1=[11];h base=[5];base queryclose OK;e1 queryclose OK opened=Yes ext=11 explicit=No base=5;base close base=5;e1 close opened=Yes ext=11 explicit=No base=5;h after OK;base PreReport base=5;e1 PreReport opened=Yes ext=11 explicit=No base=5;e1 BeforePreDataItem opened=Yes ext=11 explicit=No base=5;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     local procedure Show(var RP: TestRequestPage "LT ERQ1 Base")
@@ -1315,13 +1690,12 @@ codeunit 88224 "LT ERQ1 Kinds"
         Log.Reset();
     end;
 
-    local procedure Finish()
+    local procedure ObserveLogAndRows()
     var
         Row: Record "LT ERQ Row";
     begin
         Observer.Observe('log', Log.Take());
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
     end;
 
     [TryFunction]
@@ -1356,7 +1730,17 @@ codeunit 88224 "LT ERQ1 Kinds"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;h after OK;base PreReport base=1;e1 PreReport opened=Yes ext=0 explicit=No base=1;e1 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;h after OK;base PreReport base=1;e1 PreReport opened=Yes ext=0 explicit=No base=1;e1 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1367,7 +1751,17 @@ codeunit 88224 "LT ERQ1 Kinds"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('run|text', 'The action with ID = n is not found on the page.');
+        Observer.Expect('run|code', 'TestActionNotFound');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1379,7 +1773,17 @@ codeunit 88224 "LT ERQ1 Kinds"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;e1 lookup;h lookup value=[picked];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;base PreReport base=1;e1 PreReport opened=Yes ext=0 explicit=No base=1;e1 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 lookup;h lookup value=[picked];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;base PreReport base=1;e1 PreReport opened=Yes ext=0 explicit=No base=1;e1 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1390,7 +1794,17 @@ codeunit 88224 "LT ERQ1 Kinds"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;e1 lookup;h lookup value=[set-in-lookup];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;base PreReport base=1;e1 PreReport opened=Yes ext=0 explicit=No base=1;e1 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 lookup;h lookup value=[set-in-lookup];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;base PreReport base=1;e1 PreReport opened=Yes ext=0 explicit=No base=1;e1 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1402,7 +1816,17 @@ codeunit 88224 "LT ERQ1 Kinds"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;e1 lookup;h lookup value=[picked];e1 aftergetcurrrecord;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 lookup;h lookup value=[picked];base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1413,7 +1837,17 @@ codeunit 88224 "LT ERQ1 Kinds"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;e1 assistedit;e1 aftergetcurrrecord;h assist value=[set-in-assist];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;base PreReport base=1;e1 PreReport opened=Yes ext=0 explicit=No base=1;e1 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 assistedit;h assist value=[set-in-assist];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;base PreReport base=1;e1 PreReport opened=Yes ext=0 explicit=No base=1;e1 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1424,7 +1858,17 @@ codeunit 88224 "LT ERQ1 Kinds"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;e1 drilldown;h drilldown done;base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;base PreReport base=1;e1 PreReport opened=Yes ext=0 explicit=No base=1;e1 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 drilldown;h drilldown done;base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;base PreReport base=1;e1 PreReport opened=Yes ext=0 explicit=No base=1;e1 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1435,7 +1879,17 @@ codeunit 88224 "LT ERQ1 Kinds"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;h after OK;base PreReport base=1;e1 PreReport opened=Yes ext=0 explicit=No base=1;e1 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;h after OK;base PreReport base=1;e1 PreReport opened=Yes ext=0 explicit=No base=1;e1 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1447,7 +1901,17 @@ codeunit 88224 "LT ERQ1 Kinds"
         ClearLastError();
         Observer.Observe('ok', Format(TryRunRequestPage()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+#if BC28PLUS
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;e1 lookup;h lookup value=[picked];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;parameters=<Options><Field name="BaseVal">1</Field><Field name="ExtVal1">0</Field><Field name="LkVal1">picked</Field><Field name="AsVal1" /><Field name="DdVal1" />;');
+#else
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 lookup;h lookup value=[picked];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;parameters=<Options><Field name="BaseVal">1</Field><Field name="ExtVal1">0</Field><Field name="LkVal1">picked</Field><Field name="AsVal1" /><Field name="DdVal1" />;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     local procedure Show(var RP: TestRequestPage "LT ERQ1 Base")
@@ -1885,13 +2349,12 @@ codeunit 88225 "LT ERQ2 Query"
         Log.Reset();
     end;
 
-    local procedure Finish()
+    local procedure ObserveLogAndRows()
     var
         Row: Record "LT ERQ Row";
     begin
         Observer.Observe('log', Log.Take());
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
     end;
 
     [TryFunction]
@@ -1926,7 +2389,13 @@ codeunit 88225 "LT ERQ2 Query"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;e2 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;e2 close opened=Yes ext=0 explicit=No base=1;h after OK;base PreReport base=1;e1 PreReport opened=Yes ext=0 explicit=No base=1;e2 PreReport opened=Yes ext=0 explicit=No base=1;e1 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;e2 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1937,7 +2406,13 @@ codeunit 88225 "LT ERQ2 Query"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;e2 close opened=Yes ext=0 explicit=No base=1;h after Cancel;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1949,7 +2424,13 @@ codeunit 88225 "LT ERQ2 Query"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', 'The page cannot be closed at this time.');
+        Observer.Expect('run|code', 'FormCloseNotAllowed');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;e2 queryclose OK opened=Yes ext=0 explicit=No base=1;h after OK;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;e2 close opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1961,7 +2442,13 @@ codeunit 88225 "LT ERQ2 Query"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', 'The page cannot be closed at this time.');
+        Observer.Expect('run|code', 'FormCloseNotAllowed');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;e2 queryclose OK opened=Yes ext=0 explicit=No base=1;h after OK;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;e2 close opened=Yes ext=0 explicit=No base=1;h after Cancel;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1973,7 +2460,13 @@ codeunit 88225 "LT ERQ2 Query"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', 'The page cannot be closed at this time.');
+        Observer.Expect('run|code', 'FormCloseNotAllowed');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;e2 queryclose OK opened=Yes ext=0 explicit=No base=1;h after OK;base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;e2 queryclose OK opened=Yes ext=0 explicit=No base=1;h after OK 2;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;e2 close opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1985,7 +2478,13 @@ codeunit 88225 "LT ERQ2 Query"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', 'The page cannot be closed at this time.');
+        Observer.Expect('run|code', 'FormCloseNotAllowed');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;h after Cancel;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base PreReport base=1;e1 PreReport opened=Yes ext=0 explicit=No base=1;e2 PreReport opened=Yes ext=0 explicit=No base=1;e1 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;e2 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1997,7 +2496,13 @@ codeunit 88225 "LT ERQ2 Query"
         ClearLastError();
         Observer.Observe('ok', Format(TryRunRequestPage()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', 'The page cannot be closed at this time.');
+        Observer.Expect('run|code', 'FormCloseNotAllowed');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;e2 queryclose OK opened=Yes ext=0 explicit=No base=1;h after OK;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;e2 close opened=Yes ext=0 explicit=No base=1;parameters=empty;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2009,7 +2514,13 @@ codeunit 88225 "LT ERQ2 Query"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];h leave;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;e2 close opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2021,7 +2532,13 @@ codeunit 88225 "LT ERQ2 Query"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', 'The page cannot be closed at this time.');
+        Observer.Expect('run|code', 'FormCloseNotAllowed');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;e2 queryclose OK opened=Yes ext=0 explicit=No base=1;h after OK;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;e2 close opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2033,7 +2550,13 @@ codeunit 88225 "LT ERQ2 Query"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', 'The page cannot be closed at this time.');
+        Observer.Expect('run|code', 'FormCloseNotAllowed');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;e2 queryclose OK opened=Yes ext=0 explicit=No base=1;h after OK;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;e2 close opened=Yes ext=0 explicit=No base=1;h after Cancel;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2045,7 +2568,13 @@ codeunit 88225 "LT ERQ2 Query"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', 'The page cannot be closed at this time.');
+        Observer.Expect('run|code', 'FormCloseNotAllowed');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;e2 queryclose OK opened=Yes ext=0 explicit=No base=1;h after OK;base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;e2 queryclose OK opened=Yes ext=0 explicit=No base=1;h after OK 2;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;e2 close opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2057,7 +2586,13 @@ codeunit 88225 "LT ERQ2 Query"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', 'The page cannot be closed at this time.');
+        Observer.Expect('run|code', 'FormCloseNotAllowed');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;h after Cancel;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base PreReport base=1;e1 PreReport opened=Yes ext=0 explicit=No base=1;e2 PreReport opened=Yes ext=0 explicit=No base=1;e1 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;e2 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2069,7 +2604,13 @@ codeunit 88225 "LT ERQ2 Query"
         ClearLastError();
         Observer.Observe('ok', Format(TryRunRequestPage()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', 'The page cannot be closed at this time.');
+        Observer.Expect('run|code', 'FormCloseNotAllowed');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;e2 queryclose OK opened=Yes ext=0 explicit=No base=1;h after OK;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;e2 close opened=Yes ext=0 explicit=No base=1;parameters=empty;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2081,7 +2622,13 @@ codeunit 88225 "LT ERQ2 Query"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];h leave;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;e2 close opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2093,7 +2640,13 @@ codeunit 88225 "LT ERQ2 Query"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', 'The page cannot be closed at this time.');
+        Observer.Expect('run|code', 'FormCloseNotAllowed');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;e2 queryclose OK opened=Yes ext=0 explicit=No base=1;h after OK;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;e2 close opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2105,7 +2658,13 @@ codeunit 88225 "LT ERQ2 Query"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', 'The page cannot be closed at this time.');
+        Observer.Expect('run|code', 'FormCloseNotAllowed');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;e2 queryclose OK opened=Yes ext=0 explicit=No base=1;h after OK;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;e2 close opened=Yes ext=0 explicit=No base=1;h after Cancel;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2117,7 +2676,13 @@ codeunit 88225 "LT ERQ2 Query"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', 'The page cannot be closed at this time.');
+        Observer.Expect('run|code', 'FormCloseNotAllowed');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;h after Cancel;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base PreReport base=1;e1 PreReport opened=Yes ext=0 explicit=No base=1;e2 PreReport opened=Yes ext=0 explicit=No base=1;e1 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;e2 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2130,7 +2695,13 @@ codeunit 88225 "LT ERQ2 Query"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', 'The page cannot be closed at this time.');
+        Observer.Expect('run|code', 'FormCloseNotAllowed');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;e2 queryclose OK opened=Yes ext=0 explicit=No base=1;h after OK;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;e2 close opened=Yes ext=0 explicit=No base=1;h after Cancel;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     local procedure Show(var RP: TestRequestPage "LT ERQ2 Base")
@@ -2220,13 +2791,12 @@ codeunit 88226 "LT ERQ2 Error"
         Log.Reset();
     end;
 
-    local procedure Finish()
+    local procedure ObserveLogAndRows()
     var
         Row: Record "LT ERQ Row";
     begin
         Observer.Observe('log', Log.Take());
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
     end;
 
     [TryFunction]
@@ -2262,7 +2832,12 @@ codeunit 88226 "LT ERQ2 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ2 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'e1 error in Open');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2275,7 +2850,12 @@ codeunit 88226 "LT ERQ2 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ2 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'e1 error in Open');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2289,7 +2869,12 @@ codeunit 88226 "LT ERQ2 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ2 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'e1 error in Open');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2301,7 +2886,12 @@ codeunit 88226 "LT ERQ2 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ2 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'Unhandled UI: Message e1 error in Query');
+        Observer.Expect('run|code', 'TestWrapped:MissingUIHandler');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2314,7 +2904,12 @@ codeunit 88226 "LT ERQ2 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ2 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'Unhandled UI: Message e1 error in Query');
+        Observer.Expect('run|code', 'TestWrapped:MissingUIHandler');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2328,7 +2923,12 @@ codeunit 88226 "LT ERQ2 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ2 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'Unhandled UI: Message e1 error in Query');
+        Observer.Expect('run|code', 'TestWrapped:MissingUIHandler');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2340,7 +2940,12 @@ codeunit 88226 "LT ERQ2 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ2 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'One or more errors occurred while closing the page.\\e1 error in Close');
+        Observer.Expect('run|code', 'TestWrapped');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;e2 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2353,7 +2958,12 @@ codeunit 88226 "LT ERQ2 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ2 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'One or more errors occurred while closing the page.\\e1 error in Close');
+        Observer.Expect('run|code', 'TestWrapped');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;e2 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2367,7 +2977,12 @@ codeunit 88226 "LT ERQ2 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ2 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'One or more errors occurred while closing the page.\\e1 error in Close');
+        Observer.Expect('run|code', 'TestWrapped');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;e2 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2379,7 +2994,12 @@ codeunit 88226 "LT ERQ2 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ2 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'Unhandled UI: Message e1 error in Query');
+        Observer.Expect('run|code', 'TestWrapped:MissingUIHandler');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2391,7 +3011,12 @@ codeunit 88226 "LT ERQ2 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ2 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'One or more errors occurred while closing the page.\\e1 error in Close');
+        Observer.Expect('run|code', 'TestWrapped');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2405,7 +3030,12 @@ codeunit 88226 "LT ERQ2 Error"
         ClearLastError();
         asserterror Parameters := Report.RunRequestPage(Report::"LT ERQ2 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'e1 error in Open');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2419,7 +3049,12 @@ codeunit 88226 "LT ERQ2 Error"
         ClearLastError();
         asserterror Parameters := Report.RunRequestPage(Report::"LT ERQ2 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'One or more errors occurred while closing the page.\\e1 error in Close');
+        Observer.Expect('run|code', 'TestWrapped');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;e2 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2431,7 +3066,12 @@ codeunit 88226 "LT ERQ2 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ2 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'e2 error in Open');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2444,7 +3084,12 @@ codeunit 88226 "LT ERQ2 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ2 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'e2 error in Open');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2458,7 +3103,12 @@ codeunit 88226 "LT ERQ2 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ2 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'e2 error in Open');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2470,7 +3120,12 @@ codeunit 88226 "LT ERQ2 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ2 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'Unhandled UI: Message e2 error in Query');
+        Observer.Expect('run|code', 'TestWrapped:MissingUIHandler');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;e2 queryclose OK opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2483,7 +3138,12 @@ codeunit 88226 "LT ERQ2 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ2 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'Unhandled UI: Message e2 error in Query');
+        Observer.Expect('run|code', 'TestWrapped:MissingUIHandler');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;e2 queryclose OK opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2497,7 +3157,12 @@ codeunit 88226 "LT ERQ2 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ2 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'Unhandled UI: Message e2 error in Query');
+        Observer.Expect('run|code', 'TestWrapped:MissingUIHandler');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;e2 queryclose OK opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2509,7 +3174,12 @@ codeunit 88226 "LT ERQ2 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ2 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'One or more errors occurred while closing the page.\\e2 error in Close');
+        Observer.Expect('run|code', 'TestWrapped');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;e2 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;e2 close opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2522,7 +3192,12 @@ codeunit 88226 "LT ERQ2 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ2 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'One or more errors occurred while closing the page.\\e2 error in Close');
+        Observer.Expect('run|code', 'TestWrapped');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;e2 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;e2 close opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2536,7 +3211,12 @@ codeunit 88226 "LT ERQ2 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ2 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'One or more errors occurred while closing the page.\\e2 error in Close');
+        Observer.Expect('run|code', 'TestWrapped');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;e2 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;e2 close opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2548,7 +3228,12 @@ codeunit 88226 "LT ERQ2 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ2 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'Unhandled UI: Message e2 error in Query');
+        Observer.Expect('run|code', 'TestWrapped:MissingUIHandler');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2560,7 +3245,12 @@ codeunit 88226 "LT ERQ2 Error"
         ClearLastError();
         asserterror Report.Run(Report::"LT ERQ2 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'One or more errors occurred while closing the page.\\e2 error in Close');
+        Observer.Expect('run|code', 'TestWrapped');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;e2 close opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2574,7 +3264,12 @@ codeunit 88226 "LT ERQ2 Error"
         ClearLastError();
         asserterror Parameters := Report.RunRequestPage(Report::"LT ERQ2 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'e2 error in Open');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2588,7 +3283,12 @@ codeunit 88226 "LT ERQ2 Error"
         ClearLastError();
         asserterror Parameters := Report.RunRequestPage(Report::"LT ERQ2 Base");
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('run|text', 'One or more errors occurred while closing the page.\\e2 error in Close');
+        Observer.Expect('run|code', 'TestWrapped');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;e2 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;e2 close opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     local procedure Show(var RP: TestRequestPage "LT ERQ2 Base")
@@ -2678,13 +3378,12 @@ codeunit 88227 "LT ERQ2 HandlerEnd"
         Log.Reset();
     end;
 
-    local procedure Finish()
+    local procedure ObserveLogAndRows()
     var
         Row: Record "LT ERQ Row";
     begin
         Observer.Observe('log', Log.Take());
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
     end;
 
     [TryFunction]
@@ -2719,7 +3418,13 @@ codeunit 88227 "LT ERQ2 HandlerEnd"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];h leave;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;e2 close opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2730,7 +3435,13 @@ codeunit 88227 "LT ERQ2 HandlerEnd"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('run|text', 'handler raised');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];h raise;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;e2 close opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2741,7 +3452,13 @@ codeunit 88227 "LT ERQ2 HandlerEnd"
         ClearLastError();
         Observer.Observe('ok', Format(TryRunRequestPage()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];h leave;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;e2 close opened=Yes ext=0 explicit=No base=1;parameters=empty;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2752,7 +3469,13 @@ codeunit 88227 "LT ERQ2 HandlerEnd"
         ClearLastError();
         Observer.Observe('ok', Format(TryRunRequestPage()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('run|text', 'handler raised');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];h raise;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;e2 close opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2764,7 +3487,13 @@ codeunit 88227 "LT ERQ2 HandlerEnd"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('run|text', 'handler raised');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];h raise;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2776,7 +3505,13 @@ codeunit 88227 "LT ERQ2 HandlerEnd"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('run|text', 'handler raised');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];h raise;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2788,7 +3523,13 @@ codeunit 88227 "LT ERQ2 HandlerEnd"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('run|text', 'One or more errors occurred while closing the page.\\e1 error in Close');
+        Observer.Expect('run|code', 'TestWrapped');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];h leave;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2801,7 +3542,13 @@ codeunit 88227 "LT ERQ2 HandlerEnd"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('run|text', 'handler raised');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];h raise;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2813,7 +3560,13 @@ codeunit 88227 "LT ERQ2 HandlerEnd"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('run|text', 'handler raised');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];h raise;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;e2 close opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2825,7 +3578,13 @@ codeunit 88227 "LT ERQ2 HandlerEnd"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('run|text', 'handler raised');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];h raise;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2837,7 +3596,13 @@ codeunit 88227 "LT ERQ2 HandlerEnd"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('run|text', 'One or more errors occurred while closing the page.\\e2 error in Close');
+        Observer.Expect('run|code', 'TestWrapped');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];h leave;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;e2 close opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2850,7 +3615,13 @@ codeunit 88227 "LT ERQ2 HandlerEnd"
         ClearLastError();
         Observer.Observe('ok', Format(TryRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('run|text', 'handler raised');
+        Observer.Expect('run|code', 'Dialog');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];h raise;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=0 explicit=No base=1;e2 queryclose Cancel opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;e2 close opened=Yes ext=0 explicit=No base=1;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     local procedure Show(var RP: TestRequestPage "LT ERQ2 Base")
@@ -2940,13 +3711,12 @@ codeunit 88228 "LT ERQ2 Reuse"
         Log.Reset();
     end;
 
-    local procedure Finish()
+    local procedure ObserveLogAndRows()
     var
         Row: Record "LT ERQ Row";
     begin
         Observer.Observe('log', Log.Take());
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
     end;
 
     [TryFunction]
@@ -2986,7 +3756,16 @@ codeunit 88228 "LT ERQ2 Reuse"
         Log.Add('--- second run');
         Observer.Observe('ok2', Format(TryRunModal(Rep)));
         Observer.ObserveError('run2');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok1', 'Yes');
+        Observer.Expect('run1|text', '');
+        Observer.Expect('run1|code', '');
+        Observer.Expect('ok2', 'No');
+        Observer.Expect('run2|text', 'The object has been run. Use the function CLEAR(Report).');
+        Observer.Expect('run2|code', 'ObjectHasAlreadyBeenRun');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;e1 validate 11;e2 validate 21;base validate 5;e1 aftervalidate base=5;e2 aftervalidate base=5;h ext1=[11];h ext2=[21];h base=[5];base queryclose OK;e1 queryclose OK opened=Yes ext=11 explicit=No base=5;e2 queryclose OK opened=Yes ext=21 explicit=No base=5;base close base=5;e1 close opened=Yes ext=11 explicit=No base=5;e2 close opened=Yes ext=21 explicit=No base=5;h after OK;base PreReport base=5;e1 PreReport opened=Yes ext=11 explicit=No base=5;e2 PreReport opened=Yes ext=21 explicit=No base=5;e1 BeforePreDataItem opened=Yes ext=11 explicit=No base=5;e2 BeforePreDataItem opened=Yes ext=21 explicit=No base=5;base PreDataItem;base Row 1;base Row 2;base PostReport;--- second run;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3002,7 +3781,16 @@ codeunit 88228 "LT ERQ2 Reuse"
         Log.Add('--- second run');
         Observer.Observe('ok2', Format(TryRunModal(Rep)));
         Observer.ObserveError('run2');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok1', 'Yes');
+        Observer.Expect('run1|text', '');
+        Observer.Expect('run1|code', '');
+        Observer.Expect('ok2', 'No');
+        Observer.Expect('run2|text', 'The object has been run. Use the function CLEAR(Report).');
+        Observer.Expect('run2|code', 'ObjectHasAlreadyBeenRun');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;e2 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;e2 close opened=Yes ext=0 explicit=No base=1;h after OK;base PreReport base=1;e1 PreReport opened=Yes ext=0 explicit=No base=1;e2 PreReport opened=Yes ext=0 explicit=No base=1;e1 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;e2 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;--- second run;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3019,7 +3807,16 @@ codeunit 88228 "LT ERQ2 Reuse"
         Clear(Rep);
         Observer.Observe('ok2', Format(TryRunModal(Rep)));
         Observer.ObserveError('run2');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok1', 'Yes');
+        Observer.Expect('run1|text', '');
+        Observer.Expect('run1|code', '');
+        Observer.Expect('ok2', 'Yes');
+        Observer.Expect('run2|text', '');
+        Observer.Expect('run2|code', '');
+        Observer.Expect('rows', '0');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;e1 validate 11;e2 validate 21;base validate 5;e1 aftervalidate base=5;e2 aftervalidate base=5;h ext1=[11];h ext2=[21];h base=[5];base queryclose OK;e1 queryclose OK opened=Yes ext=11 explicit=No base=5;e2 queryclose OK opened=Yes ext=21 explicit=No base=5;base close base=5;e1 close opened=Yes ext=11 explicit=No base=5;e2 close opened=Yes ext=21 explicit=No base=5;h after OK;base PreReport base=5;e1 PreReport opened=Yes ext=11 explicit=No base=5;e2 PreReport opened=Yes ext=21 explicit=No base=5;e1 BeforePreDataItem opened=Yes ext=11 explicit=No base=5;e2 BeforePreDataItem opened=Yes ext=21 explicit=No base=5;base PreDataItem;base Row 1;base Row 2;base PostReport;--- clear;base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;e1 validate 11;e2 validate 21;base validate 5;e1 aftervalidate base=5;e2 aftervalidate base=5;h ext1=[11];h ext2=[21];h base=[5];base queryclose OK;e1 queryclose OK opened=Yes ext=11 explicit=No base=5;e2 queryclose OK opened=Yes ext=21 explicit=No base=5;base close base=5;e1 close opened=Yes ext=11 explicit=No base=5;e2 close opened=Yes ext=21 explicit=No base=5;h after OK;base PreReport base=5;e1 PreReport opened=Yes ext=11 explicit=No base=5;e2 PreReport opened=Yes ext=21 explicit=No base=5;e1 BeforePreDataItem opened=Yes ext=11 explicit=No base=5;e2 BeforePreDataItem opened=Yes ext=21 explicit=No base=5;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3036,7 +3833,16 @@ codeunit 88228 "LT ERQ2 Reuse"
         Log.Add('--- second run');
         Observer.Observe('ok2', Format(TryRunModal(Rep)));
         Observer.ObserveError('run2');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok1', 'Yes');
+        Observer.Expect('run1|text', '');
+        Observer.Expect('run1|code', '');
+        Observer.Expect('ok2', 'No');
+        Observer.Expect('run2|text', 'The object has been run. Use the function CLEAR(Report).');
+        Observer.Expect('run2|code', 'ObjectHasAlreadyBeenRun');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[0];h ext2=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;e2 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;e2 close opened=Yes ext=0 explicit=No base=1;h after OK;base PreReport base=1;e1 PreReport opened=Yes ext=0 explicit=No base=1;e2 PreReport opened=Yes ext=0 explicit=No base=1;e1 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;e2 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;e1 set explicit 7;--- second run;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3050,7 +3856,13 @@ codeunit 88228 "LT ERQ2 Reuse"
         ClearLastError();
         Observer.Observe('ok', Format(TryRunModal(Rep)));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('log', 'e1 set explicit 7;base open base=0;e1 open opened=No ext=7 explicit=Yes base=1;e2 open opened=No ext=0 explicit=No base=1;h ext1=[7];h ext2=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=7 explicit=Yes base=1;e2 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=7 explicit=Yes base=1;e2 close opened=Yes ext=0 explicit=No base=1;h after OK;base PreReport base=1;e1 PreReport opened=Yes ext=7 explicit=Yes base=1;e2 PreReport opened=Yes ext=0 explicit=No base=1;e1 BeforePreDataItem opened=Yes ext=7 explicit=Yes base=1;e2 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3064,7 +3876,16 @@ codeunit 88228 "LT ERQ2 Reuse"
         Log.Add('--- second run');
         Observer.Observe('ok2', Format(TryRun()));
         Observer.ObserveError('run2');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok1', 'Yes');
+        Observer.Expect('run1|text', '');
+        Observer.Expect('run1|code', '');
+        Observer.Expect('ok2', 'Yes');
+        Observer.Expect('run2|text', '');
+        Observer.Expect('run2|code', '');
+        Observer.Expect('rows', '0');
+        Observer.Expect('log', 'base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;e1 validate 11;e2 validate 21;base validate 5;e1 aftervalidate base=5;e2 aftervalidate base=5;h ext1=[11];h ext2=[21];h base=[5];base queryclose OK;e1 queryclose OK opened=Yes ext=11 explicit=No base=5;e2 queryclose OK opened=Yes ext=21 explicit=No base=5;base close base=5;e1 close opened=Yes ext=11 explicit=No base=5;e2 close opened=Yes ext=21 explicit=No base=5;h after OK;base PreReport base=5;e1 PreReport opened=Yes ext=11 explicit=No base=5;e2 PreReport opened=Yes ext=21 explicit=No base=5;e1 BeforePreDataItem opened=Yes ext=11 explicit=No base=5;e2 BeforePreDataItem opened=Yes ext=21 explicit=No base=5;base PreDataItem;base Row 1;base Row 2;base PostReport;--- second run;base open base=0;e1 open opened=No ext=0 explicit=No base=1;e2 open opened=No ext=0 explicit=No base=1;e1 validate 11;e2 validate 21;base validate 5;e1 aftervalidate base=5;e2 aftervalidate base=5;h ext1=[11];h ext2=[21];h base=[5];base queryclose OK;e1 queryclose OK opened=Yes ext=11 explicit=No base=5;e2 queryclose OK opened=Yes ext=21 explicit=No base=5;base close base=5;e1 close opened=Yes ext=11 explicit=No base=5;e2 close opened=Yes ext=21 explicit=No base=5;h after OK;base PreReport base=5;e1 PreReport opened=Yes ext=11 explicit=No base=5;e2 PreReport opened=Yes ext=21 explicit=No base=5;e1 BeforePreDataItem opened=Yes ext=11 explicit=No base=5;e2 BeforePreDataItem opened=Yes ext=21 explicit=No base=5;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+        Observer.Verify();
     end;
 
     local procedure Show(var RP: TestRequestPage "LT ERQ2 Base")
@@ -3234,13 +4055,12 @@ codeunit 88230 "LT ERQ1 Transfer"
         Log.Reset();
     end;
 
-    local procedure Finish()
+    local procedure ObserveLogAndRows()
     var
         Row: Record "LT ERQ Row";
     begin
         Observer.Observe('log', Log.Take());
         Observer.Observe('rows', Format(Row.Count()));
-        Observer.Finish();
     end;
 
     [Test]
@@ -3252,7 +4072,17 @@ codeunit 88230 "LT ERQ1 Transfer"
         ClearLastError();
         Observer.Observe('ok', Format(TryRunWithEvent()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+#if BC28PLUS
+        Observer.Expect('log', 'sub OnBeforeRun;e1 set explicit 42;base open base=0;e1 open opened=No ext=42 explicit=Yes base=1;e1 aftergetcurrrecord;h ext1=[42];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=42 explicit=Yes base=1;base close base=1;e1 close opened=Yes ext=42 explicit=Yes base=1;h after OK;base PreReport base=1;e1 PreReport opened=Yes ext=42 explicit=Yes base=1;e1 BeforePreDataItem opened=Yes ext=42 explicit=Yes base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#else
+        Observer.Expect('log', 'sub OnBeforeRun;e1 set explicit 42;base open base=0;e1 open opened=No ext=42 explicit=Yes base=1;h ext1=[42];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=42 explicit=Yes base=1;base close base=1;e1 close opened=Yes ext=42 explicit=Yes base=1;h after OK;base PreReport base=1;e1 PreReport opened=Yes ext=42 explicit=Yes base=1;e1 BeforePreDataItem opened=Yes ext=42 explicit=Yes base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3263,7 +4093,17 @@ codeunit 88230 "LT ERQ1 Transfer"
         ClearLastError();
         Observer.Observe('ok', Format(TryRunWithEvent()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+#if BC28PLUS
+        Observer.Expect('log', 'sub OnBeforeRun;base open base=0;e1 open opened=No ext=0 explicit=No base=1;e1 aftergetcurrrecord;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;h after OK;base PreReport base=1;e1 PreReport opened=Yes ext=0 explicit=No base=1;e1 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#else
+        Observer.Expect('log', 'sub OnBeforeRun;base open base=0;e1 open opened=No ext=0 explicit=No base=1;h ext1=[0];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=0 explicit=No base=1;base close base=1;e1 close opened=Yes ext=0 explicit=No base=1;h after OK;base PreReport base=1;e1 PreReport opened=Yes ext=0 explicit=No base=1;e1 BeforePreDataItem opened=Yes ext=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3275,7 +4115,17 @@ codeunit 88230 "LT ERQ1 Transfer"
         ClearLastError();
         Observer.Observe('ok', Format(TryRunWithEventByValue()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+#if BC28PLUS
+        Observer.Expect('log', 'sub OnBeforeRunByValue;e1 set explicit 42;base open base=0;e1 open opened=No ext=42 explicit=Yes base=1;e1 aftergetcurrrecord;h ext1=[42];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=42 explicit=Yes base=1;base close base=1;e1 close opened=Yes ext=42 explicit=Yes base=1;h after OK;base PreReport base=1;e1 PreReport opened=Yes ext=42 explicit=Yes base=1;e1 BeforePreDataItem opened=Yes ext=42 explicit=Yes base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#else
+        Observer.Expect('log', 'sub OnBeforeRunByValue;e1 set explicit 42;base open base=0;e1 open opened=No ext=42 explicit=Yes base=1;h ext1=[42];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=42 explicit=Yes base=1;base close base=1;e1 close opened=Yes ext=42 explicit=Yes base=1;h after OK;base PreReport base=1;e1 PreReport opened=Yes ext=42 explicit=Yes base=1;e1 BeforePreDataItem opened=Yes ext=42 explicit=Yes base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3287,7 +4137,17 @@ codeunit 88230 "LT ERQ1 Transfer"
         ClearLastError();
         Observer.Observe('ok', Format(TryRunWithEventTwice()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('run|text', 'The object has been run. Use the function CLEAR(Report).');
+        Observer.Expect('run|code', 'ObjectHasAlreadyBeenRun');
+#if BC28PLUS
+        Observer.Expect('log', 'sub OnBeforeRun;e1 set explicit 42;base open base=0;e1 open opened=No ext=42 explicit=Yes base=1;e1 aftergetcurrrecord;h ext1=[42];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=42 explicit=Yes base=1;base close base=1;e1 close opened=Yes ext=42 explicit=Yes base=1;h after OK;base PreReport base=1;e1 PreReport opened=Yes ext=42 explicit=Yes base=1;e1 BeforePreDataItem opened=Yes ext=42 explicit=Yes base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;sub OnBeforeRun;e1 set explicit 42;');
+#else
+        Observer.Expect('log', 'sub OnBeforeRun;e1 set explicit 42;base open base=0;e1 open opened=No ext=42 explicit=Yes base=1;h ext1=[42];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=42 explicit=Yes base=1;base close base=1;e1 close opened=Yes ext=42 explicit=Yes base=1;h after OK;base PreReport base=1;e1 PreReport opened=Yes ext=42 explicit=Yes base=1;e1 BeforePreDataItem opened=Yes ext=42 explicit=Yes base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;sub OnBeforeRun;e1 set explicit 42;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3299,7 +4159,17 @@ codeunit 88230 "LT ERQ1 Transfer"
         ClearLastError();
         Observer.Observe('ok', Format(TryRunWithEventRun()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+#if BC28PLUS
+        Observer.Expect('log', 'sub OnBeforeRun;e1 set explicit 42;base open base=0;e1 open opened=No ext=42 explicit=Yes base=1;e1 aftergetcurrrecord;h ext1=[42];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=42 explicit=Yes base=1;base close base=1;e1 close opened=Yes ext=42 explicit=Yes base=1;h after OK;base PreReport base=1;e1 PreReport opened=Yes ext=42 explicit=Yes base=1;e1 BeforePreDataItem opened=Yes ext=42 explicit=Yes base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#else
+        Observer.Expect('log', 'sub OnBeforeRun;e1 set explicit 42;base open base=0;e1 open opened=No ext=42 explicit=Yes base=1;h ext1=[42];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=42 explicit=Yes base=1;base close base=1;e1 close opened=Yes ext=42 explicit=Yes base=1;h after OK;base PreReport base=1;e1 PreReport opened=Yes ext=42 explicit=Yes base=1;e1 BeforePreDataItem opened=Yes ext=42 explicit=Yes base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3311,7 +4181,17 @@ codeunit 88230 "LT ERQ1 Transfer"
         ClearLastError();
         Observer.Observe('ok', Format(TryRunWithEventRunRequestPage()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+#if BC28PLUS
+        Observer.Expect('log', 'sub OnBeforeRun;e1 set explicit 42;base open base=0;e1 open opened=No ext=42 explicit=Yes base=1;e1 aftergetcurrrecord;h ext1=[42];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=42 explicit=Yes base=1;base close base=1;e1 close opened=Yes ext=42 explicit=Yes base=1;h after OK;');
+#else
+        Observer.Expect('log', 'sub OnBeforeRun;e1 set explicit 42;base open base=0;e1 open opened=No ext=42 explicit=Yes base=1;h ext1=[42];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=42 explicit=Yes base=1;base close base=1;e1 close opened=Yes ext=42 explicit=Yes base=1;h after OK;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3323,7 +4203,17 @@ codeunit 88230 "LT ERQ1 Transfer"
         ClearLastError();
         Observer.Observe('ok', Format(TryRunWithEvent()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+#if BC28PLUS
+        Observer.Expect('log', 'sub OnBeforeRun;e1 set explicit 42;base open base=0;e1 open opened=No ext=42 explicit=Yes base=1;e1 aftergetcurrrecord;h ext1=[42];h base=[1];e1 aftergetcurrrecord;base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=42 explicit=Yes base=1;base close base=1;e1 close opened=Yes ext=42 explicit=Yes base=1;h after Cancel;');
+#else
+        Observer.Expect('log', 'sub OnBeforeRun;e1 set explicit 42;base open base=0;e1 open opened=No ext=42 explicit=Yes base=1;h ext1=[42];h base=[1];base queryclose Cancel;e1 queryclose Cancel opened=Yes ext=42 explicit=Yes base=1;base close base=1;e1 close opened=Yes ext=42 explicit=Yes base=1;h after Cancel;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3336,7 +4226,17 @@ codeunit 88230 "LT ERQ1 Transfer"
         ClearLastError();
         Observer.Observe('ok', Format(TryRunWithEvent()));
         Observer.ObserveError('run');
-        Finish();
+        ObserveLogAndRows();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('run|text', 'One or more errors occurred while closing the page.\\e1 error in Close');
+        Observer.Expect('run|code', 'TestWrapped');
+#if BC28PLUS
+        Observer.Expect('log', 'sub OnBeforeRun;e1 set explicit 42;base open base=0;e1 open opened=No ext=42 explicit=Yes base=1;e1 aftergetcurrrecord;h ext1=[42];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=42 explicit=Yes base=1;base close base=1;e1 close opened=Yes ext=42 explicit=Yes base=1;');
+#else
+        Observer.Expect('log', 'sub OnBeforeRun;e1 set explicit 42;base open base=0;e1 open opened=No ext=42 explicit=Yes base=1;h ext1=[42];h base=[1];base queryclose OK;e1 queryclose OK opened=Yes ext=42 explicit=Yes base=1;base close base=1;e1 close opened=Yes ext=42 explicit=Yes base=1;');
+#endif
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [TryFunction]
