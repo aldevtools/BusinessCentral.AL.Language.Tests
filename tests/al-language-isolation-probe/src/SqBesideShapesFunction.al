@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-asserterror
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testisolation-property
-// Scope: what the later tests of a test codeunit read from a number sequence when a test between the draws and the reads fails or opens a TestPage, when
-//   the drawing test has other counts and orders of Range and Next beside a trapped error, and when the trapped error is of another kind, under a test
-//   runner codeunit with TestIsolation = Function ("Isol Probe Runner Function", 61300).
+// Scope: what the later tests of a test codeunit read from a number sequence when a test between the draws and the reads fails, opens a
+//   TestPage, traps an error or runs a codeunit, when the drawing test has other counts and orders of Range and Next beside a trapped error, and
+//   when the trapped error is of another kind, under a test runner codeunit with TestIsolation = Function ("Isol Probe Runner Function", 61300).
 // Fixtures used: the helpers "LT SQPR ..." of SqCodeunitRunFunction.al and "LT SQTE Errors" of SqTrappedErrorFunction.al; the helpers 55778-55781 below.
 // Probe (AL Runner issue 10628). The route, the form of a cell and the names of the values are those of SqCodeunitRunFunction.al. A trapped Error is an
 //   asserterror around a literal Error, where the cell says nothing else.
@@ -15,6 +15,13 @@
 //   M2 C: A: Range(3), Next. B: reads, then a TestPage OpenView and Close.
 //   M2 F: as M2 C.
 //   M5 C: A: Range(3), Next, a row, a trapped Error. B: reads, then a TestPage OpenView and Close.
+//   M6 C: A: Range(3), Next, a row, a trapped Error. B: only reads (the control of the cells with a trap).
+//   M7 C: A: Range(3), Next. B: reads, then a trapped Error (asserterror).
+//   M8 F: A: Range(3), Next, a row, a trapped Error. B: reads, then a trapped Error.
+//   M9 C: A: Range(3), Next. B: reads, then a guarded Codeunit.Run that fails, its error caught ("LT SQPR Failing Writer").
+//   M10 F: A: Range(3), Next, a row, a trapped Error. B: as M9 C.
+//   M11 C: A: Range(3), Next. B: reads, then a guarded Codeunit.Run that ends well ("LT SQPR Row Writer").
+//   M12 F: A: Range(3), Next, a row, a trapped Error. B: as M11 C.
 // Cells L: test A draws beside a trapped Error, test B reads and takes a Next, test C only reads.
 //   L1 C: A: Range(3), Range(3), Next, a row, a trapped Error.
 //   L2 F: A: Next, Range(3), a row, a trapped Error.
@@ -27,14 +34,14 @@
 //   E3 C: an Insert of a row whose key exists.
 //   E4 F: an Evaluate without a return value that fails.
 //   E5 C: NumberSequence.Current of a sequence that does not exist.
-// PREDICTED, not measured yet: no test in between, failed or with a TestPage, and no trapped error of any kind undoes a draw; a trapped error undoes
+// PREDICTED, not measured yet: no test in between, failed, with a TestPage, a trapped error or a run, and no trapped error of any kind undoes a draw; a trapped error undoes
 //   the rows since the last Commit(), and the end of a test all rows. The codes of E1 and E2 are predicted Dialog and that of E3 DB:RecordExists. E5:
 //   AL, as tests/al-language/metadata/platform-tables/PlTNumberSequence.al:310 pins for Current of a sequence that does not exist. E4 is not
 //   predicted: no corpus test pins the code of a failed Evaluate into an Integer, so the expected string says unknown and the first run reads it.
 // M2 C, M2 F and M5 C each have a RunTests call of their own: a TestPage in a web-service session has no reading yet, and a call without a result
 //   would cost the readings of the other cells.
 // Not measured: a report or an XMLport in between; a run that fails inside a run; another isolation than Function.
-// Object ids 55778-55797: the helpers first, then the cells in the order of the RunTests calls.
+// Object ids 55778-55804: the helpers first, then the cells in the order of the RunTests calls.
 // BC versions: 27.5, 28.5 and 29.0 by CI
 
 // A table whose OnInsert trigger fails (cell E1).
@@ -862,5 +869,333 @@ codeunit 55797 "LT SQBS M5 C"
     procedure Z_Report()
     begin
         Cell.VerifyCell('BSM5C', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
+    end;
+}
+
+// A: Range(3), Next, a row, a trapped Error. B: only reads (the control of the cells with a trap).
+codeunit 55798 "LT SQBS M6 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQPR Cell";
+        Errors: Codeunit "LT SQTE Errors";
+        Runs: Codeunit "LT SQPR Runs";
+
+    trigger OnRun()
+    begin
+        Cell.Make('BSM6C');
+    end;
+
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('BSM6C', 'a');
+        Cell.TakeRange(3);
+        Cell.TakeNext();
+        Cell.InsertRow();
+        asserterror Error(Errors.OnPurpose());
+        Errors.CheckTrapped('BSM6C');
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_OnlyReads()
+    begin
+        Cell.ReadOnly('BSM6C', 'b');
+    end;
+
+    [Test]
+    procedure C_ReadAndNext()
+    begin
+        Cell.ReadThenNext('BSM6C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('BSM6C', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
+    end;
+}
+
+// A: Range(3), Next. B: reads, then a trapped Error.
+codeunit 55799 "LT SQBS M7 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQPR Cell";
+        Errors: Codeunit "LT SQTE Errors";
+        Runs: Codeunit "LT SQPR Runs";
+
+    trigger OnRun()
+    begin
+        Cell.Make('BSM7C');
+    end;
+
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('BSM7C', 'a');
+        Cell.TakeRange(3);
+        Cell.TakeNext();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_ReadsThenTraps()
+    begin
+        Cell.ReadOnly('BSM7C', 'b');
+        asserterror Error(Errors.OnPurpose());
+        Errors.CheckTrapped('BSM7C');
+    end;
+
+    [Test]
+    procedure C_ReadAndNext()
+    begin
+        Cell.ReadThenNext('BSM7C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('BSM7C', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
+    end;
+}
+
+// A: Range(3), Next, a row, a trapped Error. B: reads, then a trapped Error.
+codeunit 55800 "LT SQBS M8 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQPR Cell";
+        Errors: Codeunit "LT SQTE Errors";
+        Runs: Codeunit "LT SQPR Runs";
+
+    trigger OnRun()
+    begin
+        Cell.Make('BSM8F');
+    end;
+
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('BSM8F', 'a');
+        Cell.TakeRange(3);
+        Cell.TakeNext();
+        Cell.InsertRow();
+        asserterror Error(Errors.OnPurpose());
+        Errors.CheckTrapped('BSM8F');
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_ReadsThenTraps()
+    begin
+        Cell.ReadOnly('BSM8F', 'b');
+        asserterror Error(Errors.OnPurpose());
+        Errors.CheckTrapped('BSM8F');
+    end;
+
+    [Test]
+    procedure C_ReadAndNext()
+    begin
+        Cell.ReadThenNext('BSM8F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('BSM8F', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
+    end;
+}
+
+// A: Range(3), Next. B: reads, then a guarded Codeunit.Run that fails, its error caught.
+codeunit 55801 "LT SQBS M9 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQPR Cell";
+        Errors: Codeunit "LT SQTE Errors";
+        Runs: Codeunit "LT SQPR Runs";
+
+    trigger OnRun()
+    begin
+        Cell.Make('BSM9C');
+    end;
+
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('BSM9C', 'a');
+        Cell.TakeRange(3);
+        Cell.TakeNext();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_ReadsThenFailedRun()
+    begin
+        Cell.ReadOnly('BSM9C', 'b');
+        Runs.Failing('BSM9C');
+    end;
+
+    [Test]
+    procedure C_ReadAndNext()
+    begin
+        Cell.ReadThenNext('BSM9C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('BSM9C', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
+    end;
+}
+
+// A: Range(3), Next, a row, a trapped Error. B: reads, then a guarded Codeunit.Run that fails, its error caught.
+codeunit 55802 "LT SQBS M10 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQPR Cell";
+        Errors: Codeunit "LT SQTE Errors";
+        Runs: Codeunit "LT SQPR Runs";
+
+    trigger OnRun()
+    begin
+        Cell.Make('BSM10F');
+    end;
+
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('BSM10F', 'a');
+        Cell.TakeRange(3);
+        Cell.TakeNext();
+        Cell.InsertRow();
+        asserterror Error(Errors.OnPurpose());
+        Errors.CheckTrapped('BSM10F');
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_ReadsThenFailedRun()
+    begin
+        Cell.ReadOnly('BSM10F', 'b');
+        Runs.Failing('BSM10F');
+    end;
+
+    [Test]
+    procedure C_ReadAndNext()
+    begin
+        Cell.ReadThenNext('BSM10F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('BSM10F', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
+    end;
+}
+
+// A: Range(3), Next. B: reads, then a guarded Codeunit.Run that ends well.
+codeunit 55803 "LT SQBS M11 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQPR Cell";
+        Errors: Codeunit "LT SQTE Errors";
+        Runs: Codeunit "LT SQPR Runs";
+
+    trigger OnRun()
+    begin
+        Cell.Make('BSM11C');
+    end;
+
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('BSM11C', 'a');
+        Cell.TakeRange(3);
+        Cell.TakeNext();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_ReadsThenRun()
+    begin
+        Cell.ReadOnly('BSM11C', 'b');
+        Runs.Guarded('BSM11C');
+    end;
+
+    [Test]
+    procedure C_ReadAndNext()
+    begin
+        Cell.ReadThenNext('BSM11C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('BSM11C', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
+    end;
+}
+
+// A: Range(3), Next, a row, a trapped Error. B: reads, then a guarded Codeunit.Run that ends well.
+codeunit 55804 "LT SQBS M12 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQPR Cell";
+        Errors: Codeunit "LT SQTE Errors";
+        Runs: Codeunit "LT SQPR Runs";
+
+    trigger OnRun()
+    begin
+        Cell.Make('BSM12F');
+    end;
+
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('BSM12F', 'a');
+        Cell.TakeRange(3);
+        Cell.TakeNext();
+        Cell.InsertRow();
+        asserterror Error(Errors.OnPurpose());
+        Errors.CheckTrapped('BSM12F');
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_ReadsThenRun()
+    begin
+        Cell.ReadOnly('BSM12F', 'b');
+        Runs.Guarded('BSM12F');
+    end;
+
+    [Test]
+    procedure C_ReadAndNext()
+    begin
+        Cell.ReadThenNext('BSM12F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('BSM12F', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
 }
