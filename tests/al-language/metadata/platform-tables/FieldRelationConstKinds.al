@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-tablerelation-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160, support app). Own objects 57140..57146: the enum 57140, the related table 57141, the
-//   source table 57142, the test codeunit 57146.
+// Fixtures used: Probe Observer (codeunit 69160, support app). Own objects 57140..57142 and 57210: the enum 57140, the related table 57141, the
+//   source table 57142, the test codeunit 57210.
 // local object: the source fields, their TableRelation and the type of the condition fields are what the tests measure.
 // Probe (AL Runner issue 10396): Field.RelationTableNo and Field.RelationFieldNo of a TableRelation of one if branch without an else whose
 //   condition is a const() of a kind that FieldRelationFieldNoMoreShapes.al and FieldRelationFieldNoTypePairs.al do not have, and of one with
@@ -76,7 +76,7 @@ table 57142 "MD RelKind Source"
     }
 }
 
-codeunit 57146 "MD RelKind Tests"
+codeunit 57210 "MD RelKind Tests"
 {
     Subtype = Test;
 
