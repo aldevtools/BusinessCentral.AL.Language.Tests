@@ -21,8 +21,9 @@
 //   apps by dependency, by id inside an app       0,1,2   0,1,2   0,1,2,3   0,1,2,3   0,1,2   0,1,2
 //   apps by dependency, by file inside an app     0,1,2   0,1,2   0,2,1,3   0,1,3,2   0,1,2   0,2,1
 //   object id over all apps                       0,2,1   0,1,2   0,3,1,2   0,2,3,1   0,1,2   0,1,2
-//   For BAndD the first two rules have no ground for B before D; the prediction is B.
-// PREDICTED, not confirmed by a green run: the first rule, as for the fields of a table (FieldIndexExtensionApps.al of this pull request).
+//   For BAndD the first two rules have no ground for B before D; BC lists B first.
+// MEASURED, the same on 27.5, 28.5 and 29.0 (run 50238802320): the first rule, as for the fields of a table (FieldIndexExtensionApps.al of this
+//   pull request).
 // Not measured: the main test app's own extensions beside those of other apps, three apps on one path.
 // BC versions: 27, 28, 29 by CI
 

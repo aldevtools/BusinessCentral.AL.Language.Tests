@@ -18,12 +18,12 @@
 //   publisher                              C,B   D,B   C,D   M,C,D,B
 //   object id of the extension             C,B   D,B   C,D   C,D,M,B
 //   Where the fields go by number, the lower one of an app comes first.
-// PREDICTED, not confirmed by a green run: 3, 5, 1 (the key, then the declared order), then the extensions in dependency order, each with its higher number first.
-//   For XApp B and XApp D there is no ground; the prediction is XApp B.
+// MEASURED, the same on 27.5, 28.5 and 29.0 (run 50238802320): 3, 5, 1 (the key, then the declared order), then the extensions in dependency
+//   order, each with its higher number first. For XApp B and XApp D, which no dependency orders, XApp B comes first.
 // Two more cells (al-runner pull request 10899, review round 1): BB, a table of XApp A with two extensions of XApp B in one file, the
 //   higher id first with the higher field number (by place: 54139, 54138; by number or id: 54138, 54139); AAB, a table of XApp A with two
-//   such extensions of XApp A (93979, 93978) and one of XApp B that adds no field. BB is not by place (54138, 54139, measured); AAB
-//   was PREDICTED by place in the file, as within one app.
+//   such extensions of XApp A (93979, 93978) and one of XApp B that adds no field. BB is not by place (54138, 54139); AAB is by
+//   place in the file, as within one app (93979, 93978). Both are measured in the same run.
 // Not measured: two extensions of one app beside one of another app that adds fields, Flow fields, a table extended by two apps that this
 //   app does not see; two extensions of another app where the lower object id adds the higher field number (id or number for BB).
 // BC versions: 27, 28, 29 by CI
