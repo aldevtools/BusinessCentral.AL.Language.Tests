@@ -22,9 +22,10 @@
 //   For XApp B and XApp D there is no ground; the prediction is XApp B.
 // Two more cells (al-runner pull request 10899, review round 1): BB, a table of XApp A with two extensions of XApp B in one file, the
 //   higher id first with the higher field number (by place: 54139, 54138; by number or id: 54138, 54139); AAB, a table of XApp A with two
-//   such extensions of XApp A (93979, 93978) and one of XApp B that adds no field. PREDICTED: by place in the file, as within one app.
+//   such extensions of XApp A (93979, 93978) and one of XApp B that adds no field. BB is not by place (54138, 54139, measured); AAB
+//   was PREDICTED by place in the file, as within one app.
 // Not measured: two extensions of one app beside one of another app that adds fields, Flow fields, a table extended by two apps that this
-//   app does not see.
+//   app does not see; two extensions of another app where the lower object id adds the higher field number (id or number for BB).
 // BC versions: 27, 28, 29 by CI
 
 tableextension 59258 "FIX Main Ext BDCM" extends "FIX XA Host BDCM"
@@ -85,9 +86,11 @@ codeunit 59259 "FIX Extension Apps Tests"
     // Two extensions of XApp B on a table of XApp A.
     [Test]
     procedure Order_BB()
-    // CLAIM: the two extensions of XApp B go by their place in the file, after the fields of the table.
+    // CLAIM: the two extensions of XApp B do not go by their place in the file: 54138 (extension 54135, second in the file) comes
+    // before 54139 (extension 79958, first in the file). Measured alike on 27.5, 28.5 and 29.0. Whether that is the lower object id
+    // of the extension or the lower field number, this cell does not tell: both give 54138 first.
     begin
-        CheckOrder(Database::"FIX XA Host BB", '5', '3,5,1,54139,54138');
+        CheckOrder(Database::"FIX XA Host BB", '5', '3,5,1,54138,54139');
     end;
 
     // Two extensions of XApp A and one of XApp B that adds no field.
