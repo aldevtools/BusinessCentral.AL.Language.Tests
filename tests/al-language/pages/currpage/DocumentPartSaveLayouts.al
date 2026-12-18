@@ -2062,3 +2062,459 @@ page 69120 "PAG Direct Code Part"
         }
     }
 }
+
+// local object: isolate the Bound host property or callback on a linked Document.
+page 69126 "PAG Doc Host Bound"
+{
+    PageType = Document;
+    SourceTable = "PAG Doc Action Header";
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            group(Main)
+            {
+                field(Linked; Rec."Related Code") { Editable = false; }
+                field(Id; Rec.Id) { }
+                field(Description; Rec.Description) { }
+            }
+            part(Lines; "PAG Doc Action Lines")
+            {
+                SubPageLink = Id = field(Id);
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Details; "PAG Doc Action Facts")
+            {
+                SubPageLink = Id = field(Id);
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(WriteHeader)
+            {
+                ApplicationArea = All;
+                trigger OnAction()
+                var
+                    Worker: Codeunit "PAG Doc Action Worker";
+                begin
+                    Worker.ChangeDocument(Rec, false);
+                end;
+            }
+            action(AssignLink)
+            {
+                ApplicationArea = All;
+                trigger OnAction()
+                var
+                    Worker: Codeunit "PAG Doc Independent Writer";
+                begin
+                    Rec."Related Code" := 'LINKED';
+                    Rec.TestField("Related Code", 'LINKED');
+                    Worker.StoreHeader(Rec, false);
+                end;
+            }
+        }
+    }
+}
+
+// local object: isolate the ReadRow host property or callback on a linked Document.
+page 69127 "PAG Doc Host ReadRow"
+{
+    PageType = Document;
+    SourceTable = "PAG Doc Action Header";
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            group(Main)
+            {
+                field(Id; Rec.Id) { }
+                field(Description; Rec.Description) { }
+            }
+            part(Lines; "PAG Doc Action Lines")
+            {
+                SubPageLink = Id = field(Id);
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Details; "PAG Doc Action Facts")
+            {
+                SubPageLink = Id = field(Id);
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(WriteHeader)
+            {
+                ApplicationArea = All;
+                trigger OnAction()
+                var
+                    Worker: Codeunit "PAG Doc Action Worker";
+                begin
+                    Worker.ChangeDocument(Rec, false);
+                end;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    var
+        Detail: Record "PAG Doc Action Detail";
+    begin
+        if Rec.Id <> 0 then
+            Detail.Get(Rec.Id);
+    end;
+}
+
+// local object: isolate the ReadCurrent host property or callback on a linked Document.
+page 69128 "PAG Doc Host ReadCurrent"
+{
+    PageType = Document;
+    SourceTable = "PAG Doc Action Header";
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            group(Main)
+            {
+                field(Id; Rec.Id) { }
+                field(Description; Rec.Description) { }
+            }
+            part(Lines; "PAG Doc Action Lines")
+            {
+                SubPageLink = Id = field(Id);
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Details; "PAG Doc Action Facts")
+            {
+                SubPageLink = Id = field(Id);
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(WriteHeader)
+            {
+                ApplicationArea = All;
+                trigger OnAction()
+                var
+                    Worker: Codeunit "PAG Doc Action Worker";
+                begin
+                    Worker.ChangeDocument(Rec, false);
+                end;
+            }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Detail: Record "PAG Doc Action Detail";
+    begin
+        if Rec.Id <> 0 then
+            Detail.Get(Rec.Id);
+    end;
+}
+
+// local object: isolate the HostView host property or callback on a linked Document.
+page 69129 "PAG Doc Host HostView"
+{
+    PageType = Document;
+    SourceTable = "PAG Doc Action Header";
+    ApplicationArea = All;
+
+    SourceTableView = sorting(Id);
+
+    layout
+    {
+        area(Content)
+        {
+            group(Main)
+            {
+                field(Id; Rec.Id) { }
+                field(Description; Rec.Description) { }
+            }
+            part(Lines; "PAG Doc Action Lines")
+            {
+                SubPageLink = Id = field(Id);
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Details; "PAG Doc Action Facts")
+            {
+                SubPageLink = Id = field(Id);
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(WriteHeader)
+            {
+                ApplicationArea = All;
+                trigger OnAction()
+                var
+                    Worker: Codeunit "PAG Doc Action Worker";
+                begin
+                    Worker.ChangeDocument(Rec, false);
+                end;
+            }
+        }
+    }
+}
+
+// local object: isolate the Extension host property or callback on a linked Document.
+page 69131 "PAG Doc Host Extension"
+{
+    PageType = Document;
+    SourceTable = "PAG Doc Action Header";
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            group(Main)
+            {
+                field(Id; Rec.Id) { }
+                field(Description; Rec.Description) { }
+            }
+            part(Lines; "PAG Doc Action Lines")
+            {
+                SubPageLink = Id = field(Id);
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Details; "PAG Doc Action Facts")
+            {
+                SubPageLink = Id = field(Id);
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(WriteHeader)
+            {
+                ApplicationArea = All;
+                trigger OnAction()
+                var
+                    Worker: Codeunit "PAG Doc Action Worker";
+                begin
+                    Worker.ChangeDocument(Rec, false);
+                end;
+            }
+        }
+    }
+}
+
+// local object: this extension alone reads the detail in the host row trigger.
+pageextension 69132 "PAG Doc Host Read Ext" extends "PAG Doc Host Extension"
+{
+    trigger OnAfterGetRecord()
+    var
+        Detail: Record "PAG Doc Action Detail";
+    begin
+        if Rec.Id <> 0 then
+            Detail.Get(Rec.Id);
+    end;
+}
+
+// local object: isolate the Subscriber host property or callback on a linked Document.
+page 69133 "PAG Doc Host Subscriber"
+{
+    PageType = Document;
+    SourceTable = "PAG Doc Action Header";
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            group(Main)
+            {
+                field(Id; Rec.Id) { }
+                field(Description; Rec.Description) { }
+            }
+            part(Lines; "PAG Doc Action Lines")
+            {
+                SubPageLink = Id = field(Id);
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Details; "PAG Doc Action Facts")
+            {
+                SubPageLink = Id = field(Id);
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(WriteHeader)
+            {
+                ApplicationArea = All;
+                trigger OnAction()
+                var
+                    Worker: Codeunit "PAG Doc Action Worker";
+                begin
+                    Worker.ChangeDocument(Rec, false);
+                end;
+            }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    var
+        Detail: Record "PAG Doc Action Detail";
+    begin
+        if Rec.Id <> 0 then
+            Detail.Get(Rec.Id);
+    end;
+}
+
+// local object: only the subscribed host has this extra read on the page event.
+codeunit 69135 "PAG Doc Host Read Sub"
+{
+    [EventSubscriber(ObjectType::Page, Page::"PAG Doc Host Subscriber", 'OnAfterGetRecordEvent', '', false, false)]
+    local procedure ReadDetail(var Rec: Record "PAG Doc Action Header")
+    var
+        Detail: Record "PAG Doc Action Detail";
+    begin
+        if Rec.Id <> 0 then
+            Detail.Get(Rec.Id);
+    end;
+}
+
+// local object: a second schema changes names, field numbers and classification while retaining key and trigger behavior.
+table 69136 "PAG Alternate Head"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(11; Number; Integer) { }
+        field(12; Narrative; Text[50]) { }
+        field(13; Revisions; Integer) { }
+        field(14; "Reference"; Code[20])
+        {
+            FieldClass = FlowField;
+            CalcFormula = lookup("PAG Alternate Line"."Reference" where(Number = field(Number)));
+        }
+    }
+
+    keys { key(PK; Number) { Clustered = true; } }
+
+    trigger OnModify()
+    begin
+        Revisions += 1;
+    end;
+}
+
+table 69137 "PAG Alternate Line"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(11; Number; Integer) { }
+        field(12; "Reference"; Code[20]) { }
+        field(13; DisplayText; Text[30]) { }
+        field(14; Ranking; Integer) { }
+        field(15; RelationText; Text[50]) { }
+    }
+
+    keys { key(PK; Number) { Clustered = true; } }
+}
+
+page 69138 "PAG Alternate Lines"
+{
+    PageType = ListPart;
+    SourceTable = "PAG Alternate Line";
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(DisplayText; Rec.DisplayText) { }
+            }
+        }
+    }
+}
+
+page 69139 "PAG Alternate Document"
+{
+    PageType = Document;
+    SourceTable = "PAG Alternate Head";
+    ApplicationArea = All;
+
+    layout
+    {
+        area(Content)
+        {
+            group(Main)
+            {
+                field(Number; Rec.Number) { }
+                field(Narrative; Rec.Narrative) { }
+            }
+            part(Lines; "PAG Alternate Lines")
+            {
+                SubPageLink = Number = field(Number);
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(WriteHeader)
+            {
+                ApplicationArea = All;
+                trigger OnAction()
+                var
+                    Writer: Record "PAG Alternate Head";
+                begin
+                    Rec.CalcFields("Reference");
+                    Rec.TestField("Reference", 'SECOND');
+                    Writer.Get(Rec.Number);
+                    Writer.Narrative := 'Changed';
+                    Writer.Modify(true);
+                    Commit();
+                end;
+            }
+        }
+    }
+}

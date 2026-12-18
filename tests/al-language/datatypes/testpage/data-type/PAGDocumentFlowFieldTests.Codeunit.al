@@ -47,7 +47,11 @@ codeunit 51723 "PAG DocumentFlowField Tests"
         PartDetail: Record "PAG Doc Action Detail";
         PartHeader: Record "PAG Doc Action Header";
         Derived: Record "PAG Doc Derived Detail";
+        AlternateHead: Record "PAG Alternate Head";
+        AlternateLine: Record "PAG Alternate Line";
     begin
+        AlternateLine.DeleteAll();
+        AlternateHead.DeleteAll();
         Derived.DeleteAll();
         PartDetail.DeleteAll();
         PartHeader.DeleteAll();
@@ -1062,5 +1066,166 @@ codeunit 51723 "PAG DocumentFlowField Tests"
         Header.TestField(Description, 'Written by action');
         Document.Description.AssertEquals('Written by action');
         Document.Close();
+    end;
+
+    [Test]
+    procedure Document_Action_BoundCalculated_KeepsCommittedWrite()
+    // CLAIM: With a control bound to the calculated lookup, only the action writes the header.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Host Bound";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 41);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+        Header.Get(41);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure Document_Action_BoundAssigned_KeepsCommittedWrite()
+    // CLAIM: With a control bound to the assigned lookup, only the action writes the header.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Host Bound";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 41);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.AssignLink.Invoke();
+        Header.Get(41);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure Document_Action_ReadRow_KeepsCommittedWrite()
+    // CLAIM: With a host OnAfterGetRecord read, only the action writes the header.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Host ReadRow";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 41);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+        Header.Get(41);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure Document_Action_ReadCurrent_KeepsCommittedWrite()
+    // CLAIM: With a host OnAfterGetCurrRecord read, only the action writes the header.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Host ReadCurrent";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 41);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+        Header.Get(41);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure Document_Action_HostView_KeepsCommittedWrite()
+    // CLAIM: With a sorted host view, only the action writes the header.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Host HostView";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 41);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+        Header.Get(41);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure Document_Action_Extension_KeepsCommittedWrite()
+    // CLAIM: With an extension row trigger, only the action writes the header.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Host Extension";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 41);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+        Header.Get(41);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure Document_Action_Subscriber_KeepsCommittedWrite()
+    // CLAIM: With a host event subscriber, only the action writes the header.
+    var
+        Header: Record "PAG Doc Action Header";
+        Host: TestPage "PAG Doc Host Subscriber";
+    begin
+        Initialize();
+        SeedActionSaveHeader(Header, 41);
+        Host.OpenView();
+        Host.GoToRecord(Header);
+        Host.WriteHeader.Invoke();
+        Header.Get(41);
+        Header.TestField(Description, 'Stored by action');
+        Header.TestField(Saves, 1);
+        Host.Description.AssertEquals('Stored by action');
+        Host.Close();
+    end;
+
+    [Test]
+    procedure Document_Action_RenamedFields_KeepsCommittedWrite()
+    // CLAIM: Renaming the lookup, key, counter and detail fields leaves the action as the only writer.
+    var
+        Head: Record "PAG Alternate Head";
+        Line: Record "PAG Alternate Line";
+        Host: TestPage "PAG Alternate Document";
+    begin
+        Initialize();
+        Head.Number := 42;
+        Head.Narrative := 'Initial';
+        Head.Insert();
+        Line.Number := 42;
+        Line.Reference := 'SECOND';
+        Line.DisplayText := 'Shown';
+        Line.Insert();
+        Commit();
+        Host.OpenView();
+        Host.GoToRecord(Head);
+        Host.WriteHeader.Invoke();
+        Head.Get(42);
+        Head.TestField(Narrative, 'Changed');
+        Head.TestField(Revisions, 1);
+        Host.Narrative.AssertEquals('Changed');
+        Host.Lines.DisplayText.AssertEquals('Shown');
+        Host.Close();
     end;
 }
