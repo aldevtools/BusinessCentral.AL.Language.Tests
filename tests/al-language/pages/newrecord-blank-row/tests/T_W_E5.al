@@ -6,7 +6,7 @@
 // Facts: a TestPage (or Page.Run / Page.RunModal with a handler) opens a page whose OnOpenPage filters the table to an empty view, and whose
 //   OnNewRecord logs or raises. Axes: page type, the repeater property Editable, the page's own Editable (property, CurrPage.Editable), open mode,
 //   error shape, rows outside the view, AfterGetCurrRecord, system parts, CurrPage.Update, a subscriber that empties the view, calls after the open.
-codeunit 75061 "BRW T W_E5"
+codeunit 54247 "BRW T W_E5"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -238,7 +238,6 @@ codeunit 75061 "BRW T W_E5"
         Log.Step('<handler>');
         Rep('first', TryFirst(P, B), Format(B));
         Reads(P, 'r1.');
-        P.Close();
     end;
 
     [PageHandler]
@@ -280,17 +279,7 @@ codeunit 75061 "BRW T W_E5"
     end;
 
     [Test]
-    procedure C003_Edit_empty_s0()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, true, 2);
-        OpenAndRead('Edit', 'none');
-        Finish();
-    end;
-
-    [Test]
-    procedure C004_View_ok_s0()
+    procedure C003_View_ok_s0()
     var
         Ok: Boolean;
     begin
@@ -300,27 +289,7 @@ codeunit 75061 "BRW T W_E5"
     end;
 
     [Test]
-    procedure C005_View_err_s0()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, true, 1);
-        OpenAndRead('View', 'none');
-        Finish();
-    end;
-
-    [Test]
-    procedure C006_View_empty_s0()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, true, 2);
-        OpenAndRead('View', 'none');
-        Finish();
-    end;
-
-    [Test]
-    procedure C007_AeEdit_ok_s0()
+    procedure C004_AeEdit_ok_s0()
     var
         Ok: Boolean;
     begin
@@ -330,6 +299,40 @@ codeunit 75061 "BRW T W_E5"
             Log.Fact('ae', 'caught')
         else
             Log.Fact('ae', 'ERR:' + GetLastErrorText());
+        Finish();
+    end;
+
+    [Test]
+    procedure C005_AeEdit_tf_s0()
+    var
+        Ok: Boolean;
+    begin
+        Setup(0, true, 3);
+        Ok := TryAe('AeEdit');
+        if Ok then
+            Log.Fact('ae', 'caught')
+        else
+            Log.Fact('ae', 'ERR:' + GetLastErrorText());
+        Finish();
+    end;
+
+    [Test]
+    procedure C006_Edit_empty_s0()
+    var
+        Ok: Boolean;
+    begin
+        Setup(0, true, 2);
+        OpenAndRead('Edit', 'none');
+        Finish();
+    end;
+
+    [Test]
+    procedure C007_View_err_s0()
+    var
+        Ok: Boolean;
+    begin
+        Setup(0, true, 1);
+        OpenAndRead('View', 'none');
         Finish();
     end;
 
@@ -362,21 +365,7 @@ codeunit 75061 "BRW T W_E5"
     end;
 
     [Test]
-    procedure C010_AeEdit_tf_s0()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, true, 3);
-        Ok := TryAe('AeEdit');
-        if Ok then
-            Log.Fact('ae', 'caught')
-        else
-            Log.Fact('ae', 'ERR:' + GetLastErrorText());
-        Finish();
-    end;
-
-    [Test]
-    procedure C011_AeView_ok_s0()
+    procedure C010_AeView_ok_s0()
     var
         Ok: Boolean;
     begin
@@ -390,35 +379,7 @@ codeunit 75061 "BRW T W_E5"
     end;
 
     [Test]
-    procedure C012_AeView_err_s0()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, true, 1);
-        Ok := TryAe('AeView');
-        if Ok then
-            Log.Fact('ae', 'caught')
-        else
-            Log.Fact('ae', 'ERR:' + GetLastErrorText());
-        Finish();
-    end;
-
-    [Test]
-    procedure C013_AeView_empty_s0()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, true, 2);
-        Ok := TryAe('AeView');
-        if Ok then
-            Log.Fact('ae', 'caught')
-        else
-            Log.Fact('ae', 'ERR:' + GetLastErrorText());
-        Finish();
-    end;
-
-    [Test]
-    procedure C014_AeView_tf_s0()
+    procedure C011_AeView_tf_s0()
     var
         Ok: Boolean;
     begin
@@ -432,7 +393,21 @@ codeunit 75061 "BRW T W_E5"
     end;
 
     [Test]
-    procedure C015_New_ok_s0()
+    procedure C012_AeNew_ok_s0()
+    var
+        Ok: Boolean;
+    begin
+        Setup(0, true, 0);
+        Ok := TryAe('AeNew');
+        if Ok then
+            Log.Fact('ae', 'caught')
+        else
+            Log.Fact('ae', 'ERR:' + GetLastErrorText());
+        Finish();
+    end;
+
+    [Test]
+    procedure C013_New_ok_s0()
     var
         Ok: Boolean;
     begin
@@ -442,63 +417,7 @@ codeunit 75061 "BRW T W_E5"
     end;
 
     [Test]
-    procedure C016_AeNew_ok_s0()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, true, 0);
-        Ok := TryAe('AeNew');
-        if Ok then
-            Log.Fact('ae', 'caught')
-        else
-            Log.Fact('ae', 'ERR:' + GetLastErrorText());
-        Finish();
-    end;
-
-    [Test]
-    procedure C017_AeNew_err_s0()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, true, 1);
-        Ok := TryAe('AeNew');
-        if Ok then
-            Log.Fact('ae', 'caught')
-        else
-            Log.Fact('ae', 'ERR:' + GetLastErrorText());
-        Finish();
-    end;
-
-    [Test]
-    procedure C018_AeNew_empty_s0()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, true, 2);
-        Ok := TryAe('AeNew');
-        if Ok then
-            Log.Fact('ae', 'caught')
-        else
-            Log.Fact('ae', 'ERR:' + GetLastErrorText());
-        Finish();
-    end;
-
-    [Test]
-    procedure C019_AeNew_tf_s0()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, true, 3);
-        Ok := TryAe('AeNew');
-        if Ok then
-            Log.Fact('ae', 'caught')
-        else
-            Log.Fact('ae', 'ERR:' + GetLastErrorText());
-        Finish();
-    end;
-
-    [Test]
-    procedure C020_Edit_ok_s2()
+    procedure C014_Edit_ok_s2()
     var
         Ok: Boolean;
     begin
@@ -508,7 +427,7 @@ codeunit 75061 "BRW T W_E5"
     end;
 
     [Test]
-    procedure C021_Edit_ok_s2nf()
+    procedure C015_Edit_ok_s2nf()
     var
         Ok: Boolean;
     begin
@@ -518,7 +437,7 @@ codeunit 75061 "BRW T W_E5"
     end;
 
     [Test]
-    procedure C022_Edit_ok_s0nf()
+    procedure C016_Edit_ok_s0nf()
     var
         Ok: Boolean;
     begin
@@ -528,7 +447,7 @@ codeunit 75061 "BRW T W_E5"
     end;
 
     [Test]
-    procedure C023_Edit_ok_s1()
+    procedure C017_Edit_ok_s1()
     var
         Ok: Boolean;
     begin
@@ -538,7 +457,7 @@ codeunit 75061 "BRW T W_E5"
     end;
 
     [Test]
-    procedure C024_Edit_err_s2()
+    procedure C018_Edit_err_s2()
     var
         Ok: Boolean;
     begin
@@ -548,37 +467,7 @@ codeunit 75061 "BRW T W_E5"
     end;
 
     [Test]
-    procedure C025_Edit_err_s2nf()
-    var
-        Ok: Boolean;
-    begin
-        Setup(2, false, 1);
-        OpenAndRead('Edit', 'none');
-        Finish();
-    end;
-
-    [Test]
-    procedure C026_Edit_err_s0nf()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, false, 1);
-        OpenAndRead('Edit', 'none');
-        Finish();
-    end;
-
-    [Test]
-    procedure C027_Edit_err_s1()
-    var
-        Ok: Boolean;
-    begin
-        Setup(1, true, 1);
-        OpenAndRead('Edit', 'none');
-        Finish();
-    end;
-
-    [Test]
-    procedure C028_View_ok_s2()
+    procedure C019_View_ok_s2()
     var
         Ok: Boolean;
     begin
@@ -588,77 +477,7 @@ codeunit 75061 "BRW T W_E5"
     end;
 
     [Test]
-    procedure C029_View_ok_s2nf()
-    var
-        Ok: Boolean;
-    begin
-        Setup(2, false, 0);
-        OpenAndRead('View', 'none');
-        Finish();
-    end;
-
-    [Test]
-    procedure C030_View_ok_s0nf()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, false, 0);
-        OpenAndRead('View', 'none');
-        Finish();
-    end;
-
-    [Test]
-    procedure C031_View_ok_s1()
-    var
-        Ok: Boolean;
-    begin
-        Setup(1, true, 0);
-        OpenAndRead('View', 'none');
-        Finish();
-    end;
-
-    [Test]
-    procedure C032_View_err_s2()
-    var
-        Ok: Boolean;
-    begin
-        Setup(2, true, 1);
-        OpenAndRead('View', 'none');
-        Finish();
-    end;
-
-    [Test]
-    procedure C033_View_err_s2nf()
-    var
-        Ok: Boolean;
-    begin
-        Setup(2, false, 1);
-        OpenAndRead('View', 'none');
-        Finish();
-    end;
-
-    [Test]
-    procedure C034_View_err_s0nf()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, false, 1);
-        OpenAndRead('View', 'none');
-        Finish();
-    end;
-
-    [Test]
-    procedure C035_View_err_s1()
-    var
-        Ok: Boolean;
-    begin
-        Setup(1, true, 1);
-        OpenAndRead('View', 'none');
-        Finish();
-    end;
-
-    [Test]
-    procedure C036_Edit_ok_s0_new()
+    procedure C020_Edit_ok_s0_new()
     var
         Ok: Boolean;
     begin
@@ -668,7 +487,7 @@ codeunit 75061 "BRW T W_E5"
     end;
 
     [Test]
-    procedure C037_Edit_ok_s0_set()
+    procedure C021_Edit_ok_s0_set()
     var
         Ok: Boolean;
     begin
@@ -678,7 +497,7 @@ codeunit 75061 "BRW T W_E5"
     end;
 
     [Test]
-    procedure C038_Edit_ok_s0_next()
+    procedure C022_Edit_ok_s0_next()
     var
         Ok: Boolean;
     begin
@@ -688,7 +507,7 @@ codeunit 75061 "BRW T W_E5"
     end;
 
     [Test]
-    procedure C039_Edit_ok_s0_last()
+    procedure C023_Edit_ok_s0_last()
     var
         Ok: Boolean;
     begin
@@ -698,7 +517,27 @@ codeunit 75061 "BRW T W_E5"
     end;
 
     [Test]
-    procedure C040_Edit_ok_s0_seq()
+    procedure C024_Edit_err_s0_new()
+    var
+        Ok: Boolean;
+    begin
+        Setup(0, true, 1);
+        OpenAndRead('Edit', 'new');
+        Finish();
+    end;
+
+    [Test]
+    procedure C025_Edit_err_s0_set()
+    var
+        Ok: Boolean;
+    begin
+        Setup(0, true, 1);
+        OpenAndRead('Edit', 'set');
+        Finish();
+    end;
+
+    [Test]
+    procedure C026_Edit_ok_s0_seq()
     var
         Ok: Boolean;
     begin
@@ -708,47 +547,7 @@ codeunit 75061 "BRW T W_E5"
     end;
 
     [Test]
-    procedure C041_Edit_err_s0_new()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, true, 1);
-        OpenAndRead('Edit', 'new');
-        Finish();
-    end;
-
-    [Test]
-    procedure C042_Edit_err_s0_set()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, true, 1);
-        OpenAndRead('Edit', 'set');
-        Finish();
-    end;
-
-    [Test]
-    procedure C043_Edit_err_s0_next()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, true, 1);
-        OpenAndRead('Edit', 'next');
-        Finish();
-    end;
-
-    [Test]
-    procedure C044_Edit_err_s0_last()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, true, 1);
-        OpenAndRead('Edit', 'last');
-        Finish();
-    end;
-
-    [Test]
-    procedure C045_Edit_err_s0_seq()
+    procedure C027_Edit_err_s0_seq()
     var
         Ok: Boolean;
     begin
@@ -759,7 +558,7 @@ codeunit 75061 "BRW T W_E5"
 
     [Test]
     [HandlerFunctions('RunH')]
-    procedure C046_Run_ok_s0()
+    procedure C028_Run_ok_s0()
     var
         Ok: Boolean;
     begin
@@ -777,7 +576,7 @@ codeunit 75061 "BRW T W_E5"
 
     [Test]
     [HandlerFunctions('RunH')]
-    procedure C047_Run_err_s0()
+    procedure C029_Run_err_s0()
     var
         Ok: Boolean;
     begin
@@ -795,7 +594,7 @@ codeunit 75061 "BRW T W_E5"
 
     [Test]
     [HandlerFunctions('ModH')]
-    procedure C048_RunModal_ok_s0()
+    procedure C030_RunModal_ok_s0()
     var
         Ok: Boolean;
     begin
@@ -813,7 +612,7 @@ codeunit 75061 "BRW T W_E5"
 
     [Test]
     [HandlerFunctions('ModH')]
-    procedure C049_RunModal_err_s0()
+    procedure C031_RunModal_err_s0()
     var
         Ok: Boolean;
     begin

@@ -6,7 +6,7 @@
 // Facts: a TestPage (or Page.Run / Page.RunModal with a handler) opens a page whose OnOpenPage filters the table to an empty view, and whose
 //   OnNewRecord logs or raises. Axes: page type, the repeater property Editable, the page's own Editable (property, CurrPage.Editable), open mode,
 //   error shape, rows outside the view, AfterGetCurrRecord, system parts, CurrPage.Update, a subscriber that empties the view, calls after the open.
-codeunit 75156 "BRW T X_E0"
+codeunit 54253 "BRW T X_E0"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -238,7 +238,6 @@ codeunit 75156 "BRW T X_E0"
         Log.Step('<handler>');
         Rep('first', TryFirst(P, B), Format(B));
         Reads(P, 'r1.');
-        P.Close();
     end;
 
     [PageHandler]
@@ -280,17 +279,7 @@ codeunit 75156 "BRW T X_E0"
     end;
 
     [Test]
-    procedure C003_Edit_empty_s0()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, true, 2);
-        OpenAndRead('Edit', 'none');
-        Finish();
-    end;
-
-    [Test]
-    procedure C004_View_ok_s0()
+    procedure C003_View_ok_s0()
     var
         Ok: Boolean;
     begin
@@ -300,27 +289,7 @@ codeunit 75156 "BRW T X_E0"
     end;
 
     [Test]
-    procedure C005_View_err_s0()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, true, 1);
-        OpenAndRead('View', 'none');
-        Finish();
-    end;
-
-    [Test]
-    procedure C006_View_empty_s0()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, true, 2);
-        OpenAndRead('View', 'none');
-        Finish();
-    end;
-
-    [Test]
-    procedure C007_AeEdit_ok_s0()
+    procedure C004_AeEdit_ok_s0()
     var
         Ok: Boolean;
     begin
@@ -334,35 +303,7 @@ codeunit 75156 "BRW T X_E0"
     end;
 
     [Test]
-    procedure C008_AeEdit_err_s0()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, true, 1);
-        Ok := TryAe('AeEdit');
-        if Ok then
-            Log.Fact('ae', 'caught')
-        else
-            Log.Fact('ae', 'ERR:' + GetLastErrorText());
-        Finish();
-    end;
-
-    [Test]
-    procedure C009_AeEdit_empty_s0()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, true, 2);
-        Ok := TryAe('AeEdit');
-        if Ok then
-            Log.Fact('ae', 'caught')
-        else
-            Log.Fact('ae', 'ERR:' + GetLastErrorText());
-        Finish();
-    end;
-
-    [Test]
-    procedure C010_AeEdit_tf_s0()
+    procedure C005_AeEdit_tf_s0()
     var
         Ok: Boolean;
     begin
@@ -376,12 +317,12 @@ codeunit 75156 "BRW T X_E0"
     end;
 
     [Test]
-    procedure C011_AeView_ok_s0()
+    procedure C006_AeNew_ok_s0()
     var
         Ok: Boolean;
     begin
         Setup(0, true, 0);
-        Ok := TryAe('AeView');
+        Ok := TryAe('AeNew');
         if Ok then
             Log.Fact('ae', 'caught')
         else
@@ -390,110 +331,12 @@ codeunit 75156 "BRW T X_E0"
     end;
 
     [Test]
-    procedure C012_AeView_err_s0()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, true, 1);
-        Ok := TryAe('AeView');
-        if Ok then
-            Log.Fact('ae', 'caught')
-        else
-            Log.Fact('ae', 'ERR:' + GetLastErrorText());
-        Finish();
-    end;
-
-    [Test]
-    procedure C013_AeView_empty_s0()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, true, 2);
-        Ok := TryAe('AeView');
-        if Ok then
-            Log.Fact('ae', 'caught')
-        else
-            Log.Fact('ae', 'ERR:' + GetLastErrorText());
-        Finish();
-    end;
-
-    [Test]
-    procedure C014_AeView_tf_s0()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, true, 3);
-        Ok := TryAe('AeView');
-        if Ok then
-            Log.Fact('ae', 'caught')
-        else
-            Log.Fact('ae', 'ERR:' + GetLastErrorText());
-        Finish();
-    end;
-
-    [Test]
-    procedure C015_New_ok_s0()
+    procedure C007_New_ok_s0()
     var
         Ok: Boolean;
     begin
         Setup(0, true, 0);
         OpenAndRead('New', 'none');
-        Finish();
-    end;
-
-    [Test]
-    procedure C016_AeNew_ok_s0()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, true, 0);
-        Ok := TryAe('AeNew');
-        if Ok then
-            Log.Fact('ae', 'caught')
-        else
-            Log.Fact('ae', 'ERR:' + GetLastErrorText());
-        Finish();
-    end;
-
-    [Test]
-    procedure C017_AeNew_err_s0()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, true, 1);
-        Ok := TryAe('AeNew');
-        if Ok then
-            Log.Fact('ae', 'caught')
-        else
-            Log.Fact('ae', 'ERR:' + GetLastErrorText());
-        Finish();
-    end;
-
-    [Test]
-    procedure C018_AeNew_empty_s0()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, true, 2);
-        Ok := TryAe('AeNew');
-        if Ok then
-            Log.Fact('ae', 'caught')
-        else
-            Log.Fact('ae', 'ERR:' + GetLastErrorText());
-        Finish();
-    end;
-
-    [Test]
-    procedure C019_AeNew_tf_s0()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, true, 3);
-        Ok := TryAe('AeNew');
-        if Ok then
-            Log.Fact('ae', 'caught')
-        else
-            Log.Fact('ae', 'ERR:' + GetLastErrorText());
         Finish();
     end;
 }

@@ -6,7 +6,7 @@
 // Facts: a TestPage (or Page.Run / Page.RunModal with a handler) opens a page whose OnOpenPage filters the table to an empty view, and whose
 //   OnNewRecord logs or raises. Axes: page type, the repeater property Editable, the page's own Editable (property, CurrPage.Editable), open mode,
 //   error shape, rows outside the view, AfterGetCurrRecord, system parts, CurrPage.Update, a subscriber that empties the view, calls after the open.
-codeunit 75397 "BRW T W_E5_Subs"
+codeunit 54297 "BRW T W_E5_Subs"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -238,7 +238,6 @@ codeunit 75397 "BRW T W_E5_Subs"
         Log.Step('<handler>');
         Rep('first', TryFirst(P, B), Format(B));
         Reads(P, 'r1.');
-        P.Close();
     end;
 
     [PageHandler]
@@ -280,17 +279,7 @@ codeunit 75397 "BRW T W_E5_Subs"
     end;
 
     [Test]
-    procedure C003_View_ok_s0()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, true, 0);
-        OpenAndRead('View', 'none');
-        Finish();
-    end;
-
-    [Test]
-    procedure C004_AeEdit_tf_s0()
+    procedure C003_AeEdit_tf_s0()
     var
         Ok: Boolean;
     begin

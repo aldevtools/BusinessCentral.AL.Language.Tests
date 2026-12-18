@@ -6,7 +6,7 @@
 // Facts: a TestPage (or Page.Run / Page.RunModal with a handler) opens a page whose OnOpenPage filters the table to an empty view, and whose
 //   OnNewRecord logs or raises. Axes: page type, the repeater property Editable, the page's own Editable (property, CurrPage.Editable), open mode,
 //   error shape, rows outside the view, AfterGetCurrRecord, system parts, CurrPage.Update, a subscriber that empties the view, calls after the open.
-page 75227 "BRW W_var_true_after"
+page 54270 "BRW W_var_true_after"
 {
     PageType = Worksheet;
     SourceTable = "BRW Row";

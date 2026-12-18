@@ -6,7 +6,7 @@
 // Facts: a TestPage (or Page.Run / Page.RunModal with a handler) opens a page whose OnOpenPage filters the table to an empty view, and whose
 //   OnNewRecord logs or raises. Axes: page type, the repeater property Editable, the page's own Editable (property, CurrPage.Editable), open mode,
 //   error shape, rows outside the view, AfterGetCurrRecord, system parts, CurrPage.Update, a subscriber that empties the view, calls after the open.
-table 75038 "BRW Row"
+table 54240 "BRW Row"
 {
     fields
     {
@@ -19,7 +19,7 @@ table 75038 "BRW Row"
     }
 }
 
-table 75040 "BRW Head"
+table 54241 "BRW Head"
 {
     fields
     {
@@ -31,7 +31,7 @@ table 75040 "BRW Head"
     }
 }
 
-codeunit 75042 "BRW Log"
+codeunit 54242 "BRW Log"
 {
     SingleInstance = true;
 

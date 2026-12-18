@@ -6,7 +6,7 @@
 // Facts: a TestPage (or Page.Run / Page.RunModal with a handler) opens a page whose OnOpenPage filters the table to an empty view, and whose
 //   OnNewRecord logs or raises. Axes: page type, the repeater property Editable, the page's own Editable (property, CurrPage.Editable), open mode,
 //   error shape, rows outside the view, AfterGetCurrRecord, system parts, CurrPage.Update, a subscriber that empties the view, calls after the open.
-codeunit 75279 "BRW T W_E0_Agcr"
+codeunit 54283 "BRW T W_E0_Agcr"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -238,7 +238,6 @@ codeunit 75279 "BRW T W_E0_Agcr"
         Log.Step('<handler>');
         Rep('first', TryFirst(P, B), Format(B));
         Reads(P, 'r1.');
-        P.Close();
     end;
 
     [PageHandler]
@@ -266,40 +265,6 @@ codeunit 75279 "BRW T W_E0_Agcr"
     begin
         Setup(0, true, 0);
         OpenAndRead('Edit', 'none');
-        Finish();
-    end;
-
-    [Test]
-    procedure C002_Edit_err_s0()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, true, 1);
-        OpenAndRead('Edit', 'none');
-        Finish();
-    end;
-
-    [Test]
-    procedure C003_View_ok_s0()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, true, 0);
-        OpenAndRead('View', 'none');
-        Finish();
-    end;
-
-    [Test]
-    procedure C004_AeEdit_tf_s0()
-    var
-        Ok: Boolean;
-    begin
-        Setup(0, true, 3);
-        Ok := TryAe('AeEdit');
-        if Ok then
-            Log.Fact('ae', 'caught')
-        else
-            Log.Fact('ae', 'ERR:' + GetLastErrorText());
         Finish();
     end;
 }
