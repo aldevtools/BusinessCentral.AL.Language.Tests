@@ -987,6 +987,8 @@ jobs:
 
   # The test app tests/al-language-https-geturl-shapes-b (al-runner issue 6924, runner pull request 10703): hosts with an empty label.
   # One job per set of the four Public*BaseUrl settings (bc-linux input server_settings), as BC GetUrl Hosts A to F of corpus pull request 2176.
+  # BC 27 only: its test runner (websocket) does not start when PublicODataBaseUrl has an empty label (FATAL: The following URL is not valid), so the 27 leg
+  # sets a valid OData address instead; the OData, ODataV4 and Api cells are then #if BC28PLUS in the test codeunit. BC 28 and 29 take the address with the empty label.
   # Not a required status check: its checks are named "BC GetUrl Shapes B <ver> / test".
   test-geturl-shapes-b:
     name: BC GetUrl Shapes B ${{ matrix.bc_version }}
@@ -1021,7 +1023,7 @@ jobs:
         tests/al-language-support
       test_app_dirs:        "tests/al-language-https-geturl-shapes-b"
       codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-https-geturl-shapes-b'] || '200120..200129' }}
-      server_settings:      "PublicWebBaseUrl=https://b..web.test/;PublicWinBaseUrl=https://win./BC/;PublicSOAPBaseUrl=https://.soap.test/BC;PublicODataBaseUrl=https://odata.test../BC"
+      server_settings:      ${{ startsWith(matrix.bc_version, '27.') && 'PublicWebBaseUrl=https://b..web.test/;PublicWinBaseUrl=https://win./BC/;PublicSOAPBaseUrl=https://.soap.test/BC;PublicODataBaseUrl=https://odata.test/BC' || 'PublicWebBaseUrl=https://b..web.test/;PublicWinBaseUrl=https://win./BC/;PublicSOAPBaseUrl=https://.soap.test/BC;PublicODataBaseUrl=https://odata.test../BC' }}
       preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
       al_tool_version:      "30.0.43.45776-beta"
       runtime_version:      ${{ matrix.runtime }}
@@ -1033,6 +1035,8 @@ jobs:
 
   # The test app tests/al-language-https-geturl-shapes-c (al-runner issue 6924, runner pull request 10703): more hosts with an empty label.
   # One job per set of the four Public*BaseUrl settings (bc-linux input server_settings), as BC GetUrl Hosts A to F of corpus pull request 2176.
+  # BC 27 only: its test runner (websocket) does not start when PublicODataBaseUrl has an empty label (FATAL: The following URL is not valid), so the 27 leg
+  # sets a valid OData address instead; the OData, ODataV4 and Api cells are then #if BC28PLUS in the test codeunit. BC 28 and 29 take the address with the empty label.
   # Not a required status check: its checks are named "BC GetUrl Shapes C <ver> / test".
   test-geturl-shapes-c:
     name: BC GetUrl Shapes C ${{ matrix.bc_version }}
@@ -1067,7 +1071,7 @@ jobs:
         tests/al-language-support
       test_app_dirs:        "tests/al-language-https-geturl-shapes-c"
       codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-https-geturl-shapes-c'] || '200130..200139' }}
-      server_settings:      "PublicWebBaseUrl=https://c-web.test./;PublicWinBaseUrl=https://c..win.test/BC/;PublicSOAPBaseUrl=https://soap.test../BC;PublicODataBaseUrl=https://.odata.test/BC"
+      server_settings:      ${{ startsWith(matrix.bc_version, '27.') && 'PublicWebBaseUrl=https://c-web.test./;PublicWinBaseUrl=https://c..win.test/BC/;PublicSOAPBaseUrl=https://soap.test../BC;PublicODataBaseUrl=https://c-odata.test/BC' || 'PublicWebBaseUrl=https://c-web.test./;PublicWinBaseUrl=https://c..win.test/BC/;PublicSOAPBaseUrl=https://soap.test../BC;PublicODataBaseUrl=https://.odata.test/BC' }}
       preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
       al_tool_version:      "30.0.43.45776-beta"
       runtime_version:      ${{ matrix.runtime }}

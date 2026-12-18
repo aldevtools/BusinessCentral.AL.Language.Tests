@@ -9,6 +9,9 @@
 //     PublicSOAPBaseUrl=https://.soap.test/BC
 //     PublicODataBaseUrl=https://odata.test../BC
 //   An interior empty label (Web), a trailing dot (Win), a leading dot (SOAP) and two trailing dots (OData).
+//   BC 27: its test runner (the websocket one) does not start when PublicODataBaseUrl has an empty label: the run stops with "FATAL: The following
+//   URL is not valid: ..." before the first test (measured on 27.5; 28.5 and 29.0 start). So BC 27 runs with PublicODataBaseUrl=https://odata.test/BC (the other
+//   three settings as above, ci.yml) and the cells of the OData, ODataV4 and Api clients are #if BC28PLUS; every other cell is equal on 27.5, 28.5 and 29.0.
 // BC versions: 27, 28, 29
 
 codeunit 200120 "LT HE Lib"
@@ -150,7 +153,10 @@ codeunit 200121 "LT HE Base"
         Observer: Codeunit "Probe Observer";
     begin
         Lib.Bases(Observer, 1, 3);
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|https://win.:443/BC//');
+        Observer.Expect('Windows', 'ok|https://win.:443/BC//');
+        Observer.Expect('Web', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -159,7 +165,17 @@ codeunit 200121 "LT HE Base"
         Observer: Codeunit "Probe Observer";
     begin
         Lib.Bases(Observer, 4, 7);
-        Observer.Finish();
+        Observer.Expect('SOAP', 'ok|<empty>');
+#if BC28PLUS
+        Observer.Expect('OData', 'ok|<empty>');
+        Observer.Expect('ODataV4', 'ok|<empty>');
+        Observer.Expect('Api', 'ok|<empty>');
+#else
+        Observer.Expect('OData', 'ok|https://odata.test:443/BC/ODataV4');
+        Observer.Expect('ODataV4', 'ok|https://odata.test:443/BC/ODataV4');
+        Observer.Expect('Api', 'ok|https://odata.test:443/BC/api/');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -168,7 +184,11 @@ codeunit 200121 "LT HE Base"
         Observer: Codeunit "Probe Observer";
     begin
         Lib.Bases(Observer, 8, 11);
-        Observer.Finish();
+        Observer.Expect('Current', 'ok|<empty>');
+        Observer.Expect('Tablet', 'ok|<empty>');
+        Observer.Expect('Phone', 'ok|<empty>');
+        Observer.Expect('Desktop', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -177,7 +197,10 @@ codeunit 200121 "LT HE Base"
         Observer: Codeunit "Probe Observer";
     begin
         Lib.Companies(Observer, 1, 3, 'My Company');
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|https://win.:443/BC/My%20Company/');
+        Observer.Expect('Windows', 'ok|https://win.:443/BC/My%20Company/');
+        Observer.Expect('Web', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -186,7 +209,17 @@ codeunit 200121 "LT HE Base"
         Observer: Codeunit "Probe Observer";
     begin
         Lib.Companies(Observer, 4, 7, 'My Company');
-        Observer.Finish();
+        Observer.Expect('SOAP', 'ok|<empty>');
+#if BC28PLUS
+        Observer.Expect('OData', 'ok|<empty>');
+        Observer.Expect('ODataV4', 'ok|<empty>');
+        Observer.Expect('Api', 'ok|<empty>');
+#else
+        Observer.Expect('OData', 'ok|https://odata.test:443/BC/ODataV4/Company(''My%20Company'')');
+        Observer.Expect('ODataV4', 'ok|https://odata.test:443/BC/ODataV4/Company(''My%20Company'')');
+        Observer.Expect('Api', 'ok|https://odata.test:443/BC/api//companies(<guid>)');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -195,7 +228,11 @@ codeunit 200121 "LT HE Base"
         Observer: Codeunit "Probe Observer";
     begin
         Lib.Companies(Observer, 8, 11, 'My Company');
-        Observer.Finish();
+        Observer.Expect('Current', 'ok|<empty>');
+        Observer.Expect('Tablet', 'ok|<empty>');
+        Observer.Expect('Phone', 'ok|<empty>');
+        Observer.Expect('Desktop', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -204,7 +241,10 @@ codeunit 200121 "LT HE Base"
         Observer: Codeunit "Probe Observer";
     begin
         Lib.Objects(Observer, 1, 3, 'My Company', ObjectType::Page, 21);
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|https://win.:443/BC/My%20Company/runpage?page=21');
+        Observer.Expect('Windows', 'ok|https://win.:443/BC/My%20Company/runpage?page=21');
+        Observer.Expect('Web', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -213,6 +253,10 @@ codeunit 200121 "LT HE Base"
         Observer: Codeunit "Probe Observer";
     begin
         Lib.Objects(Observer, 8, 11, 'My Company', ObjectType::Page, 21);
-        Observer.Finish();
+        Observer.Expect('Current', 'ok|<empty>');
+        Observer.Expect('Tablet', 'ok|<empty>');
+        Observer.Expect('Phone', 'ok|<empty>');
+        Observer.Expect('Desktop', 'ok|<empty>');
+        Observer.Verify();
     end;
 }

@@ -138,7 +138,10 @@ codeunit 200103 "LT HS Closed RecordRef"
         Observer: Codeunit "Probe Observer";
     begin
         Run(1, 1, 1, 3, 'My Company', Observer);
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|<empty>');
+        Observer.Expect('Windows', 'ok|<empty>');
+        Observer.Expect('Web', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -147,7 +150,11 @@ codeunit 200103 "LT HS Closed RecordRef"
         Observer: Codeunit "Probe Observer";
     begin
         Run(1, 1, 4, 7, 'My Company', Observer);
-        Observer.Finish();
+        Observer.Expect('SOAP', 'ok|<empty>');
+        Observer.Expect('OData', 'ok|<empty>');
+        Observer.Expect('ODataV4', 'ok|<empty>');
+        Observer.Expect('Api', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -156,7 +163,11 @@ codeunit 200103 "LT HS Closed RecordRef"
         Observer: Codeunit "Probe Observer";
     begin
         Run(1, 1, 8, 11, 'My Company', Observer);
-        Observer.Finish();
+        Observer.Expect('Current', 'ok|<empty>');
+        Observer.Expect('Tablet', 'ok|<empty>');
+        Observer.Expect('Phone', 'ok|<empty>');
+        Observer.Expect('Desktop', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -166,7 +177,9 @@ codeunit 200103 "LT HS Closed RecordRef"
     begin
         Run(1, 1, 1, 1, '', Observer);
         Run(1, 1, 3, 3, '', Observer);
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|<empty>');
+        Observer.Expect('Web', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -175,7 +188,10 @@ codeunit 200103 "LT HS Closed RecordRef"
         Observer: Codeunit "Probe Observer";
     begin
         Run(2, 1, 1, 3, 'My Company', Observer);
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|<empty>');
+        Observer.Expect('Windows', 'ok|<empty>');
+        Observer.Expect('Web', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -184,7 +200,11 @@ codeunit 200103 "LT HS Closed RecordRef"
         Observer: Codeunit "Probe Observer";
     begin
         Run(2, 1, 4, 7, 'My Company', Observer);
-        Observer.Finish();
+        Observer.Expect('SOAP', 'ok|<empty>');
+        Observer.Expect('OData', 'ok|<empty>');
+        Observer.Expect('ODataV4', 'ok|<empty>');
+        Observer.Expect('Api', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -193,7 +213,11 @@ codeunit 200103 "LT HS Closed RecordRef"
         Observer: Codeunit "Probe Observer";
     begin
         Run(2, 1, 8, 11, 'My Company', Observer);
-        Observer.Finish();
+        Observer.Expect('Current', 'ok|<empty>');
+        Observer.Expect('Tablet', 'ok|<empty>');
+        Observer.Expect('Phone', 'ok|<empty>');
+        Observer.Expect('Desktop', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -202,7 +226,10 @@ codeunit 200103 "LT HS Closed RecordRef"
         Observer: Codeunit "Probe Observer";
     begin
         Run(1, 2, 1, 3, 'My Company', Observer);
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|<empty>');
+        Observer.Expect('Windows', 'ok|<empty>');
+        Observer.Expect('Web', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -211,7 +238,11 @@ codeunit 200103 "LT HS Closed RecordRef"
         Observer: Codeunit "Probe Observer";
     begin
         Run(1, 2, 4, 7, 'My Company', Observer);
-        Observer.Finish();
+        Observer.Expect('SOAP', 'ok|<empty>');
+        Observer.Expect('OData', 'ok|<empty>');
+        Observer.Expect('ODataV4', 'ok|<empty>');
+        Observer.Expect('Api', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -220,7 +251,10 @@ codeunit 200103 "LT HS Closed RecordRef"
         Observer: Codeunit "Probe Observer";
     begin
         Run(1, 3, 1, 3, 'My Company', Observer);
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|<empty>');
+        Observer.Expect('Windows', 'ok|<empty>');
+        Observer.Expect('Web', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -229,7 +263,11 @@ codeunit 200103 "LT HS Closed RecordRef"
         Observer: Codeunit "Probe Observer";
     begin
         Run(1, 3, 4, 7, 'My Company', Observer);
-        Observer.Finish();
+        Observer.Expect('SOAP', 'ok|<empty>');
+        Observer.Expect('OData', 'ok|<empty>');
+        Observer.Expect('ODataV4', 'ok|<empty>');
+        Observer.Expect('Api', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -238,7 +276,10 @@ codeunit 200103 "LT HS Closed RecordRef"
         Observer: Codeunit "Probe Observer";
     begin
         Run(2, 2, 1, 3, 'My Company', Observer);
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|<empty>');
+        Observer.Expect('Windows', 'ok|<empty>');
+        Observer.Expect('Web', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -247,7 +288,10 @@ codeunit 200103 "LT HS Closed RecordRef"
         Observer: Codeunit "Probe Observer";
     begin
         Run(2, 3, 1, 3, 'My Company', Observer);
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|<empty>');
+        Observer.Expect('Windows', 'ok|<empty>');
+        Observer.Expect('Web', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -256,7 +300,10 @@ codeunit 200103 "LT HS Closed RecordRef"
         Observer: Codeunit "Probe Observer";
     begin
         Run(3, 2, 1, 3, 'My Company', Observer);
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|https://s-win.test:79/BC/My%20Company/runpage?page=21&bookmark=15%3bpA0DAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Windows', 'ok|https://s-win.test:79/BC/My%20Company/runpage?page=21&bookmark=15%3bpA0DAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web', 'ok|https://s-web.test:1/?company=My%20Company&page=21&bookmark=15%3bpA0DAAJ7%2f0EAMQ%3d%3d');
+        Observer.Verify();
     end;
 
     [Test]
@@ -265,7 +312,11 @@ codeunit 200103 "LT HS Closed RecordRef"
         Observer: Codeunit "Probe Observer";
     begin
         Run(3, 2, 4, 7, 'My Company', Observer);
-        Observer.Finish();
+        Observer.Expect('SOAP', 'ok|<empty>');
+        Observer.Expect('OData', 'ok|<empty>');
+        Observer.Expect('ODataV4', 'ok|<empty>');
+        Observer.Expect('Api', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -274,7 +325,11 @@ codeunit 200103 "LT HS Closed RecordRef"
         Observer: Codeunit "Probe Observer";
     begin
         Run(3, 2, 8, 11, 'My Company', Observer);
-        Observer.Finish();
+        Observer.Expect('Current', 'ok|https://s-web.test:1/?company=My%20Company&page=21&bookmark=15%3bpA0DAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=My%20Company&page=21&bookmark=15%3bpA0DAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Phone', 'ok|ms-dynamicsnav://s-web.test:1/?company=My%20Company&page=21&bookmark=15%3bpA0DAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Desktop', 'ok|ms-dynamicsnav://s-web.test:1/?company=My%20Company&page=21&bookmark=15%3bpA0DAAJ7%2f0EAMQ%3d%3d');
+        Observer.Verify();
     end;
 
     [Test]
@@ -283,7 +338,10 @@ codeunit 200103 "LT HS Closed RecordRef"
         Observer: Codeunit "Probe Observer";
     begin
         Run(3, 3, 1, 3, 'My Company', Observer);
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|https://s-win.test:79/BC/My%20Company/runpage?page=21');
+        Observer.Expect('Windows', 'ok|https://s-win.test:79/BC/My%20Company/runpage?page=21');
+        Observer.Expect('Web', 'ok|https://s-web.test:1/?company=My%20Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -292,7 +350,11 @@ codeunit 200103 "LT HS Closed RecordRef"
         Observer: Codeunit "Probe Observer";
     begin
         Run(3, 3, 4, 7, 'My Company', Observer);
-        Observer.Finish();
+        Observer.Expect('SOAP', 'ok|<empty>');
+        Observer.Expect('OData', 'ok|<empty>');
+        Observer.Expect('ODataV4', 'ok|<empty>');
+        Observer.Expect('Api', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -301,7 +363,11 @@ codeunit 200103 "LT HS Closed RecordRef"
         Observer: Codeunit "Probe Observer";
     begin
         Run(3, 3, 8, 11, 'My Company', Observer);
-        Observer.Finish();
+        Observer.Expect('Current', 'ok|https://s-web.test:1/?company=My%20Company&page=21');
+        Observer.Expect('Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=My%20Company&page=21');
+        Observer.Expect('Phone', 'ok|ms-dynamicsnav://s-web.test:1/?company=My%20Company&page=21');
+        Observer.Expect('Desktop', 'ok|ms-dynamicsnav://s-web.test:1/?company=My%20Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -312,7 +378,10 @@ codeunit 200103 "LT HS Closed RecordRef"
         Run(4, 1, 1, 1, 'My Company', Observer);
         Run(4, 1, 3, 3, 'My Company', Observer);
         Run(4, 1, 9, 9, 'My Company', Observer);
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|https://s-win.test:79/BC/My%20Company/runpage?page=21&bookmark=11%3bpA0DAAJ7');
+        Observer.Expect('Web', 'ok|https://s-web.test:1/?company=My%20Company&page=21&bookmark=11%3bpA0DAAJ7');
+        Observer.Expect('Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=My%20Company&page=21&bookmark=11%3bpA0DAAJ7');
+        Observer.Verify();
     end;
 }
 
@@ -424,7 +493,22 @@ codeunit 200104 "LT HS Key Shapes"
             Observer.Observe(Lib.ClientName(Clients(i)) + ' false', IntKeyUrl(2, Lib.ClientOf(Clients(i)), Rec));
             Observer.Observe(Lib.ClientName(Clients(i)) + ' true', IntKeyUrl(3, Lib.ClientOf(Clients(i)), Rec));
         end;
-        Observer.Finish();
+        Observer.Expect('Default record', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=12%3bpQ0DAACHEQ%3d%3d');
+        Observer.Expect('Default false', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=12%3bpQ0DAACHEQ%3d%3d');
+        Observer.Expect('Default true', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21');
+        Observer.Expect('Web record', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=12%3bpQ0DAACHEQ%3d%3d');
+        Observer.Expect('Web false', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=12%3bpQ0DAACHEQ%3d%3d');
+        Observer.Expect('Web true', 'ok|https://s-web.test:1/?company=<Company>&page=21');
+        Observer.Expect('SOAP record', 'ok|<empty>');
+        Observer.Expect('SOAP false', 'ok|<empty>');
+        Observer.Expect('SOAP true', 'ok|<empty>');
+        Observer.Expect('Api record', 'ok|<empty>');
+        Observer.Expect('Api false', 'ok|<empty>');
+        Observer.Expect('Api true', 'ok|<empty>');
+        Observer.Expect('Tablet record', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&bookmark=12%3bpQ0DAACHEQ%3d%3d');
+        Observer.Expect('Tablet false', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&bookmark=12%3bpQ0DAACHEQ%3d%3d');
+        Observer.Expect('Tablet true', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -444,7 +528,11 @@ codeunit 200104 "LT HS Key Shapes"
         Rec.SetRange(Name, 'Alpha');
         for i := 1 to 2 do
             Observer.Observe(Lib.ClientName(Clients(i)) + ' true, text filter', IntKeyUrl(3, Lib.ClientOf(Clients(i)), Rec));
-        Observer.Finish();
+        Observer.Expect('Default true, key filter', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Entry%20No.%27%20IS%20%2717%27');
+        Observer.Expect('Web true, key filter', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Entry%20No.%27%20IS%20%2717%27');
+        Observer.Expect('Default true, text filter', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('Web true, text filter', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Verify();
     end;
 
     [Test]
@@ -462,7 +550,13 @@ codeunit 200104 "LT HS Key Shapes"
         Rec."Entry No." := 2147483647;
         Observer.Observe('Default max', IntKeyUrl(1, ClientType::Default, Rec));
         Observer.Observe('Web max', IntKeyUrl(1, ClientType::Web, Rec));
-        Observer.Finish();
+        Observer.Expect('Default zero', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=12%3bpQ0DAACH');
+        Observer.Expect('Web zero', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=12%3bpQ0DAACH');
+        Observer.Expect('Default negative', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=12%3bpQ0DAACH%2b%2f%2f%2f%2fw%3d%3d');
+        Observer.Expect('Web negative', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=12%3bpQ0DAACH%2b%2f%2f%2f%2fw%3d%3d');
+        Observer.Expect('Default max', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=12%3bpQ0DAACH%2f%2f%2f%2ffw%3d%3d');
+        Observer.Expect('Web max', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=12%3bpQ0DAACH%2f%2f%2f%2ffw%3d%3d');
+        Observer.Verify();
     end;
 
     [Test]
@@ -481,7 +575,22 @@ codeunit 200104 "LT HS Key Shapes"
             Observer.Observe(Lib.ClientName(Clients(i)) + ' false', TwoKeyUrl(2, Lib.ClientOf(Clients(i)), Rec));
             Observer.Observe(Lib.ClientName(Clients(i)) + ' true', TwoKeyUrl(3, Lib.ClientOf(Clients(i)), Rec));
         end;
-        Observer.Finish();
+        Observer.Expect('Default record', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=24%3bpg0DAAJ7%2f0EAMQAAAAJ7%2f0IAMg%3d%3d');
+        Observer.Expect('Default false', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=24%3bpg0DAAJ7%2f0EAMQAAAAJ7%2f0IAMg%3d%3d');
+        Observer.Expect('Default true', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21');
+        Observer.Expect('Web record', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=24%3bpg0DAAJ7%2f0EAMQAAAAJ7%2f0IAMg%3d%3d');
+        Observer.Expect('Web false', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=24%3bpg0DAAJ7%2f0EAMQAAAAJ7%2f0IAMg%3d%3d');
+        Observer.Expect('Web true', 'ok|https://s-web.test:1/?company=<Company>&page=21');
+        Observer.Expect('SOAP record', 'ok|<empty>');
+        Observer.Expect('SOAP false', 'ok|<empty>');
+        Observer.Expect('SOAP true', 'ok|<empty>');
+        Observer.Expect('Api record', 'ok|<empty>');
+        Observer.Expect('Api false', 'ok|<empty>');
+        Observer.Expect('Api true', 'ok|<empty>');
+        Observer.Expect('Tablet record', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&bookmark=24%3bpg0DAAJ7%2f0EAMQAAAAJ7%2f0IAMg%3d%3d');
+        Observer.Expect('Tablet false', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&bookmark=24%3bpg0DAAJ7%2f0EAMQAAAAJ7%2f0IAMg%3d%3d');
+        Observer.Expect('Tablet true', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -505,7 +614,13 @@ codeunit 200104 "LT HS Key Shapes"
         Rec.SetRange(Name, 'Alpha');
         for i := 1 to 2 do
             Observer.Observe(Lib.ClientName(Clients(i)) + ' true, text filter', TwoKeyUrl(3, Lib.ClientOf(Clients(i)), Rec));
-        Observer.Finish();
+        Observer.Expect('Default true, first key field filter', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Part%20A%27%20IS%20%27A1%27');
+        Observer.Expect('Web true, first key field filter', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Part%20A%27%20IS%20%27A1%27');
+        Observer.Expect('Default true, both key field filters', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Part%20A%27%20IS%20%27A1%27%20AND%20%27Part%20B%27%20IS%20%27B2%27');
+        Observer.Expect('Web true, both key field filters', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Part%20A%27%20IS%20%27A1%27%20AND%20%27Part%20B%27%20IS%20%27B2%27');
+        Observer.Expect('Default true, text filter', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('Web true, text filter', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Verify();
     end;
 
     [Test]
@@ -527,7 +642,24 @@ codeunit 200104 "LT HS Key Shapes"
         Rec.SetRange("Part N", 3);
         for i := 1 to 2 do
             Observer.Observe(Lib.ClientName(Clients(i)) + ' true, integer key field filter', MixedKeyUrl(3, Lib.ClientOf(Clients(i)), Rec));
-        Observer.Finish();
+        Observer.Expect('Default record', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=21%3bpw0DAAJ7%2f0EAMQAAAACHAw%3d%3d');
+        Observer.Expect('Default false', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=21%3bpw0DAAJ7%2f0EAMQAAAACHAw%3d%3d');
+        Observer.Expect('Default true', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21');
+        Observer.Expect('Web record', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=21%3bpw0DAAJ7%2f0EAMQAAAACHAw%3d%3d');
+        Observer.Expect('Web false', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=21%3bpw0DAAJ7%2f0EAMQAAAACHAw%3d%3d');
+        Observer.Expect('Web true', 'ok|https://s-web.test:1/?company=<Company>&page=21');
+        Observer.Expect('SOAP record', 'ok|<empty>');
+        Observer.Expect('SOAP false', 'ok|<empty>');
+        Observer.Expect('SOAP true', 'ok|<empty>');
+        Observer.Expect('Api record', 'ok|<empty>');
+        Observer.Expect('Api false', 'ok|<empty>');
+        Observer.Expect('Api true', 'ok|<empty>');
+        Observer.Expect('Tablet record', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&bookmark=21%3bpw0DAAJ7%2f0EAMQAAAACHAw%3d%3d');
+        Observer.Expect('Tablet false', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&bookmark=21%3bpw0DAAJ7%2f0EAMQAAAACHAw%3d%3d');
+        Observer.Expect('Tablet true', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21');
+        Observer.Expect('Default true, integer key field filter', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Part%20N%27%20IS%20%273%27');
+        Observer.Expect('Web true, integer key field filter', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Part%20N%27%20IS%20%273%27');
+        Observer.Verify();
     end;
 }
 
@@ -590,7 +722,13 @@ codeunit 200105 "LT HS Filter Shapes"
         Fresh(Rec);
         Rec.SetRange(Name, 'Alpha');
         Show('text equal', Rec, Observer);
-        Observer.Finish();
+        Observer.Expect('text equal Default', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('text equal Windows', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('text equal Web', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('text equal Current', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('text equal Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27Alpha%27');
+        Observer.Expect('text equal SOAP', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -604,7 +742,19 @@ codeunit 200105 "LT HS Filter Shapes"
         Show('integer equal', Rec, Observer);
         Rec.SetRange(Qty, 3, 7);
         Show('integer range', Rec, Observer);
-        Observer.Finish();
+        Observer.Expect('integer equal Default', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Qty%27%20IS%20%275%27');
+        Observer.Expect('integer equal Windows', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Qty%27%20IS%20%275%27');
+        Observer.Expect('integer equal Web', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Qty%27%20IS%20%275%27');
+        Observer.Expect('integer equal Current', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Qty%27%20IS%20%275%27');
+        Observer.Expect('integer equal Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&filter=%27Qty%27%20IS%20%275%27');
+        Observer.Expect('integer equal SOAP', 'ok|<empty>');
+        Observer.Expect('integer range Default', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Qty%27%20IS%20%273..7%27');
+        Observer.Expect('integer range Windows', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Qty%27%20IS%20%273..7%27');
+        Observer.Expect('integer range Web', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Qty%27%20IS%20%273..7%27');
+        Observer.Expect('integer range Current', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Qty%27%20IS%20%273..7%27');
+        Observer.Expect('integer range Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&filter=%27Qty%27%20IS%20%273..7%27');
+        Observer.Expect('integer range SOAP', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -618,7 +768,19 @@ codeunit 200105 "LT HS Filter Shapes"
         Show('integer greater', Rec, Observer);
         Rec.SetFilter(Qty, '<>%1', 4);
         Show('integer not equal', Rec, Observer);
-        Observer.Finish();
+        Observer.Expect('integer greater Default', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Qty%27%20IS%20%27%3E4%27');
+        Observer.Expect('integer greater Windows', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Qty%27%20IS%20%27%3E4%27');
+        Observer.Expect('integer greater Web', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Qty%27%20IS%20%27%3E4%27');
+        Observer.Expect('integer greater Current', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Qty%27%20IS%20%27%3E4%27');
+        Observer.Expect('integer greater Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&filter=%27Qty%27%20IS%20%27%3E4%27');
+        Observer.Expect('integer greater SOAP', 'ok|<empty>');
+        Observer.Expect('integer not equal Default', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Qty%27%20IS%20%27%3C%3E4%27');
+        Observer.Expect('integer not equal Windows', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Qty%27%20IS%20%27%3C%3E4%27');
+        Observer.Expect('integer not equal Web', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Qty%27%20IS%20%27%3C%3E4%27');
+        Observer.Expect('integer not equal Current', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Qty%27%20IS%20%27%3C%3E4%27');
+        Observer.Expect('integer not equal Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&filter=%27Qty%27%20IS%20%27%3C%3E4%27');
+        Observer.Expect('integer not equal SOAP', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -635,7 +797,19 @@ codeunit 200105 "LT HS Filter Shapes"
         Rec.SetRange(Name, 'Alpha');
         Rec.SetRange(Cat, 'X1');
         Show('text and code', Rec, Observer);
-        Observer.Finish();
+        Observer.Expect('text and integer Default', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Name%27%20IS%20%27Alpha%27%20AND%20%27Qty%27%20IS%20%275%27');
+        Observer.Expect('text and integer Windows', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Name%27%20IS%20%27Alpha%27%20AND%20%27Qty%27%20IS%20%275%27');
+        Observer.Expect('text and integer Web', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27Alpha%27%20AND%20%27Qty%27%20IS%20%275%27');
+        Observer.Expect('text and integer Current', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27Alpha%27%20AND%20%27Qty%27%20IS%20%275%27');
+        Observer.Expect('text and integer Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27Alpha%27%20AND%20%27Qty%27%20IS%20%275%27');
+        Observer.Expect('text and integer SOAP', 'ok|<empty>');
+        Observer.Expect('text and code Default', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Name%27%20IS%20%27Alpha%27%20AND%20%27Cat%27%20IS%20%27X1%27');
+        Observer.Expect('text and code Windows', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Name%27%20IS%20%27Alpha%27%20AND%20%27Cat%27%20IS%20%27X1%27');
+        Observer.Expect('text and code Web', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27Alpha%27%20AND%20%27Cat%27%20IS%20%27X1%27');
+        Observer.Expect('text and code Current', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27Alpha%27%20AND%20%27Cat%27%20IS%20%27X1%27');
+        Observer.Expect('text and code Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27Alpha%27%20AND%20%27Cat%27%20IS%20%27X1%27');
+        Observer.Expect('text and code SOAP', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -650,7 +824,19 @@ codeunit 200105 "LT HS Filter Shapes"
         Rec.Reset();
         Rec.SetRange("No.", 'A1');
         Show('key field', Rec, Observer);
-        Observer.Finish();
+        Observer.Expect('code Default', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Cat%27%20IS%20%27X1%27');
+        Observer.Expect('code Windows', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Cat%27%20IS%20%27X1%27');
+        Observer.Expect('code Web', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Cat%27%20IS%20%27X1%27');
+        Observer.Expect('code Current', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Cat%27%20IS%20%27X1%27');
+        Observer.Expect('code Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&filter=%27Cat%27%20IS%20%27X1%27');
+        Observer.Expect('code SOAP', 'ok|<empty>');
+        Observer.Expect('key field Default', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27No.%27%20IS%20%27A1%27');
+        Observer.Expect('key field Windows', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27No.%27%20IS%20%27A1%27');
+        Observer.Expect('key field Web', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27No.%27%20IS%20%27A1%27');
+        Observer.Expect('key field Current', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27No.%27%20IS%20%27A1%27');
+        Observer.Expect('key field Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&filter=%27No.%27%20IS%20%27A1%27');
+        Observer.Expect('key field SOAP', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -664,7 +850,19 @@ codeunit 200105 "LT HS Filter Shapes"
         Show('prefix wildcard', Rec, Observer);
         Rec.SetFilter(Name, '*lph*');
         Show('inner wildcard', Rec, Observer);
-        Observer.Finish();
+        Observer.Expect('prefix wildcard Default', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Name%27%20IS%20%27A%2A%27');
+        Observer.Expect('prefix wildcard Windows', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Name%27%20IS%20%27A%2A%27');
+        Observer.Expect('prefix wildcard Web', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27A%2A%27');
+        Observer.Expect('prefix wildcard Current', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27A%2A%27');
+        Observer.Expect('prefix wildcard Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27A%2A%27');
+        Observer.Expect('prefix wildcard SOAP', 'ok|<empty>');
+        Observer.Expect('inner wildcard Default', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Name%27%20IS%20%27%2Alph%2A%27');
+        Observer.Expect('inner wildcard Windows', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Name%27%20IS%20%27%2Alph%2A%27');
+        Observer.Expect('inner wildcard Web', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27%2Alph%2A%27');
+        Observer.Expect('inner wildcard Current', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27%2Alph%2A%27');
+        Observer.Expect('inner wildcard Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27%2Alph%2A%27');
+        Observer.Expect('inner wildcard SOAP', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -680,7 +878,25 @@ codeunit 200105 "LT HS Filter Shapes"
         Show('text not equal', Rec, Observer);
         Rec.SetFilter(Name, 'Alpha|Beta');
         Show('text or', Rec, Observer);
-        Observer.Finish();
+        Observer.Expect('text range Default', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Name%27%20IS%20%27A..C%27');
+        Observer.Expect('text range Windows', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Name%27%20IS%20%27A..C%27');
+        Observer.Expect('text range Web', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27A..C%27');
+        Observer.Expect('text range Current', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27A..C%27');
+        Observer.Expect('text range Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27A..C%27');
+        Observer.Expect('text range SOAP', 'ok|<empty>');
+        Observer.Expect('text not equal Default', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Name%27%20IS%20%27%3C%3EBeta%27');
+        Observer.Expect('text not equal Windows', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Name%27%20IS%20%27%3C%3EBeta%27');
+        Observer.Expect('text not equal Web', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27%3C%3EBeta%27');
+        Observer.Expect('text not equal Current', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27%3C%3EBeta%27');
+        Observer.Expect('text not equal Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27%3C%3EBeta%27');
+        Observer.Expect('text not equal SOAP', 'ok|<empty>');
+        Observer.Expect('text or Default', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Name%27%20IS%20%27Alpha%7CBeta%27');
+        Observer.Expect('text or Windows', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Name%27%20IS%20%27Alpha%7CBeta%27');
+        Observer.Expect('text or Web', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27Alpha%7CBeta%27');
+        Observer.Expect('text or Current', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27Alpha%7CBeta%27');
+        Observer.Expect('text or Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27Alpha%7CBeta%27');
+        Observer.Expect('text or SOAP', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -692,7 +908,13 @@ codeunit 200105 "LT HS Filter Shapes"
         Fresh(Rec);
         Rec.SetRange(Name, 'Alpha Beta');
         Show('blank', Rec, Observer);
-        Observer.Finish();
+        Observer.Expect('blank Default', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Name%27%20IS%20%27Alpha%20Beta%27');
+        Observer.Expect('blank Windows', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Name%27%20IS%20%27Alpha%20Beta%27');
+        Observer.Expect('blank Web', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27Alpha%20Beta%27');
+        Observer.Expect('blank Current', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27Alpha%20Beta%27');
+        Observer.Expect('blank Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27Alpha%20Beta%27');
+        Observer.Expect('blank SOAP', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -704,7 +926,13 @@ codeunit 200105 "LT HS Filter Shapes"
         Fresh(Rec);
         Rec.SetRange(Name, 'A&B');
         Show('ampersand', Rec, Observer);
-        Observer.Finish();
+        Observer.Expect('ampersand Default', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Name%27%20IS%20%27%27%27A%26B%27%27%27');
+        Observer.Expect('ampersand Windows', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Name%27%20IS%20%27%27%27A%26B%27%27%27');
+        Observer.Expect('ampersand Web', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27%27%27A%26B%27%27%27');
+        Observer.Expect('ampersand Current', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27%27%27A%26B%27%27%27');
+        Observer.Expect('ampersand Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27%27%27A%26B%27%27%27');
+        Observer.Expect('ampersand SOAP', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -716,7 +944,13 @@ codeunit 200105 "LT HS Filter Shapes"
         Fresh(Rec);
         Rec.SetRange(Name, 'Alpha1');
         Show('letters and digit', Rec, Observer);
-        Observer.Finish();
+        Observer.Expect('letters and digit Default', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Name%27%20IS%20%27Alpha1%27');
+        Observer.Expect('letters and digit Windows', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&$filter=%27Name%27%20IS%20%27Alpha1%27');
+        Observer.Expect('letters and digit Web', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27Alpha1%27');
+        Observer.Expect('letters and digit Current', 'ok|https://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27Alpha1%27');
+        Observer.Expect('letters and digit Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&filter=%27Name%27%20IS%20%27Alpha1%27');
+        Observer.Expect('letters and digit SOAP', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -730,6 +964,14 @@ codeunit 200105 "LT HS Filter Shapes"
         Rec.SetRange(Name, 'Alpha');
         Observer.Observe('Default record form, text filter', RowUrl(1, ClientType::Default, Rec));
         Observer.Observe('Web record form, text filter', RowUrl(1, ClientType::Web, Rec));
-        Observer.Finish();
+        Observer.Expect('no filter Default', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21');
+        Observer.Expect('no filter Windows', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21');
+        Observer.Expect('no filter Web', 'ok|https://s-web.test:1/?company=<Company>&page=21');
+        Observer.Expect('no filter Current', 'ok|https://s-web.test:1/?company=<Company>&page=21');
+        Observer.Expect('no filter Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21');
+        Observer.Expect('no filter SOAP', 'ok|<empty>');
+        Observer.Expect('Default record form, text filter', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=15%3bpA0DAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web record form, text filter', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bpA0DAAJ7%2f0EAMQ%3d%3d');
+        Observer.Verify();
     end;
 }

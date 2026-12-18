@@ -13,7 +13,8 @@
 //   trailing blanks; company names that no Company row has, for every client type; a closed RecordRef and the RecordRef forms with a Boolean;
 //   Integer and two-field primary keys; filters on an Integer field, on two fields, with wildcards and ranges (see GetUrlShapesARecords.al);
 //   a plus or a slash in each of the first four Base64 characters of the table number in the bookmark (see GetUrlShapesAPrefix.al).
-//   Measured on BC 27.5, 28.5 and 29.0, in a test-client session only. Nothing is masked except the company id of the Api form (<guid>).
+//   Measured on BC 27.5, 28.5 and 29.0, in a test-client session only. Masked: the company id of the Api form (<guid>) and the session company in the spellings with doubled blanks,
+//   lower case and upper case (<company doubled blanks>, <company lower>, <company upper>).
 // BC versions: 27, 28, 29
 
 codeunit 200100 "LT HS Lib"
@@ -155,7 +156,10 @@ codeunit 200101 "LT HS Base"
         Observer: Codeunit "Probe Observer";
     begin
         Lib.Bases(Observer, 1, 3);
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|https://s-win.test:79/BC//');
+        Observer.Expect('Windows', 'ok|https://s-win.test:79/BC//');
+        Observer.Expect('Web', 'ok|https://s-web.test:1/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -164,7 +168,11 @@ codeunit 200101 "LT HS Base"
         Observer: Codeunit "Probe Observer";
     begin
         Lib.Bases(Observer, 4, 7);
-        Observer.Finish();
+        Observer.Expect('SOAP', 'ok|https://s-soap.test:9/BC/WS/Services');
+        Observer.Expect('OData', 'ok|https://s-odata.test:43/BC/ODataV4');
+        Observer.Expect('ODataV4', 'ok|https://s-odata.test:43/BC/ODataV4');
+        Observer.Expect('Api', 'ok|https://s-odata.test:43/BC/api/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -173,7 +181,11 @@ codeunit 200101 "LT HS Base"
         Observer: Codeunit "Probe Observer";
     begin
         Lib.Bases(Observer, 8, 11);
-        Observer.Finish();
+        Observer.Expect('Current', 'ok|https://s-web.test:1/');
+        Observer.Expect('Tablet', 'ok|ms-dynamicsnav://s-web.test:1/');
+        Observer.Expect('Phone', 'ok|ms-dynamicsnav://s-web.test:1/');
+        Observer.Expect('Desktop', 'ok|ms-dynamicsnav://s-web.test:1/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -182,7 +194,10 @@ codeunit 200101 "LT HS Base"
         Observer: Codeunit "Probe Observer";
     begin
         Lib.Companies(Observer, 1, 3, 'My Company');
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|https://s-win.test:79/BC/My%20Company/');
+        Observer.Expect('Windows', 'ok|https://s-win.test:79/BC/My%20Company/');
+        Observer.Expect('Web', 'ok|https://s-web.test:1/?company=My%20Company');
+        Observer.Verify();
     end;
 
     [Test]
@@ -191,7 +206,11 @@ codeunit 200101 "LT HS Base"
         Observer: Codeunit "Probe Observer";
     begin
         Lib.Companies(Observer, 4, 7, 'My Company');
-        Observer.Finish();
+        Observer.Expect('SOAP', 'ok|https://s-soap.test:9/BC/WS/My%20Company/Services');
+        Observer.Expect('OData', 'ok|https://s-odata.test:43/BC/ODataV4/Company(''My%20Company'')');
+        Observer.Expect('ODataV4', 'ok|https://s-odata.test:43/BC/ODataV4/Company(''My%20Company'')');
+        Observer.Expect('Api', 'ok|https://s-odata.test:43/BC/api//companies(<guid>)');
+        Observer.Verify();
     end;
 
     [Test]
@@ -200,7 +219,11 @@ codeunit 200101 "LT HS Base"
         Observer: Codeunit "Probe Observer";
     begin
         Lib.Companies(Observer, 8, 11, 'My Company');
-        Observer.Finish();
+        Observer.Expect('Current', 'ok|https://s-web.test:1/?company=My%20Company');
+        Observer.Expect('Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=My%20Company');
+        Observer.Expect('Phone', 'ok|ms-dynamicsnav://s-web.test:1/?company=My%20Company');
+        Observer.Expect('Desktop', 'ok|ms-dynamicsnav://s-web.test:1/?company=My%20Company');
+        Observer.Verify();
     end;
 
     [Test]
@@ -209,7 +232,10 @@ codeunit 200101 "LT HS Base"
         Observer: Codeunit "Probe Observer";
     begin
         Lib.Objects(Observer, 1, 3, 'My Company', ObjectType::Page, 21);
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|https://s-win.test:79/BC/My%20Company/runpage?page=21');
+        Observer.Expect('Windows', 'ok|https://s-win.test:79/BC/My%20Company/runpage?page=21');
+        Observer.Expect('Web', 'ok|https://s-web.test:1/?company=My%20Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -218,7 +244,11 @@ codeunit 200101 "LT HS Base"
         Observer: Codeunit "Probe Observer";
     begin
         Lib.Objects(Observer, 8, 11, 'My Company', ObjectType::Page, 21);
-        Observer.Finish();
+        Observer.Expect('Current', 'ok|https://s-web.test:1/?company=My%20Company&page=21');
+        Observer.Expect('Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=My%20Company&page=21');
+        Observer.Expect('Phone', 'ok|ms-dynamicsnav://s-web.test:1/?company=My%20Company&page=21');
+        Observer.Expect('Desktop', 'ok|ms-dynamicsnav://s-web.test:1/?company=My%20Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -227,7 +257,10 @@ codeunit 200101 "LT HS Base"
         Observer: Codeunit "Probe Observer";
     begin
         Lib.Objects(Observer, 1, 3, 'My Company', ObjectType::Report, 1);
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|https://s-win.test:79/BC/My%20Company/runreport?report=1');
+        Observer.Expect('Windows', 'ok|https://s-win.test:79/BC/My%20Company/runreport?report=1');
+        Observer.Expect('Web', 'ok|https://s-web.test:1/?company=My%20Company&report=1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -236,7 +269,11 @@ codeunit 200101 "LT HS Base"
         Observer: Codeunit "Probe Observer";
     begin
         Lib.Objects(Observer, 4, 7, 'My Company', ObjectType::Report, 1);
-        Observer.Finish();
+        Observer.Expect('SOAP', 'ok|<empty>');
+        Observer.Expect('OData', 'ok|<empty>');
+        Observer.Expect('ODataV4', 'ok|<empty>');
+        Observer.Expect('Api', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -245,7 +282,11 @@ codeunit 200101 "LT HS Base"
         Observer: Codeunit "Probe Observer";
     begin
         Lib.Objects(Observer, 8, 11, 'My Company', ObjectType::Report, 1);
-        Observer.Finish();
+        Observer.Expect('Current', 'ok|https://s-web.test:1/?company=My%20Company&report=1');
+        Observer.Expect('Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=My%20Company&report=1');
+        Observer.Expect('Phone', 'ok|ms-dynamicsnav://s-web.test:1/?company=My%20Company&report=1');
+        Observer.Expect('Desktop', 'ok|ms-dynamicsnav://s-web.test:1/?company=My%20Company&report=1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -256,7 +297,10 @@ codeunit 200101 "LT HS Base"
         Lib.Objects(Observer, 1, 1, '', ObjectType::Report, 1);
         Lib.Objects(Observer, 3, 3, '', ObjectType::Report, 1);
         Lib.Objects(Observer, 9, 9, '', ObjectType::Report, 1);
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|https://s-win.test:79/BC//runreport?report=1');
+        Observer.Expect('Web', 'ok|https://s-web.test:1/?report=1');
+        Observer.Expect('Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?report=1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -265,7 +309,10 @@ codeunit 200101 "LT HS Base"
         Observer: Codeunit "Probe Observer";
     begin
         Lib.Objects(Observer, 1, 3, 'My Company', ObjectType::Codeunit, 6);
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|https://s-win.test:79/BC/My%20Company/runcodeunit?codeunit=6');
+        Observer.Expect('Windows', 'ok|https://s-win.test:79/BC/My%20Company/runcodeunit?codeunit=6');
+        Observer.Expect('Web', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -274,7 +321,11 @@ codeunit 200101 "LT HS Base"
         Observer: Codeunit "Probe Observer";
     begin
         Lib.Objects(Observer, 4, 7, 'My Company', ObjectType::Codeunit, 6);
-        Observer.Finish();
+        Observer.Expect('SOAP', 'ok|<empty>');
+        Observer.Expect('OData', 'ok|<empty>');
+        Observer.Expect('ODataV4', 'ok|<empty>');
+        Observer.Expect('Api', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -283,7 +334,11 @@ codeunit 200101 "LT HS Base"
         Observer: Codeunit "Probe Observer";
     begin
         Lib.Objects(Observer, 8, 11, 'My Company', ObjectType::Codeunit, 6);
-        Observer.Finish();
+        Observer.Expect('Current', 'ok|<empty>');
+        Observer.Expect('Tablet', 'ok|<empty>');
+        Observer.Expect('Phone', 'ok|<empty>');
+        Observer.Expect('Desktop', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -294,7 +349,10 @@ codeunit 200101 "LT HS Base"
         Lib.Objects(Observer, 1, 1, '', ObjectType::Codeunit, 6);
         Lib.Objects(Observer, 3, 3, '', ObjectType::Codeunit, 6);
         Lib.Objects(Observer, 9, 9, '', ObjectType::Codeunit, 6);
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|https://s-win.test:79/BC//runcodeunit?codeunit=6');
+        Observer.Expect('Web', 'ok|<empty>');
+        Observer.Expect('Tablet', 'ok|<empty>');
+        Observer.Verify();
     end;
 }
 
@@ -318,7 +376,18 @@ codeunit 200102 "LT HS Company Names"
         Observer: Codeunit "Probe Observer";
     begin
         Names('No Such Company 123', Observer);
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|https://s-win.test:79/BC/No%20Such%20Company%20123/');
+        Observer.Expect('Windows', 'ok|https://s-win.test:79/BC/No%20Such%20Company%20123/');
+        Observer.Expect('Web', 'ok|https://s-web.test:1/?company=No%20Such%20Company%20123');
+        Observer.Expect('SOAP', 'ok|https://s-soap.test:9/BC/WS/No%20Such%20Company%20123/Services');
+        Observer.Expect('OData', 'ok|https://s-odata.test:43/BC/ODataV4/Company(''No%20Such%20Company%20123'')');
+        Observer.Expect('ODataV4', 'ok|https://s-odata.test:43/BC/ODataV4/Company(''No%20Such%20Company%20123'')');
+        Observer.Expect('Api', 'ok|<empty>');
+        Observer.Expect('Current', 'ok|https://s-web.test:1/?company=No%20Such%20Company%20123');
+        Observer.Expect('Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=No%20Such%20Company%20123');
+        Observer.Expect('Phone', 'ok|ms-dynamicsnav://s-web.test:1/?company=No%20Such%20Company%20123');
+        Observer.Expect('Desktop', 'ok|ms-dynamicsnav://s-web.test:1/?company=No%20Such%20Company%20123');
+        Observer.Verify();
     end;
 
     [Test]
@@ -327,7 +396,18 @@ codeunit 200102 "LT HS Company Names"
         Observer: Codeunit "Probe Observer";
     begin
         Names(LowerCase(CompanyName()), Observer);
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|https://s-win.test:79/BC/<company lower>/');
+        Observer.Expect('Windows', 'ok|https://s-win.test:79/BC/<company lower>/');
+        Observer.Expect('Web', 'ok|https://s-web.test:1/?company=<company lower>');
+        Observer.Expect('SOAP', 'ok|https://s-soap.test:9/BC/WS/<company lower>/Services');
+        Observer.Expect('OData', 'ok|https://s-odata.test:43/BC/ODataV4/Company(''<company lower>'')');
+        Observer.Expect('ODataV4', 'ok|https://s-odata.test:43/BC/ODataV4/Company(''<company lower>'')');
+        Observer.Expect('Api', 'ok|<empty>');
+        Observer.Expect('Current', 'ok|https://s-web.test:1/?company=<company lower>');
+        Observer.Expect('Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=<company lower>');
+        Observer.Expect('Phone', 'ok|ms-dynamicsnav://s-web.test:1/?company=<company lower>');
+        Observer.Expect('Desktop', 'ok|ms-dynamicsnav://s-web.test:1/?company=<company lower>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -336,7 +416,18 @@ codeunit 200102 "LT HS Company Names"
         Observer: Codeunit "Probe Observer";
     begin
         Names(UpperCase(CompanyName()), Observer);
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|https://s-win.test:79/BC/<company upper>/');
+        Observer.Expect('Windows', 'ok|https://s-win.test:79/BC/<company upper>/');
+        Observer.Expect('Web', 'ok|https://s-web.test:1/?company=<company upper>');
+        Observer.Expect('SOAP', 'ok|https://s-soap.test:9/BC/WS/<company upper>/Services');
+        Observer.Expect('OData', 'ok|https://s-odata.test:43/BC/ODataV4/Company(''<company upper>'')');
+        Observer.Expect('ODataV4', 'ok|https://s-odata.test:43/BC/ODataV4/Company(''<company upper>'')');
+        Observer.Expect('Api', 'ok|<empty>');
+        Observer.Expect('Current', 'ok|https://s-web.test:1/?company=<company upper>');
+        Observer.Expect('Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=<company upper>');
+        Observer.Expect('Phone', 'ok|ms-dynamicsnav://s-web.test:1/?company=<company upper>');
+        Observer.Expect('Desktop', 'ok|ms-dynamicsnav://s-web.test:1/?company=<company upper>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -345,7 +436,18 @@ codeunit 200102 "LT HS Company Names"
         Observer: Codeunit "Probe Observer";
     begin
         Names(CompanyName() + ' ', Observer);
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|https://s-win.test:79/BC/<Company>%20/');
+        Observer.Expect('Windows', 'ok|https://s-win.test:79/BC/<Company>%20/');
+        Observer.Expect('Web', 'ok|https://s-web.test:1/?company=<Company>%20');
+        Observer.Expect('SOAP', 'ok|https://s-soap.test:9/BC/WS/<Company>%20/Services');
+        Observer.Expect('OData', 'ok|https://s-odata.test:43/BC/ODataV4/Company(''<Company>%20'')');
+        Observer.Expect('ODataV4', 'ok|https://s-odata.test:43/BC/ODataV4/Company(''<Company>%20'')');
+        Observer.Expect('Api', 'ok|https://s-odata.test:43/BC/api//companies(<guid>)');
+        Observer.Expect('Current', 'ok|https://s-web.test:1/?company=<Company>%20');
+        Observer.Expect('Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>%20');
+        Observer.Expect('Phone', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>%20');
+        Observer.Expect('Desktop', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>%20');
+        Observer.Verify();
     end;
 
     [Test]
@@ -354,7 +456,18 @@ codeunit 200102 "LT HS Company Names"
         Observer: Codeunit "Probe Observer";
     begin
         Names(CompanyName() + '  ', Observer);
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|https://s-win.test:79/BC/<Company>%20%20/');
+        Observer.Expect('Windows', 'ok|https://s-win.test:79/BC/<Company>%20%20/');
+        Observer.Expect('Web', 'ok|https://s-web.test:1/?company=<Company>%20%20');
+        Observer.Expect('SOAP', 'ok|https://s-soap.test:9/BC/WS/<Company>%20%20/Services');
+        Observer.Expect('OData', 'ok|https://s-odata.test:43/BC/ODataV4/Company(''<Company>%20%20'')');
+        Observer.Expect('ODataV4', 'ok|https://s-odata.test:43/BC/ODataV4/Company(''<Company>%20%20'')');
+        Observer.Expect('Api', 'ok|https://s-odata.test:43/BC/api//companies(<guid>)');
+        Observer.Expect('Current', 'ok|https://s-web.test:1/?company=<Company>%20%20');
+        Observer.Expect('Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>%20%20');
+        Observer.Expect('Phone', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>%20%20');
+        Observer.Expect('Desktop', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>%20%20');
+        Observer.Verify();
     end;
 
     [Test]
@@ -363,7 +476,18 @@ codeunit 200102 "LT HS Company Names"
         Observer: Codeunit "Probe Observer";
     begin
         Names(CompanyName() + '   ', Observer);
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|https://s-win.test:79/BC/<Company>%20%20%20/');
+        Observer.Expect('Windows', 'ok|https://s-win.test:79/BC/<Company>%20%20%20/');
+        Observer.Expect('Web', 'ok|https://s-web.test:1/?company=<Company>%20%20%20');
+        Observer.Expect('SOAP', 'ok|https://s-soap.test:9/BC/WS/<Company>%20%20%20/Services');
+        Observer.Expect('OData', 'ok|https://s-odata.test:43/BC/ODataV4/Company(''<Company>%20%20%20'')');
+        Observer.Expect('ODataV4', 'ok|https://s-odata.test:43/BC/ODataV4/Company(''<Company>%20%20%20'')');
+        Observer.Expect('Api', 'ok|https://s-odata.test:43/BC/api//companies(<guid>)');
+        Observer.Expect('Current', 'ok|https://s-web.test:1/?company=<Company>%20%20%20');
+        Observer.Expect('Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>%20%20%20');
+        Observer.Expect('Phone', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>%20%20%20');
+        Observer.Expect('Desktop', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>%20%20%20');
+        Observer.Verify();
     end;
 
     [Test]
@@ -372,7 +496,18 @@ codeunit 200102 "LT HS Company Names"
         Observer: Codeunit "Probe Observer";
     begin
         Names(' ' + CompanyName(), Observer);
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|https://s-win.test:79/BC/%20<Company>/');
+        Observer.Expect('Windows', 'ok|https://s-win.test:79/BC/%20<Company>/');
+        Observer.Expect('Web', 'ok|https://s-web.test:1/?company=%20<Company>');
+        Observer.Expect('SOAP', 'ok|https://s-soap.test:9/BC/WS/%20<Company>/Services');
+        Observer.Expect('OData', 'ok|https://s-odata.test:43/BC/ODataV4/Company(''%20<Company>'')');
+        Observer.Expect('ODataV4', 'ok|https://s-odata.test:43/BC/ODataV4/Company(''%20<Company>'')');
+        Observer.Expect('Api', 'ok|<empty>');
+        Observer.Expect('Current', 'ok|https://s-web.test:1/?company=%20<Company>');
+        Observer.Expect('Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=%20<Company>');
+        Observer.Expect('Phone', 'ok|ms-dynamicsnav://s-web.test:1/?company=%20<Company>');
+        Observer.Expect('Desktop', 'ok|ms-dynamicsnav://s-web.test:1/?company=%20<Company>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -381,7 +516,18 @@ codeunit 200102 "LT HS Company Names"
         Observer: Codeunit "Probe Observer";
     begin
         Names(CompanyName().Replace(' ', '  '), Observer);
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|https://s-win.test:79/BC/<company doubled blanks>/');
+        Observer.Expect('Windows', 'ok|https://s-win.test:79/BC/<company doubled blanks>/');
+        Observer.Expect('Web', 'ok|https://s-web.test:1/?company=<company doubled blanks>');
+        Observer.Expect('SOAP', 'ok|https://s-soap.test:9/BC/WS/<company doubled blanks>/Services');
+        Observer.Expect('OData', 'ok|https://s-odata.test:43/BC/ODataV4/Company(''<company doubled blanks>'')');
+        Observer.Expect('ODataV4', 'ok|https://s-odata.test:43/BC/ODataV4/Company(''<company doubled blanks>'')');
+        Observer.Expect('Api', 'ok|<empty>');
+        Observer.Expect('Current', 'ok|https://s-web.test:1/?company=<company doubled blanks>');
+        Observer.Expect('Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=<company doubled blanks>');
+        Observer.Expect('Phone', 'ok|ms-dynamicsnav://s-web.test:1/?company=<company doubled blanks>');
+        Observer.Expect('Desktop', 'ok|ms-dynamicsnav://s-web.test:1/?company=<company doubled blanks>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -390,7 +536,18 @@ codeunit 200102 "LT HS Company Names"
         Observer: Codeunit "Probe Observer";
     begin
         Names(CompanyName(), Observer);
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|https://s-win.test:79/BC/<Company>/');
+        Observer.Expect('Windows', 'ok|https://s-win.test:79/BC/<Company>/');
+        Observer.Expect('Web', 'ok|https://s-web.test:1/?company=<Company>');
+        Observer.Expect('SOAP', 'ok|https://s-soap.test:9/BC/WS/<Company>/Services');
+        Observer.Expect('OData', 'ok|https://s-odata.test:43/BC/ODataV4/Company(''<Company>'')');
+        Observer.Expect('ODataV4', 'ok|https://s-odata.test:43/BC/ODataV4/Company(''<Company>'')');
+        Observer.Expect('Api', 'ok|https://s-odata.test:43/BC/api//companies(<guid>)');
+        Observer.Expect('Current', 'ok|https://s-web.test:1/?company=<Company>');
+        Observer.Expect('Tablet', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>');
+        Observer.Expect('Phone', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>');
+        Observer.Expect('Desktop', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -405,6 +562,13 @@ codeunit 200102 "LT HS Company Names"
         Observer.Observe('Web two blanks', Lib.Plain(3, ClientType::Web, CompanyName() + '  ', ObjectType::Page, 21));
         Observer.Observe('Default lower case', Lib.Plain(3, ClientType::Default, LowerCase(CompanyName()), ObjectType::Page, 21));
         Observer.Observe('Web lower case', Lib.Plain(3, ClientType::Web, LowerCase(CompanyName()), ObjectType::Page, 21));
-        Observer.Finish();
+        Observer.Expect('Default unknown', 'ok|https://s-win.test:79/BC/No%20Such%20Company%20123/runpage?page=21');
+        Observer.Expect('Web unknown', 'ok|https://s-web.test:1/?company=No%20Such%20Company%20123&page=21');
+        Observer.Expect('Tablet unknown', 'ok|ms-dynamicsnav://s-web.test:1/?company=No%20Such%20Company%20123&page=21');
+        Observer.Expect('Default two blanks', 'ok|https://s-win.test:79/BC/<Company>%20%20/runpage?page=21');
+        Observer.Expect('Web two blanks', 'ok|https://s-web.test:1/?company=<Company>%20%20&page=21');
+        Observer.Expect('Default lower case', 'ok|https://s-win.test:79/BC/<company lower>/runpage?page=21');
+        Observer.Expect('Web lower case', 'ok|https://s-web.test:1/?company=<company lower>&page=21');
+        Observer.Verify();
     end;
 }

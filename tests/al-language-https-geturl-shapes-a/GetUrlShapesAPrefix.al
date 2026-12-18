@@ -209,7 +209,16 @@ codeunit 200106 "LT HS Prefix"
         Observer: Codeunit "Probe Observer";
     begin
         Show(200104, Observer);
-        Observer.Finish();
+        Observer.Expect('Default recordref', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=15%3bqA0DAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web recordref', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bqA0DAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Current recordref', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bqA0DAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Tablet recordref', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bqA0DAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('SOAP recordref', 'ok|<empty>');
+        Observer.Expect('Default recordref false', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=15%3bqA0DAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web recordref false', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bqA0DAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Default recordref true', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21');
+        Observer.Expect('Web recordref true', 'ok|https://s-web.test:1/?company=<Company>&page=21');
+        Observer.Verify();
     end;
 
 
@@ -219,7 +228,16 @@ codeunit 200106 "LT HS Prefix"
         Observer: Codeunit "Probe Observer";
     begin
         Show(196856, Observer);
-        Observer.Finish();
+        Observer.Expect('Default recordref', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=15%3b%2bAADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web recordref', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3b%2bAADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Current recordref', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3b%2bAADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Tablet recordref', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&bookmark=15%3b%2bAADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('SOAP recordref', 'ok|<empty>');
+        Observer.Expect('Default recordref false', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=15%3b%2bAADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web recordref false', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3b%2bAADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Default recordref true', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21');
+        Observer.Expect('Web recordref true', 'ok|https://s-web.test:1/?company=<Company>&page=21');
+        Observer.Verify();
     end;
 
 
@@ -229,7 +247,16 @@ codeunit 200106 "LT HS Prefix"
         Observer: Codeunit "Probe Observer";
     begin
         Show(196860, Observer);
-        Observer.Finish();
+        Observer.Expect('Default recordref', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=15%3b%2fAADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web recordref', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3b%2fAADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Current recordref', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3b%2fAADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Tablet recordref', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&bookmark=15%3b%2fAADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('SOAP recordref', 'ok|<empty>');
+        Observer.Expect('Default recordref false', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=15%3b%2fAADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web recordref false', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3b%2fAADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Default recordref true', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21');
+        Observer.Expect('Web recordref true', 'ok|https://s-web.test:1/?company=<Company>&page=21');
+        Observer.Verify();
     end;
 
 
@@ -239,7 +266,16 @@ codeunit 200106 "LT HS Prefix"
         Observer: Codeunit "Probe Observer";
     begin
         Show(253955, Observer);
-        Observer.Finish();
+        Observer.Expect('Default recordref', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=15%3bA%2bADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web recordref', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bA%2bADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Current recordref', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bA%2bADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Tablet recordref', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bA%2bADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('SOAP recordref', 'ok|<empty>');
+        Observer.Expect('Default recordref false', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=15%3bA%2bADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web recordref false', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bA%2bADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Default recordref true', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21');
+        Observer.Expect('Web recordref true', 'ok|https://s-web.test:1/?company=<Company>&page=21');
+        Observer.Verify();
     end;
 
 
@@ -249,7 +285,16 @@ codeunit 200106 "LT HS Prefix"
         Observer: Codeunit "Probe Observer";
     begin
         Show(258051, Observer);
-        Observer.Finish();
+        Observer.Expect('Default recordref', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=15%3bA%2fADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web recordref', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bA%2fADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Current recordref', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bA%2fADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Tablet recordref', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bA%2fADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('SOAP recordref', 'ok|<empty>');
+        Observer.Expect('Default recordref false', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=15%3bA%2fADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web recordref false', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bA%2fADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Default recordref true', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21');
+        Observer.Expect('Web recordref true', 'ok|https://s-web.test:1/?company=<Company>&page=21');
+        Observer.Verify();
     end;
 
 
@@ -259,7 +304,16 @@ codeunit 200106 "LT HS Prefix"
         Observer: Codeunit "Probe Observer";
     begin
         Show(8392452, Observer);
-        Observer.Finish();
+        Observer.Expect('Default recordref', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=15%3bBA%2bAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web recordref', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bBA%2bAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Current recordref', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bBA%2bAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Tablet recordref', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bBA%2bAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('SOAP recordref', 'ok|<empty>');
+        Observer.Expect('Default recordref false', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=15%3bBA%2bAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web recordref false', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bBA%2bAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Default recordref true', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21');
+        Observer.Expect('Web recordref true', 'ok|https://s-web.test:1/?company=<Company>&page=21');
+        Observer.Verify();
     end;
 
 
@@ -269,7 +323,16 @@ codeunit 200106 "LT HS Prefix"
         Observer: Codeunit "Probe Observer";
     begin
         Show(12586756, Observer);
-        Observer.Finish();
+        Observer.Expect('Default recordref', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=15%3bBA%2fAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web recordref', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bBA%2fAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Current recordref', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bBA%2fAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Tablet recordref', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bBA%2fAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('SOAP recordref', 'ok|<empty>');
+        Observer.Expect('Default recordref false', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=15%3bBA%2fAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web recordref false', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bBA%2fAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Default recordref true', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21');
+        Observer.Expect('Web recordref true', 'ok|https://s-web.test:1/?company=<Company>&page=21');
+        Observer.Verify();
     end;
 
 
@@ -279,7 +342,16 @@ codeunit 200106 "LT HS Prefix"
         Observer: Codeunit "Probe Observer";
     begin
         Show(4063236, Observer);
-        Observer.Finish();
+        Observer.Expect('Default recordref', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=15%3bBAA%2bAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web recordref', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bBAA%2bAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Current recordref', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bBAA%2bAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Tablet recordref', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bBAA%2bAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('SOAP recordref', 'ok|<empty>');
+        Observer.Expect('Default recordref false', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=15%3bBAA%2bAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web recordref false', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bBAA%2bAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Default recordref true', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21');
+        Observer.Expect('Web recordref true', 'ok|https://s-web.test:1/?company=<Company>&page=21');
+        Observer.Verify();
     end;
 
 
@@ -289,7 +361,16 @@ codeunit 200106 "LT HS Prefix"
         Observer: Codeunit "Probe Observer";
     begin
         Show(4128772, Observer);
-        Observer.Finish();
+        Observer.Expect('Default recordref', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=15%3bBAA%2fAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web recordref', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bBAA%2fAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Current recordref', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bBAA%2fAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Tablet recordref', 'ok|ms-dynamicsnav://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bBAA%2fAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('SOAP recordref', 'ok|<empty>');
+        Observer.Expect('Default recordref false', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=15%3bBAA%2fAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web recordref false', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bBAA%2fAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Default recordref true', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21');
+        Observer.Expect('Web recordref true', 'ok|https://s-web.test:1/?company=<Company>&page=21');
+        Observer.Verify();
     end;
 
 
@@ -328,7 +409,10 @@ codeunit 200106 "LT HS Prefix"
             Observer.Observe('Web record false', Lib.Show(R))
         else
             Observer.Observe('Web record false', Lib.Failed());
-        Observer.Finish();
+        Observer.Expect('Default record', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=15%3bqA0DAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web record', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bqA0DAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web record false', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bqA0DAAJ7%2f0EAMQ%3d%3d');
+        Observer.Verify();
     end;
 
 
@@ -367,7 +451,10 @@ codeunit 200106 "LT HS Prefix"
             Observer.Observe('Web record false', Lib.Show(R))
         else
             Observer.Observe('Web record false', Lib.Failed());
-        Observer.Finish();
+        Observer.Expect('Default record', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=15%3b%2bAADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web record', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3b%2bAADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web record false', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3b%2bAADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Verify();
     end;
 
 
@@ -406,7 +493,10 @@ codeunit 200106 "LT HS Prefix"
             Observer.Observe('Web record false', Lib.Show(R))
         else
             Observer.Observe('Web record false', Lib.Failed());
-        Observer.Finish();
+        Observer.Expect('Default record', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=15%3b%2fAADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web record', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3b%2fAADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web record false', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3b%2fAADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Verify();
     end;
 
 
@@ -445,7 +535,10 @@ codeunit 200106 "LT HS Prefix"
             Observer.Observe('Web record false', Lib.Show(R))
         else
             Observer.Observe('Web record false', Lib.Failed());
-        Observer.Finish();
+        Observer.Expect('Default record', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=15%3bA%2bADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web record', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bA%2bADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web record false', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bA%2bADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Verify();
     end;
 
 
@@ -484,7 +577,10 @@ codeunit 200106 "LT HS Prefix"
             Observer.Observe('Web record false', Lib.Show(R))
         else
             Observer.Observe('Web record false', Lib.Failed());
-        Observer.Finish();
+        Observer.Expect('Default record', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=15%3bA%2fADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web record', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bA%2fADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web record false', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bA%2fADAAJ7%2f0EAMQ%3d%3d');
+        Observer.Verify();
     end;
 
 
@@ -523,7 +619,10 @@ codeunit 200106 "LT HS Prefix"
             Observer.Observe('Web record false', Lib.Show(R))
         else
             Observer.Observe('Web record false', Lib.Failed());
-        Observer.Finish();
+        Observer.Expect('Default record', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=15%3bBA%2bAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web record', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bBA%2bAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web record false', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bBA%2bAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Verify();
     end;
 
 
@@ -562,7 +661,10 @@ codeunit 200106 "LT HS Prefix"
             Observer.Observe('Web record false', Lib.Show(R))
         else
             Observer.Observe('Web record false', Lib.Failed());
-        Observer.Finish();
+        Observer.Expect('Default record', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=15%3bBA%2fAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web record', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bBA%2fAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web record false', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bBA%2fAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Verify();
     end;
 
 
@@ -601,7 +703,10 @@ codeunit 200106 "LT HS Prefix"
             Observer.Observe('Web record false', Lib.Show(R))
         else
             Observer.Observe('Web record false', Lib.Failed());
-        Observer.Finish();
+        Observer.Expect('Default record', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=15%3bBAA%2bAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web record', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bBAA%2bAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web record false', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bBAA%2bAAJ7%2f0EAMQ%3d%3d');
+        Observer.Verify();
     end;
 
 
@@ -640,7 +745,10 @@ codeunit 200106 "LT HS Prefix"
             Observer.Observe('Web record false', Lib.Show(R))
         else
             Observer.Observe('Web record false', Lib.Failed());
-        Observer.Finish();
+        Observer.Expect('Default record', 'ok|https://s-win.test:79/BC/<Company>/runpage?page=21&bookmark=15%3bBAA%2fAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web record', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bBAA%2fAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web record false', 'ok|https://s-web.test:1/?company=<Company>&page=21&bookmark=15%3bBAA%2fAAJ7%2f0EAMQ%3d%3d');
+        Observer.Verify();
     end;
 
 }
