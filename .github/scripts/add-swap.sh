@@ -5,6 +5,12 @@
 # (measured on BC 28.5, 2026-12-18). With SQL Server next to it, the 16 GB runner and its 3 GB of swap are not always
 # enough: the kernel kills the NST in some jobs. A cap on the GC heap does not help, it ends in OutOfMemoryException.
 #
+# It also caps the RAM of the BC container, so the GitHub runner process keeps some. Without the cap, BC took all RAM during the
+# publish and GitHub stopped the job with "The hosted runner lost communication with the server": 3 jobs of run 50282627892,
+# all on machines with 15700 MB of RAM (the others have 15983 MB). Above the cap BC uses the swap. The cap is set with
+# `docker update` once BC runs: .NET reads a container limit only at its start and would cap its heap at 75 % of it, which
+# ends in OutOfMemoryException. This script runs before the container exists, so a background loop waits for it.
+#
 # usage: add-swap.sh [SIZE_GB]   (default 8)
 set -euo pipefail
 size_gb="${1:-8}"
@@ -26,3 +32,21 @@ sudo chmod 600 "$file"
 sudo mkswap "$file"
 sudo swapon "$file"
 free -m
+
+# 12 GB for BC leaves about 3.5 GB for SQL Server (limit 2 GB), the system and the runner process.
+cap_bc() {
+  local id
+  for _ in $(seq 1 180); do
+    id="$(docker ps -q --filter label=com.docker.compose.service=bc | head -1)"
+    # "healthy" means that the server runs, so .NET has read its limits.
+    if [ -n "$id" ] && [ "$(docker inspect -f '{{.State.Health.Status}}' "$id")" = healthy ]; then
+      docker update --memory 12g --memory-swap 24g "$id"
+      echo "add-swap: BC container $id capped at 12 GB of RAM"
+      return
+    fi
+    sleep 5
+  done
+  echo "add-swap: no healthy BC container within 15 minutes, no cap set"
+}
+export -f cap_bc
+nohup setsid bash -c cap_bc > "${RUNNER_TEMP:-/tmp}/cap-bc.log" 2>&1 < /dev/null &
