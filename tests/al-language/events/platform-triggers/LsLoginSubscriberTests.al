@@ -67,6 +67,19 @@
 //      before any login subscriber ran.
 // BC versions: 27 - 29
 
+table 97877 "LT LS Fresh Write"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { AutoIncrement = true; }
+        field(2; Tag; Text[30]) { }
+    }
+
+    keys { key(PK; "Entry No.") { Clustered = true; } }
+}
+
 table 97878 "LT LS Watched Write"
 {
     DataClassification = SystemMetadata;
@@ -438,7 +451,7 @@ codeunit 97871 "LT LS Login Subs A"
     var
         Observer: Codeunit "Probe Observer";
         Reader: Codeunit "LT LS Login Reader";
-        Fresh: Record "LT LM Fresh";
+        Fresh: Record "LT LS Fresh Write";
         Before: Integer;
     begin
         Before := Reader.LoadAsks();

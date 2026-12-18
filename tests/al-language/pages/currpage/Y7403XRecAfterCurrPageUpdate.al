@@ -322,6 +322,7 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         P: TestPage "LT K12 Upd List";
     begin
         Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.GoToKey('R1');
@@ -338,6 +339,7 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         P: TestPage "LT K12 Upd List";
     begin
         Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.GoToKey('R1');
@@ -354,6 +356,7 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         P: TestPage "LT K12 Upd List";
     begin
         Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.GoToKey('R1');
@@ -370,6 +373,7 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         P: TestPage "LT K12 Upd List";
     begin
         Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.GoToKey('R1');
@@ -386,6 +390,7 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         P: TestPage "LT K12 Upd List";
     begin
         Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.GoToKey('R1');
@@ -402,6 +407,7 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         P: TestPage "LT K12 Upd List";
     begin
         Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.GoToKey('R1');
@@ -418,6 +424,7 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         P: TestPage "LT K12 Upd Card";
     begin
         Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.F0.SetValue(5);
@@ -433,6 +440,7 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         P: TestPage "LT K12 Upd Card";
     begin
         Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.F1.SetValue(5);
@@ -448,6 +456,7 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         P: TestPage "LT K12 Upd Card";
     begin
         Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.F2.SetValue(5);
@@ -463,6 +472,7 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         P: TestPage "LT K12 Upd Card";
     begin
         Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.F3.SetValue(5);
@@ -478,6 +488,7 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         P: TestPage "LT K12 Upd Card";
     begin
         Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.F4.SetValue(5);
@@ -493,6 +504,7 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         P: TestPage "LT K12 Upd Card";
     begin
         Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.F5.SetValue(5);
@@ -510,6 +522,7 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         P: TestPage "LT K12 Upd List";
     begin
         Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.GoToKey('R1');
@@ -535,6 +548,7 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         P: TestPage "LT K12 Upd List";
     begin
         Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.GoToKey('R1');
@@ -560,6 +574,7 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         P: TestPage "LT K12 Upd List";
     begin
         Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.GoToKey('R1');
@@ -585,6 +600,7 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         P: TestPage "LT K12 Upd List";
     begin
         Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.GoToKey('R1');
@@ -610,6 +626,7 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         P: TestPage "LT K12 Upd List";
     begin
         Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.GoToKey('R1');
@@ -635,6 +652,7 @@ codeunit 99926 "LT K12 Upd XRec Tests"
         P: TestPage "LT K12 Upd List";
     begin
         Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.GoToKey('R1');

@@ -145,7 +145,6 @@ codeunit 99744 "LT SC Tests"
     [Test]
     procedure Y7345_Read1_NextTestSeesEdit()
     begin
-        Log.Reset();
         Observer.Observe('E1 after the test that left the card open', ReadRow('E1'));
         Observer.Expect('E1 after the test that left the card open', 'new1');
         Observer.Verify();
@@ -156,7 +155,6 @@ codeunit 99744 "LT SC Tests"
     var
         P: TestPage "LT SC Card Q";
     begin
-        Log.Reset();
         Seed('E2');
         P.OpenEdit();
         P.GoToRecord(GetSetting('E2'));
@@ -168,7 +166,6 @@ codeunit 99744 "LT SC Tests"
     var
         P: TestPage "LT SC Card";
     begin
-        Log.Reset();
         Seed('E3');
         P.OpenEdit();
         P.GoToRecord(GetSetting('E3'));
@@ -180,7 +177,6 @@ codeunit 99744 "LT SC Tests"
     var
         P: TestPage "LT SC Card Q";
     begin
-        Log.Reset();
         Seed('E4');
         P.OpenEdit();
         P.GoToRecord(GetSetting('E4'));
@@ -192,7 +188,6 @@ codeunit 99744 "LT SC Tests"
     var
         P: TestPage "LT SC Card Q";
     begin
-        Log.Reset();
         Seed('E5');
         P.OpenEdit();
         P.GoToRecord(GetSetting('E5'));
@@ -205,7 +200,6 @@ codeunit 99744 "LT SC Tests"
     var
         P: TestPage "LT SC Card";
     begin
-        Log.Reset();
         P.OpenNew();
         P."Code".SetValue('N6');
         Note('N6', TrySetUrl(P, 'new6'));
@@ -216,7 +210,6 @@ codeunit 99744 "LT SC Tests"
     var
         P: TestPage "LT SC Card Q";
     begin
-        Log.Reset();
         P.OpenNew();
         P."Code".SetValue('N7');
         Note('N7', TrySetUrlQ(P, 'new7'));
@@ -227,7 +220,6 @@ codeunit 99744 "LT SC Tests"
     var
         P: TestPage "LT SC Card";
     begin
-        Log.Reset();
         Seed('E8');
         P.OpenNew();
         P.GoToRecord(GetSetting('E8'));
@@ -239,7 +231,6 @@ codeunit 99744 "LT SC Tests"
     var
         P: TestPage "LT SC Card Q";
     begin
-        Log.Reset();
         Seed('E9');
         P.OpenNew();
         P.GoToRecord(GetSetting('E9'));
@@ -251,7 +242,6 @@ codeunit 99744 "LT SC Tests"
     var
         P: TestPage "LT SC Card";
     begin
-        Log.Reset();
         Seed('E10');
         P.OpenEdit();
         P.GoToRecord(GetSetting('E10'));
@@ -264,7 +254,6 @@ codeunit 99744 "LT SC Tests"
     var
         P: TestPage "LT SC Card";
     begin
-        Log.Reset();
         P.OpenNew();
         P."Code".SetValue('N11');
         Note('N11', TrySetUrl(P, 'bad11'));
@@ -275,7 +264,6 @@ codeunit 99744 "LT SC Tests"
     var
         P: TestPage "LT SC Card Q";
     begin
-        Log.Reset();
         P.OpenNew();
         P."Code".SetValue('N12');
         Note('N12', TrySetUrlQ(P, 'bad12'));
@@ -286,7 +274,6 @@ codeunit 99744 "LT SC Tests"
     var
         Name: Text;
     begin
-        Log.Reset();
         foreach Name in 'E1,E2,E3,E4,E5,N6,N7,E8,E9,E10,N11,N12'.Split(',') do
             Observer.Observe('row ' + Name, ReadRow(CopyStr(Name, 1, 20)));
         Observer.Observe('log', Log.Take());

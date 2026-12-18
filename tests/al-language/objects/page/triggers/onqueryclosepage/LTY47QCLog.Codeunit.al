@@ -124,7 +124,6 @@ codeunit 92911 "LT Y47 QC Left Open"
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
     begin
-        Log.Reset();
         // What happened after the end of Y47_T01_LeftOpen_Enabled_NoHandler (the previous test of this codeunit).
         Observer.Observe('log', Log.Take());
         Observer.Expect('log', 'open;test body end;queryclose OK EN;close EN;');
@@ -155,7 +154,6 @@ codeunit 92911 "LT Y47 QC Left Open"
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
     begin
-        Log.Reset();
         // What happened after the end of Y47_T03_LeftOpen_NotEnabled_ConfirmYes (the previous test of this codeunit).
         Observer.Observe('log', Log.Take());
         Observer.Expect('log', 'open;test body end;queryclose OK DIS;handler yes: The card is not enabled. Are you sure you want to exit?;confirm=Yes;close DIS;');
@@ -186,7 +184,6 @@ codeunit 92911 "LT Y47 QC Left Open"
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
     begin
-        Log.Reset();
         // What happened after the end of Y47_T05_LeftOpen_NotEnabled_ConfirmNo (the previous test of this codeunit).
         Observer.Observe('log', Log.Take());
         Observer.Expect('log', 'open;test body end;queryclose OK DIS;handler no: The card is not enabled. Are you sure you want to exit?;confirm=No;');
@@ -217,7 +214,6 @@ codeunit 92911 "LT Y47 QC Left Open"
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
     begin
-        Log.Reset();
         // What happened after the end of Y47_T07_LeftOpen_Edited_NoHandler (the previous test of this codeunit).
         Observer.Observe('log', Log.Take());
         Observer.Expect('log', 'open;test body end;modify EN name=edited;queryclose OK EN;close EN;');
@@ -246,7 +242,6 @@ codeunit 92911 "LT Y47 QC Left Open"
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
     begin
-        Log.Reset();
         // What happened after the end of Y47_T09_LeftOpen_OpenView_NoHandler (the previous test of this codeunit).
         Observer.Observe('log', Log.Take());
         Observer.Expect('log', 'open;test body end;queryclose OK EN;close EN;');
@@ -274,7 +269,6 @@ codeunit 92911 "LT Y47 QC Left Open"
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
     begin
-        Log.Reset();
         Observer.Observe('log', Log.Take());
         ClearLastError();
         if TryReadGlobal() then

@@ -166,7 +166,7 @@ codeunit 70019 "PAG UpdFind Tests"
         Host.OpenEdit();
         Host.GoToRecord(Header);
         Host.Lines.First();
-        ReadLog.Clear();
+        ReadLog.Reset();
         Host.Lines.Qty.SetValue(100);
         Observer.Observe('reads', ReadLog.Get());
         Host.Close();

@@ -167,6 +167,7 @@ codeunit 99983 "LT K12 Formula Tests"
         Row: Record "LT K12 Formula";
     begin
         Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.First();
@@ -190,6 +191,7 @@ codeunit 99983 "LT K12 Formula Tests"
         Row: Record "LT K12 Formula";
     begin
         Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.First();
@@ -213,6 +215,7 @@ codeunit 99983 "LT K12 Formula Tests"
         Row: Record "LT K12 Formula";
     begin
         Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.First();
@@ -236,6 +239,7 @@ codeunit 99983 "LT K12 Formula Tests"
         Row: Record "LT K12 Formula";
     begin
         Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.First();
@@ -259,6 +263,7 @@ codeunit 99983 "LT K12 Formula Tests"
         Row: Record "LT K12 Formula";
     begin
         Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.First();
@@ -282,6 +287,7 @@ codeunit 99983 "LT K12 Formula Tests"
         Row: Record "LT K12 Formula";
     begin
         Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.First();
@@ -307,6 +313,7 @@ codeunit 99983 "LT K12 Formula Tests"
         Row: Record "LT K12 Formula";
     begin
         Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.First();
@@ -330,6 +337,7 @@ codeunit 99983 "LT K12 Formula Tests"
         Row: Record "LT K12 Formula";
     begin
         Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.First();
@@ -353,6 +361,7 @@ codeunit 99983 "LT K12 Formula Tests"
         Row: Record "LT K12 Formula";
     begin
         Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.First();
@@ -376,6 +385,7 @@ codeunit 99983 "LT K12 Formula Tests"
         Row: Record "LT K12 Formula";
     begin
         Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.First();
@@ -399,6 +409,7 @@ codeunit 99983 "LT K12 Formula Tests"
         Row: Record "LT K12 Formula";
     begin
         Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.First();
@@ -422,6 +433,7 @@ codeunit 99983 "LT K12 Formula Tests"
         Row: Record "LT K12 Formula";
     begin
         Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.First();
@@ -444,6 +456,7 @@ codeunit 99983 "LT K12 Formula Tests"
         P: TestPage "LT K12 Formulas";
     begin
         Log.Reset();
+        Log.SetSeparator('; ', false);
         Seed();
         P.OpenEdit();
         P.First();

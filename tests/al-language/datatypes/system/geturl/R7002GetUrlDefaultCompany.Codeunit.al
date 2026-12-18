@@ -14,6 +14,19 @@
 // without filters either).
 // BC versions: 29 (27 and 28 by CI)
 
+table 95695 "R7002 GU Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Name; Text[30]) { }
+    }
+
+    keys { key(PK; Id) { Clustered = true; } }
+}
+
 codeunit 95696 "R7002 GetUrl Default Company"
 {
     Subtype = Test;
@@ -128,7 +141,7 @@ codeunit 95696 "R7002 GetUrl Default Company"
     procedure Default_Cronus_PageRecord_UseFilters()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT P137 Other";
+        Row: Record "R7002 GU Row";
         RecRef: RecordRef;
         Base: Text;
     begin

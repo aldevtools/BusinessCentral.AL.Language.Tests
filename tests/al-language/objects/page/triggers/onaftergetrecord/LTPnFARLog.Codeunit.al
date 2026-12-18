@@ -230,8 +230,11 @@ codeunit 73868 "LT PnF Action Reads"
     [Test]
     procedure Action_Card()
     var
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('', true);
         CardAction('none', 'card_none', Observer);
         CardAction('false', 'card_update_false', Observer);
         CardAction('true', 'card_update_true', Observer);
@@ -250,8 +253,11 @@ codeunit 73868 "LT PnF Action Reads"
     [Test]
     procedure Action_List_FirstRow()
     var
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('', true);
         ListAction(3, 0, 'none', 'list3_none', Observer);
         ListAction(3, 0, 'false', 'list3_update_false', Observer);
         ListAction(3, 0, 'true', 'list3_update_true', Observer);
@@ -273,8 +279,11 @@ codeunit 73868 "LT PnF Action Reads"
     [Test]
     procedure Action_List_LaterRow()
     var
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('', true);
         ListAction(3, 1, 'none', 'list3_row2_none', Observer);
         ListAction(3, 2, 'none', 'list3_row3_none', Observer);
         ListAction(3, 1, 'false', 'list3_row2_update_false', Observer);
@@ -301,8 +310,11 @@ codeunit 73868 "LT PnF Action Reads"
     [Test]
     procedure Action_List_ManyRows()
     var
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('', true);
         ListAction(25, 0, 'none', 'list25_none', Observer);
         ListAction(25, 0, 'false', 'list25_update_false', Observer);
         ListAction(25, 5, 'none', 'list25_row6_none', Observer);
@@ -334,8 +346,11 @@ codeunit 73868 "LT PnF Action Reads"
     [Test]
     procedure Action_List_FewRows()
     var
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('', true);
         ListAction(1, 0, 'none', 'list1_none', Observer);
         ListAction(2, 0, 'none', 'list2_none', Observer);
         ListAction(19, 0, 'none', 'list19_none', Observer);

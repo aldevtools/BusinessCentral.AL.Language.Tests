@@ -285,7 +285,6 @@ codeunit 93648 "LT Y67 CS Tests"
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
     begin
-        Log.Reset();
         Observer.Observe('log', Log.Take());
         Observer.Observe('db', Names());
         Observer.Expect('log', 'test body end;');
@@ -312,7 +311,6 @@ codeunit 93648 "LT Y67 CS Tests"
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
     begin
-        Log.Reset();
         Observer.Observe('log', Log.Take());
         Observer.Observe('db', Names());
         Observer.Expect('log', 'test body end;');
@@ -459,7 +457,6 @@ codeunit 93648 "LT Y67 CS Tests"
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "SH Trace";
     begin
-        Log.Reset();
         Observer.Observe('log', Log.Take());
         Observer.Observe('db', Names());
         Observer.Expect('log', 'table modify R1 name=FAILMOD;test body end;');

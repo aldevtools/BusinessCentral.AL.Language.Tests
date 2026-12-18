@@ -78,8 +78,11 @@ codeunit 73863 "LT PnF List Open"
     [Test]
     procedure ListOpen_SmallTables()
     var
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('', true);
         OpenCount(0, 'rows0', Observer);
         OpenCount(1, 'rows1', Observer);
         OpenCount(2, 'rows2', Observer);
@@ -110,8 +113,11 @@ codeunit 73863 "LT PnF List Open"
     [Test]
     procedure ListOpen_Window_Boundary()
     var
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('', true);
         OpenCount(10, 'rows10', Observer);
         OpenCount(18, 'rows18', Observer);
         OpenCount(19, 'rows19', Observer);
