@@ -9,6 +9,7 @@
 //   DefaultLayout = RDLC and RDLCLayout.
 // Group 1 (G1_): the structure of the data items: two, three and five top-level items over one table without a link, a linked child and grandchild, a chain of five, a parent with four
 //   children, nested items below the first of two top-level items, five items in two trees, nested temporary items.
+// Group 3 (G3_): the result of SaveAs dropped or used; cells 12 (R4's features with R9's OnPreReport, LP) and 12b (a report with a rendering section and R9's OnPreReport), each without and with an error in OnPreReport.
 // Facts: measured on BC 29.0, see the Expect lines (the 27.5 and 28.5 legs come from the CI run of this pull request).
 // BC versions: 29.0 measured locally; 27.5 and 28.5 by the CI of this pull request
 
@@ -20,6 +21,7 @@ codeunit 90007 "LT RIT Twin10 Tests"
     var
         Observer: Codeunit "Probe Observer";
         Log: Codeunit "LT RIT T10 Log";
+        Switch: Codeunit "LT RIT T10 Switch";
         Blob: Codeunit "Temp Blob";
         OpResult: Text;
 
@@ -235,6 +237,50 @@ codeunit 90007 "LT RIT Twin10 Tests"
                     'B':
                         exit(Report::"LT RIT T10 G1S10LP B");
                 end;
+            'G312':
+                case V of
+                    'N':
+                        exit(Report::"LT RIT T10 G312 N");
+                    'X':
+                        exit(Report::"LT RIT T10 G312 X");
+                    'E':
+                        exit(Report::"LT RIT T10 G312 E");
+                    'B':
+                        exit(Report::"LT RIT T10 G312 B");
+                end;
+            'G312F':
+                case V of
+                    'N':
+                        exit(Report::"LT RIT T10 G312F N");
+                    'X':
+                        exit(Report::"LT RIT T10 G312F X");
+                    'E':
+                        exit(Report::"LT RIT T10 G312F E");
+                    'B':
+                        exit(Report::"LT RIT T10 G312F B");
+                end;
+            'G312b':
+                case V of
+                    'N':
+                        exit(Report::"LT RIT T10 G312b N");
+                    'X':
+                        exit(Report::"LT RIT T10 G312b X");
+                    'E':
+                        exit(Report::"LT RIT T10 G312b E");
+                    'B':
+                        exit(Report::"LT RIT T10 G312b B");
+                end;
+            'G312bF':
+                case V of
+                    'N':
+                        exit(Report::"LT RIT T10 G312bF N");
+                    'X':
+                        exit(Report::"LT RIT T10 G312bF X");
+                    'E':
+                        exit(Report::"LT RIT T10 G312bF E");
+                    'B':
+                        exit(Report::"LT RIT T10 G312bF B");
+                end;
         end;
     end;
 
@@ -244,14 +290,19 @@ codeunit 90007 "LT RIT Twin10 Tests"
         Verdict: Text;
     begin
         SeedRows();
+        Switch.SetFail(Fam.EndsWith('F'));
         Log.Take();
         OpResult := '';
         ClearLastError();
         asserterror Dispatch10(Form, IdOf(Fam, V));
         if GetLastErrorText() = 'LT RIT no error' then
             Verdict := 'ok'
-        else
+        else begin
             Verdict := 'error ' + GetLastErrorCode();
+            if GetLastErrorText().Contains('LT RIT T10 boom') then
+                Verdict += ' own';
+        end;
+        Switch.SetFail(false);
         ClearLastError();
         Result := Verdict + ' | log=' + Log.Take() + ' | ' + OpResult;
     end;
@@ -272,6 +323,7 @@ codeunit 90007 "LT RIT Twin10 Tests"
     var
         Out: OutStream;
         Ref: RecordRef;
+        Ri: Record Integer;
         Bln: Boolean;
     begin
         case Form of
@@ -283,6 +335,28 @@ codeunit 90007 "LT RIT Twin10 Tests"
                     Blob.CreateOutStream(Out);
                     Bln := Report.SaveAs(Id, '', ReportFormat::Xml, Out);
                     Res('ret=' + Format(Bln) + ' xml=' + XmlText10());
+                end;
+            'SAD':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Report.SaveAs(Id, '', ReportFormat::Xml, Out);
+                    Res('written=' + Format(Blob.Length() > 0) + ' xml=' + XmlText10());
+                end;
+            'SARID', 'SARI':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Ri.Get(2);
+                    Ri.SetRecFilter();
+                    Ref.GetTable(Ri);
+                    if Form = 'SARI' then begin
+                        Bln := Report.SaveAs(Id, '', ReportFormat::Xml, Out, Ref);
+                        Res('ret=' + Format(Bln) + ' written=' + Format(Blob.Length() > 0) + ' xml=' + XmlText10());
+                    end else begin
+                        Report.SaveAs(Id, '', ReportFormat::Xml, Out, Ref);
+                        Res('written=' + Format(Blob.Length() > 0) + ' xml=' + XmlText10());
+                    end;
                 end;
             'SAR':
                 begin
@@ -1402,6 +1476,366 @@ codeunit 90007 "LT RIT Twin10 Tests"
         Twin10('G1S10LP', 'SAR', 'B');
         Observer.Expect('twin N', 'ok | log= | ret=Yes xml=( D:P C:PNo=1 C:PVal=a ( D:L C:LNo=1 C:LVal=a ) D:P C:PNo=2 C:PVal=b ( D:L C:LNo=2 C:LVal=b ) ) ');
         Observer.Expect('declaring B', 'ok | log= | ret=Yes xml=( D:P C:PNo=1 C:PVal=a ( D:L C:LNo=1 C:LVal=a ) D:P C:PNo=2 C:PVal=b ( D:L C:LNo=2 C:LVal=b ) ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12_ok_NoRef_Dropped_X_vs_N()
+    begin
+        Twin10('G312', 'SAD', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;fill 1;rec 1;fill 2;rec 2; | written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:LblHello=Hello L:LblBye=Bye ] ( D:Row C:Num=1 C:LocCol=2 ( D:Tmp C:TmpId=10 D:Tmp C:TmpId=11 ) D:Row C:Num=2 C:LocCol=4 ( D:Tmp C:TmpId=20 D:Tmp C:TmpId=21 ) ) ');
+        Observer.Expect('declaring X', 'ok | log=pre;fill 1;rec 1;fill 2;rec 2; | written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:LblHello=Hello L:LblBye=Bye ] ( D:Row C:Num=1 C:LocCol=2 ( D:Tmp C:TmpId=10 D:Tmp C:TmpId=11 ) D:Row C:Num=2 C:LocCol=4 ( D:Tmp C:TmpId=20 D:Tmp C:TmpId=21 ) ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12_ok_NoRef_Dropped_E_vs_N()
+    begin
+        Twin10('G312', 'SAD', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;fill 1;rec 1;fill 2;rec 2; | written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:LblHello=Hello L:LblBye=Bye ] ( D:Row C:Num=1 C:LocCol=2 ( D:Tmp C:TmpId=10 D:Tmp C:TmpId=11 ) D:Row C:Num=2 C:LocCol=4 ( D:Tmp C:TmpId=20 D:Tmp C:TmpId=21 ) ) ');
+        Observer.Expect('declaring E', 'ok | log=pre;fill 1;rec 1;fill 2;rec 2; | written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:LblHello=Hello L:LblBye=Bye ] ( D:Row C:Num=1 C:LocCol=2 ( D:Tmp C:TmpId=10 D:Tmp C:TmpId=11 ) D:Row C:Num=2 C:LocCol=4 ( D:Tmp C:TmpId=20 D:Tmp C:TmpId=21 ) ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12_ok_NoRef_Dropped_B_vs_N()
+    begin
+        Twin10('G312', 'SAD', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;fill 1;rec 1;fill 2;rec 2; | written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:LblHello=Hello L:LblBye=Bye ] ( D:Row C:Num=1 C:LocCol=2 ( D:Tmp C:TmpId=10 D:Tmp C:TmpId=11 ) D:Row C:Num=2 C:LocCol=4 ( D:Tmp C:TmpId=20 D:Tmp C:TmpId=21 ) ) ');
+        Observer.Expect('declaring B', 'ok | log=pre;fill 1;rec 1;fill 2;rec 2; | written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:LblHello=Hello L:LblBye=Bye ] ( D:Row C:Num=1 C:LocCol=2 ( D:Tmp C:TmpId=10 D:Tmp C:TmpId=11 ) D:Row C:Num=2 C:LocCol=4 ( D:Tmp C:TmpId=20 D:Tmp C:TmpId=21 ) ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12_ok_NoRef_Used_X_vs_N()
+    begin
+        Twin10('G312', 'SA', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;fill 1;rec 1;fill 2;rec 2; | ret=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:LblHello=Hello L:LblBye=Bye ] ( D:Row C:Num=1 C:LocCol=2 ( D:Tmp C:TmpId=10 D:Tmp C:TmpId=11 ) D:Row C:Num=2 C:LocCol=4 ( D:Tmp C:TmpId=20 D:Tmp C:TmpId=21 ) ) ');
+        Observer.Expect('declaring X', 'ok | log=pre;fill 1;rec 1;fill 2;rec 2; | ret=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:LblHello=Hello L:LblBye=Bye ] ( D:Row C:Num=1 C:LocCol=2 ( D:Tmp C:TmpId=10 D:Tmp C:TmpId=11 ) D:Row C:Num=2 C:LocCol=4 ( D:Tmp C:TmpId=20 D:Tmp C:TmpId=21 ) ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12_ok_NoRef_Used_E_vs_N()
+    begin
+        Twin10('G312', 'SA', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;fill 1;rec 1;fill 2;rec 2; | ret=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:LblHello=Hello L:LblBye=Bye ] ( D:Row C:Num=1 C:LocCol=2 ( D:Tmp C:TmpId=10 D:Tmp C:TmpId=11 ) D:Row C:Num=2 C:LocCol=4 ( D:Tmp C:TmpId=20 D:Tmp C:TmpId=21 ) ) ');
+        Observer.Expect('declaring E', 'ok | log=pre;fill 1;rec 1;fill 2;rec 2; | ret=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:LblHello=Hello L:LblBye=Bye ] ( D:Row C:Num=1 C:LocCol=2 ( D:Tmp C:TmpId=10 D:Tmp C:TmpId=11 ) D:Row C:Num=2 C:LocCol=4 ( D:Tmp C:TmpId=20 D:Tmp C:TmpId=21 ) ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12_ok_NoRef_Used_B_vs_N()
+    begin
+        Twin10('G312', 'SA', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;fill 1;rec 1;fill 2;rec 2; | ret=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:LblHello=Hello L:LblBye=Bye ] ( D:Row C:Num=1 C:LocCol=2 ( D:Tmp C:TmpId=10 D:Tmp C:TmpId=11 ) D:Row C:Num=2 C:LocCol=4 ( D:Tmp C:TmpId=20 D:Tmp C:TmpId=21 ) ) ');
+        Observer.Expect('declaring B', 'ok | log=pre;fill 1;rec 1;fill 2;rec 2; | ret=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:LblHello=Hello L:LblBye=Bye ] ( D:Row C:Num=1 C:LocCol=2 ( D:Tmp C:TmpId=10 D:Tmp C:TmpId=11 ) D:Row C:Num=2 C:LocCol=4 ( D:Tmp C:TmpId=20 D:Tmp C:TmpId=21 ) ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12_ok_RecordRef_Dropped_X_vs_N()
+    begin
+        Twin10('G312', 'SARID', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;fill 2;rec 2; | written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:LblHello=Hello L:LblBye=Bye ] ( D:Row C:Num=2 C:LocCol=4 ( D:Tmp C:TmpId=20 D:Tmp C:TmpId=21 ) ) ');
+        Observer.Expect('declaring X', 'ok | log=pre;fill 2;rec 2; | written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:LblHello=Hello L:LblBye=Bye ] ( D:Row C:Num=2 C:LocCol=4 ( D:Tmp C:TmpId=20 D:Tmp C:TmpId=21 ) ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12_ok_RecordRef_Dropped_E_vs_N()
+    begin
+        Twin10('G312', 'SARID', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;fill 2;rec 2; | written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:LblHello=Hello L:LblBye=Bye ] ( D:Row C:Num=2 C:LocCol=4 ( D:Tmp C:TmpId=20 D:Tmp C:TmpId=21 ) ) ');
+        Observer.Expect('declaring E', 'ok | log=pre;fill 2;rec 2; | written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:LblHello=Hello L:LblBye=Bye ] ( D:Row C:Num=2 C:LocCol=4 ( D:Tmp C:TmpId=20 D:Tmp C:TmpId=21 ) ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12_ok_RecordRef_Dropped_B_vs_N()
+    begin
+        Twin10('G312', 'SARID', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;fill 2;rec 2; | written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:LblHello=Hello L:LblBye=Bye ] ( D:Row C:Num=2 C:LocCol=4 ( D:Tmp C:TmpId=20 D:Tmp C:TmpId=21 ) ) ');
+        Observer.Expect('declaring B', 'ok | log=pre;fill 2;rec 2; | written=Yes xml=[ L:NumCaption=NumCap L:LocColCaption=Doubled L:LblHello=Hello L:LblBye=Bye ] ( D:Row C:Num=2 C:LocCol=4 ( D:Tmp C:TmpId=20 D:Tmp C:TmpId=21 ) ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12_err_NoRef_Dropped_X_vs_N()
+    begin
+        Twin10('G312F', 'SAD', 'X');
+        Observer.Expect('twin N', 'error Dialog own | log=pre; | ');
+        Observer.Expect('declaring X', 'error Dialog own | log=pre; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12_err_NoRef_Dropped_E_vs_N()
+    begin
+        Twin10('G312F', 'SAD', 'E');
+        Observer.Expect('twin N', 'error Dialog own | log=pre; | ');
+        Observer.Expect('declaring E', 'error Dialog own | log=pre; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12_err_NoRef_Dropped_B_vs_N()
+    begin
+        Twin10('G312F', 'SAD', 'B');
+        Observer.Expect('twin N', 'error Dialog own | log=pre; | ');
+        Observer.Expect('declaring B', 'error Dialog own | log=pre; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12_err_NoRef_Used_X_vs_N()
+    begin
+        Twin10('G312F', 'SA', 'X');
+        Observer.Expect('twin N', 'ok | log=pre; | ret=No xml=');
+        Observer.Expect('declaring X', 'ok | log=pre; | ret=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12_err_NoRef_Used_E_vs_N()
+    begin
+        Twin10('G312F', 'SA', 'E');
+        Observer.Expect('twin N', 'ok | log=pre; | ret=No xml=');
+        Observer.Expect('declaring E', 'ok | log=pre; | ret=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12_err_NoRef_Used_B_vs_N()
+    begin
+        Twin10('G312F', 'SA', 'B');
+        Observer.Expect('twin N', 'ok | log=pre; | ret=No xml=');
+        Observer.Expect('declaring B', 'ok | log=pre; | ret=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12_err_RecordRef_Dropped_X_vs_N()
+    begin
+        Twin10('G312F', 'SARID', 'X');
+        Observer.Expect('twin N', 'error Dialog own | log=pre; | ');
+        Observer.Expect('declaring X', 'error Dialog own | log=pre; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12_err_RecordRef_Dropped_E_vs_N()
+    begin
+        Twin10('G312F', 'SARID', 'E');
+        Observer.Expect('twin N', 'error Dialog own | log=pre; | ');
+        Observer.Expect('declaring E', 'error Dialog own | log=pre; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12_err_RecordRef_Dropped_B_vs_N()
+    begin
+        Twin10('G312F', 'SARID', 'B');
+        Observer.Expect('twin N', 'error Dialog own | log=pre; | ');
+        Observer.Expect('declaring B', 'error Dialog own | log=pre; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12b_ok_NoRef_Dropped_X_vs_N()
+    begin
+        Twin10('G312b', 'SAD', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3; | written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring X', 'ok | log=pre;rec 1;rec 2;rec 3; | written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12b_ok_NoRef_Dropped_E_vs_N()
+    begin
+        Twin10('G312b', 'SAD', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3; | written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring E', 'ok | log=pre;rec 1;rec 2;rec 3; | written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12b_ok_NoRef_Dropped_B_vs_N()
+    begin
+        Twin10('G312b', 'SAD', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3; | written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring B', 'ok | log=pre;rec 1;rec 2;rec 3; | written=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12b_ok_NoRef_Used_X_vs_N()
+    begin
+        Twin10('G312b', 'SA', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring X', 'ok | log=pre;rec 1;rec 2;rec 3; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12b_ok_NoRef_Used_E_vs_N()
+    begin
+        Twin10('G312b', 'SA', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring E', 'ok | log=pre;rec 1;rec 2;rec 3; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12b_ok_NoRef_Used_B_vs_N()
+    begin
+        Twin10('G312b', 'SA', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;rec 1;rec 2;rec 3; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring B', 'ok | log=pre;rec 1;rec 2;rec 3; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12b_ok_RecordRef_Dropped_X_vs_N()
+    begin
+        Twin10('G312b', 'SARID', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;rec 2; | written=Yes xml=( D:Row C:Num=2 ) ');
+        Observer.Expect('declaring X', 'ok | log=pre;rec 2; | written=Yes xml=( D:Row C:Num=2 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12b_ok_RecordRef_Dropped_E_vs_N()
+    begin
+        Twin10('G312b', 'SARID', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;rec 2; | written=Yes xml=( D:Row C:Num=2 ) ');
+        Observer.Expect('declaring E', 'ok | log=pre;rec 2; | written=Yes xml=( D:Row C:Num=2 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12b_ok_RecordRef_Dropped_B_vs_N()
+    begin
+        Twin10('G312b', 'SARID', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;rec 2; | written=Yes xml=( D:Row C:Num=2 ) ');
+        Observer.Expect('declaring B', 'ok | log=pre;rec 2; | written=Yes xml=( D:Row C:Num=2 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12b_err_NoRef_Dropped_X_vs_N()
+    begin
+        Twin10('G312bF', 'SAD', 'X');
+        Observer.Expect('twin N', 'error Dialog own | log=pre; | ');
+        Observer.Expect('declaring X', 'error Dialog own | log=pre; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12b_err_NoRef_Dropped_E_vs_N()
+    begin
+        Twin10('G312bF', 'SAD', 'E');
+        Observer.Expect('twin N', 'error Dialog own | log=pre; | ');
+        Observer.Expect('declaring E', 'error Dialog own | log=pre; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12b_err_NoRef_Dropped_B_vs_N()
+    begin
+        Twin10('G312bF', 'SAD', 'B');
+        Observer.Expect('twin N', 'error Dialog own | log=pre; | ');
+        Observer.Expect('declaring B', 'error Dialog own | log=pre; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12b_err_NoRef_Used_X_vs_N()
+    begin
+        Twin10('G312bF', 'SA', 'X');
+        Observer.Expect('twin N', 'ok | log=pre; | ret=No xml=');
+        Observer.Expect('declaring X', 'ok | log=pre; | ret=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12b_err_NoRef_Used_E_vs_N()
+    begin
+        Twin10('G312bF', 'SA', 'E');
+        Observer.Expect('twin N', 'ok | log=pre; | ret=No xml=');
+        Observer.Expect('declaring E', 'ok | log=pre; | ret=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12b_err_NoRef_Used_B_vs_N()
+    begin
+        Twin10('G312bF', 'SA', 'B');
+        Observer.Expect('twin N', 'ok | log=pre; | ret=No xml=');
+        Observer.Expect('declaring B', 'ok | log=pre; | ret=No xml=');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12b_err_RecordRef_Dropped_X_vs_N()
+    begin
+        Twin10('G312bF', 'SARID', 'X');
+        Observer.Expect('twin N', 'error Dialog own | log=pre; | ');
+        Observer.Expect('declaring X', 'error Dialog own | log=pre; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12b_err_RecordRef_Dropped_E_vs_N()
+    begin
+        Twin10('G312bF', 'SARID', 'E');
+        Observer.Expect('twin N', 'error Dialog own | log=pre; | ');
+        Observer.Expect('declaring E', 'error Dialog own | log=pre; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G3_12b_err_RecordRef_Dropped_B_vs_N()
+    begin
+        Twin10('G312bF', 'SARID', 'B');
+        Observer.Expect('twin N', 'error Dialog own | log=pre; | ');
+        Observer.Expect('declaring B', 'error Dialog own | log=pre; | ');
         Observer.Expect('equal', 'Yes');
         Observer.Verify();
     end;
