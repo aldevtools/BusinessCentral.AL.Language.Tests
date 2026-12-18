@@ -16,7 +16,7 @@
 //   (a removed Code[20] field on Sales Shipment Header into a live Code[20] field on Sales Header). Round 5: the row is inserted by another variable and only Get, or SetRange and FindFirst, is called on the source; the Commit cells insert and commit by a helper variable, read with Get after the Commit, and remove and commit the rows again in Cleanup().
 //   Round 3: the same default call from a source buffer that is never inserted, inserted and modified, read back with Get (all three
 //   temporary), or stored and filled by TransferFields from a second record; a live Code[10] source field into a live Code[20] field is the control. Round 4: three live controls into the live Code[5] field of table TFX Db Tgt Code5: a live Text[30] with 8 characters raises DB:TypeMisMatch and keeps Keep=3; a live Text[30] with 2 characters copies; a live Code[10] with 10 characters raises DB:TypeMisMatch.
-// Results: see the Expect lines of each test.
+// Results: see the Expect lines of each test. Claim: the comment above each test, with its name, states the cell it pins and its Expect lines are the claim; the tests carry no separate CLAIM line.
 // BC versions: 27.5, 28.5, 29.0
 
 table 87960 "TFX Src Removed"
