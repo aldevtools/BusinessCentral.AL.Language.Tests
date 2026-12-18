@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-fieldno-method
 // Scope: in-scope
-// Fixtures used: codeunit 69160 "Probe Observer"; own objects: enum 83815, tables 83815-83845, table extensions 83815-83819, codeunits 83815-83817
+// Fixtures used: codeunit 69160 "Probe Observer"; own objects: enum 83815, tables 83815-83845, table extensions 83815-83819, codeunits 83815-83817; counts: tables 88516-88543 (7 of them in fixture A), table extensions 88516-88582 (fixtures B, C), codeunit 88516
 // Probe (al-runner issue 9809, review of runner PR 10635): FieldNoGlobalFilterMatrix*.al measured FieldNo and the name reads of a fresh variable
 //   while another variable holds a filter in filter group 1, for tables whose primary key was an Integer, without table triggers,
 //   subscribers or table extensions. This file measures the shapes the review named:
@@ -14,6 +14,21 @@
 //   Every cell reads, on the setter, on a reader that had read the table, on a fresh variable and on the fresh variable with the filter group
 //   set to 1: FieldNo of the fields, FieldName and FieldCaption of a field, TableName, TableCaption, the filter group and GetFilters of group 1
 //   and of the current group (the filter exists and where it is).
+// Counts (review round 4 of runner PR 10635): does the number of table extensions, of apps that extend, of primary key fields or of filtered
+//   fields change any answer? Cells (each with its own table, tables 88516-88543, table extensions 88516-88582, codeunit 88516, test
+//   codeunit "REC FNK Count Tests"): a primary key of three and of eight fields and a mixed key of four types, with the filter on the first,
+//   on a middle, on the last key field and outside the key; two, three and six table extensions of the corpus app, with the filter on a base
+//   field, on the first and on the last extension field; a key of three fields with two extensions; a table of fixture A extended by two
+//   extensions of fixture B, one of fixture C and two of the corpus app (the filter on a base field and on a field of each app); a three-field key of
+//   fixture A with one extension each of C and the corpus app. The "All" cells filter every field of the table at once (up to ten filters).
+//   Same reads as above. Fixtures: tests/al-language-xapp-a/FnkXaTables.al, tests/al-language-xapp-b/FnkXbExtensions.al,
+//   tests/al-language-xapp-c/FnkXcExtensions.al.
+// Result (measured, identical on 27.5, 28.5 and 29.0): no count changes an answer. With two, three or six table extensions, with extensions of
+//   one, two or three apps, with a primary key of three, four or eight fields and with ten filters held at once in group 1, every read gives
+//   the same as with no extension and a one-field key: the FieldNo of every field (base fields 1.., extension fields as declared), FieldName,
+//   FieldCaption, TableName and TableCaption are unchanged by the filter, the filter shows in group 1 only (GetFilters of group 0 is empty), on
+//   the setter, on a reader, on a fresh variable and on the fresh variable with FilterGroup(1), wherever the filtered field sits (first, middle
+//   or last key field, outside the key, base field, extension field of any app).
 // local object: a filter in group 1 stays on the table for the session (FieldNoGlobalFilter.al, FilterGroupOtherVariable.al), so each cell
 //   has its own table.
 // BC versions: 27.5, 28.5, 29.0
@@ -1925,6 +1940,2030 @@ codeunit 83817 "REC FNK Tests"
         Observer.Expect('modify log', 'mod:2;');
         Observer.Expect('rename log', 'ren:2;');
         Observer.Expect('delete log', 'del:2;');
+        Observer.Verify();
+    end;
+}
+
+table 88516 "REC FNK K3 First"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; K1; Integer) { }
+        field(2; K2; Integer) { }
+        field(3; K3; Integer) { }
+        field(4; Qty; Integer) { }
+        field(5; Name; Text[20]) { }
+    }
+
+    keys
+    {
+        key(PK; K1, K2, K3) { Clustered = true; }
+    }
+}
+
+table 88517 "REC FNK K3 Last"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; K1; Integer) { }
+        field(2; K2; Integer) { }
+        field(3; K3; Integer) { }
+        field(4; Qty; Integer) { }
+        field(5; Name; Text[20]) { }
+    }
+
+    keys
+    {
+        key(PK; K1, K2, K3) { Clustered = true; }
+    }
+}
+
+table 88518 "REC FNK K3 Out"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; K1; Integer) { }
+        field(2; K2; Integer) { }
+        field(3; K3; Integer) { }
+        field(4; Qty; Integer) { }
+        field(5; Name; Text[20]) { }
+    }
+
+    keys
+    {
+        key(PK; K1, K2, K3) { Clustered = true; }
+    }
+}
+
+table 88519 "REC FNK K3 All"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; K1; Integer) { }
+        field(2; K2; Integer) { }
+        field(3; K3; Integer) { }
+        field(4; Qty; Integer) { }
+        field(5; Name; Text[20]) { }
+    }
+
+    keys
+    {
+        key(PK; K1, K2, K3) { Clustered = true; }
+    }
+}
+
+table 88520 "REC FNK K8 First"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; K1; Integer) { }
+        field(2; K2; Integer) { }
+        field(3; K3; Integer) { }
+        field(4; K4; Integer) { }
+        field(5; K5; Integer) { }
+        field(6; K6; Integer) { }
+        field(7; K7; Integer) { }
+        field(8; K8; Integer) { }
+        field(9; Qty; Integer) { }
+        field(10; Name; Text[20]) { }
+    }
+
+    keys
+    {
+        key(PK; K1, K2, K3, K4, K5, K6, K7, K8) { Clustered = true; }
+    }
+}
+
+table 88521 "REC FNK K8 Mid"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; K1; Integer) { }
+        field(2; K2; Integer) { }
+        field(3; K3; Integer) { }
+        field(4; K4; Integer) { }
+        field(5; K5; Integer) { }
+        field(6; K6; Integer) { }
+        field(7; K7; Integer) { }
+        field(8; K8; Integer) { }
+        field(9; Qty; Integer) { }
+        field(10; Name; Text[20]) { }
+    }
+
+    keys
+    {
+        key(PK; K1, K2, K3, K4, K5, K6, K7, K8) { Clustered = true; }
+    }
+}
+
+table 88522 "REC FNK K8 Last"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; K1; Integer) { }
+        field(2; K2; Integer) { }
+        field(3; K3; Integer) { }
+        field(4; K4; Integer) { }
+        field(5; K5; Integer) { }
+        field(6; K6; Integer) { }
+        field(7; K7; Integer) { }
+        field(8; K8; Integer) { }
+        field(9; Qty; Integer) { }
+        field(10; Name; Text[20]) { }
+    }
+
+    keys
+    {
+        key(PK; K1, K2, K3, K4, K5, K6, K7, K8) { Clustered = true; }
+    }
+}
+
+table 88523 "REC FNK K8 Out"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; K1; Integer) { }
+        field(2; K2; Integer) { }
+        field(3; K3; Integer) { }
+        field(4; K4; Integer) { }
+        field(5; K5; Integer) { }
+        field(6; K6; Integer) { }
+        field(7; K7; Integer) { }
+        field(8; K8; Integer) { }
+        field(9; Qty; Integer) { }
+        field(10; Name; Text[20]) { }
+    }
+
+    keys
+    {
+        key(PK; K1, K2, K3, K4, K5, K6, K7, K8) { Clustered = true; }
+    }
+}
+
+table 88524 "REC FNK K8 All"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; K1; Integer) { }
+        field(2; K2; Integer) { }
+        field(3; K3; Integer) { }
+        field(4; K4; Integer) { }
+        field(5; K5; Integer) { }
+        field(6; K6; Integer) { }
+        field(7; K7; Integer) { }
+        field(8; K8; Integer) { }
+        field(9; Qty; Integer) { }
+        field(10; Name; Text[20]) { }
+    }
+
+    keys
+    {
+        key(PK; K1, K2, K3, K4, K5, K6, K7, K8) { Clustered = true; }
+    }
+}
+
+table 88525 "REC FNK K4 Mixed Last"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; KC; Code[10]) { }
+        field(2; KD; Date) { }
+        field(3; KI; Integer) { }
+        field(4; KDc; Decimal) { }
+        field(5; Qty; Integer) { }
+        field(6; Name; Text[20]) { }
+    }
+
+    keys
+    {
+        key(PK; KC, KD, KI, KDc) { Clustered = true; }
+    }
+}
+
+table 88526 "REC FNK K4 Mixed All"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; KC; Code[10]) { }
+        field(2; KD; Date) { }
+        field(3; KI; Integer) { }
+        field(4; KDc; Decimal) { }
+        field(5; Qty; Integer) { }
+        field(6; Name; Text[20]) { }
+    }
+
+    keys
+    {
+        key(PK; KC, KD, KI, KDc) { Clustered = true; }
+    }
+}
+
+table 88527 "REC FNK N2 Base"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Qty; Integer) { }
+        field(3; Name; Text[20]) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
+
+table 88528 "REC FNK N2 Late"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Qty; Integer) { }
+        field(3; Name; Text[20]) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
+
+table 88529 "REC FNK N3 Base"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Qty; Integer) { }
+        field(3; Name; Text[20]) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
+
+table 88530 "REC FNK N3 Late"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Qty; Integer) { }
+        field(3; Name; Text[20]) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
+
+table 88531 "REC FNK N6 Base"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Qty; Integer) { }
+        field(3; Name; Text[20]) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
+
+table 88532 "REC FNK N6 First"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Qty; Integer) { }
+        field(3; Name; Text[20]) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
+
+table 88533 "REC FNK N6 Late"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Qty; Integer) { }
+        field(3; Name; Text[20]) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
+
+table 88534 "REC FNK N6 All"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Qty; Integer) { }
+        field(3; Name; Text[20]) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
+
+table 88535 "REC FNK K3 Ext Key"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; K1; Integer) { }
+        field(2; K2; Integer) { }
+        field(3; K3; Integer) { }
+        field(4; Qty; Integer) { }
+        field(5; Name; Text[20]) { }
+    }
+
+    keys
+    {
+        key(PK; K1, K2, K3) { Clustered = true; }
+    }
+}
+
+table 88536 "REC FNK K3 Ext Late"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; K1; Integer) { }
+        field(2; K2; Integer) { }
+        field(3; K3; Integer) { }
+        field(4; Qty; Integer) { }
+        field(5; Name; Text[20]) { }
+    }
+
+    keys
+    {
+        key(PK; K1, K2, K3) { Clustered = true; }
+    }
+}
+
+tableextension 88516 "REC FNK N2 Base E1" extends "REC FNK N2 Base"
+{
+    fields
+    {
+        field(88516; Ex1; Integer) { }
+    }
+}
+
+tableextension 88517 "REC FNK N2 Base E2" extends "REC FNK N2 Base"
+{
+    fields
+    {
+        field(88517; Ex2; Integer) { }
+    }
+}
+
+tableextension 88518 "REC FNK N2 Late E1" extends "REC FNK N2 Late"
+{
+    fields
+    {
+        field(88516; Ex1; Integer) { }
+    }
+}
+
+tableextension 88519 "REC FNK N2 Late E2" extends "REC FNK N2 Late"
+{
+    fields
+    {
+        field(88517; Ex2; Integer) { }
+    }
+}
+
+tableextension 88520 "REC FNK N3 Base E1" extends "REC FNK N3 Base"
+{
+    fields
+    {
+        field(88516; Ex1; Integer) { }
+    }
+}
+
+tableextension 88521 "REC FNK N3 Base E2" extends "REC FNK N3 Base"
+{
+    fields
+    {
+        field(88517; Ex2; Integer) { }
+    }
+}
+
+tableextension 88522 "REC FNK N3 Base E3" extends "REC FNK N3 Base"
+{
+    fields
+    {
+        field(88518; Ex3; Integer) { }
+    }
+}
+
+tableextension 88523 "REC FNK N3 Late E1" extends "REC FNK N3 Late"
+{
+    fields
+    {
+        field(88516; Ex1; Integer) { }
+    }
+}
+
+tableextension 88524 "REC FNK N3 Late E2" extends "REC FNK N3 Late"
+{
+    fields
+    {
+        field(88517; Ex2; Integer) { }
+    }
+}
+
+tableextension 88525 "REC FNK N3 Late E3" extends "REC FNK N3 Late"
+{
+    fields
+    {
+        field(88518; Ex3; Integer) { }
+    }
+}
+
+tableextension 88526 "REC FNK N6 Base E1" extends "REC FNK N6 Base"
+{
+    fields
+    {
+        field(88516; Ex1; Integer) { }
+    }
+}
+
+tableextension 88527 "REC FNK N6 Base E2" extends "REC FNK N6 Base"
+{
+    fields
+    {
+        field(88517; Ex2; Integer) { }
+    }
+}
+
+tableextension 88528 "REC FNK N6 Base E3" extends "REC FNK N6 Base"
+{
+    fields
+    {
+        field(88518; Ex3; Integer) { }
+    }
+}
+
+tableextension 88529 "REC FNK N6 Base E4" extends "REC FNK N6 Base"
+{
+    fields
+    {
+        field(88519; Ex4; Integer) { }
+    }
+}
+
+tableextension 88530 "REC FNK N6 Base E5" extends "REC FNK N6 Base"
+{
+    fields
+    {
+        field(88520; Ex5; Integer) { }
+    }
+}
+
+tableextension 88531 "REC FNK N6 Base E6" extends "REC FNK N6 Base"
+{
+    fields
+    {
+        field(88521; Ex6; Integer) { }
+    }
+}
+
+tableextension 88532 "REC FNK N6 First E1" extends "REC FNK N6 First"
+{
+    fields
+    {
+        field(88516; Ex1; Integer) { }
+    }
+}
+
+tableextension 88533 "REC FNK N6 First E2" extends "REC FNK N6 First"
+{
+    fields
+    {
+        field(88517; Ex2; Integer) { }
+    }
+}
+
+tableextension 88534 "REC FNK N6 First E3" extends "REC FNK N6 First"
+{
+    fields
+    {
+        field(88518; Ex3; Integer) { }
+    }
+}
+
+tableextension 88535 "REC FNK N6 First E4" extends "REC FNK N6 First"
+{
+    fields
+    {
+        field(88519; Ex4; Integer) { }
+    }
+}
+
+tableextension 88536 "REC FNK N6 First E5" extends "REC FNK N6 First"
+{
+    fields
+    {
+        field(88520; Ex5; Integer) { }
+    }
+}
+
+tableextension 88537 "REC FNK N6 First E6" extends "REC FNK N6 First"
+{
+    fields
+    {
+        field(88521; Ex6; Integer) { }
+    }
+}
+
+tableextension 88538 "REC FNK N6 Late E1" extends "REC FNK N6 Late"
+{
+    fields
+    {
+        field(88516; Ex1; Integer) { }
+    }
+}
+
+tableextension 88539 "REC FNK N6 Late E2" extends "REC FNK N6 Late"
+{
+    fields
+    {
+        field(88517; Ex2; Integer) { }
+    }
+}
+
+tableextension 88540 "REC FNK N6 Late E3" extends "REC FNK N6 Late"
+{
+    fields
+    {
+        field(88518; Ex3; Integer) { }
+    }
+}
+
+tableextension 88541 "REC FNK N6 Late E4" extends "REC FNK N6 Late"
+{
+    fields
+    {
+        field(88519; Ex4; Integer) { }
+    }
+}
+
+tableextension 88542 "REC FNK N6 Late E5" extends "REC FNK N6 Late"
+{
+    fields
+    {
+        field(88520; Ex5; Integer) { }
+    }
+}
+
+tableextension 88543 "REC FNK N6 Late E6" extends "REC FNK N6 Late"
+{
+    fields
+    {
+        field(88521; Ex6; Integer) { }
+    }
+}
+
+tableextension 88544 "REC FNK N6 All E1" extends "REC FNK N6 All"
+{
+    fields
+    {
+        field(88516; Ex1; Integer) { }
+    }
+}
+
+tableextension 88545 "REC FNK N6 All E2" extends "REC FNK N6 All"
+{
+    fields
+    {
+        field(88517; Ex2; Integer) { }
+    }
+}
+
+tableextension 88546 "REC FNK N6 All E3" extends "REC FNK N6 All"
+{
+    fields
+    {
+        field(88518; Ex3; Integer) { }
+    }
+}
+
+tableextension 88547 "REC FNK N6 All E4" extends "REC FNK N6 All"
+{
+    fields
+    {
+        field(88519; Ex4; Integer) { }
+    }
+}
+
+tableextension 88548 "REC FNK N6 All E5" extends "REC FNK N6 All"
+{
+    fields
+    {
+        field(88520; Ex5; Integer) { }
+    }
+}
+
+tableextension 88549 "REC FNK N6 All E6" extends "REC FNK N6 All"
+{
+    fields
+    {
+        field(88521; Ex6; Integer) { }
+    }
+}
+
+tableextension 88550 "REC FNK K3 Ext Key E1" extends "REC FNK K3 Ext Key"
+{
+    fields
+    {
+        field(88516; Ex1; Integer) { }
+    }
+}
+
+tableextension 88551 "REC FNK K3 Ext Key E2" extends "REC FNK K3 Ext Key"
+{
+    fields
+    {
+        field(88517; Ex2; Integer) { }
+    }
+}
+
+tableextension 88552 "REC FNK K3 Ext Late E1" extends "REC FNK K3 Ext Late"
+{
+    fields
+    {
+        field(88516; Ex1; Integer) { }
+    }
+}
+
+tableextension 88553 "REC FNK K3 Ext Late E2" extends "REC FNK K3 Ext Late"
+{
+    fields
+    {
+        field(88517; Ex2; Integer) { }
+    }
+}
+
+tableextension 88557 "REC FNK XM Base E4" extends "REC FNK XM Base"
+{
+    fields
+    {
+        field(88519; ExM1; Integer) { }
+    }
+}
+
+tableextension 88558 "REC FNK XM Base E5" extends "REC FNK XM Base"
+{
+    fields
+    {
+        field(88520; ExM2; Integer) { }
+    }
+}
+
+tableextension 88562 "REC FNK XM B E4" extends "REC FNK XM B"
+{
+    fields
+    {
+        field(88519; ExM1; Integer) { }
+    }
+}
+
+tableextension 88563 "REC FNK XM B E5" extends "REC FNK XM B"
+{
+    fields
+    {
+        field(88520; ExM2; Integer) { }
+    }
+}
+
+tableextension 88567 "REC FNK XM C E4" extends "REC FNK XM C"
+{
+    fields
+    {
+        field(88519; ExM1; Integer) { }
+    }
+}
+
+tableextension 88568 "REC FNK XM C E5" extends "REC FNK XM C"
+{
+    fields
+    {
+        field(88520; ExM2; Integer) { }
+    }
+}
+
+tableextension 88572 "REC FNK XM Late E4" extends "REC FNK XM Late"
+{
+    fields
+    {
+        field(88519; ExM1; Integer) { }
+    }
+}
+
+tableextension 88573 "REC FNK XM Late E5" extends "REC FNK XM Late"
+{
+    fields
+    {
+        field(88520; ExM2; Integer) { }
+    }
+}
+
+tableextension 88577 "REC FNK XM All E4" extends "REC FNK XM All"
+{
+    fields
+    {
+        field(88519; ExM1; Integer) { }
+    }
+}
+
+tableextension 88578 "REC FNK XM All E5" extends "REC FNK XM All"
+{
+    fields
+    {
+        field(88520; ExM2; Integer) { }
+    }
+}
+
+tableextension 88580 "REC FNK X2 Base E2" extends "REC FNK X2 Base"
+{
+    fields
+    {
+        field(88517; ExM1; Integer) { }
+    }
+}
+
+tableextension 88582 "REC FNK X2 Late E2" extends "REC FNK X2 Late"
+{
+    fields
+    {
+        field(88517; ExM1; Integer) { }
+    }
+}
+
+codeunit 88516 "REC FNK Count Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    local procedure ReadsK3First(var T: Record "REC FNK K3 First"): Text
+    var
+        Group: Integer;
+        InGroup1: Text;
+    begin
+        Group := T.FilterGroup();
+        T.FilterGroup(1);
+        InGroup1 := T.GetFilters();
+        T.FilterGroup(Group);
+        exit('no=' + Format(T.FieldNo(K1)) + ',' + Format(T.FieldNo(K2)) + ',' + Format(T.FieldNo(K3)) + ',' + Format(T.FieldNo(Qty)) + ',' + Format(T.FieldNo(Name)) + ' name=' + T.FieldName(K1) + '/' + T.FieldCaption(Name) + '/' + T.FieldName(Name) + ' table=' + T.TableName() + '/' + T.TableCaption()
+            + ' g=' + Format(Group) + ' f1=[' + InGroup1 + '] f0=[' + T.GetFilters() + ']');
+    end;
+
+    local procedure ReadsK3Last(var T: Record "REC FNK K3 Last"): Text
+    var
+        Group: Integer;
+        InGroup1: Text;
+    begin
+        Group := T.FilterGroup();
+        T.FilterGroup(1);
+        InGroup1 := T.GetFilters();
+        T.FilterGroup(Group);
+        exit('no=' + Format(T.FieldNo(K1)) + ',' + Format(T.FieldNo(K2)) + ',' + Format(T.FieldNo(K3)) + ',' + Format(T.FieldNo(Qty)) + ',' + Format(T.FieldNo(Name)) + ' name=' + T.FieldName(K1) + '/' + T.FieldCaption(Name) + '/' + T.FieldName(Name) + ' table=' + T.TableName() + '/' + T.TableCaption()
+            + ' g=' + Format(Group) + ' f1=[' + InGroup1 + '] f0=[' + T.GetFilters() + ']');
+    end;
+
+    local procedure ReadsK3Out(var T: Record "REC FNK K3 Out"): Text
+    var
+        Group: Integer;
+        InGroup1: Text;
+    begin
+        Group := T.FilterGroup();
+        T.FilterGroup(1);
+        InGroup1 := T.GetFilters();
+        T.FilterGroup(Group);
+        exit('no=' + Format(T.FieldNo(K1)) + ',' + Format(T.FieldNo(K2)) + ',' + Format(T.FieldNo(K3)) + ',' + Format(T.FieldNo(Qty)) + ',' + Format(T.FieldNo(Name)) + ' name=' + T.FieldName(K1) + '/' + T.FieldCaption(Name) + '/' + T.FieldName(Name) + ' table=' + T.TableName() + '/' + T.TableCaption()
+            + ' g=' + Format(Group) + ' f1=[' + InGroup1 + '] f0=[' + T.GetFilters() + ']');
+    end;
+
+    local procedure ReadsK3All(var T: Record "REC FNK K3 All"): Text
+    var
+        Group: Integer;
+        InGroup1: Text;
+    begin
+        Group := T.FilterGroup();
+        T.FilterGroup(1);
+        InGroup1 := T.GetFilters();
+        T.FilterGroup(Group);
+        exit('no=' + Format(T.FieldNo(K1)) + ',' + Format(T.FieldNo(K2)) + ',' + Format(T.FieldNo(K3)) + ',' + Format(T.FieldNo(Qty)) + ',' + Format(T.FieldNo(Name)) + ' name=' + T.FieldName(K1) + '/' + T.FieldCaption(Name) + '/' + T.FieldName(Name) + ' table=' + T.TableName() + '/' + T.TableCaption()
+            + ' g=' + Format(Group) + ' f1=[' + InGroup1 + '] f0=[' + T.GetFilters() + ']');
+    end;
+
+    local procedure ReadsK8First(var T: Record "REC FNK K8 First"): Text
+    var
+        Group: Integer;
+        InGroup1: Text;
+    begin
+        Group := T.FilterGroup();
+        T.FilterGroup(1);
+        InGroup1 := T.GetFilters();
+        T.FilterGroup(Group);
+        exit('no=' + Format(T.FieldNo(K1)) + ',' + Format(T.FieldNo(K2)) + ',' + Format(T.FieldNo(K3)) + ',' + Format(T.FieldNo(K4)) + ',' + Format(T.FieldNo(K5)) + ',' + Format(T.FieldNo(K6)) + ',' + Format(T.FieldNo(K7)) + ',' + Format(T.FieldNo(K8)) + ',' + Format(T.FieldNo(Qty)) + ',' + Format(T.FieldNo(Name)) + ' name=' + T.FieldName(K1) + '/' + T.FieldCaption(Name) + '/' + T.FieldName(Name) + ' table=' + T.TableName() + '/' + T.TableCaption()
+            + ' g=' + Format(Group) + ' f1=[' + InGroup1 + '] f0=[' + T.GetFilters() + ']');
+    end;
+
+    local procedure ReadsK8Mid(var T: Record "REC FNK K8 Mid"): Text
+    var
+        Group: Integer;
+        InGroup1: Text;
+    begin
+        Group := T.FilterGroup();
+        T.FilterGroup(1);
+        InGroup1 := T.GetFilters();
+        T.FilterGroup(Group);
+        exit('no=' + Format(T.FieldNo(K1)) + ',' + Format(T.FieldNo(K2)) + ',' + Format(T.FieldNo(K3)) + ',' + Format(T.FieldNo(K4)) + ',' + Format(T.FieldNo(K5)) + ',' + Format(T.FieldNo(K6)) + ',' + Format(T.FieldNo(K7)) + ',' + Format(T.FieldNo(K8)) + ',' + Format(T.FieldNo(Qty)) + ',' + Format(T.FieldNo(Name)) + ' name=' + T.FieldName(K1) + '/' + T.FieldCaption(Name) + '/' + T.FieldName(Name) + ' table=' + T.TableName() + '/' + T.TableCaption()
+            + ' g=' + Format(Group) + ' f1=[' + InGroup1 + '] f0=[' + T.GetFilters() + ']');
+    end;
+
+    local procedure ReadsK8Last(var T: Record "REC FNK K8 Last"): Text
+    var
+        Group: Integer;
+        InGroup1: Text;
+    begin
+        Group := T.FilterGroup();
+        T.FilterGroup(1);
+        InGroup1 := T.GetFilters();
+        T.FilterGroup(Group);
+        exit('no=' + Format(T.FieldNo(K1)) + ',' + Format(T.FieldNo(K2)) + ',' + Format(T.FieldNo(K3)) + ',' + Format(T.FieldNo(K4)) + ',' + Format(T.FieldNo(K5)) + ',' + Format(T.FieldNo(K6)) + ',' + Format(T.FieldNo(K7)) + ',' + Format(T.FieldNo(K8)) + ',' + Format(T.FieldNo(Qty)) + ',' + Format(T.FieldNo(Name)) + ' name=' + T.FieldName(K1) + '/' + T.FieldCaption(Name) + '/' + T.FieldName(Name) + ' table=' + T.TableName() + '/' + T.TableCaption()
+            + ' g=' + Format(Group) + ' f1=[' + InGroup1 + '] f0=[' + T.GetFilters() + ']');
+    end;
+
+    local procedure ReadsK8Out(var T: Record "REC FNK K8 Out"): Text
+    var
+        Group: Integer;
+        InGroup1: Text;
+    begin
+        Group := T.FilterGroup();
+        T.FilterGroup(1);
+        InGroup1 := T.GetFilters();
+        T.FilterGroup(Group);
+        exit('no=' + Format(T.FieldNo(K1)) + ',' + Format(T.FieldNo(K2)) + ',' + Format(T.FieldNo(K3)) + ',' + Format(T.FieldNo(K4)) + ',' + Format(T.FieldNo(K5)) + ',' + Format(T.FieldNo(K6)) + ',' + Format(T.FieldNo(K7)) + ',' + Format(T.FieldNo(K8)) + ',' + Format(T.FieldNo(Qty)) + ',' + Format(T.FieldNo(Name)) + ' name=' + T.FieldName(K1) + '/' + T.FieldCaption(Name) + '/' + T.FieldName(Name) + ' table=' + T.TableName() + '/' + T.TableCaption()
+            + ' g=' + Format(Group) + ' f1=[' + InGroup1 + '] f0=[' + T.GetFilters() + ']');
+    end;
+
+    local procedure ReadsK8All(var T: Record "REC FNK K8 All"): Text
+    var
+        Group: Integer;
+        InGroup1: Text;
+    begin
+        Group := T.FilterGroup();
+        T.FilterGroup(1);
+        InGroup1 := T.GetFilters();
+        T.FilterGroup(Group);
+        exit('no=' + Format(T.FieldNo(K1)) + ',' + Format(T.FieldNo(K2)) + ',' + Format(T.FieldNo(K3)) + ',' + Format(T.FieldNo(K4)) + ',' + Format(T.FieldNo(K5)) + ',' + Format(T.FieldNo(K6)) + ',' + Format(T.FieldNo(K7)) + ',' + Format(T.FieldNo(K8)) + ',' + Format(T.FieldNo(Qty)) + ',' + Format(T.FieldNo(Name)) + ' name=' + T.FieldName(K1) + '/' + T.FieldCaption(Name) + '/' + T.FieldName(Name) + ' table=' + T.TableName() + '/' + T.TableCaption()
+            + ' g=' + Format(Group) + ' f1=[' + InGroup1 + '] f0=[' + T.GetFilters() + ']');
+    end;
+
+    local procedure ReadsK4MixedLast(var T: Record "REC FNK K4 Mixed Last"): Text
+    var
+        Group: Integer;
+        InGroup1: Text;
+    begin
+        Group := T.FilterGroup();
+        T.FilterGroup(1);
+        InGroup1 := T.GetFilters();
+        T.FilterGroup(Group);
+        exit('no=' + Format(T.FieldNo(KC)) + ',' + Format(T.FieldNo(KD)) + ',' + Format(T.FieldNo(KI)) + ',' + Format(T.FieldNo(KDc)) + ',' + Format(T.FieldNo(Qty)) + ',' + Format(T.FieldNo(Name)) + ' name=' + T.FieldName(KC) + '/' + T.FieldCaption(Name) + '/' + T.FieldName(Name) + ' table=' + T.TableName() + '/' + T.TableCaption()
+            + ' g=' + Format(Group) + ' f1=[' + InGroup1 + '] f0=[' + T.GetFilters() + ']');
+    end;
+
+    local procedure ReadsK4MixedAll(var T: Record "REC FNK K4 Mixed All"): Text
+    var
+        Group: Integer;
+        InGroup1: Text;
+    begin
+        Group := T.FilterGroup();
+        T.FilterGroup(1);
+        InGroup1 := T.GetFilters();
+        T.FilterGroup(Group);
+        exit('no=' + Format(T.FieldNo(KC)) + ',' + Format(T.FieldNo(KD)) + ',' + Format(T.FieldNo(KI)) + ',' + Format(T.FieldNo(KDc)) + ',' + Format(T.FieldNo(Qty)) + ',' + Format(T.FieldNo(Name)) + ' name=' + T.FieldName(KC) + '/' + T.FieldCaption(Name) + '/' + T.FieldName(Name) + ' table=' + T.TableName() + '/' + T.TableCaption()
+            + ' g=' + Format(Group) + ' f1=[' + InGroup1 + '] f0=[' + T.GetFilters() + ']');
+    end;
+
+    local procedure ReadsN2Base(var T: Record "REC FNK N2 Base"): Text
+    var
+        Group: Integer;
+        InGroup1: Text;
+    begin
+        Group := T.FilterGroup();
+        T.FilterGroup(1);
+        InGroup1 := T.GetFilters();
+        T.FilterGroup(Group);
+        exit('no=' + Format(T.FieldNo(Id)) + ',' + Format(T.FieldNo(Qty)) + ',' + Format(T.FieldNo(Name)) + ',' + Format(T.FieldNo(Ex1)) + ',' + Format(T.FieldNo(Ex2)) + ' name=' + T.FieldName(Id) + '/' + T.FieldCaption(Ex2) + '/' + T.FieldName(Ex2) + ' table=' + T.TableName() + '/' + T.TableCaption()
+            + ' g=' + Format(Group) + ' f1=[' + InGroup1 + '] f0=[' + T.GetFilters() + ']');
+    end;
+
+    local procedure ReadsN2Late(var T: Record "REC FNK N2 Late"): Text
+    var
+        Group: Integer;
+        InGroup1: Text;
+    begin
+        Group := T.FilterGroup();
+        T.FilterGroup(1);
+        InGroup1 := T.GetFilters();
+        T.FilterGroup(Group);
+        exit('no=' + Format(T.FieldNo(Id)) + ',' + Format(T.FieldNo(Qty)) + ',' + Format(T.FieldNo(Name)) + ',' + Format(T.FieldNo(Ex1)) + ',' + Format(T.FieldNo(Ex2)) + ' name=' + T.FieldName(Id) + '/' + T.FieldCaption(Ex2) + '/' + T.FieldName(Ex2) + ' table=' + T.TableName() + '/' + T.TableCaption()
+            + ' g=' + Format(Group) + ' f1=[' + InGroup1 + '] f0=[' + T.GetFilters() + ']');
+    end;
+
+    local procedure ReadsN3Base(var T: Record "REC FNK N3 Base"): Text
+    var
+        Group: Integer;
+        InGroup1: Text;
+    begin
+        Group := T.FilterGroup();
+        T.FilterGroup(1);
+        InGroup1 := T.GetFilters();
+        T.FilterGroup(Group);
+        exit('no=' + Format(T.FieldNo(Id)) + ',' + Format(T.FieldNo(Qty)) + ',' + Format(T.FieldNo(Name)) + ',' + Format(T.FieldNo(Ex1)) + ',' + Format(T.FieldNo(Ex2)) + ',' + Format(T.FieldNo(Ex3)) + ' name=' + T.FieldName(Id) + '/' + T.FieldCaption(Ex3) + '/' + T.FieldName(Ex3) + ' table=' + T.TableName() + '/' + T.TableCaption()
+            + ' g=' + Format(Group) + ' f1=[' + InGroup1 + '] f0=[' + T.GetFilters() + ']');
+    end;
+
+    local procedure ReadsN3Late(var T: Record "REC FNK N3 Late"): Text
+    var
+        Group: Integer;
+        InGroup1: Text;
+    begin
+        Group := T.FilterGroup();
+        T.FilterGroup(1);
+        InGroup1 := T.GetFilters();
+        T.FilterGroup(Group);
+        exit('no=' + Format(T.FieldNo(Id)) + ',' + Format(T.FieldNo(Qty)) + ',' + Format(T.FieldNo(Name)) + ',' + Format(T.FieldNo(Ex1)) + ',' + Format(T.FieldNo(Ex2)) + ',' + Format(T.FieldNo(Ex3)) + ' name=' + T.FieldName(Id) + '/' + T.FieldCaption(Ex3) + '/' + T.FieldName(Ex3) + ' table=' + T.TableName() + '/' + T.TableCaption()
+            + ' g=' + Format(Group) + ' f1=[' + InGroup1 + '] f0=[' + T.GetFilters() + ']');
+    end;
+
+    local procedure ReadsN6Base(var T: Record "REC FNK N6 Base"): Text
+    var
+        Group: Integer;
+        InGroup1: Text;
+    begin
+        Group := T.FilterGroup();
+        T.FilterGroup(1);
+        InGroup1 := T.GetFilters();
+        T.FilterGroup(Group);
+        exit('no=' + Format(T.FieldNo(Id)) + ',' + Format(T.FieldNo(Qty)) + ',' + Format(T.FieldNo(Name)) + ',' + Format(T.FieldNo(Ex1)) + ',' + Format(T.FieldNo(Ex2)) + ',' + Format(T.FieldNo(Ex3)) + ',' + Format(T.FieldNo(Ex4)) + ',' + Format(T.FieldNo(Ex5)) + ',' + Format(T.FieldNo(Ex6)) + ' name=' + T.FieldName(Id) + '/' + T.FieldCaption(Ex6) + '/' + T.FieldName(Ex6) + ' table=' + T.TableName() + '/' + T.TableCaption()
+            + ' g=' + Format(Group) + ' f1=[' + InGroup1 + '] f0=[' + T.GetFilters() + ']');
+    end;
+
+    local procedure ReadsN6First(var T: Record "REC FNK N6 First"): Text
+    var
+        Group: Integer;
+        InGroup1: Text;
+    begin
+        Group := T.FilterGroup();
+        T.FilterGroup(1);
+        InGroup1 := T.GetFilters();
+        T.FilterGroup(Group);
+        exit('no=' + Format(T.FieldNo(Id)) + ',' + Format(T.FieldNo(Qty)) + ',' + Format(T.FieldNo(Name)) + ',' + Format(T.FieldNo(Ex1)) + ',' + Format(T.FieldNo(Ex2)) + ',' + Format(T.FieldNo(Ex3)) + ',' + Format(T.FieldNo(Ex4)) + ',' + Format(T.FieldNo(Ex5)) + ',' + Format(T.FieldNo(Ex6)) + ' name=' + T.FieldName(Id) + '/' + T.FieldCaption(Ex6) + '/' + T.FieldName(Ex6) + ' table=' + T.TableName() + '/' + T.TableCaption()
+            + ' g=' + Format(Group) + ' f1=[' + InGroup1 + '] f0=[' + T.GetFilters() + ']');
+    end;
+
+    local procedure ReadsN6Late(var T: Record "REC FNK N6 Late"): Text
+    var
+        Group: Integer;
+        InGroup1: Text;
+    begin
+        Group := T.FilterGroup();
+        T.FilterGroup(1);
+        InGroup1 := T.GetFilters();
+        T.FilterGroup(Group);
+        exit('no=' + Format(T.FieldNo(Id)) + ',' + Format(T.FieldNo(Qty)) + ',' + Format(T.FieldNo(Name)) + ',' + Format(T.FieldNo(Ex1)) + ',' + Format(T.FieldNo(Ex2)) + ',' + Format(T.FieldNo(Ex3)) + ',' + Format(T.FieldNo(Ex4)) + ',' + Format(T.FieldNo(Ex5)) + ',' + Format(T.FieldNo(Ex6)) + ' name=' + T.FieldName(Id) + '/' + T.FieldCaption(Ex6) + '/' + T.FieldName(Ex6) + ' table=' + T.TableName() + '/' + T.TableCaption()
+            + ' g=' + Format(Group) + ' f1=[' + InGroup1 + '] f0=[' + T.GetFilters() + ']');
+    end;
+
+    local procedure ReadsN6All(var T: Record "REC FNK N6 All"): Text
+    var
+        Group: Integer;
+        InGroup1: Text;
+    begin
+        Group := T.FilterGroup();
+        T.FilterGroup(1);
+        InGroup1 := T.GetFilters();
+        T.FilterGroup(Group);
+        exit('no=' + Format(T.FieldNo(Id)) + ',' + Format(T.FieldNo(Qty)) + ',' + Format(T.FieldNo(Name)) + ',' + Format(T.FieldNo(Ex1)) + ',' + Format(T.FieldNo(Ex2)) + ',' + Format(T.FieldNo(Ex3)) + ',' + Format(T.FieldNo(Ex4)) + ',' + Format(T.FieldNo(Ex5)) + ',' + Format(T.FieldNo(Ex6)) + ' name=' + T.FieldName(Id) + '/' + T.FieldCaption(Ex6) + '/' + T.FieldName(Ex6) + ' table=' + T.TableName() + '/' + T.TableCaption()
+            + ' g=' + Format(Group) + ' f1=[' + InGroup1 + '] f0=[' + T.GetFilters() + ']');
+    end;
+
+    local procedure ReadsK3ExtKey(var T: Record "REC FNK K3 Ext Key"): Text
+    var
+        Group: Integer;
+        InGroup1: Text;
+    begin
+        Group := T.FilterGroup();
+        T.FilterGroup(1);
+        InGroup1 := T.GetFilters();
+        T.FilterGroup(Group);
+        exit('no=' + Format(T.FieldNo(K1)) + ',' + Format(T.FieldNo(K2)) + ',' + Format(T.FieldNo(K3)) + ',' + Format(T.FieldNo(Qty)) + ',' + Format(T.FieldNo(Name)) + ',' + Format(T.FieldNo(Ex1)) + ',' + Format(T.FieldNo(Ex2)) + ' name=' + T.FieldName(K1) + '/' + T.FieldCaption(Ex2) + '/' + T.FieldName(Ex2) + ' table=' + T.TableName() + '/' + T.TableCaption()
+            + ' g=' + Format(Group) + ' f1=[' + InGroup1 + '] f0=[' + T.GetFilters() + ']');
+    end;
+
+    local procedure ReadsK3ExtLate(var T: Record "REC FNK K3 Ext Late"): Text
+    var
+        Group: Integer;
+        InGroup1: Text;
+    begin
+        Group := T.FilterGroup();
+        T.FilterGroup(1);
+        InGroup1 := T.GetFilters();
+        T.FilterGroup(Group);
+        exit('no=' + Format(T.FieldNo(K1)) + ',' + Format(T.FieldNo(K2)) + ',' + Format(T.FieldNo(K3)) + ',' + Format(T.FieldNo(Qty)) + ',' + Format(T.FieldNo(Name)) + ',' + Format(T.FieldNo(Ex1)) + ',' + Format(T.FieldNo(Ex2)) + ' name=' + T.FieldName(K1) + '/' + T.FieldCaption(Ex2) + '/' + T.FieldName(Ex2) + ' table=' + T.TableName() + '/' + T.TableCaption()
+            + ' g=' + Format(Group) + ' f1=[' + InGroup1 + '] f0=[' + T.GetFilters() + ']');
+    end;
+
+    local procedure ReadsXMBase(var T: Record "REC FNK XM Base"): Text
+    var
+        Group: Integer;
+        InGroup1: Text;
+    begin
+        Group := T.FilterGroup();
+        T.FilterGroup(1);
+        InGroup1 := T.GetFilters();
+        T.FilterGroup(Group);
+        exit('no=' + Format(T.FieldNo(Id)) + ',' + Format(T.FieldNo(Qty)) + ',' + Format(T.FieldNo(Name)) + ',' + Format(T.FieldNo(ExB1)) + ',' + Format(T.FieldNo(ExB2)) + ',' + Format(T.FieldNo(ExC1)) + ',' + Format(T.FieldNo(ExM1)) + ',' + Format(T.FieldNo(ExM2)) + ' name=' + T.FieldName(Id) + '/' + T.FieldCaption(ExM2) + '/' + T.FieldName(ExM2) + ' table=' + T.TableName() + '/' + T.TableCaption()
+            + ' g=' + Format(Group) + ' f1=[' + InGroup1 + '] f0=[' + T.GetFilters() + ']');
+    end;
+
+    local procedure ReadsXMB(var T: Record "REC FNK XM B"): Text
+    var
+        Group: Integer;
+        InGroup1: Text;
+    begin
+        Group := T.FilterGroup();
+        T.FilterGroup(1);
+        InGroup1 := T.GetFilters();
+        T.FilterGroup(Group);
+        exit('no=' + Format(T.FieldNo(Id)) + ',' + Format(T.FieldNo(Qty)) + ',' + Format(T.FieldNo(Name)) + ',' + Format(T.FieldNo(ExB1)) + ',' + Format(T.FieldNo(ExB2)) + ',' + Format(T.FieldNo(ExC1)) + ',' + Format(T.FieldNo(ExM1)) + ',' + Format(T.FieldNo(ExM2)) + ' name=' + T.FieldName(Id) + '/' + T.FieldCaption(ExM2) + '/' + T.FieldName(ExM2) + ' table=' + T.TableName() + '/' + T.TableCaption()
+            + ' g=' + Format(Group) + ' f1=[' + InGroup1 + '] f0=[' + T.GetFilters() + ']');
+    end;
+
+    local procedure ReadsXMC(var T: Record "REC FNK XM C"): Text
+    var
+        Group: Integer;
+        InGroup1: Text;
+    begin
+        Group := T.FilterGroup();
+        T.FilterGroup(1);
+        InGroup1 := T.GetFilters();
+        T.FilterGroup(Group);
+        exit('no=' + Format(T.FieldNo(Id)) + ',' + Format(T.FieldNo(Qty)) + ',' + Format(T.FieldNo(Name)) + ',' + Format(T.FieldNo(ExB1)) + ',' + Format(T.FieldNo(ExB2)) + ',' + Format(T.FieldNo(ExC1)) + ',' + Format(T.FieldNo(ExM1)) + ',' + Format(T.FieldNo(ExM2)) + ' name=' + T.FieldName(Id) + '/' + T.FieldCaption(ExM2) + '/' + T.FieldName(ExM2) + ' table=' + T.TableName() + '/' + T.TableCaption()
+            + ' g=' + Format(Group) + ' f1=[' + InGroup1 + '] f0=[' + T.GetFilters() + ']');
+    end;
+
+    local procedure ReadsXMLate(var T: Record "REC FNK XM Late"): Text
+    var
+        Group: Integer;
+        InGroup1: Text;
+    begin
+        Group := T.FilterGroup();
+        T.FilterGroup(1);
+        InGroup1 := T.GetFilters();
+        T.FilterGroup(Group);
+        exit('no=' + Format(T.FieldNo(Id)) + ',' + Format(T.FieldNo(Qty)) + ',' + Format(T.FieldNo(Name)) + ',' + Format(T.FieldNo(ExB1)) + ',' + Format(T.FieldNo(ExB2)) + ',' + Format(T.FieldNo(ExC1)) + ',' + Format(T.FieldNo(ExM1)) + ',' + Format(T.FieldNo(ExM2)) + ' name=' + T.FieldName(Id) + '/' + T.FieldCaption(ExM2) + '/' + T.FieldName(ExM2) + ' table=' + T.TableName() + '/' + T.TableCaption()
+            + ' g=' + Format(Group) + ' f1=[' + InGroup1 + '] f0=[' + T.GetFilters() + ']');
+    end;
+
+    local procedure ReadsXMAll(var T: Record "REC FNK XM All"): Text
+    var
+        Group: Integer;
+        InGroup1: Text;
+    begin
+        Group := T.FilterGroup();
+        T.FilterGroup(1);
+        InGroup1 := T.GetFilters();
+        T.FilterGroup(Group);
+        exit('no=' + Format(T.FieldNo(Id)) + ',' + Format(T.FieldNo(Qty)) + ',' + Format(T.FieldNo(Name)) + ',' + Format(T.FieldNo(ExB1)) + ',' + Format(T.FieldNo(ExB2)) + ',' + Format(T.FieldNo(ExC1)) + ',' + Format(T.FieldNo(ExM1)) + ',' + Format(T.FieldNo(ExM2)) + ' name=' + T.FieldName(Id) + '/' + T.FieldCaption(ExM2) + '/' + T.FieldName(ExM2) + ' table=' + T.TableName() + '/' + T.TableCaption()
+            + ' g=' + Format(Group) + ' f1=[' + InGroup1 + '] f0=[' + T.GetFilters() + ']');
+    end;
+
+    local procedure ReadsX2Base(var T: Record "REC FNK X2 Base"): Text
+    var
+        Group: Integer;
+        InGroup1: Text;
+    begin
+        Group := T.FilterGroup();
+        T.FilterGroup(1);
+        InGroup1 := T.GetFilters();
+        T.FilterGroup(Group);
+        exit('no=' + Format(T.FieldNo(K1)) + ',' + Format(T.FieldNo(K2)) + ',' + Format(T.FieldNo(K3)) + ',' + Format(T.FieldNo(Qty)) + ',' + Format(T.FieldNo(Name)) + ',' + Format(T.FieldNo(ExC1)) + ',' + Format(T.FieldNo(ExM1)) + ' name=' + T.FieldName(K1) + '/' + T.FieldCaption(ExM1) + '/' + T.FieldName(ExM1) + ' table=' + T.TableName() + '/' + T.TableCaption()
+            + ' g=' + Format(Group) + ' f1=[' + InGroup1 + '] f0=[' + T.GetFilters() + ']');
+    end;
+
+    local procedure ReadsX2Late(var T: Record "REC FNK X2 Late"): Text
+    var
+        Group: Integer;
+        InGroup1: Text;
+    begin
+        Group := T.FilterGroup();
+        T.FilterGroup(1);
+        InGroup1 := T.GetFilters();
+        T.FilterGroup(Group);
+        exit('no=' + Format(T.FieldNo(K1)) + ',' + Format(T.FieldNo(K2)) + ',' + Format(T.FieldNo(K3)) + ',' + Format(T.FieldNo(Qty)) + ',' + Format(T.FieldNo(Name)) + ',' + Format(T.FieldNo(ExC1)) + ',' + Format(T.FieldNo(ExM1)) + ' name=' + T.FieldName(K1) + '/' + T.FieldCaption(ExM1) + '/' + T.FieldName(ExM1) + ' table=' + T.TableName() + '/' + T.TableCaption()
+            + ' g=' + Format(Group) + ' f1=[' + InGroup1 + '] f0=[' + T.GetFilters() + ']');
+    end;
+
+    [Test]
+    procedure K3First()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK K3 First";
+        R: Record "REC FNK K3 First";
+        Fresh: Record "REC FNK K3 First";
+    begin
+        Observer.Observe('fresh before', ReadsK3First(Fresh));
+        if R.FindFirst() then;
+        Observer.Observe('reader before', ReadsK3First(R));
+        S.FilterGroup(1);
+        S.SetRange(K1, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadsK3First(S));
+        Observer.Observe('reader', ReadsK3First(R));
+        Observer.Observe('fresh', ReadsK3First(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadsK3First(Fresh));
+        Fresh.FilterGroup(0);
+        Observer.Expect('fresh before', 'no=1,2,3,4,5 name=K1/Name/Name table=REC FNK K3 First/REC FNK K3 First g=0 f1=[] f0=[]');
+        Observer.Expect('reader before', 'no=1,2,3,4,5 name=K1/Name/Name table=REC FNK K3 First/REC FNK K3 First g=0 f1=[] f0=[]');
+        Observer.Expect('setter', 'no=1,2,3,4,5 name=K1/Name/Name table=REC FNK K3 First/REC FNK K3 First g=0 f1=[K1: 5] f0=[]');
+        Observer.Expect('reader', 'no=1,2,3,4,5 name=K1/Name/Name table=REC FNK K3 First/REC FNK K3 First g=0 f1=[K1: 5] f0=[]');
+        Observer.Expect('fresh', 'no=1,2,3,4,5 name=K1/Name/Name table=REC FNK K3 First/REC FNK K3 First g=0 f1=[K1: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=1,2,3,4,5 name=K1/Name/Name table=REC FNK K3 First/REC FNK K3 First g=1 f1=[K1: 5] f0=[K1: 5]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure K3Last()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK K3 Last";
+        R: Record "REC FNK K3 Last";
+        Fresh: Record "REC FNK K3 Last";
+    begin
+        Observer.Observe('fresh before', ReadsK3Last(Fresh));
+        if R.FindFirst() then;
+        Observer.Observe('reader before', ReadsK3Last(R));
+        S.FilterGroup(1);
+        S.SetRange(K3, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadsK3Last(S));
+        Observer.Observe('reader', ReadsK3Last(R));
+        Observer.Observe('fresh', ReadsK3Last(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadsK3Last(Fresh));
+        Fresh.FilterGroup(0);
+        Observer.Expect('fresh before', 'no=1,2,3,4,5 name=K1/Name/Name table=REC FNK K3 Last/REC FNK K3 Last g=0 f1=[] f0=[]');
+        Observer.Expect('reader before', 'no=1,2,3,4,5 name=K1/Name/Name table=REC FNK K3 Last/REC FNK K3 Last g=0 f1=[] f0=[]');
+        Observer.Expect('setter', 'no=1,2,3,4,5 name=K1/Name/Name table=REC FNK K3 Last/REC FNK K3 Last g=0 f1=[K3: 5] f0=[]');
+        Observer.Expect('reader', 'no=1,2,3,4,5 name=K1/Name/Name table=REC FNK K3 Last/REC FNK K3 Last g=0 f1=[K3: 5] f0=[]');
+        Observer.Expect('fresh', 'no=1,2,3,4,5 name=K1/Name/Name table=REC FNK K3 Last/REC FNK K3 Last g=0 f1=[K3: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=1,2,3,4,5 name=K1/Name/Name table=REC FNK K3 Last/REC FNK K3 Last g=1 f1=[K3: 5] f0=[K3: 5]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure K3Out()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK K3 Out";
+        R: Record "REC FNK K3 Out";
+        Fresh: Record "REC FNK K3 Out";
+    begin
+        Observer.Observe('fresh before', ReadsK3Out(Fresh));
+        if R.FindFirst() then;
+        Observer.Observe('reader before', ReadsK3Out(R));
+        S.FilterGroup(1);
+        S.SetRange(Qty, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadsK3Out(S));
+        Observer.Observe('reader', ReadsK3Out(R));
+        Observer.Observe('fresh', ReadsK3Out(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadsK3Out(Fresh));
+        Fresh.FilterGroup(0);
+        Observer.Expect('fresh before', 'no=1,2,3,4,5 name=K1/Name/Name table=REC FNK K3 Out/REC FNK K3 Out g=0 f1=[] f0=[]');
+        Observer.Expect('reader before', 'no=1,2,3,4,5 name=K1/Name/Name table=REC FNK K3 Out/REC FNK K3 Out g=0 f1=[] f0=[]');
+        Observer.Expect('setter', 'no=1,2,3,4,5 name=K1/Name/Name table=REC FNK K3 Out/REC FNK K3 Out g=0 f1=[Qty: 5] f0=[]');
+        Observer.Expect('reader', 'no=1,2,3,4,5 name=K1/Name/Name table=REC FNK K3 Out/REC FNK K3 Out g=0 f1=[Qty: 5] f0=[]');
+        Observer.Expect('fresh', 'no=1,2,3,4,5 name=K1/Name/Name table=REC FNK K3 Out/REC FNK K3 Out g=0 f1=[Qty: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=1,2,3,4,5 name=K1/Name/Name table=REC FNK K3 Out/REC FNK K3 Out g=1 f1=[Qty: 5] f0=[Qty: 5]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure K3All()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK K3 All";
+        R: Record "REC FNK K3 All";
+        Fresh: Record "REC FNK K3 All";
+    begin
+        Observer.Observe('fresh before', ReadsK3All(Fresh));
+        if R.FindFirst() then;
+        Observer.Observe('reader before', ReadsK3All(R));
+        S.FilterGroup(1);
+        S.SetRange(K1, 5);
+        S.SetRange(K2, 5);
+        S.SetRange(K3, 5);
+        S.SetRange(Qty, 5);
+        S.SetFilter(Name, 'A*');
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadsK3All(S));
+        Observer.Observe('reader', ReadsK3All(R));
+        Observer.Observe('fresh', ReadsK3All(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadsK3All(Fresh));
+        Fresh.FilterGroup(0);
+        Observer.Expect('fresh before', 'no=1,2,3,4,5 name=K1/Name/Name table=REC FNK K3 All/REC FNK K3 All g=0 f1=[] f0=[]');
+        Observer.Expect('reader before', 'no=1,2,3,4,5 name=K1/Name/Name table=REC FNK K3 All/REC FNK K3 All g=0 f1=[] f0=[]');
+        Observer.Expect('setter', 'no=1,2,3,4,5 name=K1/Name/Name table=REC FNK K3 All/REC FNK K3 All g=0 f1=[K1: 5, K2: 5, K3: 5, Qty: 5, Name: A*] f0=[]');
+        Observer.Expect('reader', 'no=1,2,3,4,5 name=K1/Name/Name table=REC FNK K3 All/REC FNK K3 All g=0 f1=[K1: 5, K2: 5, K3: 5, Qty: 5, Name: A*] f0=[]');
+        Observer.Expect('fresh', 'no=1,2,3,4,5 name=K1/Name/Name table=REC FNK K3 All/REC FNK K3 All g=0 f1=[K1: 5, K2: 5, K3: 5, Qty: 5, Name: A*] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=1,2,3,4,5 name=K1/Name/Name table=REC FNK K3 All/REC FNK K3 All g=1 f1=[K1: 5, K2: 5, K3: 5, Qty: 5, Name: A*] f0=[K1: 5, K2: 5, K3: 5, Qty: 5, Name: A*]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure K8First()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK K8 First";
+        R: Record "REC FNK K8 First";
+        Fresh: Record "REC FNK K8 First";
+    begin
+        Observer.Observe('fresh before', ReadsK8First(Fresh));
+        if R.FindFirst() then;
+        Observer.Observe('reader before', ReadsK8First(R));
+        S.FilterGroup(1);
+        S.SetRange(K1, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadsK8First(S));
+        Observer.Observe('reader', ReadsK8First(R));
+        Observer.Observe('fresh', ReadsK8First(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadsK8First(Fresh));
+        Fresh.FilterGroup(0);
+        Observer.Expect('fresh before', 'no=1,2,3,4,5,6,7,8,9,10 name=K1/Name/Name table=REC FNK K8 First/REC FNK K8 First g=0 f1=[] f0=[]');
+        Observer.Expect('reader before', 'no=1,2,3,4,5,6,7,8,9,10 name=K1/Name/Name table=REC FNK K8 First/REC FNK K8 First g=0 f1=[] f0=[]');
+        Observer.Expect('setter', 'no=1,2,3,4,5,6,7,8,9,10 name=K1/Name/Name table=REC FNK K8 First/REC FNK K8 First g=0 f1=[K1: 5] f0=[]');
+        Observer.Expect('reader', 'no=1,2,3,4,5,6,7,8,9,10 name=K1/Name/Name table=REC FNK K8 First/REC FNK K8 First g=0 f1=[K1: 5] f0=[]');
+        Observer.Expect('fresh', 'no=1,2,3,4,5,6,7,8,9,10 name=K1/Name/Name table=REC FNK K8 First/REC FNK K8 First g=0 f1=[K1: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=1,2,3,4,5,6,7,8,9,10 name=K1/Name/Name table=REC FNK K8 First/REC FNK K8 First g=1 f1=[K1: 5] f0=[K1: 5]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure K8Mid()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK K8 Mid";
+        R: Record "REC FNK K8 Mid";
+        Fresh: Record "REC FNK K8 Mid";
+    begin
+        Observer.Observe('fresh before', ReadsK8Mid(Fresh));
+        if R.FindFirst() then;
+        Observer.Observe('reader before', ReadsK8Mid(R));
+        S.FilterGroup(1);
+        S.SetRange(K4, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadsK8Mid(S));
+        Observer.Observe('reader', ReadsK8Mid(R));
+        Observer.Observe('fresh', ReadsK8Mid(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadsK8Mid(Fresh));
+        Fresh.FilterGroup(0);
+        Observer.Expect('fresh before', 'no=1,2,3,4,5,6,7,8,9,10 name=K1/Name/Name table=REC FNK K8 Mid/REC FNK K8 Mid g=0 f1=[] f0=[]');
+        Observer.Expect('reader before', 'no=1,2,3,4,5,6,7,8,9,10 name=K1/Name/Name table=REC FNK K8 Mid/REC FNK K8 Mid g=0 f1=[] f0=[]');
+        Observer.Expect('setter', 'no=1,2,3,4,5,6,7,8,9,10 name=K1/Name/Name table=REC FNK K8 Mid/REC FNK K8 Mid g=0 f1=[K4: 5] f0=[]');
+        Observer.Expect('reader', 'no=1,2,3,4,5,6,7,8,9,10 name=K1/Name/Name table=REC FNK K8 Mid/REC FNK K8 Mid g=0 f1=[K4: 5] f0=[]');
+        Observer.Expect('fresh', 'no=1,2,3,4,5,6,7,8,9,10 name=K1/Name/Name table=REC FNK K8 Mid/REC FNK K8 Mid g=0 f1=[K4: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=1,2,3,4,5,6,7,8,9,10 name=K1/Name/Name table=REC FNK K8 Mid/REC FNK K8 Mid g=1 f1=[K4: 5] f0=[K4: 5]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure K8Last()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK K8 Last";
+        R: Record "REC FNK K8 Last";
+        Fresh: Record "REC FNK K8 Last";
+    begin
+        Observer.Observe('fresh before', ReadsK8Last(Fresh));
+        if R.FindFirst() then;
+        Observer.Observe('reader before', ReadsK8Last(R));
+        S.FilterGroup(1);
+        S.SetRange(K8, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadsK8Last(S));
+        Observer.Observe('reader', ReadsK8Last(R));
+        Observer.Observe('fresh', ReadsK8Last(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadsK8Last(Fresh));
+        Fresh.FilterGroup(0);
+        Observer.Expect('fresh before', 'no=1,2,3,4,5,6,7,8,9,10 name=K1/Name/Name table=REC FNK K8 Last/REC FNK K8 Last g=0 f1=[] f0=[]');
+        Observer.Expect('reader before', 'no=1,2,3,4,5,6,7,8,9,10 name=K1/Name/Name table=REC FNK K8 Last/REC FNK K8 Last g=0 f1=[] f0=[]');
+        Observer.Expect('setter', 'no=1,2,3,4,5,6,7,8,9,10 name=K1/Name/Name table=REC FNK K8 Last/REC FNK K8 Last g=0 f1=[K8: 5] f0=[]');
+        Observer.Expect('reader', 'no=1,2,3,4,5,6,7,8,9,10 name=K1/Name/Name table=REC FNK K8 Last/REC FNK K8 Last g=0 f1=[K8: 5] f0=[]');
+        Observer.Expect('fresh', 'no=1,2,3,4,5,6,7,8,9,10 name=K1/Name/Name table=REC FNK K8 Last/REC FNK K8 Last g=0 f1=[K8: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=1,2,3,4,5,6,7,8,9,10 name=K1/Name/Name table=REC FNK K8 Last/REC FNK K8 Last g=1 f1=[K8: 5] f0=[K8: 5]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure K8Out()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK K8 Out";
+        R: Record "REC FNK K8 Out";
+        Fresh: Record "REC FNK K8 Out";
+    begin
+        Observer.Observe('fresh before', ReadsK8Out(Fresh));
+        if R.FindFirst() then;
+        Observer.Observe('reader before', ReadsK8Out(R));
+        S.FilterGroup(1);
+        S.SetRange(Qty, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadsK8Out(S));
+        Observer.Observe('reader', ReadsK8Out(R));
+        Observer.Observe('fresh', ReadsK8Out(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadsK8Out(Fresh));
+        Fresh.FilterGroup(0);
+        Observer.Expect('fresh before', 'no=1,2,3,4,5,6,7,8,9,10 name=K1/Name/Name table=REC FNK K8 Out/REC FNK K8 Out g=0 f1=[] f0=[]');
+        Observer.Expect('reader before', 'no=1,2,3,4,5,6,7,8,9,10 name=K1/Name/Name table=REC FNK K8 Out/REC FNK K8 Out g=0 f1=[] f0=[]');
+        Observer.Expect('setter', 'no=1,2,3,4,5,6,7,8,9,10 name=K1/Name/Name table=REC FNK K8 Out/REC FNK K8 Out g=0 f1=[Qty: 5] f0=[]');
+        Observer.Expect('reader', 'no=1,2,3,4,5,6,7,8,9,10 name=K1/Name/Name table=REC FNK K8 Out/REC FNK K8 Out g=0 f1=[Qty: 5] f0=[]');
+        Observer.Expect('fresh', 'no=1,2,3,4,5,6,7,8,9,10 name=K1/Name/Name table=REC FNK K8 Out/REC FNK K8 Out g=0 f1=[Qty: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=1,2,3,4,5,6,7,8,9,10 name=K1/Name/Name table=REC FNK K8 Out/REC FNK K8 Out g=1 f1=[Qty: 5] f0=[Qty: 5]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure K8All()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK K8 All";
+        R: Record "REC FNK K8 All";
+        Fresh: Record "REC FNK K8 All";
+    begin
+        Observer.Observe('fresh before', ReadsK8All(Fresh));
+        if R.FindFirst() then;
+        Observer.Observe('reader before', ReadsK8All(R));
+        S.FilterGroup(1);
+        S.SetRange(K1, 5);
+        S.SetRange(K2, 5);
+        S.SetRange(K3, 5);
+        S.SetRange(K4, 5);
+        S.SetRange(K5, 5);
+        S.SetRange(K6, 5);
+        S.SetRange(K7, 5);
+        S.SetRange(K8, 5);
+        S.SetRange(Qty, 5);
+        S.SetFilter(Name, 'A*');
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadsK8All(S));
+        Observer.Observe('reader', ReadsK8All(R));
+        Observer.Observe('fresh', ReadsK8All(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadsK8All(Fresh));
+        Fresh.FilterGroup(0);
+        Observer.Expect('fresh before', 'no=1,2,3,4,5,6,7,8,9,10 name=K1/Name/Name table=REC FNK K8 All/REC FNK K8 All g=0 f1=[] f0=[]');
+        Observer.Expect('reader before', 'no=1,2,3,4,5,6,7,8,9,10 name=K1/Name/Name table=REC FNK K8 All/REC FNK K8 All g=0 f1=[] f0=[]');
+        Observer.Expect('setter', 'no=1,2,3,4,5,6,7,8,9,10 name=K1/Name/Name table=REC FNK K8 All/REC FNK K8 All g=0 f1=[K1: 5, K2: 5, K3: 5, K4: 5, K5: 5, K6: 5, K7: 5, K8: 5, Qty: 5, Name: A*] f0=[]');
+        Observer.Expect('reader', 'no=1,2,3,4,5,6,7,8,9,10 name=K1/Name/Name table=REC FNK K8 All/REC FNK K8 All g=0 f1=[K1: 5, K2: 5, K3: 5, K4: 5, K5: 5, K6: 5, K7: 5, K8: 5, Qty: 5, Name: A*] f0=[]');
+        Observer.Expect('fresh', 'no=1,2,3,4,5,6,7,8,9,10 name=K1/Name/Name table=REC FNK K8 All/REC FNK K8 All g=0 f1=[K1: 5, K2: 5, K3: 5, K4: 5, K5: 5, K6: 5, K7: 5, K8: 5, Qty: 5, Name: A*] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=1,2,3,4,5,6,7,8,9,10 name=K1/Name/Name table=REC FNK K8 All/REC FNK K8 All g=1 f1=[K1: 5, K2: 5, K3: 5, K4: 5, K5: 5, K6: 5, K7: 5, K8: 5, Qty: 5, Name: A*] f0=[K1: 5, K2: 5, K3: 5, K4: 5, K5: 5, K6: 5, K7: 5, K8: 5, Qty: 5, Name: A*]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure K4MixedLast()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK K4 Mixed Last";
+        R: Record "REC FNK K4 Mixed Last";
+        Fresh: Record "REC FNK K4 Mixed Last";
+    begin
+        Observer.Observe('fresh before', ReadsK4MixedLast(Fresh));
+        if R.FindFirst() then;
+        Observer.Observe('reader before', ReadsK4MixedLast(R));
+        S.FilterGroup(1);
+        S.SetRange(KDc, 1.5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadsK4MixedLast(S));
+        Observer.Observe('reader', ReadsK4MixedLast(R));
+        Observer.Observe('fresh', ReadsK4MixedLast(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadsK4MixedLast(Fresh));
+        Fresh.FilterGroup(0);
+        Observer.Expect('fresh before', 'no=1,2,3,4,5,6 name=KC/Name/Name table=REC FNK K4 Mixed Last/REC FNK K4 Mixed Last g=0 f1=[] f0=[]');
+        Observer.Expect('reader before', 'no=1,2,3,4,5,6 name=KC/Name/Name table=REC FNK K4 Mixed Last/REC FNK K4 Mixed Last g=0 f1=[] f0=[]');
+        Observer.Expect('setter', 'no=1,2,3,4,5,6 name=KC/Name/Name table=REC FNK K4 Mixed Last/REC FNK K4 Mixed Last g=0 f1=[KDc: 1.5] f0=[]');
+        Observer.Expect('reader', 'no=1,2,3,4,5,6 name=KC/Name/Name table=REC FNK K4 Mixed Last/REC FNK K4 Mixed Last g=0 f1=[KDc: 1.5] f0=[]');
+        Observer.Expect('fresh', 'no=1,2,3,4,5,6 name=KC/Name/Name table=REC FNK K4 Mixed Last/REC FNK K4 Mixed Last g=0 f1=[KDc: 1.5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=1,2,3,4,5,6 name=KC/Name/Name table=REC FNK K4 Mixed Last/REC FNK K4 Mixed Last g=1 f1=[KDc: 1.5] f0=[KDc: 1.5]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure K4MixedAll()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK K4 Mixed All";
+        R: Record "REC FNK K4 Mixed All";
+        Fresh: Record "REC FNK K4 Mixed All";
+    begin
+        Observer.Observe('fresh before', ReadsK4MixedAll(Fresh));
+        if R.FindFirst() then;
+        Observer.Observe('reader before', ReadsK4MixedAll(R));
+        S.FilterGroup(1);
+        S.SetRange(KC, 'AB');
+        S.SetRange(KD, 20260101D);
+        S.SetRange(KI, 5);
+        S.SetRange(KDc, 1.5);
+        S.SetRange(Qty, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadsK4MixedAll(S));
+        Observer.Observe('reader', ReadsK4MixedAll(R));
+        Observer.Observe('fresh', ReadsK4MixedAll(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadsK4MixedAll(Fresh));
+        Fresh.FilterGroup(0);
+        Observer.Expect('fresh before', 'no=1,2,3,4,5,6 name=KC/Name/Name table=REC FNK K4 Mixed All/REC FNK K4 Mixed All g=0 f1=[] f0=[]');
+        Observer.Expect('reader before', 'no=1,2,3,4,5,6 name=KC/Name/Name table=REC FNK K4 Mixed All/REC FNK K4 Mixed All g=0 f1=[] f0=[]');
+        Observer.Expect('setter', 'no=1,2,3,4,5,6 name=KC/Name/Name table=REC FNK K4 Mixed All/REC FNK K4 Mixed All g=0 f1=[KC: AB, KD: 01/01/26, KI: 5, KDc: 1.5, Qty: 5] f0=[]');
+        Observer.Expect('reader', 'no=1,2,3,4,5,6 name=KC/Name/Name table=REC FNK K4 Mixed All/REC FNK K4 Mixed All g=0 f1=[KC: AB, KD: 01/01/26, KI: 5, KDc: 1.5, Qty: 5] f0=[]');
+        Observer.Expect('fresh', 'no=1,2,3,4,5,6 name=KC/Name/Name table=REC FNK K4 Mixed All/REC FNK K4 Mixed All g=0 f1=[KC: AB, KD: 01/01/26, KI: 5, KDc: 1.5, Qty: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=1,2,3,4,5,6 name=KC/Name/Name table=REC FNK K4 Mixed All/REC FNK K4 Mixed All g=1 f1=[KC: AB, KD: 01/01/26, KI: 5, KDc: 1.5, Qty: 5] f0=[KC: AB, KD: 01/01/26, KI: 5, KDc: 1.5, Qty: 5]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure N2Base()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK N2 Base";
+        R: Record "REC FNK N2 Base";
+        Fresh: Record "REC FNK N2 Base";
+    begin
+        Observer.Observe('fresh before', ReadsN2Base(Fresh));
+        if R.FindFirst() then;
+        Observer.Observe('reader before', ReadsN2Base(R));
+        S.FilterGroup(1);
+        S.SetRange(Id, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadsN2Base(S));
+        Observer.Observe('reader', ReadsN2Base(R));
+        Observer.Observe('fresh', ReadsN2Base(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadsN2Base(Fresh));
+        Fresh.FilterGroup(0);
+        Observer.Expect('fresh before', 'no=1,2,3,88516,88517 name=Id/Ex2/Ex2 table=REC FNK N2 Base/REC FNK N2 Base g=0 f1=[] f0=[]');
+        Observer.Expect('reader before', 'no=1,2,3,88516,88517 name=Id/Ex2/Ex2 table=REC FNK N2 Base/REC FNK N2 Base g=0 f1=[] f0=[]');
+        Observer.Expect('setter', 'no=1,2,3,88516,88517 name=Id/Ex2/Ex2 table=REC FNK N2 Base/REC FNK N2 Base g=0 f1=[Id: 5] f0=[]');
+        Observer.Expect('reader', 'no=1,2,3,88516,88517 name=Id/Ex2/Ex2 table=REC FNK N2 Base/REC FNK N2 Base g=0 f1=[Id: 5] f0=[]');
+        Observer.Expect('fresh', 'no=1,2,3,88516,88517 name=Id/Ex2/Ex2 table=REC FNK N2 Base/REC FNK N2 Base g=0 f1=[Id: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=1,2,3,88516,88517 name=Id/Ex2/Ex2 table=REC FNK N2 Base/REC FNK N2 Base g=1 f1=[Id: 5] f0=[Id: 5]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure N2Late()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK N2 Late";
+        R: Record "REC FNK N2 Late";
+        Fresh: Record "REC FNK N2 Late";
+    begin
+        Observer.Observe('fresh before', ReadsN2Late(Fresh));
+        if R.FindFirst() then;
+        Observer.Observe('reader before', ReadsN2Late(R));
+        S.FilterGroup(1);
+        S.SetRange(Ex2, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadsN2Late(S));
+        Observer.Observe('reader', ReadsN2Late(R));
+        Observer.Observe('fresh', ReadsN2Late(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadsN2Late(Fresh));
+        Fresh.FilterGroup(0);
+        Observer.Expect('fresh before', 'no=1,2,3,88516,88517 name=Id/Ex2/Ex2 table=REC FNK N2 Late/REC FNK N2 Late g=0 f1=[] f0=[]');
+        Observer.Expect('reader before', 'no=1,2,3,88516,88517 name=Id/Ex2/Ex2 table=REC FNK N2 Late/REC FNK N2 Late g=0 f1=[] f0=[]');
+        Observer.Expect('setter', 'no=1,2,3,88516,88517 name=Id/Ex2/Ex2 table=REC FNK N2 Late/REC FNK N2 Late g=0 f1=[Ex2: 5] f0=[]');
+        Observer.Expect('reader', 'no=1,2,3,88516,88517 name=Id/Ex2/Ex2 table=REC FNK N2 Late/REC FNK N2 Late g=0 f1=[Ex2: 5] f0=[]');
+        Observer.Expect('fresh', 'no=1,2,3,88516,88517 name=Id/Ex2/Ex2 table=REC FNK N2 Late/REC FNK N2 Late g=0 f1=[Ex2: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=1,2,3,88516,88517 name=Id/Ex2/Ex2 table=REC FNK N2 Late/REC FNK N2 Late g=1 f1=[Ex2: 5] f0=[Ex2: 5]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure N3Base()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK N3 Base";
+        R: Record "REC FNK N3 Base";
+        Fresh: Record "REC FNK N3 Base";
+    begin
+        Observer.Observe('fresh before', ReadsN3Base(Fresh));
+        if R.FindFirst() then;
+        Observer.Observe('reader before', ReadsN3Base(R));
+        S.FilterGroup(1);
+        S.SetRange(Id, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadsN3Base(S));
+        Observer.Observe('reader', ReadsN3Base(R));
+        Observer.Observe('fresh', ReadsN3Base(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadsN3Base(Fresh));
+        Fresh.FilterGroup(0);
+        Observer.Expect('fresh before', 'no=1,2,3,88516,88517,88518 name=Id/Ex3/Ex3 table=REC FNK N3 Base/REC FNK N3 Base g=0 f1=[] f0=[]');
+        Observer.Expect('reader before', 'no=1,2,3,88516,88517,88518 name=Id/Ex3/Ex3 table=REC FNK N3 Base/REC FNK N3 Base g=0 f1=[] f0=[]');
+        Observer.Expect('setter', 'no=1,2,3,88516,88517,88518 name=Id/Ex3/Ex3 table=REC FNK N3 Base/REC FNK N3 Base g=0 f1=[Id: 5] f0=[]');
+        Observer.Expect('reader', 'no=1,2,3,88516,88517,88518 name=Id/Ex3/Ex3 table=REC FNK N3 Base/REC FNK N3 Base g=0 f1=[Id: 5] f0=[]');
+        Observer.Expect('fresh', 'no=1,2,3,88516,88517,88518 name=Id/Ex3/Ex3 table=REC FNK N3 Base/REC FNK N3 Base g=0 f1=[Id: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=1,2,3,88516,88517,88518 name=Id/Ex3/Ex3 table=REC FNK N3 Base/REC FNK N3 Base g=1 f1=[Id: 5] f0=[Id: 5]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure N3Late()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK N3 Late";
+        R: Record "REC FNK N3 Late";
+        Fresh: Record "REC FNK N3 Late";
+    begin
+        Observer.Observe('fresh before', ReadsN3Late(Fresh));
+        if R.FindFirst() then;
+        Observer.Observe('reader before', ReadsN3Late(R));
+        S.FilterGroup(1);
+        S.SetRange(Ex3, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadsN3Late(S));
+        Observer.Observe('reader', ReadsN3Late(R));
+        Observer.Observe('fresh', ReadsN3Late(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadsN3Late(Fresh));
+        Fresh.FilterGroup(0);
+        Observer.Expect('fresh before', 'no=1,2,3,88516,88517,88518 name=Id/Ex3/Ex3 table=REC FNK N3 Late/REC FNK N3 Late g=0 f1=[] f0=[]');
+        Observer.Expect('reader before', 'no=1,2,3,88516,88517,88518 name=Id/Ex3/Ex3 table=REC FNK N3 Late/REC FNK N3 Late g=0 f1=[] f0=[]');
+        Observer.Expect('setter', 'no=1,2,3,88516,88517,88518 name=Id/Ex3/Ex3 table=REC FNK N3 Late/REC FNK N3 Late g=0 f1=[Ex3: 5] f0=[]');
+        Observer.Expect('reader', 'no=1,2,3,88516,88517,88518 name=Id/Ex3/Ex3 table=REC FNK N3 Late/REC FNK N3 Late g=0 f1=[Ex3: 5] f0=[]');
+        Observer.Expect('fresh', 'no=1,2,3,88516,88517,88518 name=Id/Ex3/Ex3 table=REC FNK N3 Late/REC FNK N3 Late g=0 f1=[Ex3: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=1,2,3,88516,88517,88518 name=Id/Ex3/Ex3 table=REC FNK N3 Late/REC FNK N3 Late g=1 f1=[Ex3: 5] f0=[Ex3: 5]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure N6Base()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK N6 Base";
+        R: Record "REC FNK N6 Base";
+        Fresh: Record "REC FNK N6 Base";
+    begin
+        Observer.Observe('fresh before', ReadsN6Base(Fresh));
+        if R.FindFirst() then;
+        Observer.Observe('reader before', ReadsN6Base(R));
+        S.FilterGroup(1);
+        S.SetRange(Id, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadsN6Base(S));
+        Observer.Observe('reader', ReadsN6Base(R));
+        Observer.Observe('fresh', ReadsN6Base(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadsN6Base(Fresh));
+        Fresh.FilterGroup(0);
+        Observer.Expect('fresh before', 'no=1,2,3,88516,88517,88518,88519,88520,88521 name=Id/Ex6/Ex6 table=REC FNK N6 Base/REC FNK N6 Base g=0 f1=[] f0=[]');
+        Observer.Expect('reader before', 'no=1,2,3,88516,88517,88518,88519,88520,88521 name=Id/Ex6/Ex6 table=REC FNK N6 Base/REC FNK N6 Base g=0 f1=[] f0=[]');
+        Observer.Expect('setter', 'no=1,2,3,88516,88517,88518,88519,88520,88521 name=Id/Ex6/Ex6 table=REC FNK N6 Base/REC FNK N6 Base g=0 f1=[Id: 5] f0=[]');
+        Observer.Expect('reader', 'no=1,2,3,88516,88517,88518,88519,88520,88521 name=Id/Ex6/Ex6 table=REC FNK N6 Base/REC FNK N6 Base g=0 f1=[Id: 5] f0=[]');
+        Observer.Expect('fresh', 'no=1,2,3,88516,88517,88518,88519,88520,88521 name=Id/Ex6/Ex6 table=REC FNK N6 Base/REC FNK N6 Base g=0 f1=[Id: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=1,2,3,88516,88517,88518,88519,88520,88521 name=Id/Ex6/Ex6 table=REC FNK N6 Base/REC FNK N6 Base g=1 f1=[Id: 5] f0=[Id: 5]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure N6First()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK N6 First";
+        R: Record "REC FNK N6 First";
+        Fresh: Record "REC FNK N6 First";
+    begin
+        Observer.Observe('fresh before', ReadsN6First(Fresh));
+        if R.FindFirst() then;
+        Observer.Observe('reader before', ReadsN6First(R));
+        S.FilterGroup(1);
+        S.SetRange(Ex1, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadsN6First(S));
+        Observer.Observe('reader', ReadsN6First(R));
+        Observer.Observe('fresh', ReadsN6First(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadsN6First(Fresh));
+        Fresh.FilterGroup(0);
+        Observer.Expect('fresh before', 'no=1,2,3,88516,88517,88518,88519,88520,88521 name=Id/Ex6/Ex6 table=REC FNK N6 First/REC FNK N6 First g=0 f1=[] f0=[]');
+        Observer.Expect('reader before', 'no=1,2,3,88516,88517,88518,88519,88520,88521 name=Id/Ex6/Ex6 table=REC FNK N6 First/REC FNK N6 First g=0 f1=[] f0=[]');
+        Observer.Expect('setter', 'no=1,2,3,88516,88517,88518,88519,88520,88521 name=Id/Ex6/Ex6 table=REC FNK N6 First/REC FNK N6 First g=0 f1=[Ex1: 5] f0=[]');
+        Observer.Expect('reader', 'no=1,2,3,88516,88517,88518,88519,88520,88521 name=Id/Ex6/Ex6 table=REC FNK N6 First/REC FNK N6 First g=0 f1=[Ex1: 5] f0=[]');
+        Observer.Expect('fresh', 'no=1,2,3,88516,88517,88518,88519,88520,88521 name=Id/Ex6/Ex6 table=REC FNK N6 First/REC FNK N6 First g=0 f1=[Ex1: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=1,2,3,88516,88517,88518,88519,88520,88521 name=Id/Ex6/Ex6 table=REC FNK N6 First/REC FNK N6 First g=1 f1=[Ex1: 5] f0=[Ex1: 5]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure N6Late()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK N6 Late";
+        R: Record "REC FNK N6 Late";
+        Fresh: Record "REC FNK N6 Late";
+    begin
+        Observer.Observe('fresh before', ReadsN6Late(Fresh));
+        if R.FindFirst() then;
+        Observer.Observe('reader before', ReadsN6Late(R));
+        S.FilterGroup(1);
+        S.SetRange(Ex6, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadsN6Late(S));
+        Observer.Observe('reader', ReadsN6Late(R));
+        Observer.Observe('fresh', ReadsN6Late(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadsN6Late(Fresh));
+        Fresh.FilterGroup(0);
+        Observer.Expect('fresh before', 'no=1,2,3,88516,88517,88518,88519,88520,88521 name=Id/Ex6/Ex6 table=REC FNK N6 Late/REC FNK N6 Late g=0 f1=[] f0=[]');
+        Observer.Expect('reader before', 'no=1,2,3,88516,88517,88518,88519,88520,88521 name=Id/Ex6/Ex6 table=REC FNK N6 Late/REC FNK N6 Late g=0 f1=[] f0=[]');
+        Observer.Expect('setter', 'no=1,2,3,88516,88517,88518,88519,88520,88521 name=Id/Ex6/Ex6 table=REC FNK N6 Late/REC FNK N6 Late g=0 f1=[Ex6: 5] f0=[]');
+        Observer.Expect('reader', 'no=1,2,3,88516,88517,88518,88519,88520,88521 name=Id/Ex6/Ex6 table=REC FNK N6 Late/REC FNK N6 Late g=0 f1=[Ex6: 5] f0=[]');
+        Observer.Expect('fresh', 'no=1,2,3,88516,88517,88518,88519,88520,88521 name=Id/Ex6/Ex6 table=REC FNK N6 Late/REC FNK N6 Late g=0 f1=[Ex6: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=1,2,3,88516,88517,88518,88519,88520,88521 name=Id/Ex6/Ex6 table=REC FNK N6 Late/REC FNK N6 Late g=1 f1=[Ex6: 5] f0=[Ex6: 5]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure N6All()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK N6 All";
+        R: Record "REC FNK N6 All";
+        Fresh: Record "REC FNK N6 All";
+    begin
+        Observer.Observe('fresh before', ReadsN6All(Fresh));
+        if R.FindFirst() then;
+        Observer.Observe('reader before', ReadsN6All(R));
+        S.FilterGroup(1);
+        S.SetRange(Id, 5);
+        S.SetRange(Qty, 5);
+        S.SetFilter(Name, 'A*');
+        S.SetRange(Ex1, 5);
+        S.SetRange(Ex2, 5);
+        S.SetRange(Ex3, 5);
+        S.SetRange(Ex4, 5);
+        S.SetRange(Ex5, 5);
+        S.SetRange(Ex6, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadsN6All(S));
+        Observer.Observe('reader', ReadsN6All(R));
+        Observer.Observe('fresh', ReadsN6All(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadsN6All(Fresh));
+        Fresh.FilterGroup(0);
+        Observer.Expect('fresh before', 'no=1,2,3,88516,88517,88518,88519,88520,88521 name=Id/Ex6/Ex6 table=REC FNK N6 All/REC FNK N6 All g=0 f1=[] f0=[]');
+        Observer.Expect('reader before', 'no=1,2,3,88516,88517,88518,88519,88520,88521 name=Id/Ex6/Ex6 table=REC FNK N6 All/REC FNK N6 All g=0 f1=[] f0=[]');
+        Observer.Expect('setter', 'no=1,2,3,88516,88517,88518,88519,88520,88521 name=Id/Ex6/Ex6 table=REC FNK N6 All/REC FNK N6 All g=0 f1=[Id: 5, Qty: 5, Name: A*, Ex1: 5, Ex2: 5, Ex3: 5, Ex4: 5, Ex5: 5, Ex6: 5] f0=[]');
+        Observer.Expect('reader', 'no=1,2,3,88516,88517,88518,88519,88520,88521 name=Id/Ex6/Ex6 table=REC FNK N6 All/REC FNK N6 All g=0 f1=[Id: 5, Qty: 5, Name: A*, Ex1: 5, Ex2: 5, Ex3: 5, Ex4: 5, Ex5: 5, Ex6: 5] f0=[]');
+        Observer.Expect('fresh', 'no=1,2,3,88516,88517,88518,88519,88520,88521 name=Id/Ex6/Ex6 table=REC FNK N6 All/REC FNK N6 All g=0 f1=[Id: 5, Qty: 5, Name: A*, Ex1: 5, Ex2: 5, Ex3: 5, Ex4: 5, Ex5: 5, Ex6: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=1,2,3,88516,88517,88518,88519,88520,88521 name=Id/Ex6/Ex6 table=REC FNK N6 All/REC FNK N6 All g=1 f1=[Id: 5, Qty: 5, Name: A*, Ex1: 5, Ex2: 5, Ex3: 5, Ex4: 5, Ex5: 5, Ex6: 5] f0=[Id: 5, Qty: 5, Name: A*, Ex1: 5, Ex2: 5, Ex3: 5, Ex4: 5, Ex5: 5, Ex6: 5]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure K3ExtKey()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK K3 Ext Key";
+        R: Record "REC FNK K3 Ext Key";
+        Fresh: Record "REC FNK K3 Ext Key";
+    begin
+        Observer.Observe('fresh before', ReadsK3ExtKey(Fresh));
+        if R.FindFirst() then;
+        Observer.Observe('reader before', ReadsK3ExtKey(R));
+        S.FilterGroup(1);
+        S.SetRange(K3, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadsK3ExtKey(S));
+        Observer.Observe('reader', ReadsK3ExtKey(R));
+        Observer.Observe('fresh', ReadsK3ExtKey(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadsK3ExtKey(Fresh));
+        Fresh.FilterGroup(0);
+        Observer.Expect('fresh before', 'no=1,2,3,4,5,88516,88517 name=K1/Ex2/Ex2 table=REC FNK K3 Ext Key/REC FNK K3 Ext Key g=0 f1=[] f0=[]');
+        Observer.Expect('reader before', 'no=1,2,3,4,5,88516,88517 name=K1/Ex2/Ex2 table=REC FNK K3 Ext Key/REC FNK K3 Ext Key g=0 f1=[] f0=[]');
+        Observer.Expect('setter', 'no=1,2,3,4,5,88516,88517 name=K1/Ex2/Ex2 table=REC FNK K3 Ext Key/REC FNK K3 Ext Key g=0 f1=[K3: 5] f0=[]');
+        Observer.Expect('reader', 'no=1,2,3,4,5,88516,88517 name=K1/Ex2/Ex2 table=REC FNK K3 Ext Key/REC FNK K3 Ext Key g=0 f1=[K3: 5] f0=[]');
+        Observer.Expect('fresh', 'no=1,2,3,4,5,88516,88517 name=K1/Ex2/Ex2 table=REC FNK K3 Ext Key/REC FNK K3 Ext Key g=0 f1=[K3: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=1,2,3,4,5,88516,88517 name=K1/Ex2/Ex2 table=REC FNK K3 Ext Key/REC FNK K3 Ext Key g=1 f1=[K3: 5] f0=[K3: 5]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure K3ExtLate()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK K3 Ext Late";
+        R: Record "REC FNK K3 Ext Late";
+        Fresh: Record "REC FNK K3 Ext Late";
+    begin
+        Observer.Observe('fresh before', ReadsK3ExtLate(Fresh));
+        if R.FindFirst() then;
+        Observer.Observe('reader before', ReadsK3ExtLate(R));
+        S.FilterGroup(1);
+        S.SetRange(Ex2, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadsK3ExtLate(S));
+        Observer.Observe('reader', ReadsK3ExtLate(R));
+        Observer.Observe('fresh', ReadsK3ExtLate(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadsK3ExtLate(Fresh));
+        Fresh.FilterGroup(0);
+        Observer.Expect('fresh before', 'no=1,2,3,4,5,88516,88517 name=K1/Ex2/Ex2 table=REC FNK K3 Ext Late/REC FNK K3 Ext Late g=0 f1=[] f0=[]');
+        Observer.Expect('reader before', 'no=1,2,3,4,5,88516,88517 name=K1/Ex2/Ex2 table=REC FNK K3 Ext Late/REC FNK K3 Ext Late g=0 f1=[] f0=[]');
+        Observer.Expect('setter', 'no=1,2,3,4,5,88516,88517 name=K1/Ex2/Ex2 table=REC FNK K3 Ext Late/REC FNK K3 Ext Late g=0 f1=[Ex2: 5] f0=[]');
+        Observer.Expect('reader', 'no=1,2,3,4,5,88516,88517 name=K1/Ex2/Ex2 table=REC FNK K3 Ext Late/REC FNK K3 Ext Late g=0 f1=[Ex2: 5] f0=[]');
+        Observer.Expect('fresh', 'no=1,2,3,4,5,88516,88517 name=K1/Ex2/Ex2 table=REC FNK K3 Ext Late/REC FNK K3 Ext Late g=0 f1=[Ex2: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=1,2,3,4,5,88516,88517 name=K1/Ex2/Ex2 table=REC FNK K3 Ext Late/REC FNK K3 Ext Late g=1 f1=[Ex2: 5] f0=[Ex2: 5]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XMBase()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK XM Base";
+        R: Record "REC FNK XM Base";
+        Fresh: Record "REC FNK XM Base";
+    begin
+        Observer.Observe('fresh before', ReadsXMBase(Fresh));
+        if R.FindFirst() then;
+        Observer.Observe('reader before', ReadsXMBase(R));
+        S.FilterGroup(1);
+        S.SetRange(Id, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadsXMBase(S));
+        Observer.Observe('reader', ReadsXMBase(R));
+        Observer.Observe('fresh', ReadsXMBase(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadsXMBase(Fresh));
+        Fresh.FilterGroup(0);
+        Observer.Expect('fresh before', 'no=1,2,3,88516,88517,88518,88519,88520 name=Id/ExM2/ExM2 table=REC FNK XM Base/REC FNK XM Base g=0 f1=[] f0=[]');
+        Observer.Expect('reader before', 'no=1,2,3,88516,88517,88518,88519,88520 name=Id/ExM2/ExM2 table=REC FNK XM Base/REC FNK XM Base g=0 f1=[] f0=[]');
+        Observer.Expect('setter', 'no=1,2,3,88516,88517,88518,88519,88520 name=Id/ExM2/ExM2 table=REC FNK XM Base/REC FNK XM Base g=0 f1=[Id: 5] f0=[]');
+        Observer.Expect('reader', 'no=1,2,3,88516,88517,88518,88519,88520 name=Id/ExM2/ExM2 table=REC FNK XM Base/REC FNK XM Base g=0 f1=[Id: 5] f0=[]');
+        Observer.Expect('fresh', 'no=1,2,3,88516,88517,88518,88519,88520 name=Id/ExM2/ExM2 table=REC FNK XM Base/REC FNK XM Base g=0 f1=[Id: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=1,2,3,88516,88517,88518,88519,88520 name=Id/ExM2/ExM2 table=REC FNK XM Base/REC FNK XM Base g=1 f1=[Id: 5] f0=[Id: 5]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XMB()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK XM B";
+        R: Record "REC FNK XM B";
+        Fresh: Record "REC FNK XM B";
+    begin
+        Observer.Observe('fresh before', ReadsXMB(Fresh));
+        if R.FindFirst() then;
+        Observer.Observe('reader before', ReadsXMB(R));
+        S.FilterGroup(1);
+        S.SetRange(ExB1, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadsXMB(S));
+        Observer.Observe('reader', ReadsXMB(R));
+        Observer.Observe('fresh', ReadsXMB(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadsXMB(Fresh));
+        Fresh.FilterGroup(0);
+        Observer.Expect('fresh before', 'no=1,2,3,88516,88517,88518,88519,88520 name=Id/ExM2/ExM2 table=REC FNK XM B/REC FNK XM B g=0 f1=[] f0=[]');
+        Observer.Expect('reader before', 'no=1,2,3,88516,88517,88518,88519,88520 name=Id/ExM2/ExM2 table=REC FNK XM B/REC FNK XM B g=0 f1=[] f0=[]');
+        Observer.Expect('setter', 'no=1,2,3,88516,88517,88518,88519,88520 name=Id/ExM2/ExM2 table=REC FNK XM B/REC FNK XM B g=0 f1=[ExB1: 5] f0=[]');
+        Observer.Expect('reader', 'no=1,2,3,88516,88517,88518,88519,88520 name=Id/ExM2/ExM2 table=REC FNK XM B/REC FNK XM B g=0 f1=[ExB1: 5] f0=[]');
+        Observer.Expect('fresh', 'no=1,2,3,88516,88517,88518,88519,88520 name=Id/ExM2/ExM2 table=REC FNK XM B/REC FNK XM B g=0 f1=[ExB1: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=1,2,3,88516,88517,88518,88519,88520 name=Id/ExM2/ExM2 table=REC FNK XM B/REC FNK XM B g=1 f1=[ExB1: 5] f0=[ExB1: 5]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XMC()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK XM C";
+        R: Record "REC FNK XM C";
+        Fresh: Record "REC FNK XM C";
+    begin
+        Observer.Observe('fresh before', ReadsXMC(Fresh));
+        if R.FindFirst() then;
+        Observer.Observe('reader before', ReadsXMC(R));
+        S.FilterGroup(1);
+        S.SetRange(ExC1, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadsXMC(S));
+        Observer.Observe('reader', ReadsXMC(R));
+        Observer.Observe('fresh', ReadsXMC(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadsXMC(Fresh));
+        Fresh.FilterGroup(0);
+        Observer.Expect('fresh before', 'no=1,2,3,88516,88517,88518,88519,88520 name=Id/ExM2/ExM2 table=REC FNK XM C/REC FNK XM C g=0 f1=[] f0=[]');
+        Observer.Expect('reader before', 'no=1,2,3,88516,88517,88518,88519,88520 name=Id/ExM2/ExM2 table=REC FNK XM C/REC FNK XM C g=0 f1=[] f0=[]');
+        Observer.Expect('setter', 'no=1,2,3,88516,88517,88518,88519,88520 name=Id/ExM2/ExM2 table=REC FNK XM C/REC FNK XM C g=0 f1=[ExC1: 5] f0=[]');
+        Observer.Expect('reader', 'no=1,2,3,88516,88517,88518,88519,88520 name=Id/ExM2/ExM2 table=REC FNK XM C/REC FNK XM C g=0 f1=[ExC1: 5] f0=[]');
+        Observer.Expect('fresh', 'no=1,2,3,88516,88517,88518,88519,88520 name=Id/ExM2/ExM2 table=REC FNK XM C/REC FNK XM C g=0 f1=[ExC1: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=1,2,3,88516,88517,88518,88519,88520 name=Id/ExM2/ExM2 table=REC FNK XM C/REC FNK XM C g=1 f1=[ExC1: 5] f0=[ExC1: 5]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XMLate()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK XM Late";
+        R: Record "REC FNK XM Late";
+        Fresh: Record "REC FNK XM Late";
+    begin
+        Observer.Observe('fresh before', ReadsXMLate(Fresh));
+        if R.FindFirst() then;
+        Observer.Observe('reader before', ReadsXMLate(R));
+        S.FilterGroup(1);
+        S.SetRange(ExM2, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadsXMLate(S));
+        Observer.Observe('reader', ReadsXMLate(R));
+        Observer.Observe('fresh', ReadsXMLate(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadsXMLate(Fresh));
+        Fresh.FilterGroup(0);
+        Observer.Expect('fresh before', 'no=1,2,3,88516,88517,88518,88519,88520 name=Id/ExM2/ExM2 table=REC FNK XM Late/REC FNK XM Late g=0 f1=[] f0=[]');
+        Observer.Expect('reader before', 'no=1,2,3,88516,88517,88518,88519,88520 name=Id/ExM2/ExM2 table=REC FNK XM Late/REC FNK XM Late g=0 f1=[] f0=[]');
+        Observer.Expect('setter', 'no=1,2,3,88516,88517,88518,88519,88520 name=Id/ExM2/ExM2 table=REC FNK XM Late/REC FNK XM Late g=0 f1=[ExM2: 5] f0=[]');
+        Observer.Expect('reader', 'no=1,2,3,88516,88517,88518,88519,88520 name=Id/ExM2/ExM2 table=REC FNK XM Late/REC FNK XM Late g=0 f1=[ExM2: 5] f0=[]');
+        Observer.Expect('fresh', 'no=1,2,3,88516,88517,88518,88519,88520 name=Id/ExM2/ExM2 table=REC FNK XM Late/REC FNK XM Late g=0 f1=[ExM2: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=1,2,3,88516,88517,88518,88519,88520 name=Id/ExM2/ExM2 table=REC FNK XM Late/REC FNK XM Late g=1 f1=[ExM2: 5] f0=[ExM2: 5]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure XMAll()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK XM All";
+        R: Record "REC FNK XM All";
+        Fresh: Record "REC FNK XM All";
+    begin
+        Observer.Observe('fresh before', ReadsXMAll(Fresh));
+        if R.FindFirst() then;
+        Observer.Observe('reader before', ReadsXMAll(R));
+        S.FilterGroup(1);
+        S.SetRange(Id, 5);
+        S.SetRange(Qty, 5);
+        S.SetFilter(Name, 'A*');
+        S.SetRange(ExB1, 5);
+        S.SetRange(ExB2, 5);
+        S.SetRange(ExC1, 5);
+        S.SetRange(ExM1, 5);
+        S.SetRange(ExM2, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadsXMAll(S));
+        Observer.Observe('reader', ReadsXMAll(R));
+        Observer.Observe('fresh', ReadsXMAll(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadsXMAll(Fresh));
+        Fresh.FilterGroup(0);
+        Observer.Expect('fresh before', 'no=1,2,3,88516,88517,88518,88519,88520 name=Id/ExM2/ExM2 table=REC FNK XM All/REC FNK XM All g=0 f1=[] f0=[]');
+        Observer.Expect('reader before', 'no=1,2,3,88516,88517,88518,88519,88520 name=Id/ExM2/ExM2 table=REC FNK XM All/REC FNK XM All g=0 f1=[] f0=[]');
+        Observer.Expect('setter', 'no=1,2,3,88516,88517,88518,88519,88520 name=Id/ExM2/ExM2 table=REC FNK XM All/REC FNK XM All g=0 f1=[Id: 5, Qty: 5, Name: A*, ExB1: 5, ExB2: 5, ExC1: 5, ExM1: 5, ExM2: 5] f0=[]');
+        Observer.Expect('reader', 'no=1,2,3,88516,88517,88518,88519,88520 name=Id/ExM2/ExM2 table=REC FNK XM All/REC FNK XM All g=0 f1=[Id: 5, Qty: 5, Name: A*, ExB1: 5, ExB2: 5, ExC1: 5, ExM1: 5, ExM2: 5] f0=[]');
+        Observer.Expect('fresh', 'no=1,2,3,88516,88517,88518,88519,88520 name=Id/ExM2/ExM2 table=REC FNK XM All/REC FNK XM All g=0 f1=[Id: 5, Qty: 5, Name: A*, ExB1: 5, ExB2: 5, ExC1: 5, ExM1: 5, ExM2: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=1,2,3,88516,88517,88518,88519,88520 name=Id/ExM2/ExM2 table=REC FNK XM All/REC FNK XM All g=1 f1=[Id: 5, Qty: 5, Name: A*, ExB1: 5, ExB2: 5, ExC1: 5, ExM1: 5, ExM2: 5] f0=[Id: 5, Qty: 5, Name: A*, ExB1: 5, ExB2: 5, ExC1: 5, ExM1: 5, ExM2: 5]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure X2Base()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK X2 Base";
+        R: Record "REC FNK X2 Base";
+        Fresh: Record "REC FNK X2 Base";
+    begin
+        Observer.Observe('fresh before', ReadsX2Base(Fresh));
+        if R.FindFirst() then;
+        Observer.Observe('reader before', ReadsX2Base(R));
+        S.FilterGroup(1);
+        S.SetRange(K3, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadsX2Base(S));
+        Observer.Observe('reader', ReadsX2Base(R));
+        Observer.Observe('fresh', ReadsX2Base(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadsX2Base(Fresh));
+        Fresh.FilterGroup(0);
+        Observer.Expect('fresh before', 'no=1,2,3,4,5,88516,88517 name=K1/ExM1/ExM1 table=REC FNK X2 Base/REC FNK X2 Base g=0 f1=[] f0=[]');
+        Observer.Expect('reader before', 'no=1,2,3,4,5,88516,88517 name=K1/ExM1/ExM1 table=REC FNK X2 Base/REC FNK X2 Base g=0 f1=[] f0=[]');
+        Observer.Expect('setter', 'no=1,2,3,4,5,88516,88517 name=K1/ExM1/ExM1 table=REC FNK X2 Base/REC FNK X2 Base g=0 f1=[K3: 5] f0=[]');
+        Observer.Expect('reader', 'no=1,2,3,4,5,88516,88517 name=K1/ExM1/ExM1 table=REC FNK X2 Base/REC FNK X2 Base g=0 f1=[K3: 5] f0=[]');
+        Observer.Expect('fresh', 'no=1,2,3,4,5,88516,88517 name=K1/ExM1/ExM1 table=REC FNK X2 Base/REC FNK X2 Base g=0 f1=[K3: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=1,2,3,4,5,88516,88517 name=K1/ExM1/ExM1 table=REC FNK X2 Base/REC FNK X2 Base g=1 f1=[K3: 5] f0=[K3: 5]');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure X2Late()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "REC FNK X2 Late";
+        R: Record "REC FNK X2 Late";
+        Fresh: Record "REC FNK X2 Late";
+    begin
+        Observer.Observe('fresh before', ReadsX2Late(Fresh));
+        if R.FindFirst() then;
+        Observer.Observe('reader before', ReadsX2Late(R));
+        S.FilterGroup(1);
+        S.SetRange(ExM1, 5);
+        S.FilterGroup(0);
+        Observer.Observe('setter', ReadsX2Late(S));
+        Observer.Observe('reader', ReadsX2Late(R));
+        Observer.Observe('fresh', ReadsX2Late(Fresh));
+        Fresh.FilterGroup(1);
+        Observer.Observe('fresh in group 1', ReadsX2Late(Fresh));
+        Fresh.FilterGroup(0);
+        Observer.Expect('fresh before', 'no=1,2,3,4,5,88516,88517 name=K1/ExM1/ExM1 table=REC FNK X2 Late/REC FNK X2 Late g=0 f1=[] f0=[]');
+        Observer.Expect('reader before', 'no=1,2,3,4,5,88516,88517 name=K1/ExM1/ExM1 table=REC FNK X2 Late/REC FNK X2 Late g=0 f1=[] f0=[]');
+        Observer.Expect('setter', 'no=1,2,3,4,5,88516,88517 name=K1/ExM1/ExM1 table=REC FNK X2 Late/REC FNK X2 Late g=0 f1=[ExM1: 5] f0=[]');
+        Observer.Expect('reader', 'no=1,2,3,4,5,88516,88517 name=K1/ExM1/ExM1 table=REC FNK X2 Late/REC FNK X2 Late g=0 f1=[ExM1: 5] f0=[]');
+        Observer.Expect('fresh', 'no=1,2,3,4,5,88516,88517 name=K1/ExM1/ExM1 table=REC FNK X2 Late/REC FNK X2 Late g=0 f1=[ExM1: 5] f0=[]');
+        Observer.Expect('fresh in group 1', 'no=1,2,3,4,5,88516,88517 name=K1/ExM1/ExM1 table=REC FNK X2 Late/REC FNK X2 Late g=1 f1=[ExM1: 5] f0=[ExM1: 5]');
         Observer.Verify();
     end;
 }
