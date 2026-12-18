@@ -37,6 +37,8 @@
 //   A trapped error undoes the rows since the last Commit(), and the end of a test all rows.
 // Not measured: a failed draw; a trapped error in a TestPage, a report or an XMLport; a nested asserterror; another isolation than Function.
 // Object ids 55750-55774: the helpers first, then the cells in the order above.
+// The names A_Draw, B_ReadAndNext, C_OnlyReads, Z_Report and the like follow the isolation-probe app, as in SqRangeCommitFunction.al: the tests carry the
+//   cell's state in this order. Each Z_Report has a CLAIM line that reads its log in words.
 // BC versions: 27.5, 28.5 and 29.0 by CI
 
 // The error of the cells, and the check that it is the error that was trapped.
@@ -138,6 +140,8 @@ codeunit 55752 "LT SQTE A1 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4; Z:
+    //   Current is S+4; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TA1C', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
@@ -185,6 +189,8 @@ codeunit 55753 "LT SQTE A1K F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4; Z:
+    //   Current is S+4; rows a=1 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TA1KF', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4; | z:cur=S+4; # a=1 b=0 c=0 z=0');
     end;
@@ -231,6 +237,8 @@ codeunit 55754 "LT SQTE A2 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4; Z:
+    //   Current is S+4; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TA2C', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
@@ -278,6 +286,8 @@ codeunit 55755 "LT SQTE A2K F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4; Z:
+    //   Current is S+4; rows a=1 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TA2KF', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4; | z:cur=S+4; # a=1 b=0 c=0 z=0');
     end;
@@ -324,6 +334,8 @@ codeunit 55756 "LT SQTE A3 F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4; Z:
+    //   Current is S+4; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TA3F', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
@@ -371,6 +383,8 @@ codeunit 55757 "LT SQTE A3K C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4; Z:
+    //   Current is S+4; rows a=1 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TA3KC', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4; | z:cur=S+4; # a=1 b=0 c=0 z=0');
     end;
@@ -420,6 +434,8 @@ codeunit 55758 "LT SQTE B6 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4; Z:
+    //   Current is S+4; rows a=2 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TB6C', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4; | z:cur=S+4; # a=2 b=0 c=0 z=0');
     end;
@@ -473,6 +489,8 @@ codeunit 55759 "LT SQTE C8 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: it starts no transaction of its own; B: it starts no transaction of its own, Range(3) starts at S+0, Next gives S+3,
+    //   Current is S+3; C: Current is S+3, Next gives S+4; D: Current is S+4; Z: Current is S+4; rows a=0 b=0 c=0 d=0 z=0.
     begin
         Cell.VerifyCell('TC8C', 'a:nostart; | b:nostart;range(3)=S+0;next=S+3;cur=S+3; | c:cur=S+3;next=S+4; | d:cur=S+4; | z:cur=S+4; # a=0 b=0 c=0 d=0 z=0');
     end;
@@ -527,6 +545,8 @@ codeunit 55760 "LT SQTE C8K F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: it starts no transaction of its own; B: it starts no transaction of its own, Range(3) starts at S+0, Next gives S+3,
+    //   Current is S+3; C: Current is S+3, Next gives S+4; D: Current is S+4; Z: Current is S+4; rows a=1 b=0 c=0 d=0 z=0.
     begin
         Cell.VerifyCell('TC8KF', 'a:nostart; | b:nostart;range(3)=S+0;next=S+3;cur=S+3; | c:cur=S+3;next=S+4; | d:cur=S+4; | z:cur=S+4; # a=1 b=0 c=0 d=0 z=0');
     end;
@@ -589,6 +609,9 @@ codeunit 55761 "LT SQTE C9 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3, Range(3) starts at S+4, Next gives S+7,
+    //   Current is S+7; C: Current is S+7, Range(3) starts at S+8, Next gives S+11, Current is S+11; D: Current is S+11; Z: Current is S+11; rows
+    //   a=2 b=2 c=2 d=0 z=0.
     begin
         Cell.VerifyCell('TC9C', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3;range(3)=S+4;next=S+7;cur=S+7; | c:cur=S+7;range(3)=S+8;next=S+11;cur=S+11; | d:cur=S+11; | z:cur=S+11; # a=2 b=2 c=2 d=0 z=0');
     end;
@@ -651,6 +674,9 @@ codeunit 55762 "LT SQTE C9 F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3, Range(3) starts at S+4, Next gives S+7,
+    //   Current is S+7; C: Current is S+7, Range(3) starts at S+8, Next gives S+11, Current is S+11; D: Current is S+11; Z: Current is S+11; rows
+    //   a=2 b=2 c=2 d=0 z=0.
     begin
         Cell.VerifyCell('TC9F', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3;range(3)=S+4;next=S+7;cur=S+7; | c:cur=S+7;range(3)=S+8;next=S+11;cur=S+11; | d:cur=S+11; | z:cur=S+11; # a=2 b=2 c=2 d=0 z=0');
     end;
@@ -699,6 +725,8 @@ codeunit 55763 "LT SQTE D1 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4; Z:
+    //   Current is S+4; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TD1C', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
@@ -747,6 +775,8 @@ codeunit 55764 "LT SQTE D2 F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4; Z:
+    //   Current is S+4; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TD2F', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
@@ -791,6 +821,8 @@ codeunit 55765 "LT SQTE A4 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4; Z:
+    //   Current is S+4; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TA4C', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
@@ -842,6 +874,8 @@ codeunit 55766 "LT SQTE A4K F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4; Z:
+    //   Current is S+4; rows a=1 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TA4KF', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4; | z:cur=S+4; # a=1 b=0 c=0 z=0');
     end;
@@ -898,6 +932,8 @@ codeunit 55767 "LT SQTE B5 F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4; Z:
+    //   Current is S+4; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TB5F', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
@@ -946,6 +982,8 @@ codeunit 55768 "LT SQTE B5K C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4; Z:
+    //   Current is S+4; rows a=2 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TB5KC', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4; | z:cur=S+4; # a=2 b=0 c=0 z=0');
     end;
@@ -996,6 +1034,8 @@ codeunit 55769 "LT SQTE B7 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4; Z:
+    //   Current is S+4; rows a=1 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TB7C', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4; | z:cur=S+4; # a=1 b=0 c=0 z=0');
     end;
@@ -1046,6 +1086,8 @@ codeunit 55770 "LT SQTE B7K F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4; Z:
+    //   Current is S+4; rows a=2 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TB7KF', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4; | z:cur=S+4; # a=2 b=0 c=0 z=0');
     end;
@@ -1090,6 +1132,8 @@ codeunit 55771 "LT SQTE A4K C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4; Z:
+    //   Current is S+4; rows a=1 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TA4KC', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4; | z:cur=S+4; # a=1 b=0 c=0 z=0');
     end;
@@ -1142,6 +1186,8 @@ codeunit 55772 "LT SQTE A4 F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4; Z:
+    //   Current is S+4; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TA4F', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
@@ -1197,6 +1243,8 @@ codeunit 55773 "LT SQTE B5K F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4; Z:
+    //   Current is S+4; rows a=2 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TB5KF', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4; | z:cur=S+4; # a=2 b=0 c=0 z=0');
     end;
@@ -1245,6 +1293,8 @@ codeunit 55774 "LT SQTE B5 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4; Z:
+    //   Current is S+4; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('TB5C', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
