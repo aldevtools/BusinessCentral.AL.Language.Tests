@@ -1772,3 +1772,12 @@ stem	area
 4020-array-of-list-dictionary	collections
 4021-array-of-secrettext-clear	collections
 4022-codeunit-method-and-global-same-name	language
+5450-unquoted-dotted-table-field-name	language
+5451-unquoted-dotted-variable-name	language
+5452-unquoted-dotted-parameter-name	language
+5453-unquoted-dotted-key-name	language
+5454-unquoted-dotted-page-field-name	language
+5455-unquoted-dotted-enum-value-name	language
+5456-unquoted-dotted-action-name	language
+5457-unquoted-percent-table-field-name	language
+5458-unquoted-hyphen-table-field-name	language
