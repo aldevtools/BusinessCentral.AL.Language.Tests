@@ -91,7 +91,7 @@ codeunit 65136 "LCF Close Save Tests"
         T65345.DeleteAll(false);
         Cust.SetFilter("No.", 'LCFC*');
         Cust.DeleteAll(false);
-        Log.Reset();
+        Log.Reset(); Clear(Observer);
     end;
 
     local procedure ObserveError(Name: Text)
@@ -9363,6 +9363,13659 @@ codeunit 65136 "LCF Close Save Tests"
         Observer.Expect('log', 'step set;page modify;run;step closed;step second close;');
         Observer.Verify();
     end;
+
+    // ---- Follow-up cells (groups 10, 11, 4 and 7 to 9 of the list of the implementer). They use their own fixtures (LCF Row Cf, LCF List Cf, LCF Run Cf, LCF Log2, LCF List Wh2,
+    //   LCF Run Wh2) at the end of the file. The switches of the codeunit LCF Log2 are set with one call; a comment above it names them in order.
+    // T10: the T6 conflict on the page body of the cell (OnModifyRecord with Ok := Codeunit.Run, a log line, exit of a switch): the callee modifies the stored row with Modify() or Modify(true),
+    //   the page exits true or false, plain Codeunit.Run, with Rec := Stored in the callee, with a reread of the row in the page (Find, Get) or in the callee, and with no write.
+    // T11: the same conflict on the whole shape (AutoIncrement key, List with Editable on Start), the callee without Entry := Stored, and with it.
+    // T4_Cf: the callee modifies the stored row with Modify(true), the table's OnModify raises, the page exits true or false.
+    // T79: after a failed Close, in each state: reads (Value, AsDate, AsInteger, AsDecimal, AsBoolean, AsDateTime, Editable, Visible, Enabled), SetValue valid, failing and with the
+    //   value of the failed save, GoToRecord, OpenEdit; then a final Close and a third. States: K0 table OnModify raises with the page true and no callee; K1 to K8 the kinds of T1_Kind_* raised in the
+    //   callee; KW the callee wrote and then raised; KT the callee wrote with Modify(true), the table's OnModify raises, the page exits false; KE the callee raises an error text.
+    // Facts (BC 29), T10/T11: a callee that modifies the stored row (Modify() or Modify(true); the table's OnModify not raising) while the page's OnModifyRecord exits true makes Close raise TestWrapped with the
+    //   "not up-to-date" text (the identification fields of the row follow it), also on the whole shape without Entry := Stored in the callee, also with plain Codeunit.Run and when the callee reads the row back itself. The
+    //   page stays open: the second Close succeeds, runs OnQueryClosePage and OnClosePage, and the page is closed. NO conflict (Close succeeds, the page closes, no second Close possible) when the page exits false, when
+    //   the callee assigns Rec := Stored, when OnModifyRecord reads Rec back with Find() or Get() after the codeunit, and when the callee writes nothing. After the failed Close the stored row keeps the callee's write
+    //   with `if Codeunit.Run` and has lost it with a plain Codeunit.Run (the log of the table OnModify shows the page's own save running after the callee).
+    // Facts (BC 29), T4_Cf: the callee's Modify(true) reaches the table's OnModify, which raises: with `if Codeunit.Run` the error is swallowed in the callee and the page then exits true: Close raises TestWrapped with the
+    //   table's own text (the table's OnModify runs again for the page's save), exits false: Close succeeds; with plain Codeunit.Run: TestWrapped with the table's own text for both exits. Modify() does not run the table's
+    //   OnModify, the page's own save does and raises. In every raising cell the second Close succeeds.
+    // Facts (BC 29), T79: after a failed Close (every state K0 to KE except K8) the page stays open and keeps the edited value for reading: Value, AsDate, AsInteger, AsDecimal, AsBoolean, AsDateTime, Editable, Visible and
+    //   Enabled answer and do not raise. SetValue on a Text, Decimal field (valid value, the value of the failed save, another control) succeeds and raises nothing; SetValue on a Date field raises TestValidation with the text
+    //   "This field cannot be validated since the key fields are not valid" (the cells T79_*_SetStart); SetValue with a value the control cannot take raises TestValidation. GoToRecord raises TestRowNotFound, OpenEdit raises
+    //   TestPageAlreadyOpen. The final Close succeeds and closes the page; only in the TestField state (K4), and only when a SetValue changed the row, the final Close raises the save error again, and the third Close succeeds.
+    //   K8 (Error('')): the first Close succeeds, the page is closed, every later call raises TestPageNotOpened, except OpenEdit, which opens it.
+    local procedure Initialize2()
+    var
+        Cf: Record "LCF Row Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize();
+        Log2.Reset();
+        Cf.DeleteAll(false);
+    end;
+
+    local procedure ObserveErrorKeyMasked(Name: Text)
+    var
+        Value: Text;
+        P: Integer;
+        Q: Integer;
+    begin
+        Value := GetLastErrorText();
+        P := StrPos(Value, 'Id=''');
+        if P > 0 then begin
+            Q := P + 4;
+            while (Q <= StrLen(Value)) and (Value[Q] in ['0' .. '9']) do
+                Q += 1;
+            Value := CopyStr(Value, 1, P + 3) + '#' + CopyStr(Value, Q);
+        end;
+        Observer.Observe(Name + ' error', GetLastErrorCode() + ' own=' + Format(StrPos(GetLastErrorText(), 'LCF refused') > 0));
+        Observer.Observe(Name + ' text', Value);
+        ClearLastError();
+    end;
+
+    [Test]
+    procedure T0_WarmUp_AfterEarlierTests()
+    var
+        Row: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+    begin
+        // Not a cell. The test before this section leaves a failed save pending (see the note at the top of the file); the first client calls of this test take it, so that
+        // it does not end up in the first cell below.
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Insert();
+        Commit();
+        asserterror begin
+            P.OpenEdit();
+            P.GoToRecord(Row);
+            P.Name.SetValue('changed');
+            P.Close();
+            Error('LCF done');
+        end;
+        ClearLastError();
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ClearLastError();
+    end;
+
+    [Test]
+    procedure T10_Cf_Modify_ExitTrue()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 1, false, false, true, 1, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        Log.Add('step second close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('second close');
+        ObserveStored(Row, 'stored after');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The changes to the LCF Row Cf record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Code=''R1''');
+        Observer.Expect('second close error', 'Dialog own=No date=No');
+        Observer.Expect('second close text', 'LCF done');
+        Observer.Expect('stored after', 'Code=R1|Name=changed|Note=cu|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;run modified;run result Yes;modifyrecord exit Yes;table modify changed;step second close;queryclose OK;close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T10_Cf_ModifyTrue_ExitTrue()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 2, false, false, true, 1, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        Log.Add('step second close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('second close');
+        ObserveStored(Row, 'stored after');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The changes to the LCF Row Cf record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Code=''R1''');
+        Observer.Expect('second close error', 'Dialog own=No date=No');
+        Observer.Expect('second close text', 'LCF done');
+        Observer.Expect('stored after', 'Code=R1|Name=changed|Note=cu|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;table modify changed;run modified;run result Yes;modifyrecord exit Yes;table modify changed;step second close;queryclose OK;close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T10_Cf_Modify_ExitFalse()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 1, false, false, false, 1, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        Log.Add('step second close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('second close');
+        ObserveStored(Row, 'stored after');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('stored in block', 'Code=R1|Name=changed|Note=cu|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('first close error', 'Dialog own=No date=No');
+        Observer.Expect('first close text', 'LCF done');
+        Observer.Expect('second close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('second close text', 'The TestPage is not open.');
+        Observer.Expect('stored after', 'Code=R1|Name=changed|Note=cu|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;run modified;run result Yes;modifyrecord exit No;queryclose OK;close;step closed;step second close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T10_Cf_ModifyTrue_ExitFalse()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 2, false, false, false, 1, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        Log.Add('step second close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('second close');
+        ObserveStored(Row, 'stored after');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('stored in block', 'Code=R1|Name=changed|Note=cu|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('first close error', 'Dialog own=No date=No');
+        Observer.Expect('first close text', 'LCF done');
+        Observer.Expect('second close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('second close text', 'The TestPage is not open.');
+        Observer.Expect('stored after', 'Code=R1|Name=changed|Note=cu|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;table modify changed;run modified;run result Yes;modifyrecord exit No;queryclose OK;close;step closed;step second close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T10_Cf_Modify_ExitTrue_PlainRun()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 1, false, false, true, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        Log.Add('step second close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('second close');
+        ObserveStored(Row, 'stored after');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The changes to the LCF Row Cf record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Code=''R1''');
+        Observer.Expect('second close error', 'Dialog own=No date=No');
+        Observer.Expect('second close text', 'LCF done');
+        Observer.Expect('stored after', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;run modified;modifyrecord exit Yes;table modify changed;step second close;queryclose OK;close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T10_Cf_Modify_ExitTrue_Assign()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 1, true, false, true, 1, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        Log.Add('step second close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('second close');
+        ObserveStored(Row, 'stored after');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('stored in block', 'Code=R1|Name=changed|Note=cu|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('first close error', 'Dialog own=No date=No');
+        Observer.Expect('first close text', 'LCF done');
+        Observer.Expect('second close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('second close text', 'The TestPage is not open.');
+        Observer.Expect('stored after', 'Code=R1|Name=changed|Note=cu|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;run modified;run result Yes;modifyrecord exit Yes;table modify changed;queryclose OK;close;step closed;step second close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T10_Cf_Modify_ExitTrue_RereadFind()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 1, false, false, true, 1, 1, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        Log.Add('step second close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('second close');
+        ObserveStored(Row, 'stored after');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('stored in block', 'Code=R1|Name=changed|Note=cu|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('first close error', 'Dialog own=No date=No');
+        Observer.Expect('first close text', 'LCF done');
+        Observer.Expect('second close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('second close text', 'The TestPage is not open.');
+        Observer.Expect('stored after', 'Code=R1|Name=changed|Note=cu|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;run modified;run result Yes;reread changed cu;modifyrecord exit Yes;table modify changed;queryclose OK;close;step closed;step second close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T10_Cf_Modify_ExitTrue_RereadGet()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 1, false, false, true, 1, 2, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        Log.Add('step second close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('second close');
+        ObserveStored(Row, 'stored after');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('stored in block', 'Code=R1|Name=changed|Note=cu|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('first close error', 'Dialog own=No date=No');
+        Observer.Expect('first close text', 'LCF done');
+        Observer.Expect('second close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('second close text', 'The TestPage is not open.');
+        Observer.Expect('stored after', 'Code=R1|Name=changed|Note=cu|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;run modified;run result Yes;reread changed cu;modifyrecord exit Yes;table modify changed;queryclose OK;close;step closed;step second close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T10_Cf_Modify_ExitTrue_CodeunitReadsBack()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 1, false, false, true, 1, 3, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        Log.Add('step second close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('second close');
+        ObserveStored(Row, 'stored after');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The changes to the LCF Row Cf record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Code=''R1''');
+        Observer.Expect('second close error', 'Dialog own=No date=No');
+        Observer.Expect('second close text', 'LCF done');
+        Observer.Expect('stored after', 'Code=R1|Name=changed|Note=cu|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;run modified;run read changed cu;run result Yes;modifyrecord exit Yes;table modify changed;step second close;queryclose OK;close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T10_Cf_NoWrite_ExitTrue()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, true, 1, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        Log.Add('step second close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('second close');
+        ObserveStored(Row, 'stored after');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('stored in block', 'Code=R1|Name=changed|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('first close error', 'Dialog own=No date=No');
+        Observer.Expect('first close text', 'LCF done');
+        Observer.Expect('second close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('second close text', 'The TestPage is not open.');
+        Observer.Expect('stored after', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;run result Yes;modifyrecord exit Yes;table modify changed;queryclose OK;close;step closed;step second close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T4_Cf_TableOnModify_ModifyTrue_ExitTrue()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 2, false, true, true, 1, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        Log.Add('step second close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('second close');
+        ObserveStored(Row, 'stored after');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('second close error', 'Dialog own=No date=No');
+        Observer.Expect('second close text', 'LCF done');
+        Observer.Expect('stored after', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;table modify changed;run result No;modifyrecord exit Yes;table modify changed;step second close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T4_Cf_TableOnModify_ModifyTrue_ExitFalse()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 2, false, true, false, 1, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        Log.Add('step second close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('second close');
+        ObserveStored(Row, 'stored after');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('stored in block', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('first close error', 'Dialog own=No date=No');
+        Observer.Expect('first close text', 'LCF done');
+        Observer.Expect('second close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('second close text', 'The TestPage is not open.');
+        Observer.Expect('stored after', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;table modify changed;run result No;modifyrecord exit No;queryclose OK;close;step closed;step second close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T4_Cf_TableOnModify_ModifyTrue_ExitTrue_PlainRun()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 2, false, true, true, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        Log.Add('step second close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('second close');
+        ObserveStored(Row, 'stored after');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('second close error', 'Dialog own=No date=No');
+        Observer.Expect('second close text', 'LCF done');
+        Observer.Expect('stored after', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;table modify changed;step second close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T4_Cf_TableOnModify_ModifyTrue_ExitFalse_PlainRun()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 2, false, true, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        Log.Add('step second close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('second close');
+        ObserveStored(Row, 'stored after');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('second close error', 'Dialog own=No date=No');
+        Observer.Expect('second close text', 'LCF done');
+        Observer.Expect('stored after', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;table modify changed;step second close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T4_Cf_TableOnModify_Modify_ExitTrue()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 1, false, true, true, 1, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        Log.Add('step second close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('second close');
+        ObserveStored(Row, 'stored after');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('second close error', 'Dialog own=No date=No');
+        Observer.Expect('second close text', 'LCF done');
+        Observer.Expect('stored after', 'Code=R1|Name=changed|Note=cu|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;run modified;run result Yes;modifyrecord exit Yes;table modify changed;step second close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T4_Cf_TableOnModify_NoWrite_ExitTrue()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, true, true, 1, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        Log.Add('step second close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('second close');
+        ObserveStored(Row, 'stored after');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('second close error', 'Dialog own=No date=No');
+        Observer.Expect('second close text', 'LCF done');
+        Observer.Expect('stored after', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;run result Yes;modifyrecord exit Yes;table modify changed;step second close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T11_Wh_Modify_ExitTrue_NoAssign()
+    var
+        Row: Record "LCF Row Whole";
+        P: TestPage "LCF List Wh2";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Owner := 'O1';
+        Row.Label := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 1, false, false, true, 1, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Start.SetValue(20260101D);
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorKeyMasked('close');
+        Log.Add('step second close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorKeyMasked('second close');
+        ObserveStored(Row, 'stored after');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('close error', 'TestWrapped own=No');
+        Observer.Expect('close text', 'The changes to the Row whole record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''#''');
+        Observer.Expect('second close error', 'Dialog own=No');
+        Observer.Expect('second close text', 'LCF done');
+        Observer.Expect('stored after', 'Id=set|Owner=O1|Label=first|Start=2025-01-01|Finish=|Extra=|');
+        Observer.Expect('log', 'step set;page modify;run;run modified;step second close;queryclose OK;close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T11_Wh_ModifyTrue_ExitTrue_NoAssign()
+    var
+        Row: Record "LCF Row Whole";
+        P: TestPage "LCF List Wh2";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Owner := 'O1';
+        Row.Label := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 2, false, false, true, 1, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Start.SetValue(20260101D);
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorKeyMasked('close');
+        Log.Add('step second close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorKeyMasked('second close');
+        ObserveStored(Row, 'stored after');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('close error', 'TestWrapped own=No');
+        Observer.Expect('close text', 'The changes to the Row whole record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''#''');
+        Observer.Expect('second close error', 'Dialog own=No');
+        Observer.Expect('second close text', 'LCF done');
+        Observer.Expect('stored after', 'Id=set|Owner=O1|Label=first|Start=2025-01-01|Finish=|Extra=|');
+        Observer.Expect('log', 'step set;page modify;run;run modified;step second close;queryclose OK;close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T11_Wh_Modify_ExitFalse_NoAssign()
+    var
+        Row: Record "LCF Row Whole";
+        P: TestPage "LCF List Wh2";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Owner := 'O1';
+        Row.Label := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 1, false, false, false, 1, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Start.SetValue(20260101D);
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorKeyMasked('close');
+        Log.Add('step second close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorKeyMasked('second close');
+        ObserveStored(Row, 'stored after');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('stored in block', 'Id=set|Owner=O1|Label=first|Start=2026-01-01|Finish=|Extra=CU|');
+        Observer.Expect('close error', 'Dialog own=No');
+        Observer.Expect('close text', 'LCF done');
+        Observer.Expect('second close error', 'TestPageNotOpened own=No');
+        Observer.Expect('second close text', 'The TestPage is not open.');
+        Observer.Expect('stored after', 'Id=set|Owner=O1|Label=first|Start=2025-01-01|Finish=|Extra=|');
+        Observer.Expect('log', 'step set;page modify;run;run modified;queryclose OK;close;step closed;step second close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T11_Wh_ModifyTrue_ExitFalse_NoAssign()
+    var
+        Row: Record "LCF Row Whole";
+        P: TestPage "LCF List Wh2";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Owner := 'O1';
+        Row.Label := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 2, false, false, false, 1, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Start.SetValue(20260101D);
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorKeyMasked('close');
+        Log.Add('step second close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorKeyMasked('second close');
+        ObserveStored(Row, 'stored after');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('stored in block', 'Id=set|Owner=O1|Label=first|Start=2026-01-01|Finish=|Extra=CU|');
+        Observer.Expect('close error', 'Dialog own=No');
+        Observer.Expect('close text', 'LCF done');
+        Observer.Expect('second close error', 'TestPageNotOpened own=No');
+        Observer.Expect('second close text', 'The TestPage is not open.');
+        Observer.Expect('stored after', 'Id=set|Owner=O1|Label=first|Start=2025-01-01|Finish=|Extra=|');
+        Observer.Expect('log', 'step set;page modify;run;run modified;queryclose OK;close;step closed;step second close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T11_Wh_Modify_ExitTrue_Assign()
+    var
+        Row: Record "LCF Row Whole";
+        P: TestPage "LCF List Wh2";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Owner := 'O1';
+        Row.Label := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 1, true, false, true, 1, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Start.SetValue(20260101D);
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorKeyMasked('close');
+        Log.Add('step second close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorKeyMasked('second close');
+        ObserveStored(Row, 'stored after');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('stored in block', 'Id=set|Owner=O1|Label=first|Start=2026-01-01|Finish=|Extra=CU|');
+        Observer.Expect('close error', 'Dialog own=No');
+        Observer.Expect('close text', 'LCF done');
+        Observer.Expect('second close error', 'TestPageNotOpened own=No');
+        Observer.Expect('second close text', 'The TestPage is not open.');
+        Observer.Expect('stored after', 'Id=set|Owner=O1|Label=first|Start=2025-01-01|Finish=|Extra=|');
+        Observer.Expect('log', 'step set;page modify;run;run modified;queryclose OK;close;step closed;step second close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T11_Wh_NoWrite_ExitTrue_NoAssign()
+    var
+        Row: Record "LCF Row Whole";
+        P: TestPage "LCF List Wh2";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Owner := 'O1';
+        Row.Label := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, true, 1, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Start.SetValue(20260101D);
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorKeyMasked('close');
+        Log.Add('step second close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorKeyMasked('second close');
+        ObserveStored(Row, 'stored after');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('stored in block', 'Id=set|Owner=O1|Label=first|Start=2026-01-01|Finish=|Extra=|');
+        Observer.Expect('close error', 'Dialog own=No');
+        Observer.Expect('close text', 'LCF done');
+        Observer.Expect('second close error', 'TestPageNotOpened own=No');
+        Observer.Expect('second close text', 'The TestPage is not open.');
+        Observer.Expect('stored after', 'Id=set|Owner=O1|Label=first|Start=2025-01-01|Finish=|Extra=|');
+        Observer.Expect('log', 'step set;page modify;run;queryclose OK;close;step closed;step second close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K0TableOnModifyPageTrue_Value()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, true, true, 0, 0, false, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', P.Name.Value());
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('read', 'changed');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;modifyrecord exit Yes;table modify changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K0TableOnModifyPageTrue_AsDate()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, true, true, 0, 0, false, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Start.AsDate(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('read', '2025-01-01');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;modifyrecord exit Yes;table modify changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K0TableOnModifyPageTrue_AsInteger()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, true, true, 0, 0, false, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Qty.AsInteger()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('read', '0');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;modifyrecord exit Yes;table modify changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K0TableOnModifyPageTrue_AsDecimal()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, true, true, 0, 0, false, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Amount.AsDecimal(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('read', '0');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;modifyrecord exit Yes;table modify changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K0TableOnModifyPageTrue_AsBoolean()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, true, true, 0, 0, false, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Flag.AsBoolean()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('read', 'No');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;modifyrecord exit Yes;table modify changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K0TableOnModifyPageTrue_AsDateTime()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, true, true, 0, 0, false, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Stamp.AsDateTime(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('read', '');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;modifyrecord exit Yes;table modify changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K0TableOnModifyPageTrue_Editable()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, true, true, 0, 0, false, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Editable()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;modifyrecord exit Yes;table modify changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K0TableOnModifyPageTrue_Visible()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, true, true, 0, 0, false, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Visible()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;modifyrecord exit Yes;table modify changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K0TableOnModifyPageTrue_Enabled()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, true, true, 0, 0, false, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Enabled()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;modifyrecord exit Yes;table modify changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K0TableOnModifyPageTrue_SetValid()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, true, true, 0, 0, false, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Name.SetValue('third');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;modifyrecord exit Yes;table modify changed;step set again;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K0TableOnModifyPageTrue_SetFailing()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, true, true, 0, 0, false, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Amount.SetValue('LCF not a number');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('call error', 'TestValidation own=No date=No');
+        Observer.Expect('call text', 'Validation error for Field: Amount,  Message = ''Your entry of ''LCF not a number'' is not an acceptable value for ''Amount''. ''LCF not a number'' is not a part of a valid decimal expression.''');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;modifyrecord exit Yes;table modify changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K0TableOnModifyPageTrue_SetSame()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, true, true, 0, 0, false, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Name.SetValue('changed');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;modifyrecord exit Yes;table modify changed;step set again;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K0TableOnModifyPageTrue_SetStart()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, true, true, 0, 0, false, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Start.SetValue(20270101D);
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('call error', 'TestValidation own=No date=No');
+        Observer.Expect('call text', 'Validation error for Field: Start,  Message = ''This field cannot be validated since the key fields are not valid.''');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;modifyrecord exit Yes;table modify changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K0TableOnModifyPageTrue_SetNote()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, true, true, 0, 0, false, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Note.SetValue('other text');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;modifyrecord exit Yes;table modify changed;step set again;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K0TableOnModifyPageTrue_SetAmount()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, true, true, 0, 0, false, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Amount.SetValue(5);
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;modifyrecord exit Yes;table modify changed;step set again;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K0TableOnModifyPageTrue_GoToRecord()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, true, true, 0, 0, false, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.GoToRecord(Row2);
+            Log.Add('step goto row 2');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('call error', 'TestRowNotFound own=No date=No');
+        Observer.Expect('call text', 'The row does not exist on the TestPage.');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;modifyrecord exit Yes;table modify changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K0TableOnModifyPageTrue_OpenEdit()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, true, true, 0, 0, false, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('call error', 'TestPageAlreadyOpen own=No date=No');
+        Observer.Expect('call text', 'The TestPage is already open.');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;modifyrecord exit Yes;table modify changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K1Evaluate_Value()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 1);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', P.Name.Value());
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The format of the Date ''LCF not a date'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('read', 'changed');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K1Evaluate_AsDate()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 1);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Start.AsDate(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The format of the Date ''LCF not a date'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('read', '2025-01-01');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K1Evaluate_AsInteger()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 1);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Qty.AsInteger()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The format of the Date ''LCF not a date'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('read', '0');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K1Evaluate_AsDecimal()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 1);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Amount.AsDecimal(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The format of the Date ''LCF not a date'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('read', '0');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K1Evaluate_AsBoolean()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 1);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Flag.AsBoolean()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The format of the Date ''LCF not a date'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('read', 'No');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K1Evaluate_AsDateTime()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 1);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Stamp.AsDateTime(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The format of the Date ''LCF not a date'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('read', '');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K1Evaluate_Editable()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 1);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Editable()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The format of the Date ''LCF not a date'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K1Evaluate_Visible()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 1);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Visible()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The format of the Date ''LCF not a date'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K1Evaluate_Enabled()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 1);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Enabled()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The format of the Date ''LCF not a date'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K1Evaluate_SetValid()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 1);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Name.SetValue('third');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The format of the Date ''LCF not a date'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step set again;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K1Evaluate_SetFailing()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 1);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Amount.SetValue('LCF not a number');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The format of the Date ''LCF not a date'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('call error', 'TestValidation own=No date=No');
+        Observer.Expect('call text', 'Validation error for Field: Amount,  Message = ''Your entry of ''LCF not a number'' is not an acceptable value for ''Amount''. ''LCF not a number'' is not a part of a valid decimal expression.''');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K1Evaluate_SetSame()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 1);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Name.SetValue('changed');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The format of the Date ''LCF not a date'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step set again;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K1Evaluate_GoToRecord()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 1);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.GoToRecord(Row2);
+            Log.Add('step goto row 2');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The format of the Date ''LCF not a date'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('call error', 'TestRowNotFound own=No date=No');
+        Observer.Expect('call text', 'The row does not exist on the TestPage.');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K1Evaluate_OpenEdit()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 1);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The format of the Date ''LCF not a date'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('call error', 'TestPageAlreadyOpen own=No date=No');
+        Observer.Expect('call text', 'The TestPage is already open.');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K2Overflow_Value()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 2);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', P.Name.Value());
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The length of the string is 30, but it must be less than or equal to 10 characters. Value: 123456789012345678901234567890');
+        Observer.Expect('read', 'changed');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K2Overflow_AsDate()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 2);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Start.AsDate(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The length of the string is 30, but it must be less than or equal to 10 characters. Value: 123456789012345678901234567890');
+        Observer.Expect('read', '2025-01-01');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K2Overflow_AsInteger()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 2);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Qty.AsInteger()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The length of the string is 30, but it must be less than or equal to 10 characters. Value: 123456789012345678901234567890');
+        Observer.Expect('read', '0');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K2Overflow_AsDecimal()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 2);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Amount.AsDecimal(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The length of the string is 30, but it must be less than or equal to 10 characters. Value: 123456789012345678901234567890');
+        Observer.Expect('read', '0');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K2Overflow_AsBoolean()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 2);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Flag.AsBoolean()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The length of the string is 30, but it must be less than or equal to 10 characters. Value: 123456789012345678901234567890');
+        Observer.Expect('read', 'No');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K2Overflow_AsDateTime()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 2);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Stamp.AsDateTime(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The length of the string is 30, but it must be less than or equal to 10 characters. Value: 123456789012345678901234567890');
+        Observer.Expect('read', '');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K2Overflow_Editable()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 2);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Editable()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The length of the string is 30, but it must be less than or equal to 10 characters. Value: 123456789012345678901234567890');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K2Overflow_Visible()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 2);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Visible()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The length of the string is 30, but it must be less than or equal to 10 characters. Value: 123456789012345678901234567890');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K2Overflow_Enabled()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 2);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Enabled()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The length of the string is 30, but it must be less than or equal to 10 characters. Value: 123456789012345678901234567890');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K2Overflow_SetValid()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 2);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Name.SetValue('third');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The length of the string is 30, but it must be less than or equal to 10 characters. Value: 123456789012345678901234567890');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step set again;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K2Overflow_SetFailing()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 2);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Amount.SetValue('LCF not a number');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The length of the string is 30, but it must be less than or equal to 10 characters. Value: 123456789012345678901234567890');
+        Observer.Expect('call error', 'TestValidation own=No date=No');
+        Observer.Expect('call text', 'Validation error for Field: Amount,  Message = ''Your entry of ''LCF not a number'' is not an acceptable value for ''Amount''. ''LCF not a number'' is not a part of a valid decimal expression.''');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K2Overflow_SetSame()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 2);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Name.SetValue('changed');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The length of the string is 30, but it must be less than or equal to 10 characters. Value: 123456789012345678901234567890');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step set again;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K2Overflow_GoToRecord()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 2);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.GoToRecord(Row2);
+            Log.Add('step goto row 2');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The length of the string is 30, but it must be less than or equal to 10 characters. Value: 123456789012345678901234567890');
+        Observer.Expect('call error', 'TestRowNotFound own=No date=No');
+        Observer.Expect('call text', 'The row does not exist on the TestPage.');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K2Overflow_OpenEdit()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 2);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The length of the string is 30, but it must be less than or equal to 10 characters. Value: 123456789012345678901234567890');
+        Observer.Expect('call error', 'TestPageAlreadyOpen own=No date=No');
+        Observer.Expect('call text', 'The TestPage is already open.');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K3ErrorInfo_Value()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 3);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', P.Name.Value());
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (errorinfo)');
+        Observer.Expect('read', 'changed');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K3ErrorInfo_AsDate()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 3);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Start.AsDate(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (errorinfo)');
+        Observer.Expect('read', '2025-01-01');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K3ErrorInfo_AsInteger()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 3);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Qty.AsInteger()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (errorinfo)');
+        Observer.Expect('read', '0');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K3ErrorInfo_AsDecimal()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 3);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Amount.AsDecimal(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (errorinfo)');
+        Observer.Expect('read', '0');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K3ErrorInfo_AsBoolean()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 3);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Flag.AsBoolean()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (errorinfo)');
+        Observer.Expect('read', 'No');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K3ErrorInfo_AsDateTime()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 3);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Stamp.AsDateTime(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (errorinfo)');
+        Observer.Expect('read', '');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K3ErrorInfo_Editable()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 3);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Editable()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (errorinfo)');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K3ErrorInfo_Visible()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 3);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Visible()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (errorinfo)');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K3ErrorInfo_Enabled()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 3);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Enabled()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (errorinfo)');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K3ErrorInfo_SetValid()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 3);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Name.SetValue('third');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (errorinfo)');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step set again;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K3ErrorInfo_SetFailing()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 3);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Amount.SetValue('LCF not a number');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (errorinfo)');
+        Observer.Expect('call error', 'TestValidation own=No date=No');
+        Observer.Expect('call text', 'Validation error for Field: Amount,  Message = ''Your entry of ''LCF not a number'' is not an acceptable value for ''Amount''. ''LCF not a number'' is not a part of a valid decimal expression.''');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K3ErrorInfo_SetSame()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 3);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Name.SetValue('changed');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (errorinfo)');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step set again;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K3ErrorInfo_GoToRecord()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 3);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.GoToRecord(Row2);
+            Log.Add('step goto row 2');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (errorinfo)');
+        Observer.Expect('call error', 'TestRowNotFound own=No date=No');
+        Observer.Expect('call text', 'The row does not exist on the TestPage.');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K3ErrorInfo_OpenEdit()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 3);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (errorinfo)');
+        Observer.Expect('call error', 'TestPageAlreadyOpen own=No date=No');
+        Observer.Expect('call text', 'The TestPage is already open.');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K4TestField_Value()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 4);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', P.Name.Value());
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Note must be equal to ''LCF expected''  in LCF Row Cf: Code=R1. Current value is ''''.');
+        Observer.Expect('read', 'changed');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;page modify;run changed;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K4TestField_AsDate()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 4);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Start.AsDate(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Note must be equal to ''LCF expected''  in LCF Row Cf: Code=R1. Current value is ''''.');
+        Observer.Expect('read', '2025-01-01');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;page modify;run changed;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K4TestField_AsInteger()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 4);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Qty.AsInteger()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Note must be equal to ''LCF expected''  in LCF Row Cf: Code=R1. Current value is ''''.');
+        Observer.Expect('read', '0');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;page modify;run changed;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K4TestField_AsDecimal()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 4);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Amount.AsDecimal(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Note must be equal to ''LCF expected''  in LCF Row Cf: Code=R1. Current value is ''''.');
+        Observer.Expect('read', '0');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;page modify;run changed;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K4TestField_AsBoolean()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 4);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Flag.AsBoolean()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Note must be equal to ''LCF expected''  in LCF Row Cf: Code=R1. Current value is ''''.');
+        Observer.Expect('read', 'No');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;page modify;run changed;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K4TestField_AsDateTime()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 4);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Stamp.AsDateTime(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Note must be equal to ''LCF expected''  in LCF Row Cf: Code=R1. Current value is ''''.');
+        Observer.Expect('read', '');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;page modify;run changed;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K4TestField_Editable()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 4);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Editable()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Note must be equal to ''LCF expected''  in LCF Row Cf: Code=R1. Current value is ''''.');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;page modify;run changed;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K4TestField_Visible()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 4);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Visible()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Note must be equal to ''LCF expected''  in LCF Row Cf: Code=R1. Current value is ''''.');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;page modify;run changed;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K4TestField_Enabled()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 4);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Enabled()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Note must be equal to ''LCF expected''  in LCF Row Cf: Code=R1. Current value is ''''.');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;page modify;run changed;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K4TestField_SetValid()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 4);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Name.SetValue('third');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Note must be equal to ''LCF expected''  in LCF Row Cf: Code=R1. Current value is ''''.');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'TestWrapped own=No date=No');
+        Observer.Expect('final close text', 'Note must be equal to ''LCF expected''  in LCF Row Cf: Code=R1. Current value is ''''.');
+        Observer.Expect('third close error', 'Dialog own=No date=No');
+        Observer.Expect('third close text', 'LCF done');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step set again;step final close;page modify;run third;page modify;run third;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K4TestField_SetFailing()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 4);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Amount.SetValue('LCF not a number');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Note must be equal to ''LCF expected''  in LCF Row Cf: Code=R1. Current value is ''''.');
+        Observer.Expect('call error', 'TestValidation own=No date=No');
+        Observer.Expect('call text', 'Validation error for Field: Amount,  Message = ''Your entry of ''LCF not a number'' is not an acceptable value for ''Amount''. ''LCF not a number'' is not a part of a valid decimal expression.''');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K4TestField_SetSame()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 4);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Name.SetValue('changed');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Note must be equal to ''LCF expected''  in LCF Row Cf: Code=R1. Current value is ''''.');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step set again;step final close;page modify;run changed;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K4TestField_GoToRecord()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 4);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.GoToRecord(Row2);
+            Log.Add('step goto row 2');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Note must be equal to ''LCF expected''  in LCF Row Cf: Code=R1. Current value is ''''.');
+        Observer.Expect('call error', 'TestRowNotFound own=No date=No');
+        Observer.Expect('call text', 'The row does not exist on the TestPage.');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;page modify;run changed;step final close;page modify;run changed;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K4TestField_OpenEdit()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 4);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Note must be equal to ''LCF expected''  in LCF Row Cf: Code=R1. Current value is ''''.');
+        Observer.Expect('call error', 'TestPageAlreadyOpen own=No date=No');
+        Observer.Expect('call text', 'The TestPage is already open.');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;page modify;run changed;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K5GetMissing_Value()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 5);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', P.Name.Value());
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The LCF Row Cf does not exist. Identification fields and values: Code=''LCFNONE''');
+        Observer.Expect('read', 'changed');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K5GetMissing_AsDate()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 5);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Start.AsDate(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The LCF Row Cf does not exist. Identification fields and values: Code=''LCFNONE''');
+        Observer.Expect('read', '2025-01-01');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K5GetMissing_AsInteger()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 5);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Qty.AsInteger()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The LCF Row Cf does not exist. Identification fields and values: Code=''LCFNONE''');
+        Observer.Expect('read', '0');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K5GetMissing_AsDecimal()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 5);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Amount.AsDecimal(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The LCF Row Cf does not exist. Identification fields and values: Code=''LCFNONE''');
+        Observer.Expect('read', '0');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K5GetMissing_AsBoolean()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 5);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Flag.AsBoolean()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The LCF Row Cf does not exist. Identification fields and values: Code=''LCFNONE''');
+        Observer.Expect('read', 'No');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K5GetMissing_AsDateTime()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 5);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Stamp.AsDateTime(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The LCF Row Cf does not exist. Identification fields and values: Code=''LCFNONE''');
+        Observer.Expect('read', '');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K5GetMissing_Editable()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 5);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Editable()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The LCF Row Cf does not exist. Identification fields and values: Code=''LCFNONE''');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K5GetMissing_Visible()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 5);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Visible()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The LCF Row Cf does not exist. Identification fields and values: Code=''LCFNONE''');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K5GetMissing_Enabled()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 5);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Enabled()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The LCF Row Cf does not exist. Identification fields and values: Code=''LCFNONE''');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K5GetMissing_SetValid()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 5);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Name.SetValue('third');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The LCF Row Cf does not exist. Identification fields and values: Code=''LCFNONE''');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step set again;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K5GetMissing_SetFailing()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 5);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Amount.SetValue('LCF not a number');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The LCF Row Cf does not exist. Identification fields and values: Code=''LCFNONE''');
+        Observer.Expect('call error', 'TestValidation own=No date=No');
+        Observer.Expect('call text', 'Validation error for Field: Amount,  Message = ''Your entry of ''LCF not a number'' is not an acceptable value for ''Amount''. ''LCF not a number'' is not a part of a valid decimal expression.''');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K5GetMissing_SetSame()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 5);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Name.SetValue('changed');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The LCF Row Cf does not exist. Identification fields and values: Code=''LCFNONE''');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step set again;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K5GetMissing_GoToRecord()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 5);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.GoToRecord(Row2);
+            Log.Add('step goto row 2');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The LCF Row Cf does not exist. Identification fields and values: Code=''LCFNONE''');
+        Observer.Expect('call error', 'TestRowNotFound own=No date=No');
+        Observer.Expect('call text', 'The row does not exist on the TestPage.');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K5GetMissing_OpenEdit()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 5);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'The LCF Row Cf does not exist. Identification fields and values: Code=''LCFNONE''');
+        Observer.Expect('call error', 'TestPageAlreadyOpen own=No date=No');
+        Observer.Expect('call text', 'The TestPage is already open.');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K6Confirm_Value()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 6);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', P.Name.Value());
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Unhandled UI: Confirm LCF confirm?');
+        Observer.Expect('read', 'changed');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K6Confirm_AsDate()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 6);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Start.AsDate(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Unhandled UI: Confirm LCF confirm?');
+        Observer.Expect('read', '2025-01-01');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K6Confirm_AsInteger()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 6);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Qty.AsInteger()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Unhandled UI: Confirm LCF confirm?');
+        Observer.Expect('read', '0');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K6Confirm_AsDecimal()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 6);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Amount.AsDecimal(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Unhandled UI: Confirm LCF confirm?');
+        Observer.Expect('read', '0');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K6Confirm_AsBoolean()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 6);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Flag.AsBoolean()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Unhandled UI: Confirm LCF confirm?');
+        Observer.Expect('read', 'No');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K6Confirm_AsDateTime()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 6);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Stamp.AsDateTime(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Unhandled UI: Confirm LCF confirm?');
+        Observer.Expect('read', '');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K6Confirm_Editable()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 6);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Editable()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Unhandled UI: Confirm LCF confirm?');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K6Confirm_Visible()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 6);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Visible()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Unhandled UI: Confirm LCF confirm?');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K6Confirm_Enabled()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 6);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Enabled()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Unhandled UI: Confirm LCF confirm?');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K6Confirm_SetValid()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 6);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Name.SetValue('third');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Unhandled UI: Confirm LCF confirm?');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step set again;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K6Confirm_SetFailing()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 6);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Amount.SetValue('LCF not a number');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Unhandled UI: Confirm LCF confirm?');
+        Observer.Expect('call error', 'TestValidation own=No date=No');
+        Observer.Expect('call text', 'Validation error for Field: Amount,  Message = ''Your entry of ''LCF not a number'' is not an acceptable value for ''Amount''. ''LCF not a number'' is not a part of a valid decimal expression.''');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K6Confirm_SetSame()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 6);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Name.SetValue('changed');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Unhandled UI: Confirm LCF confirm?');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step set again;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K6Confirm_GoToRecord()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 6);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.GoToRecord(Row2);
+            Log.Add('step goto row 2');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Unhandled UI: Confirm LCF confirm?');
+        Observer.Expect('call error', 'TestRowNotFound own=No date=No');
+        Observer.Expect('call text', 'The row does not exist on the TestPage.');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K6Confirm_OpenEdit()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 6);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Unhandled UI: Confirm LCF confirm?');
+        Observer.Expect('call error', 'TestPageAlreadyOpen own=No date=No');
+        Observer.Expect('call text', 'The TestPage is already open.');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K7Message_Value()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 7);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', P.Name.Value());
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Unhandled UI: Message LCF message');
+        Observer.Expect('read', 'changed');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K7Message_AsDate()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 7);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Start.AsDate(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Unhandled UI: Message LCF message');
+        Observer.Expect('read', '2025-01-01');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K7Message_AsInteger()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 7);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Qty.AsInteger()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Unhandled UI: Message LCF message');
+        Observer.Expect('read', '0');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K7Message_AsDecimal()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 7);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Amount.AsDecimal(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Unhandled UI: Message LCF message');
+        Observer.Expect('read', '0');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K7Message_AsBoolean()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 7);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Flag.AsBoolean()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Unhandled UI: Message LCF message');
+        Observer.Expect('read', 'No');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K7Message_AsDateTime()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 7);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Stamp.AsDateTime(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Unhandled UI: Message LCF message');
+        Observer.Expect('read', '');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K7Message_Editable()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 7);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Editable()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Unhandled UI: Message LCF message');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K7Message_Visible()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 7);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Visible()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Unhandled UI: Message LCF message');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K7Message_Enabled()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 7);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Enabled()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Unhandled UI: Message LCF message');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K7Message_SetValid()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 7);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Name.SetValue('third');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Unhandled UI: Message LCF message');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step set again;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K7Message_SetFailing()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 7);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Amount.SetValue('LCF not a number');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Unhandled UI: Message LCF message');
+        Observer.Expect('call error', 'TestValidation own=No date=No');
+        Observer.Expect('call text', 'Validation error for Field: Amount,  Message = ''Your entry of ''LCF not a number'' is not an acceptable value for ''Amount''. ''LCF not a number'' is not a part of a valid decimal expression.''');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K7Message_SetSame()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 7);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Name.SetValue('changed');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Unhandled UI: Message LCF message');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step set again;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K7Message_GoToRecord()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 7);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.GoToRecord(Row2);
+            Log.Add('step goto row 2');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Unhandled UI: Message LCF message');
+        Observer.Expect('call error', 'TestRowNotFound own=No date=No');
+        Observer.Expect('call text', 'The row does not exist on the TestPage.');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K7Message_OpenEdit()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 7);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=No date=No');
+        Observer.Expect('first close text', 'Unhandled UI: Message LCF message');
+        Observer.Expect('call error', 'TestPageAlreadyOpen own=No date=No');
+        Observer.Expect('call text', 'The TestPage is already open.');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K8EmptyError_Value()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 8);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', P.Name.Value());
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('stored in block', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('first close error', 'Dialog own=No date=No');
+        Observer.Expect('first close text', 'LCF done');
+        Observer.Expect('call error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('call text', 'The TestPage is not open.');
+        Observer.Expect('final close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('final close text', 'The TestPage is not open.');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step closed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K8EmptyError_AsDate()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 8);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Start.AsDate(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('stored in block', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('first close error', 'Dialog own=No date=No');
+        Observer.Expect('first close text', 'LCF done');
+        Observer.Expect('call error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('call text', 'The TestPage is not open.');
+        Observer.Expect('final close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('final close text', 'The TestPage is not open.');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step closed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K8EmptyError_AsInteger()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 8);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Qty.AsInteger()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('stored in block', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('first close error', 'Dialog own=No date=No');
+        Observer.Expect('first close text', 'LCF done');
+        Observer.Expect('call error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('call text', 'The TestPage is not open.');
+        Observer.Expect('final close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('final close text', 'The TestPage is not open.');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step closed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K8EmptyError_AsDecimal()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 8);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Amount.AsDecimal(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('stored in block', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('first close error', 'Dialog own=No date=No');
+        Observer.Expect('first close text', 'LCF done');
+        Observer.Expect('call error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('call text', 'The TestPage is not open.');
+        Observer.Expect('final close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('final close text', 'The TestPage is not open.');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step closed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K8EmptyError_AsBoolean()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 8);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Flag.AsBoolean()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('stored in block', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('first close error', 'Dialog own=No date=No');
+        Observer.Expect('first close text', 'LCF done');
+        Observer.Expect('call error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('call text', 'The TestPage is not open.');
+        Observer.Expect('final close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('final close text', 'The TestPage is not open.');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step closed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K8EmptyError_AsDateTime()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 8);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Stamp.AsDateTime(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('stored in block', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('first close error', 'Dialog own=No date=No');
+        Observer.Expect('first close text', 'LCF done');
+        Observer.Expect('call error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('call text', 'The TestPage is not open.');
+        Observer.Expect('final close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('final close text', 'The TestPage is not open.');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step closed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K8EmptyError_Editable()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 8);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Editable()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('stored in block', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('first close error', 'Dialog own=No date=No');
+        Observer.Expect('first close text', 'LCF done');
+        Observer.Expect('call error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('call text', 'The TestPage is not open.');
+        Observer.Expect('final close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('final close text', 'The TestPage is not open.');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step closed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K8EmptyError_Visible()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 8);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Visible()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('stored in block', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('first close error', 'Dialog own=No date=No');
+        Observer.Expect('first close text', 'LCF done');
+        Observer.Expect('call error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('call text', 'The TestPage is not open.');
+        Observer.Expect('final close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('final close text', 'The TestPage is not open.');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step closed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K8EmptyError_Enabled()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 8);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Enabled()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('stored in block', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('first close error', 'Dialog own=No date=No');
+        Observer.Expect('first close text', 'LCF done');
+        Observer.Expect('call error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('call text', 'The TestPage is not open.');
+        Observer.Expect('final close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('final close text', 'The TestPage is not open.');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step closed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K8EmptyError_SetValid()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 8);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Name.SetValue('third');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('stored in block', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('first close error', 'Dialog own=No date=No');
+        Observer.Expect('first close text', 'LCF done');
+        Observer.Expect('call error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('call text', 'The TestPage is not open.');
+        Observer.Expect('final close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('final close text', 'The TestPage is not open.');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step closed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K8EmptyError_SetFailing()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 8);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Amount.SetValue('LCF not a number');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('stored in block', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('first close error', 'Dialog own=No date=No');
+        Observer.Expect('first close text', 'LCF done');
+        Observer.Expect('call error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('call text', 'The TestPage is not open.');
+        Observer.Expect('final close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('final close text', 'The TestPage is not open.');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step closed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K8EmptyError_SetSame()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 8);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Name.SetValue('changed');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('stored in block', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('first close error', 'Dialog own=No date=No');
+        Observer.Expect('first close text', 'LCF done');
+        Observer.Expect('call error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('call text', 'The TestPage is not open.');
+        Observer.Expect('final close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('final close text', 'The TestPage is not open.');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step closed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K8EmptyError_GoToRecord()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 8);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.GoToRecord(Row2);
+            Log.Add('step goto row 2');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('stored in block', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('first close error', 'Dialog own=No date=No');
+        Observer.Expect('first close text', 'LCF done');
+        Observer.Expect('call error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('call text', 'The TestPage is not open.');
+        Observer.Expect('final close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('final close text', 'The TestPage is not open.');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step closed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_K8EmptyError_OpenEdit()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 0, false, false, false, 0, 0, true, 8);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('stored in block', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('first close error', 'Dialog own=No date=No');
+        Observer.Expect('first close text', 'LCF done');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step closed;open;step open again;step final close;queryclose OK;close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KWWroteThenError_Value()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 1, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', P.Name.Value());
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('read', 'changed');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;run modified;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KWWroteThenError_AsDate()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 1, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Start.AsDate(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('read', '2025-01-01');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;run modified;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KWWroteThenError_AsInteger()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 1, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Qty.AsInteger()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('read', '0');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;run modified;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KWWroteThenError_AsDecimal()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 1, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Amount.AsDecimal(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('read', '0');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;run modified;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KWWroteThenError_AsBoolean()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 1, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Flag.AsBoolean()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('read', 'No');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;run modified;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KWWroteThenError_AsDateTime()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 1, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Stamp.AsDateTime(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('read', '');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;run modified;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KWWroteThenError_Editable()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 1, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Editable()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;run modified;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KWWroteThenError_Visible()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 1, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Visible()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;run modified;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KWWroteThenError_Enabled()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 1, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Enabled()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;run modified;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KWWroteThenError_SetValid()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 1, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Name.SetValue('third');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;run modified;step set again;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KWWroteThenError_SetFailing()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 1, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Amount.SetValue('LCF not a number');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('call error', 'TestValidation own=No date=No');
+        Observer.Expect('call text', 'Validation error for Field: Amount,  Message = ''Your entry of ''LCF not a number'' is not an acceptable value for ''Amount''. ''LCF not a number'' is not a part of a valid decimal expression.''');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;run modified;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KWWroteThenError_SetSame()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 1, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Name.SetValue('changed');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;run modified;step set again;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KWWroteThenError_SetStart()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 1, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Start.SetValue(20270101D);
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('call error', 'TestValidation own=No date=No');
+        Observer.Expect('call text', 'Validation error for Field: Start,  Message = ''This field cannot be validated since the key fields are not valid.''');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;run modified;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KWWroteThenError_SetNote()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 1, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Note.SetValue('other text');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;run modified;step set again;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KWWroteThenError_SetAmount()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 1, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Amount.SetValue(5);
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;run modified;step set again;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KWWroteThenError_GoToRecord()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 1, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.GoToRecord(Row2);
+            Log.Add('step goto row 2');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('call error', 'TestRowNotFound own=No date=No');
+        Observer.Expect('call text', 'The row does not exist on the TestPage.');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;run modified;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KWWroteThenError_OpenEdit()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 1, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('call error', 'TestPageAlreadyOpen own=No date=No');
+        Observer.Expect('call text', 'The TestPage is already open.');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;run modified;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KTTableOnModifyPageFalse_Value()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 2, false, true, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', P.Name.Value());
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('read', 'changed');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;table modify changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KTTableOnModifyPageFalse_AsDate()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 2, false, true, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Start.AsDate(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('read', '2025-01-01');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;table modify changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KTTableOnModifyPageFalse_AsInteger()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 2, false, true, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Qty.AsInteger()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('read', '0');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;table modify changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KTTableOnModifyPageFalse_AsDecimal()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 2, false, true, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Amount.AsDecimal(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('read', '0');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;table modify changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KTTableOnModifyPageFalse_AsBoolean()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 2, false, true, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Flag.AsBoolean()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('read', 'No');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;table modify changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KTTableOnModifyPageFalse_AsDateTime()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 2, false, true, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Stamp.AsDateTime(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('read', '');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;table modify changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KTTableOnModifyPageFalse_Editable()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 2, false, true, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Editable()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;table modify changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KTTableOnModifyPageFalse_Visible()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 2, false, true, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Visible()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;table modify changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KTTableOnModifyPageFalse_Enabled()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 2, false, true, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Enabled()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;table modify changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KTTableOnModifyPageFalse_SetValid()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 2, false, true, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Name.SetValue('third');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;table modify changed;step set again;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KTTableOnModifyPageFalse_SetFailing()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 2, false, true, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Amount.SetValue('LCF not a number');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('call error', 'TestValidation own=No date=No');
+        Observer.Expect('call text', 'Validation error for Field: Amount,  Message = ''Your entry of ''LCF not a number'' is not an acceptable value for ''Amount''. ''LCF not a number'' is not a part of a valid decimal expression.''');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;table modify changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KTTableOnModifyPageFalse_SetSame()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 2, false, true, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Name.SetValue('changed');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;table modify changed;step set again;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KTTableOnModifyPageFalse_GoToRecord()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 2, false, true, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.GoToRecord(Row2);
+            Log.Add('step goto row 2');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('call error', 'TestRowNotFound own=No date=No');
+        Observer.Expect('call text', 'The row does not exist on the TestPage.');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;table modify changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KTTableOnModifyPageFalse_OpenEdit()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(false, 2, false, true, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (table)');
+        Observer.Expect('call error', 'TestPageAlreadyOpen own=No date=No');
+        Observer.Expect('call text', 'The TestPage is already open.');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;table modify changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KEErrorText_Value()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 0, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', P.Name.Value());
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('read', 'changed');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KEErrorText_AsDate()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 0, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Start.AsDate(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('read', '2025-01-01');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KEErrorText_AsInteger()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 0, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Qty.AsInteger()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('read', '0');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KEErrorText_AsDecimal()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 0, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Amount.AsDecimal(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('read', '0');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KEErrorText_AsBoolean()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 0, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Flag.AsBoolean()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('read', 'No');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KEErrorText_AsDateTime()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 0, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Stamp.AsDateTime(), 0, 9));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('read', '');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KEErrorText_Editable()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 0, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Editable()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KEErrorText_Visible()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 0, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Visible()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KEErrorText_Enabled()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 0, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            Observer.Observe('read', Format(P.Name.Enabled()));
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KEErrorText_SetValid()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 0, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Name.SetValue('third');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step set again;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KEErrorText_SetFailing()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 0, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Amount.SetValue('LCF not a number');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('call error', 'TestValidation own=No date=No');
+        Observer.Expect('call text', 'Validation error for Field: Amount,  Message = ''Your entry of ''LCF not a number'' is not an acceptable value for ''Amount''. ''LCF not a number'' is not a part of a valid decimal expression.''');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KEErrorText_SetSame()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 0, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Name.SetValue('changed');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step set again;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KEErrorText_SetStart()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 0, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Start.SetValue(20270101D);
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('call error', 'TestValidation own=No date=No');
+        Observer.Expect('call text', 'Validation error for Field: Start,  Message = ''This field cannot be validated since the key fields are not valid.''');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KEErrorText_SetNote()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 0, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Note.SetValue('other text');
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step set again;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KEErrorText_SetAmount()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 0, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.Amount.SetValue(5);
+            Log.Add('step set again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('call error', 'Dialog own=No date=No');
+        Observer.Expect('call text', 'LCF done');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step set again;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KEErrorText_GoToRecord()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 0, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.GoToRecord(Row2);
+            Log.Add('step goto row 2');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('call error', 'TestRowNotFound own=No date=No');
+        Observer.Expect('call text', 'The row does not exist on the TestPage.');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure T79_KEErrorText_OpenEdit()
+    var
+        Row: Record "LCF Row Cf";
+        Row2: Record "LCF Row Cf";
+        P: TestPage "LCF List Cf";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Initialize2();
+        Row.Code := 'R1';
+        Row.Name := 'first';
+        Row.Start := 20250101D;
+        Row.Insert();
+        Row2.Code := 'R2';
+        Row2.Name := 'second';
+        Row2.Start := 20250601D;
+        Row2.Insert();
+        Commit();
+        // cu fails, write (0 none, 1 Modify(), 2 Modify(true)), assign Rec := Stored, table OnModify fails, page exit, style (0 plain run, 1 if/else), reread (1 Find, 2 Get, 3 codeunit reads back), page runs codeunit, kind
+        Log2.Config(true, 0, false, false, false, 0, 0, true, 0);
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open');
+            Observer.Observe('log before goto', Log.Take());
+            P.GoToRecord(Row);
+            Log.Add('step goto');
+            P.Name.SetValue('changed');
+            Log.Take();
+            Log.Add('step set');
+            P.Close();
+            Log.Add('step closed');
+            ObserveStored(Row, 'stored in block');
+            Error('LCF done');
+        end;
+        ObserveErrorText('first close');
+        asserterror begin
+            P.OpenEdit();
+            Log.Add('step open again');
+            Error('LCF done');
+        end;
+        ObserveErrorText('call');
+        Log.Add('step final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('final close');
+        asserterror begin
+            P.Close();
+            Error('LCF done');
+        end;
+        ObserveErrorText('third close');
+        ObserveStored(Row, 'stored row 1');
+        ObserveStored(Row2, 'stored row 2');
+        Observer.Observe('log', Log.Take());
+        Observer.Expect('log before goto', 'open;step open;');
+        Observer.Expect('first close error', 'TestWrapped own=Yes date=No');
+        Observer.Expect('first close text', 'LCF refused (codeunit)');
+        Observer.Expect('call error', 'TestPageAlreadyOpen own=No date=No');
+        Observer.Expect('call text', 'The TestPage is already open.');
+        Observer.Expect('final close error', 'Dialog own=No date=No');
+        Observer.Expect('final close text', 'LCF done');
+        Observer.Expect('third close error', 'TestPageNotOpened own=No date=No');
+        Observer.Expect('third close text', 'The TestPage is not open.');
+        Observer.Expect('stored row 1', 'Code=R1|Name=first|Note=|Start=2025-01-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('stored row 2', 'Code=R2|Name=second|Note=|Start=2025-06-01|Amount=0|Qty=0|Flag=false|Stamp=|');
+        Observer.Expect('log', 'step set;page modify;run changed;step final close;');
+        Observer.Verify();
+    end;
 }
 // local object: the log and the switches that a test sets before the page closes
 codeunit 65290 "LCF Log"
@@ -12611,4 +26264,353 @@ page 65347 "LCF List Typ"
     var
         IsClosed: Boolean;
         IsOpen: Boolean;
+}
+
+// local object: the switches of the follow-up cells (the callee, the table, the page)
+codeunit 65349 "LCF Log2"
+{
+    SingleInstance = true;
+
+    var
+        CuFailV: Boolean;
+        WriteV: Integer;
+        AssignV: Boolean;
+        TableFailV: Boolean;
+        ExitV: Boolean;
+        StyleV: Integer;
+        RereadV: Integer;
+        RunCuV: Boolean;
+        KindV: Integer;
+
+    procedure Reset()
+    begin
+        Config(false, 0, false, false, true, 1, 0, true, 0);
+    end;
+
+    procedure Config(CuFails: Boolean; Write: Integer; Assign: Boolean; TableFails: Boolean; ExitValue: Boolean; Style: Integer; Reread: Integer; RunCu: Boolean; Kind: Integer)
+    begin
+        CuFailV := CuFails;
+        WriteV := Write;
+        AssignV := Assign;
+        TableFailV := TableFails;
+        ExitV := ExitValue;
+        StyleV := Style;
+        RereadV := Reread;
+        RunCuV := RunCu;
+        KindV := Kind;
+    end;
+
+    procedure CuFails(): Boolean
+    begin
+        exit(CuFailV);
+    end;
+
+    procedure Write(): Integer
+    begin
+        exit(WriteV);
+    end;
+
+    procedure Assign(): Boolean
+    begin
+        exit(AssignV);
+    end;
+
+    procedure TableFails(): Boolean
+    begin
+        exit(TableFailV);
+    end;
+
+    procedure ExitValue(): Boolean
+    begin
+        exit(ExitV);
+    end;
+
+    procedure Style(): Integer
+    begin
+        exit(StyleV);
+    end;
+
+    procedure Reread(): Integer
+    begin
+        exit(RereadV);
+    end;
+
+    procedure RunCu(): Boolean
+    begin
+        exit(RunCuV);
+    end;
+
+    procedure Kind(): Integer
+    begin
+        exit(KindV);
+    end;
+}
+
+// local object: the table of the follow-up cells; its OnModify logs and raises on a switch
+table 65348 "LCF Row Cf"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Code"; Code[10]) { }
+        field(2; Name; Text[30]) { }
+        field(3; Note; Text[30]) { }
+        field(4; Start; Date) { }
+        field(5; Amount; Decimal) { }
+        field(6; Qty; Integer) { }
+        field(7; Flag; Boolean) { }
+        field(8; Stamp; DateTime) { }
+    }
+
+    keys
+    {
+        key(PK; "Code") { Clustered = true; }
+    }
+
+    trigger OnModify()
+    var
+        Log: Codeunit "LCF Log";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Log.Add('table modify ' + Rec.Name);
+        if Log2.TableFails() then
+            Error('LCF refused (table)');
+    end;
+}
+
+// local object: the codeunit that the page's OnModifyRecord runs; the switches of LCF Log2 say what it does
+codeunit 65350 "LCF Run Cf"
+{
+    TableNo = "LCF Row Cf";
+
+    trigger OnRun()
+    var
+        Log: Codeunit "LCF Log";
+        Log2: Codeunit "LCF Log2";
+        Stored: Record "LCF Row Cf";
+        Missing: Record "LCF Row Cf";
+        D: Date;
+        LongText: Text[30];
+    begin
+        Log.Add('run ' + Rec.Name);
+        Stored := Rec;
+        Stored.Find();
+        Stored.Name := Rec.Name;
+        case Log2.Kind() of
+            1:
+                Evaluate(D, 'LCF not a date');
+            2:
+                begin
+                    LongText := '123456789012345678901234567890';
+                    Stored.Code := LongText;
+                end;
+            3:
+                Error(ErrorInfo.Create('LCF refused (errorinfo)'));
+            4:
+                Stored.TestField(Note, 'LCF expected');
+            5:
+                Missing.Get('LCFNONE');
+            6:
+                if Confirm('LCF confirm?') then
+                    Log.Add('confirmed');
+            7:
+                Message('LCF message');
+            8:
+                Error('');
+        end;
+        if Log2.Write() > 0 then begin
+            Stored.Note := 'cu';
+            if Log2.Write() = 1 then
+                Stored.Modify()
+            else
+                Stored.Modify(true);
+            Log.Add('run modified');
+        end;
+        if Log2.Reread() = 3 then begin
+            Stored.Get(Stored.Code);
+            Log.Add('run read ' + Stored.Name + ' ' + Stored.Note);
+        end;
+        if Log2.Assign() then
+            Rec := Stored;
+        if Log2.CuFails() then
+            Error('LCF refused (codeunit)');
+    end;
+}
+
+// local object: the page's own triggers are under test (OnModifyRecord runs the codeunit, logs, exits a switch)
+page 65351 "LCF List Cf"
+{
+    PageType = List;
+    SourceTable = "LCF Row Cf";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Code; Rec."Code") { ApplicationArea = All; }
+                field(Name; Rec.Name) { ApplicationArea = All; }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Start; Rec.Start) { ApplicationArea = All; }
+                field(Amount; Rec.Amount) { ApplicationArea = All; }
+                field(Qty; Rec.Qty) { ApplicationArea = All; }
+                field(Flag; Rec.Flag) { ApplicationArea = All; }
+                field(Stamp; Rec.Stamp) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "LCF Log";
+    begin
+        Log.Add('open');
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    var
+        Log: Codeunit "LCF Log";
+        Log2: Codeunit "LCF Log2";
+        Ok: Boolean;
+    begin
+        Log.Add('page modify');
+        if Log2.RunCu() then
+            if Log2.Style() = 0 then
+                Codeunit.Run(Codeunit::"LCF Run Cf", Rec)
+            else begin
+                Ok := Codeunit.Run(Codeunit::"LCF Run Cf", Rec);
+                Log.Add('run result ' + Format(Ok));
+            end;
+        case Log2.Reread() of
+            1:
+                Rec.Find();
+            2:
+                Rec.Get(Rec."Code");
+        end;
+        if Log2.Reread() in [1, 2] then
+            Log.Add('reread ' + Rec.Name + ' ' + Rec.Note);
+        Log.Add('modifyrecord exit ' + Format(Log2.ExitValue()));
+        exit(Log2.ExitValue());
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    var
+        Log: Codeunit "LCF Log";
+    begin
+        Log.Add('queryclose ' + Format(CloseAction));
+        exit(true);
+    end;
+
+    trigger OnClosePage()
+    var
+        Log: Codeunit "LCF Log";
+    begin
+        Log.Add('close');
+    end;
+}
+
+// local object: the codeunit of the whole shape for the conflict cells; it assigns Entry := Stored only when the switch says so
+codeunit 65352 "LCF Run Wh2"
+{
+    TableNo = "LCF Row Whole";
+
+    trigger OnRun()
+    begin
+        Correct(Rec);
+    end;
+
+    procedure Correct(var Entry: Record "LCF Row Whole")
+    var
+        Stored: Record "LCF Row Whole";
+        Log: Codeunit "LCF Log";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Log.Add('run');
+        Stored := Entry;
+        Stored.LockTable();
+        Stored.Find();
+        Stored.Start := Entry.Start;
+        if Log2.Write() > 0 then begin
+            Stored.Extra := 'cu';
+            if Log2.Write() = 1 then
+                Stored.Modify()
+            else
+                Stored.Modify(true);
+            Log.Add('run modified');
+        end;
+        if Log2.Assign() then
+            Entry := Stored;
+        if Log2.CuFails() then
+            Error('LCF refused (codeunit)');
+    end;
+}
+
+// local object: the page's own triggers are under test (the page of LCF List Sw with the codeunit of LCF Run Wh2)
+page 65353 "LCF List Wh2"
+{
+    PageType = List;
+    SourceTable = "LCF Row Whole";
+    ApplicationArea = All;
+    UsageCategory = None;
+    InsertAllowed = false;
+    ModifyAllowed = true;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Owner; Rec.Owner) { ApplicationArea = All; Editable = false; }
+                field(Label; Rec.Label) { ApplicationArea = All; Editable = false; }
+                field(Start; Rec.Start) { ApplicationArea = All; }
+                field(Finish; Rec.Finish) { ApplicationArea = All; Editable = IsClosed; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "LCF Log";
+    begin
+        Log.Add('open');
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        IsClosed := Rec.Finish <> 0D;
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    var
+        Log: Codeunit "LCF Log";
+        Log2: Codeunit "LCF Log2";
+    begin
+        Log.Add('page modify');
+        Codeunit.Run(Codeunit::"LCF Run Wh2", Rec);
+        exit(Log2.ExitValue());
+    end;
+
+    trigger OnQueryClosePage(CloseAction: Action): Boolean
+    var
+        Log: Codeunit "LCF Log";
+    begin
+        Log.Add('queryclose ' + Format(CloseAction));
+        exit(true);
+    end;
+
+    trigger OnClosePage()
+    var
+        Log: Codeunit "LCF Log";
+    begin
+        Log.Add('close');
+    end;
+
+    var
+        IsClosed: Boolean;
 }
