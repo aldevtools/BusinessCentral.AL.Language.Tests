@@ -1207,6 +1207,28 @@ codeunit 59070 "PAG OpenNew Assist Tests"
     end;
 
     [Test]
+    procedure AssistEdit_ReinsertThenMarker_UpdatesNewRow()
+    // CLAIM: After reinsertion the marker action updates the replacement row and displays its stored input.
+    var
+        Host: TestPage "PAG ON Assist Document";
+        Detail: Record "PAG ON Assist Detail Row";
+    begin
+        Initialize();
+        InsertLinkedDetail(Host);
+        Detail.Get('DETAIL-A');
+        Detail.Delete();
+        Host.Detail.Code.AssistEdit();
+        CheckOriginalDetail();
+        CheckPart(Host, '', '', '');
+        Host.Detail.Marker.AssistEdit();
+        Detail.Get('DETAIL-A');
+        Detail.TestField(Marker, 2);
+        Detail.TestField("Before Assist", 'DETAIL-A');
+        CheckPart(Host, 'DETAIL-A', '2', 'DETAIL-A');
+        Host.Close();
+    end;
+
+    [Test]
     procedure AssistEdit_MarkerThenKey_RejectsDuplicate()
     // CLAIM: After Marker, the key action fails inside the try call and leaves the stored and displayed marker at 2.
     var
