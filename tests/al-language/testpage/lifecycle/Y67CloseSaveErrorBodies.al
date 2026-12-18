@@ -14,7 +14,7 @@
 //   List_Close_AfterEditTableRefuses, List_Close_AfterEdit_PageModifyRecordError, Card_Close_AfterEdit_PageModifyRecordError, List_Close_AfterEdit_QueryCloseError,
 //   Card_Close_AfterEdit_QueryCloseError, List_Close_AfterEdit_ClosePageError, Card_Close_AfterEdit_ClosePageError; the second Close() is new here).
 //   Each test asserts the code and, for an error of this file, the text of the first Close(), the trigger log, the stored row, a field read and the
-//   second Close(). The error text of BC itself (such as TestPageNotOpened) is not asserted, only its code (Group E asserts the text too). Group E (GE_*, tables 64267 to 64272 and their pages): the same flow as G0 on a List and a Card, with the table OnModify TestField(Note), FieldError(Name), Error(ErrorInfo), a Get of a missing row of another table, Error(''); and a New() with the key set to the existing key R1.
+//   second Close(). The error text of BC itself (such as TestPageNotOpened) is not asserted, only its code (Group E asserts the text too). Group E (GE_*, tables 64267 to 64272 and their pages): the same flow as G0 on a List and a Card (the log of each test is filtered to the lines of its own cell, tagged E1 to E6), with the table OnModify TestField(Note), FieldError(Name), Error(ErrorInfo), a Get of a missing row of another table, Error(''); and a New() with the key set to the existing key R1.
 // Results: see the Expect lines of each test. Claim: the name of each test and its Expect lines are its claim; the tests of G0 to G7 carry no separate CLAIM line; the tests of Group E (GE_, at the end of the codeunit) carry one.
 // BC versions: values measured on BC 29.0 (local container); 27.5 and 28.5 come from the CI run of the pull request that added these tests
 
@@ -5330,8 +5330,20 @@ codeunit 64222 "LT Y67 CB Tests"
         Observer.Verify();
     end;
 
-    // Group E: the error codes of the save. Same flow as G0_Baseline (the List at G0_Baseline_List_SecondClose, the Card at G0_Baseline_Card_SecondClose); only the table's OnModify differs.
+    // Group E: the error codes of the save. The log of each test is filtered to the lines of its own cell (see Own). Same flow as G0_Baseline (the List at G0_Baseline_List_SecondClose, the Card at G0_Baseline_Card_SecondClose); only the table's OnModify differs.
     // Unlike the tests above, the text and the code of every error are asserted, also the text of BC itself (BC 29.0, English).
+    // The lines of the log that carry the tag of this cell (the triggers of the Group E tables and pages write the cell code, E1 to E6, in front of every line).
+    local procedure Own(Lines: Text; Tag: Text): Text
+    var
+        Part: Text;
+        Result: Text;
+    begin
+        foreach Part in Lines.Split(';') do
+            if Part.StartsWith(Tag) then
+                Result += Part + ';';
+        exit(Result);
+    end;
+
     local procedure ErrFull(): Text
     var
         Result: Text;
@@ -5510,7 +5522,7 @@ codeunit 64222 "LT Y67 CB Tests"
     end;
 
 
-    // CLAIM: List page, a TestField on the empty Note field in the table's OnModify: the same flow as G0_Baseline_List_SecondClose; the first Close() gives the code and text below, the second Close() and the row are compared with G0.
+    // CLAIM: List page, a TestField on the empty Note field in the table's OnModify: the same flow as G0_Baseline_List_SecondClose; the first Close() gives the code and text below, the second Close() and the row are compared with G0. The log is the lines with this cell's tag.
     [Test]
     procedure GE_TestField_List_SecondClose()
     var
@@ -5525,13 +5537,13 @@ codeunit 64222 "LT Y67 CB Tests"
         P.OpenEdit();
         P.GoToRecord(Row);
         P.Name.SetValue('FAILMOD');
-        Log.Add('before close');
+        Log.Add('E1 before close');
         ClearLastError();
         if TryClose_GE_TestField_List(P) then
             Observer.Observe('first close', 'ok')
         else
             Observer.Observe('first close', ErrFull());
-        Observer.Observe('log after first close', Log.Take());
+        Observer.Observe('log after first close', Own(Log.Take(), 'E1 '));
         Observer.Observe('db after first close', Names(64267));
         if TryRead_GE_TestField_List(P, Value) then
             Observer.Observe('field read', 'ok ' + Value)
@@ -5541,21 +5553,21 @@ codeunit 64222 "LT Y67 CB Tests"
             Observer.Observe('second close', 'ok')
         else
             Observer.Observe('second close', ErrFull());
-        Observer.Observe('log after second close', Log.Take());
+        Observer.Observe('log after second close', Own(Log.Take(), 'E1 '));
         Observer.Observe('db after second close', Names(64267));
         Observer.Expect('first close', 'Note must have a value in LT Y67 CB E1 TestField: Code=R1. It cannot be zero or empty.|TestWrapped');
-        Observer.Expect('log after first close', 'open;before close;page modify R1 name=FAILMOD;');
+        Observer.Expect('log after first close', 'E1 open;E1 before close;E1 page modify R1 name=FAILMOD;');
         Observer.Expect('db after first close', 'R1=start/ ');
         Observer.Expect('field read', 'ok FAILMOD');
         Observer.Expect('second close', 'ok');
-        Observer.Expect('log after second close', 'page modify R1 name=FAILMOD;');
+        Observer.Expect('log after second close', 'E1 page modify R1 name=FAILMOD;');
         Observer.Expect('db after second close', 'R1=start/ ');
         Observer.Verify();
     end;
 
 
-    // CLAIM: List page, a FieldError on Name in the table's OnModify: the same flow as G0_Baseline_List_SecondClose; the first Close() gives the code and text below, the second Close() and the row are compared with G0.
-    // Order dependent: in this codeunit the log of the first Close() has an extra 'page modify R1 name=FAILMOD;' right after 'open' (it follows a test that left a save of a closed page behind); the test run alone, or the Group E tests run alone, give the log of the other cells (without it).
+    // Observed, not asserted: in the run of the whole codeunit the log of this test also holds the line 'E1 page modify R1 name=FAILMOD;' of the TestField test before it, between 'open' and 'before close': the save of that page, left in the failed-close state, runs again at the next SetValue of the session, here the SetValue of Name. Run alone, or with only the Group E tests, the line is absent. Only the lines tagged E2 are asserted.
+    // CLAIM: List page, a FieldError on Name in the table's OnModify: the same flow as G0_Baseline_List_SecondClose; the first Close() gives the code and text below, the second Close() and the row are compared with G0. The log is the lines with this cell's tag.
     [Test]
     procedure GE_FieldError_List_SecondClose()
     var
@@ -5570,13 +5582,13 @@ codeunit 64222 "LT Y67 CB Tests"
         P.OpenEdit();
         P.GoToRecord(Row);
         P.Name.SetValue('FAILMOD');
-        Log.Add('before close');
+        Log.Add('E2 before close');
         ClearLastError();
         if TryClose_GE_FieldError_List(P) then
             Observer.Observe('first close', 'ok')
         else
             Observer.Observe('first close', ErrFull());
-        Observer.Observe('log after first close', Log.Take());
+        Observer.Observe('log after first close', Own(Log.Take(), 'E2 '));
         Observer.Observe('db after first close', Names(64268));
         if TryRead_GE_FieldError_List(P, Value) then
             Observer.Observe('field read', 'ok ' + Value)
@@ -5586,10 +5598,10 @@ codeunit 64222 "LT Y67 CB Tests"
             Observer.Observe('second close', 'ok')
         else
             Observer.Observe('second close', ErrFull());
-        Observer.Observe('log after second close', Log.Take());
+        Observer.Observe('log after second close', Own(Log.Take(), 'E2 '));
         Observer.Observe('db after second close', Names(64268));
         Observer.Expect('first close', 'Name is not allowed in LT Y67 CB E2 FieldError Code=''R1''.|TestWrapped');
-        Observer.Expect('log after first close', 'open;page modify R1 name=FAILMOD;before close;page modify R1 name=FAILMOD;');
+        Observer.Expect('log after first close', 'E2 open;E2 before close;E2 page modify R1 name=FAILMOD;');
         Observer.Expect('db after first close', 'R1=start/ ');
         Observer.Expect('field read', 'ok FAILMOD');
         Observer.Expect('second close', 'ok');
@@ -5599,7 +5611,7 @@ codeunit 64222 "LT Y67 CB Tests"
     end;
 
 
-    // CLAIM: List page, an Error(ErrorInfo) in the table's OnModify: the same flow as G0_Baseline_List_SecondClose; the first Close() gives the code and text below, the second Close() and the row are compared with G0.
+    // CLAIM: List page, an Error(ErrorInfo) in the table's OnModify: the same flow as G0_Baseline_List_SecondClose; the first Close() gives the code and text below, the second Close() and the row are compared with G0. The log is the lines with this cell's tag.
     [Test]
     procedure GE_ErrorInfo_List_SecondClose()
     var
@@ -5614,13 +5626,13 @@ codeunit 64222 "LT Y67 CB Tests"
         P.OpenEdit();
         P.GoToRecord(Row);
         P.Name.SetValue('FAILMOD');
-        Log.Add('before close');
+        Log.Add('E3 before close');
         ClearLastError();
         if TryClose_GE_ErrorInfo_List(P) then
             Observer.Observe('first close', 'ok')
         else
             Observer.Observe('first close', ErrFull());
-        Observer.Observe('log after first close', Log.Take());
+        Observer.Observe('log after first close', Own(Log.Take(), 'E3 '));
         Observer.Observe('db after first close', Names(64269));
         if TryRead_GE_ErrorInfo_List(P, Value) then
             Observer.Observe('field read', 'ok ' + Value)
@@ -5630,10 +5642,10 @@ codeunit 64222 "LT Y67 CB Tests"
             Observer.Observe('second close', 'ok')
         else
             Observer.Observe('second close', ErrFull());
-        Observer.Observe('log after second close', Log.Take());
+        Observer.Observe('log after second close', Own(Log.Take(), 'E3 '));
         Observer.Observe('db after second close', Names(64269));
         Observer.Expect('first close', 'CB errorinfo refused.|TestWrapped');
-        Observer.Expect('log after first close', 'open;before close;page modify R1 name=FAILMOD;');
+        Observer.Expect('log after first close', 'E3 open;E3 before close;E3 page modify R1 name=FAILMOD;');
         Observer.Expect('db after first close', 'R1=start/ ');
         Observer.Expect('field read', 'ok FAILMOD');
         Observer.Expect('second close', 'ok');
@@ -5643,7 +5655,7 @@ codeunit 64222 "LT Y67 CB Tests"
     end;
 
 
-    // CLAIM: List page, a Get of a missing row of another table in the table's OnModify: the same flow as G0_Baseline_List_SecondClose; the first Close() gives the code and text below, the second Close() and the row are compared with G0.
+    // CLAIM: List page, a Get of a missing row of another table in the table's OnModify: the same flow as G0_Baseline_List_SecondClose; the first Close() gives the code and text below, the second Close() and the row are compared with G0. The log is the lines with this cell's tag.
     [Test]
     procedure GE_GetMissing_List_SecondClose()
     var
@@ -5658,13 +5670,13 @@ codeunit 64222 "LT Y67 CB Tests"
         P.OpenEdit();
         P.GoToRecord(Row);
         P.Name.SetValue('FAILMOD');
-        Log.Add('before close');
+        Log.Add('E4 before close');
         ClearLastError();
         if TryClose_GE_GetMissing_List(P) then
             Observer.Observe('first close', 'ok')
         else
             Observer.Observe('first close', ErrFull());
-        Observer.Observe('log after first close', Log.Take());
+        Observer.Observe('log after first close', Own(Log.Take(), 'E4 '));
         Observer.Observe('db after first close', Names(64270));
         if TryRead_GE_GetMissing_List(P, Value) then
             Observer.Observe('field read', 'ok ' + Value)
@@ -5674,10 +5686,10 @@ codeunit 64222 "LT Y67 CB Tests"
             Observer.Observe('second close', 'ok')
         else
             Observer.Observe('second close', ErrFull());
-        Observer.Observe('log after second close', Log.Take());
+        Observer.Observe('log after second close', Own(Log.Take(), 'E4 '));
         Observer.Observe('db after second close', Names(64270));
         Observer.Expect('first close', 'The LT Y67 CB Other does not exist. Identification fields and values: Code=''MISSING''|TestWrapped');
-        Observer.Expect('log after first close', 'open;before close;page modify R1 name=FAILMOD;');
+        Observer.Expect('log after first close', 'E4 open;E4 before close;E4 page modify R1 name=FAILMOD;');
         Observer.Expect('db after first close', 'R1=start/ ');
         Observer.Expect('field read', 'ok FAILMOD');
         Observer.Expect('second close', 'ok');
@@ -5687,7 +5699,7 @@ codeunit 64222 "LT Y67 CB Tests"
     end;
 
 
-    // CLAIM: List page, Error('') in the table's OnModify: the same flow as G0_Baseline_List_SecondClose; the first Close() gives the code and text below, the second Close() and the row are compared with G0.
+    // CLAIM: List page, Error('') in the table's OnModify: the same flow as G0_Baseline_List_SecondClose; the first Close() gives the code and text below, the second Close() and the row are compared with G0. The log is the lines with this cell's tag.
     [Test]
     procedure GE_EmptyError_List_SecondClose()
     var
@@ -5702,13 +5714,13 @@ codeunit 64222 "LT Y67 CB Tests"
         P.OpenEdit();
         P.GoToRecord(Row);
         P.Name.SetValue('FAILMOD');
-        Log.Add('before close');
+        Log.Add('E5 before close');
         ClearLastError();
         if TryClose_GE_EmptyError_List(P) then
             Observer.Observe('first close', 'ok')
         else
             Observer.Observe('first close', ErrFull());
-        Observer.Observe('log after first close', Log.Take());
+        Observer.Observe('log after first close', Own(Log.Take(), 'E5 '));
         Observer.Observe('db after first close', Names(64271));
         if TryRead_GE_EmptyError_List(P, Value) then
             Observer.Observe('field read', 'ok ' + Value)
@@ -5718,10 +5730,10 @@ codeunit 64222 "LT Y67 CB Tests"
             Observer.Observe('second close', 'ok')
         else
             Observer.Observe('second close', ErrFull());
-        Observer.Observe('log after second close', Log.Take());
+        Observer.Observe('log after second close', Own(Log.Take(), 'E5 '));
         Observer.Observe('db after second close', Names(64271));
         Observer.Expect('first close', 'ok');
-        Observer.Expect('log after first close', 'open;before close;page modify R1 name=FAILMOD;');
+        Observer.Expect('log after first close', 'E5 open;E5 before close;E5 page modify R1 name=FAILMOD;');
         Observer.Expect('db after first close', 'R1=start/ ');
         Observer.Expect('field read', 'The TestPage is not open.|TestPageNotOpened');
         Observer.Expect('second close', 'The TestPage is not open.|TestPageNotOpened');
@@ -5731,8 +5743,8 @@ codeunit 64222 "LT Y67 CB Tests"
     end;
 
 
-    // CLAIM: List page, a New() whose key is set to the existing key R1 (duplicate key), no failing OnModify: the same flow as G0_Baseline_List_SecondClose; the first Close() gives the code and text below, the second Close() and the row are compared with G0.
-    // Order dependent: in this codeunit the log of the first Close() has an extra 'page modify R1 name=FAILMOD;' right after 'open' (it follows a test that left a save of a closed page behind); the test run alone, or the Group E tests run alone, give the log of the other cells (without it).
+    // Observed, not asserted: in the run of the whole codeunit the log of this test also holds the line 'E5 page modify R1 name=FAILMOD;' of the EmptyError test before it, after 'page new': the save of that page runs again at the next SetValue of the session, here the SetValue of the key. Run alone, or with only the Group E tests, the line is absent. Only the lines tagged E6 are asserted.
+    // CLAIM: List page, a New() whose key is set to the existing key R1 (duplicate key), no failing OnModify: the same flow as G0_Baseline_List_SecondClose; the first Close() gives the code and text below, the second Close() and the row are compared with G0. The log is the lines with this cell's tag.
     [Test]
     procedure GE_InsertDup_List_SecondClose()
     var
@@ -5750,13 +5762,13 @@ codeunit 64222 "LT Y67 CB Tests"
             Observer.Observe('set key', 'ok')
         else
             Observer.Observe('set key', ErrFull());
-        Log.Add('before close');
+        Log.Add('E6 before close');
         ClearLastError();
         if TryClose_GE_InsertDup_List(P) then
             Observer.Observe('first close', 'ok')
         else
             Observer.Observe('first close', ErrFull());
-        Observer.Observe('log after first close', Log.Take());
+        Observer.Observe('log after first close', Own(Log.Take(), 'E6 '));
         Observer.Observe('db after first close', Names(64272));
         if TryRead_GE_InsertDup_List(P, Value) then
             Observer.Observe('field read', 'ok ' + Value)
@@ -5766,11 +5778,11 @@ codeunit 64222 "LT Y67 CB Tests"
             Observer.Observe('second close', 'ok')
         else
             Observer.Observe('second close', ErrFull());
-        Observer.Observe('log after second close', Log.Take());
+        Observer.Observe('log after second close', Own(Log.Take(), 'E6 '));
         Observer.Observe('db after second close', Names(64272));
         Observer.Expect('set key', 'ok');
         Observer.Expect('first close', 'The record in table LT Y67 CB E6 InsertDup already exists. Identification fields and values: Code=''R1''|TestWrapped');
-        Observer.Expect('log after first close', 'open;page new;page modify R1 name=FAILMOD;before close;page insert R1 name=;table insert R1 name=;');
+        Observer.Expect('log after first close', 'E6 open;E6 page new;E6 before close;E6 page insert R1 name=;E6 table insert R1 name=;');
         Observer.Expect('db after first close', 'R1=start/ ');
         Observer.Expect('field read', 'ok ');
         Observer.Expect('second close', 'ok');
@@ -5780,7 +5792,7 @@ codeunit 64222 "LT Y67 CB Tests"
     end;
 
 
-    // CLAIM: Card page, a TestField on the empty Note field in the table's OnModify: the same flow as G0_Baseline_Card_SecondClose; the first Close() gives the code and text below, the second Close() and the row are compared with G0.
+    // CLAIM: Card page, a TestField on the empty Note field in the table's OnModify: the same flow as G0_Baseline_Card_SecondClose; the first Close() gives the code and text below, the second Close() and the row are compared with G0. The log is the lines with this cell's tag.
     [Test]
     procedure GE_TestField_Card_SecondClose()
     var
@@ -5795,13 +5807,13 @@ codeunit 64222 "LT Y67 CB Tests"
         P.OpenEdit();
         P.GoToRecord(Row);
         P.Name.SetValue('FAILMOD');
-        Log.Add('before close');
+        Log.Add('E1 before close');
         ClearLastError();
         if TryClose_GE_TestField_Card(P) then
             Observer.Observe('first close', 'ok')
         else
             Observer.Observe('first close', ErrFull());
-        Observer.Observe('log after first close', Log.Take());
+        Observer.Observe('log after first close', Own(Log.Take(), 'E1 '));
         Observer.Observe('db after first close', Names(64267));
         if TryRead_GE_TestField_Card(P, Value) then
             Observer.Observe('field read', 'ok ' + Value)
@@ -5811,21 +5823,21 @@ codeunit 64222 "LT Y67 CB Tests"
             Observer.Observe('second close', 'ok')
         else
             Observer.Observe('second close', ErrFull());
-        Observer.Observe('log after second close', Log.Take());
+        Observer.Observe('log after second close', Own(Log.Take(), 'E1 '));
         Observer.Observe('db after second close', Names(64267));
         Observer.Expect('first close', 'Note must have a value in LT Y67 CB E1 TestField: Code=R1. It cannot be zero or empty.|TestWrapped');
-        Observer.Expect('log after first close', 'open;before close;page modify R1 name=FAILMOD;');
+        Observer.Expect('log after first close', 'E1 open;E1 before close;E1 page modify R1 name=FAILMOD;');
         Observer.Expect('db after first close', 'R1=start/ ');
         Observer.Expect('field read', 'ok FAILMOD');
         Observer.Expect('second close', 'ok');
-        Observer.Expect('log after second close', 'page modify R1 name=FAILMOD;');
+        Observer.Expect('log after second close', 'E1 page modify R1 name=FAILMOD;');
         Observer.Expect('db after second close', 'R1=start/ ');
         Observer.Verify();
     end;
 
 
-    // CLAIM: Card page, a FieldError on Name in the table's OnModify: the same flow as G0_Baseline_Card_SecondClose; the first Close() gives the code and text below, the second Close() and the row are compared with G0.
-    // Order dependent: in this codeunit the log of the first Close() has an extra 'page modify R1 name=FAILMOD;' right after 'open' (it follows a test that left a save of a closed page behind); the test run alone, or the Group E tests run alone, give the log of the other cells (without it).
+    // Observed, not asserted: in the run of the whole codeunit the log of this test also holds the line 'E1 page modify R1 name=FAILMOD;' of the TestField test before it, between 'open' and 'before close': the save of that page, left in the failed-close state, runs again at the next SetValue of the session, here the SetValue of Name. Run alone, or with only the Group E tests, the line is absent. Only the lines tagged E2 are asserted.
+    // CLAIM: Card page, a FieldError on Name in the table's OnModify: the same flow as G0_Baseline_Card_SecondClose; the first Close() gives the code and text below, the second Close() and the row are compared with G0. The log is the lines with this cell's tag.
     [Test]
     procedure GE_FieldError_Card_SecondClose()
     var
@@ -5840,13 +5852,13 @@ codeunit 64222 "LT Y67 CB Tests"
         P.OpenEdit();
         P.GoToRecord(Row);
         P.Name.SetValue('FAILMOD');
-        Log.Add('before close');
+        Log.Add('E2 before close');
         ClearLastError();
         if TryClose_GE_FieldError_Card(P) then
             Observer.Observe('first close', 'ok')
         else
             Observer.Observe('first close', ErrFull());
-        Observer.Observe('log after first close', Log.Take());
+        Observer.Observe('log after first close', Own(Log.Take(), 'E2 '));
         Observer.Observe('db after first close', Names(64268));
         if TryRead_GE_FieldError_Card(P, Value) then
             Observer.Observe('field read', 'ok ' + Value)
@@ -5856,10 +5868,10 @@ codeunit 64222 "LT Y67 CB Tests"
             Observer.Observe('second close', 'ok')
         else
             Observer.Observe('second close', ErrFull());
-        Observer.Observe('log after second close', Log.Take());
+        Observer.Observe('log after second close', Own(Log.Take(), 'E2 '));
         Observer.Observe('db after second close', Names(64268));
         Observer.Expect('first close', 'Name is not allowed in LT Y67 CB E2 FieldError Code=''R1''.|TestWrapped');
-        Observer.Expect('log after first close', 'open;page modify R1 name=FAILMOD;before close;page modify R1 name=FAILMOD;');
+        Observer.Expect('log after first close', 'E2 open;E2 before close;E2 page modify R1 name=FAILMOD;');
         Observer.Expect('db after first close', 'R1=start/ ');
         Observer.Expect('field read', 'ok FAILMOD');
         Observer.Expect('second close', 'ok');
@@ -5869,7 +5881,7 @@ codeunit 64222 "LT Y67 CB Tests"
     end;
 
 
-    // CLAIM: Card page, an Error(ErrorInfo) in the table's OnModify: the same flow as G0_Baseline_Card_SecondClose; the first Close() gives the code and text below, the second Close() and the row are compared with G0.
+    // CLAIM: Card page, an Error(ErrorInfo) in the table's OnModify: the same flow as G0_Baseline_Card_SecondClose; the first Close() gives the code and text below, the second Close() and the row are compared with G0. The log is the lines with this cell's tag.
     [Test]
     procedure GE_ErrorInfo_Card_SecondClose()
     var
@@ -5884,13 +5896,13 @@ codeunit 64222 "LT Y67 CB Tests"
         P.OpenEdit();
         P.GoToRecord(Row);
         P.Name.SetValue('FAILMOD');
-        Log.Add('before close');
+        Log.Add('E3 before close');
         ClearLastError();
         if TryClose_GE_ErrorInfo_Card(P) then
             Observer.Observe('first close', 'ok')
         else
             Observer.Observe('first close', ErrFull());
-        Observer.Observe('log after first close', Log.Take());
+        Observer.Observe('log after first close', Own(Log.Take(), 'E3 '));
         Observer.Observe('db after first close', Names(64269));
         if TryRead_GE_ErrorInfo_Card(P, Value) then
             Observer.Observe('field read', 'ok ' + Value)
@@ -5900,10 +5912,10 @@ codeunit 64222 "LT Y67 CB Tests"
             Observer.Observe('second close', 'ok')
         else
             Observer.Observe('second close', ErrFull());
-        Observer.Observe('log after second close', Log.Take());
+        Observer.Observe('log after second close', Own(Log.Take(), 'E3 '));
         Observer.Observe('db after second close', Names(64269));
         Observer.Expect('first close', 'CB errorinfo refused.|TestWrapped');
-        Observer.Expect('log after first close', 'open;before close;page modify R1 name=FAILMOD;');
+        Observer.Expect('log after first close', 'E3 open;E3 before close;E3 page modify R1 name=FAILMOD;');
         Observer.Expect('db after first close', 'R1=start/ ');
         Observer.Expect('field read', 'ok FAILMOD');
         Observer.Expect('second close', 'ok');
@@ -5913,7 +5925,7 @@ codeunit 64222 "LT Y67 CB Tests"
     end;
 
 
-    // CLAIM: Card page, a Get of a missing row of another table in the table's OnModify: the same flow as G0_Baseline_Card_SecondClose; the first Close() gives the code and text below, the second Close() and the row are compared with G0.
+    // CLAIM: Card page, a Get of a missing row of another table in the table's OnModify: the same flow as G0_Baseline_Card_SecondClose; the first Close() gives the code and text below, the second Close() and the row are compared with G0. The log is the lines with this cell's tag.
     [Test]
     procedure GE_GetMissing_Card_SecondClose()
     var
@@ -5928,13 +5940,13 @@ codeunit 64222 "LT Y67 CB Tests"
         P.OpenEdit();
         P.GoToRecord(Row);
         P.Name.SetValue('FAILMOD');
-        Log.Add('before close');
+        Log.Add('E4 before close');
         ClearLastError();
         if TryClose_GE_GetMissing_Card(P) then
             Observer.Observe('first close', 'ok')
         else
             Observer.Observe('first close', ErrFull());
-        Observer.Observe('log after first close', Log.Take());
+        Observer.Observe('log after first close', Own(Log.Take(), 'E4 '));
         Observer.Observe('db after first close', Names(64270));
         if TryRead_GE_GetMissing_Card(P, Value) then
             Observer.Observe('field read', 'ok ' + Value)
@@ -5944,10 +5956,10 @@ codeunit 64222 "LT Y67 CB Tests"
             Observer.Observe('second close', 'ok')
         else
             Observer.Observe('second close', ErrFull());
-        Observer.Observe('log after second close', Log.Take());
+        Observer.Observe('log after second close', Own(Log.Take(), 'E4 '));
         Observer.Observe('db after second close', Names(64270));
         Observer.Expect('first close', 'The LT Y67 CB Other does not exist. Identification fields and values: Code=''MISSING''|TestWrapped');
-        Observer.Expect('log after first close', 'open;before close;page modify R1 name=FAILMOD;');
+        Observer.Expect('log after first close', 'E4 open;E4 before close;E4 page modify R1 name=FAILMOD;');
         Observer.Expect('db after first close', 'R1=start/ ');
         Observer.Expect('field read', 'ok FAILMOD');
         Observer.Expect('second close', 'ok');
@@ -5957,7 +5969,7 @@ codeunit 64222 "LT Y67 CB Tests"
     end;
 
 
-    // CLAIM: Card page, Error('') in the table's OnModify: the same flow as G0_Baseline_Card_SecondClose; the first Close() gives the code and text below, the second Close() and the row are compared with G0.
+    // CLAIM: Card page, Error('') in the table's OnModify: the same flow as G0_Baseline_Card_SecondClose; the first Close() gives the code and text below, the second Close() and the row are compared with G0. The log is the lines with this cell's tag.
     [Test]
     procedure GE_EmptyError_Card_SecondClose()
     var
@@ -5972,13 +5984,13 @@ codeunit 64222 "LT Y67 CB Tests"
         P.OpenEdit();
         P.GoToRecord(Row);
         P.Name.SetValue('FAILMOD');
-        Log.Add('before close');
+        Log.Add('E5 before close');
         ClearLastError();
         if TryClose_GE_EmptyError_Card(P) then
             Observer.Observe('first close', 'ok')
         else
             Observer.Observe('first close', ErrFull());
-        Observer.Observe('log after first close', Log.Take());
+        Observer.Observe('log after first close', Own(Log.Take(), 'E5 '));
         Observer.Observe('db after first close', Names(64271));
         if TryRead_GE_EmptyError_Card(P, Value) then
             Observer.Observe('field read', 'ok ' + Value)
@@ -5988,10 +6000,10 @@ codeunit 64222 "LT Y67 CB Tests"
             Observer.Observe('second close', 'ok')
         else
             Observer.Observe('second close', ErrFull());
-        Observer.Observe('log after second close', Log.Take());
+        Observer.Observe('log after second close', Own(Log.Take(), 'E5 '));
         Observer.Observe('db after second close', Names(64271));
         Observer.Expect('first close', 'ok');
-        Observer.Expect('log after first close', 'open;before close;page modify R1 name=FAILMOD;');
+        Observer.Expect('log after first close', 'E5 open;E5 before close;E5 page modify R1 name=FAILMOD;');
         Observer.Expect('db after first close', 'R1=start/ ');
         Observer.Expect('field read', 'The TestPage is not open.|TestPageNotOpened');
         Observer.Expect('second close', 'The TestPage is not open.|TestPageNotOpened');
@@ -6001,8 +6013,8 @@ codeunit 64222 "LT Y67 CB Tests"
     end;
 
 
-    // CLAIM: Card page, a New() whose key is set to the existing key R1 (duplicate key), no failing OnModify: the same flow as G0_Baseline_Card_SecondClose; the first Close() gives the code and text below, the second Close() and the row are compared with G0.
-    // Order dependent: in this codeunit the log of the first Close() has an extra 'page modify R1 name=FAILMOD;' right after 'open' (it follows a test that left a save of a closed page behind); the test run alone, or the Group E tests run alone, give the log of the other cells (without it).
+    // Observed, not asserted: in the run of the whole codeunit the log of this test also holds the line 'E5 page modify R1 name=FAILMOD;' of the EmptyError test before it, after 'page new': the save of that page runs again at the next SetValue of the session, here the SetValue of the key. Run alone, or with only the Group E tests, the line is absent. Only the lines tagged E6 are asserted.
+    // CLAIM: Card page, a New() whose key is set to the existing key R1 (duplicate key), no failing OnModify: the same flow as G0_Baseline_Card_SecondClose; the first Close() gives the code and text below, the second Close() and the row are compared with G0. The log is the lines with this cell's tag.
     [Test]
     procedure GE_InsertDup_Card_SecondClose()
     var
@@ -6020,13 +6032,13 @@ codeunit 64222 "LT Y67 CB Tests"
             Observer.Observe('set key', 'ok')
         else
             Observer.Observe('set key', ErrFull());
-        Log.Add('before close');
+        Log.Add('E6 before close');
         ClearLastError();
         if TryClose_GE_InsertDup_Card(P) then
             Observer.Observe('first close', 'ok')
         else
             Observer.Observe('first close', ErrFull());
-        Observer.Observe('log after first close', Log.Take());
+        Observer.Observe('log after first close', Own(Log.Take(), 'E6 '));
         Observer.Observe('db after first close', Names(64272));
         if TryRead_GE_InsertDup_Card(P, Value) then
             Observer.Observe('field read', 'ok ' + Value)
@@ -6036,11 +6048,11 @@ codeunit 64222 "LT Y67 CB Tests"
             Observer.Observe('second close', 'ok')
         else
             Observer.Observe('second close', ErrFull());
-        Observer.Observe('log after second close', Log.Take());
+        Observer.Observe('log after second close', Own(Log.Take(), 'E6 '));
         Observer.Observe('db after second close', Names(64272));
         Observer.Expect('set key', 'ok');
         Observer.Expect('first close', 'The record in table LT Y67 CB E6 InsertDup already exists. Identification fields and values: Code=''R1''|TestWrapped');
-        Observer.Expect('log after first close', 'open;page new;page modify R1 name=FAILMOD;before close;page insert R1 name=;table insert R1 name=;');
+        Observer.Expect('log after first close', 'E6 open;E6 page new;E6 before close;E6 page insert R1 name=;E6 table insert R1 name=;');
         Observer.Expect('db after first close', 'R1=start/ ');
         Observer.Expect('field read', 'ok ');
         Observer.Expect('second close', 'ok');
@@ -6191,7 +6203,7 @@ table 64272 "LT Y67 CB E6 InsertDup"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('table insert ' + Rec."Code" + ' name=' + Rec.Name);
+        Log.Add('E6 table insert ' + Rec."Code" + ' name=' + Rec.Name);
     end;
 }
 
@@ -6220,14 +6232,14 @@ page 64273 "LT Y67 CB P43 E1TestFieldList"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('open');
+        Log.Add('E1 open');
     end;
 
     trigger OnModifyRecord(): Boolean
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('page modify ' + Rec."Code" + ' name=' + Rec.Name);
+        Log.Add('E1 page modify ' + Rec."Code" + ' name=' + Rec.Name);
         exit(true);
     end;
 
@@ -6235,7 +6247,7 @@ page 64273 "LT Y67 CB P43 E1TestFieldList"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('queryclose ' + Format(CloseAction) + ' ' + Rec."Code");
+        Log.Add('E1 queryclose ' + Format(CloseAction) + ' ' + Rec."Code");
         exit(true);
     end;
 
@@ -6243,7 +6255,7 @@ page 64273 "LT Y67 CB P43 E1TestFieldList"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('close ' + Rec."Code");
+        Log.Add('E1 close ' + Rec."Code");
     end;
 }
 
@@ -6269,14 +6281,14 @@ page 64274 "LT Y67 CB P44 E1TestFieldCard"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('open');
+        Log.Add('E1 open');
     end;
 
     trigger OnModifyRecord(): Boolean
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('page modify ' + Rec."Code" + ' name=' + Rec.Name);
+        Log.Add('E1 page modify ' + Rec."Code" + ' name=' + Rec.Name);
         exit(true);
     end;
 
@@ -6284,7 +6296,7 @@ page 64274 "LT Y67 CB P44 E1TestFieldCard"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('queryclose ' + Format(CloseAction) + ' ' + Rec."Code");
+        Log.Add('E1 queryclose ' + Format(CloseAction) + ' ' + Rec."Code");
         exit(true);
     end;
 
@@ -6292,7 +6304,7 @@ page 64274 "LT Y67 CB P44 E1TestFieldCard"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('close ' + Rec."Code");
+        Log.Add('E1 close ' + Rec."Code");
     end;
 }
 
@@ -6321,14 +6333,14 @@ page 64275 "LT Y67 CB P45 E2FieldErrorList"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('open');
+        Log.Add('E2 open');
     end;
 
     trigger OnModifyRecord(): Boolean
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('page modify ' + Rec."Code" + ' name=' + Rec.Name);
+        Log.Add('E2 page modify ' + Rec."Code" + ' name=' + Rec.Name);
         exit(true);
     end;
 
@@ -6336,7 +6348,7 @@ page 64275 "LT Y67 CB P45 E2FieldErrorList"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('queryclose ' + Format(CloseAction) + ' ' + Rec."Code");
+        Log.Add('E2 queryclose ' + Format(CloseAction) + ' ' + Rec."Code");
         exit(true);
     end;
 
@@ -6344,7 +6356,7 @@ page 64275 "LT Y67 CB P45 E2FieldErrorList"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('close ' + Rec."Code");
+        Log.Add('E2 close ' + Rec."Code");
     end;
 }
 
@@ -6370,14 +6382,14 @@ page 64276 "LT Y67 CB P46 E2FieldErrorCard"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('open');
+        Log.Add('E2 open');
     end;
 
     trigger OnModifyRecord(): Boolean
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('page modify ' + Rec."Code" + ' name=' + Rec.Name);
+        Log.Add('E2 page modify ' + Rec."Code" + ' name=' + Rec.Name);
         exit(true);
     end;
 
@@ -6385,7 +6397,7 @@ page 64276 "LT Y67 CB P46 E2FieldErrorCard"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('queryclose ' + Format(CloseAction) + ' ' + Rec."Code");
+        Log.Add('E2 queryclose ' + Format(CloseAction) + ' ' + Rec."Code");
         exit(true);
     end;
 
@@ -6393,7 +6405,7 @@ page 64276 "LT Y67 CB P46 E2FieldErrorCard"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('close ' + Rec."Code");
+        Log.Add('E2 close ' + Rec."Code");
     end;
 }
 
@@ -6422,14 +6434,14 @@ page 64277 "LT Y67 CB P47 E3ErrorInfoList"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('open');
+        Log.Add('E3 open');
     end;
 
     trigger OnModifyRecord(): Boolean
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('page modify ' + Rec."Code" + ' name=' + Rec.Name);
+        Log.Add('E3 page modify ' + Rec."Code" + ' name=' + Rec.Name);
         exit(true);
     end;
 
@@ -6437,7 +6449,7 @@ page 64277 "LT Y67 CB P47 E3ErrorInfoList"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('queryclose ' + Format(CloseAction) + ' ' + Rec."Code");
+        Log.Add('E3 queryclose ' + Format(CloseAction) + ' ' + Rec."Code");
         exit(true);
     end;
 
@@ -6445,7 +6457,7 @@ page 64277 "LT Y67 CB P47 E3ErrorInfoList"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('close ' + Rec."Code");
+        Log.Add('E3 close ' + Rec."Code");
     end;
 }
 
@@ -6471,14 +6483,14 @@ page 64278 "LT Y67 CB P48 E3ErrorInfoCard"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('open');
+        Log.Add('E3 open');
     end;
 
     trigger OnModifyRecord(): Boolean
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('page modify ' + Rec."Code" + ' name=' + Rec.Name);
+        Log.Add('E3 page modify ' + Rec."Code" + ' name=' + Rec.Name);
         exit(true);
     end;
 
@@ -6486,7 +6498,7 @@ page 64278 "LT Y67 CB P48 E3ErrorInfoCard"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('queryclose ' + Format(CloseAction) + ' ' + Rec."Code");
+        Log.Add('E3 queryclose ' + Format(CloseAction) + ' ' + Rec."Code");
         exit(true);
     end;
 
@@ -6494,7 +6506,7 @@ page 64278 "LT Y67 CB P48 E3ErrorInfoCard"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('close ' + Rec."Code");
+        Log.Add('E3 close ' + Rec."Code");
     end;
 }
 
@@ -6523,14 +6535,14 @@ page 64279 "LT Y67 CB P49 E4GetMissingList"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('open');
+        Log.Add('E4 open');
     end;
 
     trigger OnModifyRecord(): Boolean
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('page modify ' + Rec."Code" + ' name=' + Rec.Name);
+        Log.Add('E4 page modify ' + Rec."Code" + ' name=' + Rec.Name);
         exit(true);
     end;
 
@@ -6538,7 +6550,7 @@ page 64279 "LT Y67 CB P49 E4GetMissingList"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('queryclose ' + Format(CloseAction) + ' ' + Rec."Code");
+        Log.Add('E4 queryclose ' + Format(CloseAction) + ' ' + Rec."Code");
         exit(true);
     end;
 
@@ -6546,7 +6558,7 @@ page 64279 "LT Y67 CB P49 E4GetMissingList"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('close ' + Rec."Code");
+        Log.Add('E4 close ' + Rec."Code");
     end;
 }
 
@@ -6572,14 +6584,14 @@ page 64280 "LT Y67 CB P50 E4GetMissingCard"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('open');
+        Log.Add('E4 open');
     end;
 
     trigger OnModifyRecord(): Boolean
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('page modify ' + Rec."Code" + ' name=' + Rec.Name);
+        Log.Add('E4 page modify ' + Rec."Code" + ' name=' + Rec.Name);
         exit(true);
     end;
 
@@ -6587,7 +6599,7 @@ page 64280 "LT Y67 CB P50 E4GetMissingCard"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('queryclose ' + Format(CloseAction) + ' ' + Rec."Code");
+        Log.Add('E4 queryclose ' + Format(CloseAction) + ' ' + Rec."Code");
         exit(true);
     end;
 
@@ -6595,7 +6607,7 @@ page 64280 "LT Y67 CB P50 E4GetMissingCard"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('close ' + Rec."Code");
+        Log.Add('E4 close ' + Rec."Code");
     end;
 }
 
@@ -6624,14 +6636,14 @@ page 64281 "LT Y67 CB P51 E5EmptyErrorList"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('open');
+        Log.Add('E5 open');
     end;
 
     trigger OnModifyRecord(): Boolean
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('page modify ' + Rec."Code" + ' name=' + Rec.Name);
+        Log.Add('E5 page modify ' + Rec."Code" + ' name=' + Rec.Name);
         exit(true);
     end;
 
@@ -6639,7 +6651,7 @@ page 64281 "LT Y67 CB P51 E5EmptyErrorList"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('queryclose ' + Format(CloseAction) + ' ' + Rec."Code");
+        Log.Add('E5 queryclose ' + Format(CloseAction) + ' ' + Rec."Code");
         exit(true);
     end;
 
@@ -6647,7 +6659,7 @@ page 64281 "LT Y67 CB P51 E5EmptyErrorList"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('close ' + Rec."Code");
+        Log.Add('E5 close ' + Rec."Code");
     end;
 }
 
@@ -6673,14 +6685,14 @@ page 64282 "LT Y67 CB P52 E5EmptyErrorCard"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('open');
+        Log.Add('E5 open');
     end;
 
     trigger OnModifyRecord(): Boolean
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('page modify ' + Rec."Code" + ' name=' + Rec.Name);
+        Log.Add('E5 page modify ' + Rec."Code" + ' name=' + Rec.Name);
         exit(true);
     end;
 
@@ -6688,7 +6700,7 @@ page 64282 "LT Y67 CB P52 E5EmptyErrorCard"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('queryclose ' + Format(CloseAction) + ' ' + Rec."Code");
+        Log.Add('E5 queryclose ' + Format(CloseAction) + ' ' + Rec."Code");
         exit(true);
     end;
 
@@ -6696,7 +6708,7 @@ page 64282 "LT Y67 CB P52 E5EmptyErrorCard"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('close ' + Rec."Code");
+        Log.Add('E5 close ' + Rec."Code");
     end;
 }
 
@@ -6725,21 +6737,21 @@ page 64283 "LT Y67 CB P53 E6InsertDupList"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('open');
+        Log.Add('E6 open');
     end;
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('page new');
+        Log.Add('E6 page new');
     end;
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('page insert ' + Rec."Code" + ' name=' + Rec.Name);
+        Log.Add('E6 page insert ' + Rec."Code" + ' name=' + Rec.Name);
         exit(true);
     end;
 
@@ -6747,7 +6759,7 @@ page 64283 "LT Y67 CB P53 E6InsertDupList"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('page modify ' + Rec."Code" + ' name=' + Rec.Name);
+        Log.Add('E6 page modify ' + Rec."Code" + ' name=' + Rec.Name);
         exit(true);
     end;
 
@@ -6755,7 +6767,7 @@ page 64283 "LT Y67 CB P53 E6InsertDupList"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('queryclose ' + Format(CloseAction) + ' ' + Rec."Code");
+        Log.Add('E6 queryclose ' + Format(CloseAction) + ' ' + Rec."Code");
         exit(true);
     end;
 
@@ -6763,7 +6775,7 @@ page 64283 "LT Y67 CB P53 E6InsertDupList"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('close ' + Rec."Code");
+        Log.Add('E6 close ' + Rec."Code");
     end;
 }
 
@@ -6789,21 +6801,21 @@ page 64284 "LT Y67 CB P54 E6InsertDupCard"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('open');
+        Log.Add('E6 open');
     end;
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('page new');
+        Log.Add('E6 page new');
     end;
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('page insert ' + Rec."Code" + ' name=' + Rec.Name);
+        Log.Add('E6 page insert ' + Rec."Code" + ' name=' + Rec.Name);
         exit(true);
     end;
 
@@ -6811,7 +6823,7 @@ page 64284 "LT Y67 CB P54 E6InsertDupCard"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('page modify ' + Rec."Code" + ' name=' + Rec.Name);
+        Log.Add('E6 page modify ' + Rec."Code" + ' name=' + Rec.Name);
         exit(true);
     end;
 
@@ -6819,7 +6831,7 @@ page 64284 "LT Y67 CB P54 E6InsertDupCard"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('queryclose ' + Format(CloseAction) + ' ' + Rec."Code");
+        Log.Add('E6 queryclose ' + Format(CloseAction) + ' ' + Rec."Code");
         exit(true);
     end;
 
@@ -6827,6 +6839,6 @@ page 64284 "LT Y67 CB P54 E6InsertDupCard"
     var
         Log: Codeunit "LT Y67 CB Log";
     begin
-        Log.Add('close ' + Rec."Code");
+        Log.Add('E6 close ' + Rec."Code");
     end;
 }
