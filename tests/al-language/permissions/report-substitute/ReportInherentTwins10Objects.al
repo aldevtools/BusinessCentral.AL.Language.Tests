@@ -3819,3 +3819,189 @@ report 90136 "LT RIT T10 G312bF B"
         Log: Codeunit "LT RIT T10 Log";
         Switch: Codeunit "LT RIT T10 Switch";
 }
+
+// local object: round 10, cells 13 to 18: ProcessingOnly, UseRequestPage = false, public procedures that set globals which OnPreReport and OnPostReport log; twin without Inherent properties
+report 90138 "LT RIT T10 P2 N"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre ' + Gl + '/' + Other);
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post ' + Gl + '/' + Other);
+    end;
+
+    procedure SetGlobal(NewValue: Text)
+    begin
+        Gl := NewValue;
+    end;
+
+    procedure SetOther(NewValue: Text)
+    begin
+        Other := NewValue;
+    end;
+
+    procedure Mark(NewValue: Text): Integer
+    begin
+        Gl := NewValue;
+        exit(StrLen(NewValue) + 40);
+    end;
+
+    var
+        Gl: Text;
+        Other: Text;
+        Log: Codeunit "LT RIT T10 Log";
+}
+
+// local object: round 10, cells 13 to 18: ProcessingOnly, UseRequestPage = false, public procedures that set globals which OnPreReport and OnPostReport log; InherentPermissions = X
+report 90139 "LT RIT T10 P2 X"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre ' + Gl + '/' + Other);
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post ' + Gl + '/' + Other);
+    end;
+
+    procedure SetGlobal(NewValue: Text)
+    begin
+        Gl := NewValue;
+    end;
+
+    procedure SetOther(NewValue: Text)
+    begin
+        Other := NewValue;
+    end;
+
+    procedure Mark(NewValue: Text): Integer
+    begin
+        Gl := NewValue;
+        exit(StrLen(NewValue) + 40);
+    end;
+
+    var
+        Gl: Text;
+        Other: Text;
+        Log: Codeunit "LT RIT T10 Log";
+}
+
+// local object: round 10, cells 13 to 18: ProcessingOnly, UseRequestPage = false, public procedures that set globals which OnPreReport and OnPostReport log; InherentEntitlements = X
+report 90163 "LT RIT T10 P2 E"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentEntitlements = X;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre ' + Gl + '/' + Other);
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post ' + Gl + '/' + Other);
+    end;
+
+    procedure SetGlobal(NewValue: Text)
+    begin
+        Gl := NewValue;
+    end;
+
+    procedure SetOther(NewValue: Text)
+    begin
+        Other := NewValue;
+    end;
+
+    procedure Mark(NewValue: Text): Integer
+    begin
+        Gl := NewValue;
+        exit(StrLen(NewValue) + 40);
+    end;
+
+    var
+        Gl: Text;
+        Other: Text;
+        Log: Codeunit "LT RIT T10 Log";
+}
+
+// local object: round 10, cells 13 to 18: ProcessingOnly, UseRequestPage = false, public procedures that set globals which OnPreReport and OnPostReport log; both properties
+report 90164 "LT RIT T10 P2 B"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre ' + Gl + '/' + Other);
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post ' + Gl + '/' + Other);
+    end;
+
+    procedure SetGlobal(NewValue: Text)
+    begin
+        Gl := NewValue;
+    end;
+
+    procedure SetOther(NewValue: Text)
+    begin
+        Other := NewValue;
+    end;
+
+    procedure Mark(NewValue: Text): Integer
+    begin
+        Gl := NewValue;
+        exit(StrLen(NewValue) + 40);
+    end;
+
+    var
+        Gl: Text;
+        Other: Text;
+        Log: Codeunit "LT RIT T10 Log";
+}
+
+// local object: round 10, cell 15: sets the value of a report variable that it gets as a var parameter
+codeunit 90165 "LT RIT T10 P2 Helper"
+{
+    procedure SetN(var Rep: Report "LT RIT T10 P2 N"; NewValue: Text)
+    begin
+        Rep.SetGlobal(NewValue);
+    end;
+
+    procedure SetX(var Rep: Report "LT RIT T10 P2 X"; NewValue: Text)
+    begin
+        Rep.SetGlobal(NewValue);
+    end;
+
+    procedure SetE(var Rep: Report "LT RIT T10 P2 E"; NewValue: Text)
+    begin
+        Rep.SetGlobal(NewValue);
+    end;
+
+    procedure SetB(var Rep: Report "LT RIT T10 P2 B"; NewValue: Text)
+    begin
+        Rep.SetGlobal(NewValue);
+    end;
+
+}
+

@@ -10,6 +10,7 @@
 // Group 1 (G1_): the structure of the data items: two, three and five top-level items over one table without a link, a linked child and grandchild, a chain of five, a parent with four
 //   children, nested items below the first of two top-level items, five items in two trees, nested temporary items.
 // Group 3 (G3_): the result of SaveAs dropped or used; cells 12 (R4's features with R9's OnPreReport, LP) and 12b (a report with a rendering section and R9's OnPreReport), each without and with an error in OnPreReport.
+// Group 4 (G4_): the first use of a report variable (cells 13 to 18): a public procedure or function sets a value, then UseRequestPage(false) and Run; what OnPreReport and OnPostReport saw is logged.
 // Facts: measured on BC 29.0, see the Expect lines (the 27.5 and 28.5 legs come from the CI run of this pull request).
 // BC versions: 29.0 measured locally; 27.5 and 28.5 by the CI of this pull request
 
@@ -294,7 +295,7 @@ codeunit 90007 "LT RIT Twin10 Tests"
         Log.Take();
         OpResult := '';
         ClearLastError();
-        asserterror Dispatch10(Form, IdOf(Fam, V));
+        asserterror Dispatch10(Form, IdOf(Fam, V), V);
         if GetLastErrorText() = 'LT RIT no error' then
             Verdict := 'ok'
         else begin
@@ -319,7 +320,7 @@ codeunit 90007 "LT RIT Twin10 Tests"
         Observer.Observe('equal', Format(OutcomeA = OutcomeB));
     end;
 
-    local procedure Dispatch10(Form: Text; Id: Integer)
+    local procedure Dispatch10(Form: Text; Id: Integer; V: Text)
     var
         Out: OutStream;
         Ref: RecordRef;
@@ -327,6 +328,18 @@ codeunit 90007 "LT RIT Twin10 Tests"
         Bln: Boolean;
     begin
         case Form of
+            'C13':
+                OpG4C13(V);
+            'C14':
+                OpG4C14(V);
+            'C15':
+                OpG4C15(V);
+            'C16':
+                OpG4C16(V);
+            'C17':
+                OpG4C17(V);
+            'C18':
+                OpG4C18(V);
             'Run':
                 Report.Run(Id, false);
             'SA':
@@ -366,6 +379,280 @@ codeunit 90007 "LT RIT Twin10 Tests"
                     Bln := Report.SaveAs(Id, '', ReportFormat::Xml, Out, Ref);
                     Ref.Close();
                     Res('ret=' + Format(Bln) + ' xml=' + XmlText10());
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpG4C13(V: Text)
+    var
+        RN: Report "LT RIT T10 P2 N";
+        RNb: Report "LT RIT T10 P2 N";
+        RX: Report "LT RIT T10 P2 X";
+        RXb: Report "LT RIT T10 P2 X";
+        RE: Report "LT RIT T10 P2 E";
+        REb: Report "LT RIT T10 P2 E";
+        RB: Report "LT RIT T10 P2 B";
+        RBb: Report "LT RIT T10 P2 B";
+        Helper: Codeunit "LT RIT T10 P2 Helper";
+    begin
+        case V of
+            'N':
+                begin
+                    RN.SetGlobal('G');
+                    RN.UseRequestPage(false);
+                    RN.Run();
+                end;
+            'X':
+                begin
+                    RX.SetGlobal('G');
+                    RX.UseRequestPage(false);
+                    RX.Run();
+                end;
+            'E':
+                begin
+                    RE.SetGlobal('G');
+                    RE.UseRequestPage(false);
+                    RE.Run();
+                end;
+            'B':
+                begin
+                    RB.SetGlobal('G');
+                    RB.UseRequestPage(false);
+                    RB.Run();
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpG4C14(V: Text)
+    var
+        RN: Report "LT RIT T10 P2 N";
+        RNb: Report "LT RIT T10 P2 N";
+        RX: Report "LT RIT T10 P2 X";
+        RXb: Report "LT RIT T10 P2 X";
+        RE: Report "LT RIT T10 P2 E";
+        REb: Report "LT RIT T10 P2 E";
+        RB: Report "LT RIT T10 P2 B";
+        RBb: Report "LT RIT T10 P2 B";
+        Helper: Codeunit "LT RIT T10 P2 Helper";
+    begin
+        case V of
+            'N':
+                begin
+                    Res('ret=' + Format(RN.Mark('G')));
+                    RN.UseRequestPage(false);
+                    RN.Run();
+                end;
+            'X':
+                begin
+                    Res('ret=' + Format(RX.Mark('G')));
+                    RX.UseRequestPage(false);
+                    RX.Run();
+                end;
+            'E':
+                begin
+                    Res('ret=' + Format(RE.Mark('G')));
+                    RE.UseRequestPage(false);
+                    RE.Run();
+                end;
+            'B':
+                begin
+                    Res('ret=' + Format(RB.Mark('G')));
+                    RB.UseRequestPage(false);
+                    RB.Run();
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpG4C15(V: Text)
+    var
+        RN: Report "LT RIT T10 P2 N";
+        RNb: Report "LT RIT T10 P2 N";
+        RX: Report "LT RIT T10 P2 X";
+        RXb: Report "LT RIT T10 P2 X";
+        RE: Report "LT RIT T10 P2 E";
+        REb: Report "LT RIT T10 P2 E";
+        RB: Report "LT RIT T10 P2 B";
+        RBb: Report "LT RIT T10 P2 B";
+        Helper: Codeunit "LT RIT T10 P2 Helper";
+    begin
+        case V of
+            'N':
+                begin
+                    Helper.SetN(RN, 'G');
+                    RN.UseRequestPage(false);
+                    RN.Run();
+                end;
+            'X':
+                begin
+                    Helper.SetX(RX, 'G');
+                    RX.UseRequestPage(false);
+                    RX.Run();
+                end;
+            'E':
+                begin
+                    Helper.SetE(RE, 'G');
+                    RE.UseRequestPage(false);
+                    RE.Run();
+                end;
+            'B':
+                begin
+                    Helper.SetB(RB, 'G');
+                    RB.UseRequestPage(false);
+                    RB.Run();
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpG4C16(V: Text)
+    var
+        RN: Report "LT RIT T10 P2 N";
+        RNb: Report "LT RIT T10 P2 N";
+        RX: Report "LT RIT T10 P2 X";
+        RXb: Report "LT RIT T10 P2 X";
+        RE: Report "LT RIT T10 P2 E";
+        REb: Report "LT RIT T10 P2 E";
+        RB: Report "LT RIT T10 P2 B";
+        RBb: Report "LT RIT T10 P2 B";
+        Helper: Codeunit "LT RIT T10 P2 Helper";
+    begin
+        case V of
+            'N':
+                begin
+                    RN.SetGlobal('one');
+                    RNb.SetGlobal('two');
+                    RN.UseRequestPage(false);
+                    RN.Run();
+                    RNb.UseRequestPage(false);
+                    RNb.Run();
+                end;
+            'X':
+                begin
+                    RX.SetGlobal('one');
+                    RXb.SetGlobal('two');
+                    RX.UseRequestPage(false);
+                    RX.Run();
+                    RXb.UseRequestPage(false);
+                    RXb.Run();
+                end;
+            'E':
+                begin
+                    RE.SetGlobal('one');
+                    REb.SetGlobal('two');
+                    RE.UseRequestPage(false);
+                    RE.Run();
+                    REb.UseRequestPage(false);
+                    REb.Run();
+                end;
+            'B':
+                begin
+                    RB.SetGlobal('one');
+                    RBb.SetGlobal('two');
+                    RB.UseRequestPage(false);
+                    RB.Run();
+                    RBb.UseRequestPage(false);
+                    RBb.Run();
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpG4C17(V: Text)
+    var
+        RN: Report "LT RIT T10 P2 N";
+        RNb: Report "LT RIT T10 P2 N";
+        RX: Report "LT RIT T10 P2 X";
+        RXb: Report "LT RIT T10 P2 X";
+        RE: Report "LT RIT T10 P2 E";
+        REb: Report "LT RIT T10 P2 E";
+        RB: Report "LT RIT T10 P2 B";
+        RBb: Report "LT RIT T10 P2 B";
+        Helper: Codeunit "LT RIT T10 P2 Helper";
+    begin
+        case V of
+            'N':
+                begin
+                    RN.SetGlobal('one');
+                    RNb.SetGlobal('two');
+                    RNb.UseRequestPage(false);
+                    RN.UseRequestPage(false);
+                    RN.Run();
+                    RNb.Run();
+                end;
+            'X':
+                begin
+                    RX.SetGlobal('one');
+                    RXb.SetGlobal('two');
+                    RXb.UseRequestPage(false);
+                    RX.UseRequestPage(false);
+                    RX.Run();
+                    RXb.Run();
+                end;
+            'E':
+                begin
+                    RE.SetGlobal('one');
+                    REb.SetGlobal('two');
+                    REb.UseRequestPage(false);
+                    RE.UseRequestPage(false);
+                    RE.Run();
+                    REb.Run();
+                end;
+            'B':
+                begin
+                    RB.SetGlobal('one');
+                    RBb.SetGlobal('two');
+                    RBb.UseRequestPage(false);
+                    RB.UseRequestPage(false);
+                    RB.Run();
+                    RBb.Run();
+                end;
+        end;
+        Error('LT RIT no error');
+    end;
+
+    local procedure OpG4C18(V: Text)
+    var
+        RN: Report "LT RIT T10 P2 N";
+        RNb: Report "LT RIT T10 P2 N";
+        RX: Report "LT RIT T10 P2 X";
+        RXb: Report "LT RIT T10 P2 X";
+        RE: Report "LT RIT T10 P2 E";
+        REb: Report "LT RIT T10 P2 E";
+        RB: Report "LT RIT T10 P2 B";
+        RBb: Report "LT RIT T10 P2 B";
+        Helper: Codeunit "LT RIT T10 P2 Helper";
+    begin
+        case V of
+            'N':
+                begin
+                    RN.SetGlobal('A');
+                    RN.SetOther('B');
+                    RN.UseRequestPage(false);
+                    RN.Run();
+                end;
+            'X':
+                begin
+                    RX.SetGlobal('A');
+                    RX.SetOther('B');
+                    RX.UseRequestPage(false);
+                    RX.Run();
+                end;
+            'E':
+                begin
+                    RE.SetGlobal('A');
+                    RE.SetOther('B');
+                    RE.UseRequestPage(false);
+                    RE.Run();
+                end;
+            'B':
+                begin
+                    RB.SetGlobal('A');
+                    RB.SetOther('B');
+                    RB.UseRequestPage(false);
+                    RB.Run();
                 end;
         end;
         Error('LT RIT no error');
@@ -1836,6 +2123,186 @@ codeunit 90007 "LT RIT Twin10 Tests"
         Twin10('G312bF', 'SARID', 'B');
         Observer.Expect('twin N', 'error Dialog own | log=pre; | ');
         Observer.Expect('declaring B', 'error Dialog own | log=pre; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G4_13_Procedure_X_vs_N()
+    begin
+        Twin10('G4', 'C13', 'X');
+        Observer.Expect('twin N', 'ok | log=pre G/;post G/; | ');
+        Observer.Expect('declaring X', 'ok | log=pre G/;post G/; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G4_13_Procedure_E_vs_N()
+    begin
+        Twin10('G4', 'C13', 'E');
+        Observer.Expect('twin N', 'ok | log=pre G/;post G/; | ');
+        Observer.Expect('declaring E', 'ok | log=pre G/;post G/; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G4_13_Procedure_B_vs_N()
+    begin
+        Twin10('G4', 'C13', 'B');
+        Observer.Expect('twin N', 'ok | log=pre G/;post G/; | ');
+        Observer.Expect('declaring B', 'ok | log=pre G/;post G/; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G4_14_Function_X_vs_N()
+    begin
+        Twin10('G4', 'C14', 'X');
+        Observer.Expect('twin N', 'ok | log=pre G/;post G/; | ret=41');
+        Observer.Expect('declaring X', 'ok | log=pre G/;post G/; | ret=41');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G4_14_Function_E_vs_N()
+    begin
+        Twin10('G4', 'C14', 'E');
+        Observer.Expect('twin N', 'ok | log=pre G/;post G/; | ret=41');
+        Observer.Expect('declaring E', 'ok | log=pre G/;post G/; | ret=41');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G4_14_Function_B_vs_N()
+    begin
+        Twin10('G4', 'C14', 'B');
+        Observer.Expect('twin N', 'ok | log=pre G/;post G/; | ret=41');
+        Observer.Expect('declaring B', 'ok | log=pre G/;post G/; | ret=41');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G4_15_VarParameter_X_vs_N()
+    begin
+        Twin10('G4', 'C15', 'X');
+        Observer.Expect('twin N', 'ok | log=pre G/;post G/; | ');
+        Observer.Expect('declaring X', 'ok | log=pre G/;post G/; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G4_15_VarParameter_E_vs_N()
+    begin
+        Twin10('G4', 'C15', 'E');
+        Observer.Expect('twin N', 'ok | log=pre G/;post G/; | ');
+        Observer.Expect('declaring E', 'ok | log=pre G/;post G/; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G4_15_VarParameter_B_vs_N()
+    begin
+        Twin10('G4', 'C15', 'B');
+        Observer.Expect('twin N', 'ok | log=pre G/;post G/; | ');
+        Observer.Expect('declaring B', 'ok | log=pre G/;post G/; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G4_16_TwoVariablesInOrder_X_vs_N()
+    begin
+        Twin10('G4', 'C16', 'X');
+        Observer.Expect('twin N', 'ok | log=pre one/;post one/;pre two/;post two/; | ');
+        Observer.Expect('declaring X', 'ok | log=pre one/;post one/;pre two/;post two/; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G4_16_TwoVariablesInOrder_E_vs_N()
+    begin
+        Twin10('G4', 'C16', 'E');
+        Observer.Expect('twin N', 'ok | log=pre one/;post one/;pre two/;post two/; | ');
+        Observer.Expect('declaring E', 'ok | log=pre one/;post one/;pre two/;post two/; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G4_16_TwoVariablesInOrder_B_vs_N()
+    begin
+        Twin10('G4', 'C16', 'B');
+        Observer.Expect('twin N', 'ok | log=pre one/;post one/;pre two/;post two/; | ');
+        Observer.Expect('declaring B', 'ok | log=pre one/;post one/;pre two/;post two/; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G4_17_TwoVariablesInterleaved_X_vs_N()
+    begin
+        Twin10('G4', 'C17', 'X');
+        Observer.Expect('twin N', 'ok | log=pre one/;post one/;pre two/;post two/; | ');
+        Observer.Expect('declaring X', 'ok | log=pre one/;post one/;pre two/;post two/; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G4_17_TwoVariablesInterleaved_E_vs_N()
+    begin
+        Twin10('G4', 'C17', 'E');
+        Observer.Expect('twin N', 'ok | log=pre one/;post one/;pre two/;post two/; | ');
+        Observer.Expect('declaring E', 'ok | log=pre one/;post one/;pre two/;post two/; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G4_17_TwoVariablesInterleaved_B_vs_N()
+    begin
+        Twin10('G4', 'C17', 'B');
+        Observer.Expect('twin N', 'ok | log=pre one/;post one/;pre two/;post two/; | ');
+        Observer.Expect('declaring B', 'ok | log=pre one/;post one/;pre two/;post two/; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G4_18_TwoProcedures_X_vs_N()
+    begin
+        Twin10('G4', 'C18', 'X');
+        Observer.Expect('twin N', 'ok | log=pre A/B;post A/B; | ');
+        Observer.Expect('declaring X', 'ok | log=pre A/B;post A/B; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G4_18_TwoProcedures_E_vs_N()
+    begin
+        Twin10('G4', 'C18', 'E');
+        Observer.Expect('twin N', 'ok | log=pre A/B;post A/B; | ');
+        Observer.Expect('declaring E', 'ok | log=pre A/B;post A/B; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G4_18_TwoProcedures_B_vs_N()
+    begin
+        Twin10('G4', 'C18', 'B');
+        Observer.Expect('twin N', 'ok | log=pre A/B;post A/B; | ');
+        Observer.Expect('declaring B', 'ok | log=pre A/B;post A/B; | ');
         Observer.Expect('equal', 'Yes');
         Observer.Verify();
     end;
