@@ -247,7 +247,7 @@ jobs:
         run: |
           git fetch --no-tags --quiet origin \
             +refs/heads/${{ github.ref_name }}:refs/remotes/origin/${{ github.ref_name }} || true
-          BASE_REF=origin/${{ github.ref_name }} \
+          ADVISORY=1 BASE_REF=origin/${{ github.ref_name }} \
             python3 .github/scripts/check-cross-pr-object-ids.py
 
   coverage-facts:
@@ -309,6 +309,10 @@ jobs:
       shards: ${{ steps.shards.outputs.shards || '{}' }}
       # The seed files of the slim al-language app of a pull request (base64 JSON), or '' for the full app (.github/scripts/slim-app.py).
       slim_seeds: ${{ steps.slim.outputs.slim_seeds_b64 }}
+      # The job `base` (publish once, CONTRIBUTING.md): its matrix, whether it runs, and the app dirs it publishes (.github/scripts/ci-base.py).
+      base_matrix: ${{ steps.base.outputs.base_matrix || '{"include":[]}' }}
+      base_any: ${{ steps.base.outputs.base_any || 'false' }}
+      base_app_dirs: ${{ steps.base.outputs.base_app_dirs }}
       # {side test app dir: seed files (base64 JSON) of its slim al-language, or ''}: the apps that depend on al-language publish only what they name
       # (.github/scripts/slim-app.py side). '' (or the step failed, '{}' read as missing) runs the full app.
       slim_side: ${{ steps.slim_side.outputs.slim_side || '{}' }}
@@ -497,9 +501,80 @@ jobs:
           python3 .github/scripts/ci-shards.py plan --ci-yml .github/workflows/ci.yml --versions "$MATRIX" \
             --file .github/ci-shards.json --event "$EVENT" --selection "$RUNNER_TEMP/selection.json" --github
 
+      # Publish once: the versions that need the base database (a leg that uses it has a shard to run), and the apps the base
+      # publishes. No base in a pull request with a slim app: its legs publish the slim app themselves. A failed step leaves no
+      # base, and every leg publishes its own apps, as before this job existed.
+      - id: base
+        name: Plan the base database
+        continue-on-error: true
+        env:
+          MATRIX: ${{ steps.set.outputs.matrix }}
+          SHARDS: ${{ steps.shards.outputs.shards }}
+          SLIM: ${{ steps.slim.outputs.slim_seeds_b64 }}
+        run: |
+          python3 .github/scripts/ci-base.py plan --ci-yml .github/workflows/ci.yml --versions "$MATRIX" --shards "$SHARDS" --slim-seeds "$SLIM" --github
+
+  # PUBLISH ONCE (CONTRIBUTING.md, "Publish once"). Publishing al-language and the apps below took 22 to 37 minutes in every
+  # leg and shard (3 BC versions x 40 jobs). This job publishes them once per BC version, backs up the database and uploads it
+  # (bc-linux backup_database); the jobs that pass `base_database` restore it and publish only the apps they list after these.
+  # Same inputs as the job `test` (apps, order, image, settings, build), so the database is the one `test` builds today; no tests
+  # run here (codeunit_range ""). A job that uses it must list these apps first, in this order (ci-base.py check).
+  # The backup (0.55 GB per version) stays 14 days like the JUnit artifacts, so "Re-run failed jobs" works; the job base-cleanup
+  # deletes it once every job that uses it passed.
+  base:
+    name: Base database ${{ matrix.bc_version }}
+    needs: prepare
+    if: ${{ needs.prepare.outputs.base_any == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.base_matrix) }}
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@a249bcc9cc092ef000ec5f981387675ee6d75555
+    permissions:
+      contents: read
+      actions: write
+    with:
+      bc_linux_ref:           "a249bcc9cc092ef000ec5f981387675ee6d75555"
+      runner_image:           "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
+      bc_version:             ${{ matrix.bc_version }}
+      bc_country:             "w1"
+      app_dirs: |
+        tests/al-language-internals-fixture
+        tests/al-language-xapp-a
+        tests/al-language-xapp-d
+        tests/al-language-xapp-b
+        tests/al-language-xapp-c
+        tests/al-language-xapp-n
+        tests/al-language-xapp-t
+        tests/al-language-xapp-e
+        tests/al-language-xapp-p
+        tests/al-language-xapp-q
+        tests/al-language-xapp-r
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
+        tests/al-language-support
+      test_app_dirs:          "tests/al-language"
+      codeunit_range:         ""
+      backup_database:        true
+      backup_retention_days:  14
+      artifact_name_suffix:   ${{ format('base-{0}', matrix.bc_version) }}
+      preprocessor_symbols:   ${{ matrix.preprocessor_symbols }}
+      al_tool_version:        "30.0.43.45776-beta"
+      runtime_version:        ${{ matrix.runtime }}
+      bc_artifact_url:        ${{ matrix.bc_artifact_url }}
+      sql_image:              "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
+      sql_memory_limit_mb:    4096
+      # The full app needs more memory at its publish than the runner has (add-swap.sh says how much).
+      pre_compile_script:     bash .github/scripts/add-swap.sh
+      timeout_minutes:        110
+      publish_timeout:        "3600"
+      rdlc_renderer:          true
+      rdlc_trust_layouts:     true
+
   test:
     name: BC ${{ matrix.bc_version }}
-    needs: prepare
+    needs: [prepare, base]
+    # Runs whatever the result of the job base: without its database the legs publish their own apps.
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
@@ -511,6 +586,11 @@ jobs:
       contents: read
       actions: write
     with:
+      # Publish once: the database of the job base (every app of its list, al-language last, is in it), or '' to publish them here.
+      # bc-linux skips al-language.app in the test run too (skip_publish_app_ids, PR 288): a restored al-language.app is not
+      # byte-equal to this shard's own build, and publishing it again took 581 s and ended in HTTP 100.
+      base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language']) }}
       # A pull request's slim seeds, else 'per-shard' when the plan gave the shards their own seeds (unit shards, ci-shards.py), else the full app.
       slim_seeds_b64:       ${{ needs.prepare.outputs.slim_seeds || (contains(toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language']), '"seeds"') && 'per-shard' || '') }}
@@ -900,7 +980,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: aldevtools/MsDyn365Bc.On.Linux
-          ref: 8408200edfbd10097fd7efcf486654bc4aea1a02
+          ref: a249bcc9cc092ef000ec5f981387675ee6d75555
           path: bc-linux
       - if: ${{ steps.affected.outputs.run == '1' }}
         uses: actions/setup-dotnet@v4
@@ -945,7 +1025,9 @@ jobs:
   # Not a required status check yet: its checks are named "BC Install Session <ver> / test".
   test-install-session:
     name: BC Install Session ${{ matrix.bc_version }}
-    needs: prepare
+    needs: [prepare, base]
+    # Runs whatever the result of the job base: without its database the legs publish their own apps.
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
@@ -954,6 +1036,9 @@ jobs:
       contents: read
       actions: write
     with:
+      # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
+      base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-install-session']) }}
       slim_seeds_b64:       ${{ fromJson(needs.prepare.outputs.slim_side)['tests/al-language-install-session'] }}
       runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
@@ -996,7 +1081,9 @@ jobs:
   # Not a required status check: its checks are named "BC Login Session <ver> / test".
   test-login-session:
     name: BC Login Session ${{ matrix.bc_version }}
-    needs: prepare
+    needs: [prepare, base]
+    # Runs whatever the result of the job base: without its database the legs publish their own apps.
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
@@ -1005,6 +1092,9 @@ jobs:
       contents: read
       actions: write
     with:
+      # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
+      base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-login-session']) }}
       slim_seeds_b64:       ${{ fromJson(needs.prepare.outputs.slim_side)['tests/al-language-login-session'] }}
       runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
@@ -1053,7 +1143,9 @@ jobs:
   # Not a required status check: its checks are named "BC Implied App <ver> / test".
   test-implied-app:
     name: BC Implied App ${{ matrix.bc_version }}
-    needs: prepare
+    needs: [prepare, base]
+    # Runs whatever the result of the job base: without its database the legs publish their own apps.
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
@@ -1062,6 +1154,9 @@ jobs:
       contents: read
       actions: write
     with:
+      # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
+      base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-implied-app']) }}
       slim_seeds_b64:       ${{ fromJson(needs.prepare.outputs.slim_side)['tests/al-language-implied-app'] }}
       runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
@@ -1111,6 +1206,26 @@ jobs:
       sql_image:            "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
       rdlc_renderer:        true
       rdlc_trust_layouts:   true
+
+  # Publish once: the base databases are only needed to re-run a failed job that restores one. When every job that uses them passed
+  # there is nothing left to re-run, so delete them (0.55 GB per BC version).
+  base-cleanup:
+    name: Delete the base databases
+    needs: [base, test, test-install-session, test-login-session, test-implied-app]
+    if: ${{ !cancelled() && needs.base.result == 'success' && needs.test.result == 'success' && needs.test-install-session.result == 'success' && needs.test-login-session.result == 'success' && needs.test-implied-app.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+    steps:
+      - name: Delete the artifacts database-base-<bc version>
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.name | startswith("database-base-")) | "\(.id) \(.name)"' \
+            | while read -r id name; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" && echo "deleted $name ($id)"; done
 
   # The results manifest of a green full master run (scheduled, or by hand without inputs) (CONTRIBUTING.md, "BC build and result provenance"): one JSON
   # file, the artifact results-manifest, that names the run, its commit and, per BC version, the build and the codeunits

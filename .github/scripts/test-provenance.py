@@ -309,7 +309,8 @@ def main():
     # ---- the real workflows ----
     ci = (HERE.parent / 'workflows' / 'ci.yml').read_text()
     leg = (HERE.parent / 'workflows' / 'bc-leg.yml').read_text()
-    calls = ci.count('uses: ./.github/workflows/bc-leg.yml')
+    # every job that starts a BC run: the legs (bc-leg.yml) and the job base (bc-test-from-source.yml directly)
+    calls = ci.count('uses: ./.github/workflows/bc-leg.yml') + len(re.findall(r'^    uses: .*/bc-test-from-source\.yml@', ci, re.M))
     check('real ci.yml: no artifact URL is written in the test jobs', 'bcartifacts' not in ci and 'bcinsider' not in ci)
     check('real ci.yml: every leg takes the resolved URL',
           len(re.findall(r'^\s+bc_artifact_url:\s+\$\{\{ matrix\.bc_artifact_url \}\}$', ci, re.M)) == calls, calls)
