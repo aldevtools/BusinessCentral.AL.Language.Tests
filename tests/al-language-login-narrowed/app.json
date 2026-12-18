@@ -1,0 +1,43 @@
+{
+  "id": "3b7d2c9e-6a41-4f0e-9c58-d1e2f7a4b603",
+  "name": "AL Language Coverage Tests (Login Narrowed)",
+  "publisher": "AL Language",
+  "version": "1.0.0.0",
+  "brief": "The second login and setup-ask probe (al-runner PR 10124): login holders changed by later test codeunits, and the setup ask of GetDatabaseTableTriggerSetup on the shapes that PR left to the main path.",
+  "description": "Its OnAfterLogin and Global Triggers subscribers are global: they change every session of the CI job that publishes the app (SingleInstance state, IsolatedStorage, setup asks of its own tables). The app runs in its own CI job, test-login-narrowed.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "name": "AL Language Coverage Tests",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f",
+      "name": "System Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 80426,
+      "to": 80485
+    }
+  ],
+  "features": [],
+  "runtime": "18.0",
+  "target": "Cloud",
+  "resourceExposurePolicy": {
+    "allowDebugging": true,
+    "allowDownloadingSource": true,
+    "includeSourceInSymbolFile": true
+  }
+}
