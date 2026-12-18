@@ -157,13 +157,12 @@ codeunit 54283 "BRW T W_E0_Agcr"
         Log.Start(Hide, Raise);
     end;
 
-    local procedure Finish()
+    local procedure Dump()
     var
         R: Record "BRW Row";
     begin
         Log.Fact('rows', Format(R.Count()));
         Log.Dump(Observer);
-        Observer.Finish();
     end;
 
     local procedure OpenAndRead(Kind: Text; Post: Text)
@@ -265,6 +264,20 @@ codeunit 54283 "BRW T W_E0_Agcr"
     begin
         Setup(0, true, 0);
         OpenAndRead('Edit', 'none');
-        Finish();
+        Dump();
+        Observer.Expect('trail', 'Init;Open;New;AGCR;New;AGCR;|;<close>;QClose;Close;');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', '');
+        Observer.Expect('open.last', '');
+        Observer.Expect('first', 'No');
+        Observer.Expect('r1.id', '0');
+        Observer.Expect('r1.name', '');
+        Observer.Expect('r1.edId', 'Yes');
+        Observer.Expect('pre.close.last', '');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('end.last', '');
+        Observer.Expect('end.code', '');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 }

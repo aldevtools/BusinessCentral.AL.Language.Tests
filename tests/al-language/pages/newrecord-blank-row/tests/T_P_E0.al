@@ -157,13 +157,12 @@ codeunit 54262 "BRW T P_E0"
         Log.Start(Hide, Raise);
     end;
 
-    local procedure Finish()
+    local procedure Dump()
     var
         R: Record "BRW Row";
     begin
         Log.Fact('rows', Format(R.Count()));
         Log.Dump(Observer);
-        Observer.Finish();
     end;
 
     local procedure OpenAndRead(Kind: Text; Post: Text)
@@ -265,7 +264,21 @@ codeunit 54262 "BRW T P_E0"
     begin
         Setup(0, true, 0);
         OpenAndRead('Edit', 'none');
-        Finish();
+        Dump();
+        Observer.Expect('trail', 'Init;H.Open;Open;H.AGR;New;New;New;|;<close>;QClose;Close;');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', '');
+        Observer.Expect('open.last', '');
+        Observer.Expect('first', 'No');
+        Observer.Expect('r1.id', '0');
+        Observer.Expect('r1.name', '');
+        Observer.Expect('r1.edId', 'Yes');
+        Observer.Expect('pre.close.last', '');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('end.last', '');
+        Observer.Expect('end.code', '');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -275,7 +288,21 @@ codeunit 54262 "BRW T P_E0"
     begin
         Setup(0, true, 1);
         OpenAndRead('Edit', 'none');
-        Finish();
+        Dump();
+        Observer.Expect('trail', 'Init;H.Open;Open;H.AGR;New;New;|;<close>;QClose;Close;');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', 'Dialog:TargetInvocation');
+        Observer.Expect('open.last', 'BRW new raised');
+        Observer.Expect('first', 'No');
+        Observer.Expect('r1.id', '');
+        Observer.Expect('r1.name', '');
+        Observer.Expect('r1.edId', 'No');
+        Observer.Expect('pre.close.last', 'BRW new raised');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('end.last', 'BRW new raised');
+        Observer.Expect('end.code', 'Dialog:TargetInvocation');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -285,7 +312,21 @@ codeunit 54262 "BRW T P_E0"
     begin
         Setup(0, true, 0);
         OpenAndRead('View', 'none');
-        Finish();
+        Dump();
+        Observer.Expect('trail', 'Init;H.Open;Open;H.AGR;New;|;<close>;QClose;Close;');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', '');
+        Observer.Expect('open.last', '');
+        Observer.Expect('first', 'No');
+        Observer.Expect('r1.id', '');
+        Observer.Expect('r1.name', '');
+        Observer.Expect('r1.edId', 'No');
+        Observer.Expect('pre.close.last', '');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('end.last', '');
+        Observer.Expect('end.code', '');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -299,7 +340,11 @@ codeunit 54262 "BRW T P_E0"
             Log.Fact('ae', 'caught')
         else
             Log.Fact('ae', 'ERR:' + GetLastErrorText());
-        Finish();
+        Dump();
+        Observer.Expect('trail', 'Init;H.Open;Open;H.AGR;New;New;New;<opened>;QClose;Close;<closed>;');
+        Observer.Expect('ae', 'ERR:An error was expected inside an ASSERTERROR statement.');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -313,6 +358,12 @@ codeunit 54262 "BRW T P_E0"
             Log.Fact('ae', 'caught')
         else
             Log.Fact('ae', 'ERR:' + GetLastErrorText());
-        Finish();
+        Dump();
+        Observer.Expect('trail', 'Init;H.Open;Open;H.AGR;New;');
+        Observer.Expect('ae.text', 'Page BRW H P_E0 - H1 has to close.');
+        Observer.Expect('ae.code', 'FormAbort:TestField');
+        Observer.Expect('ae', 'caught');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 }
