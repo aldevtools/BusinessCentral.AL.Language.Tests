@@ -2,8 +2,8 @@
 // Scope: in-scope (Cloud-compatible)
 // Fixtures used: local behavior-defining objects
 // BC versions: 27, 28, 29
-// Matrix: scans with and without a linked drilldown. Vary PackageCode and Description assertions,
-// Scan and Description reads, host writes and navigation between the first scan and drilldown.
+// Matrix: 0, 1, 2 and 257 PackageCode assertions, a Description assertion, scans without drilldown,
+// 1, 2, 256 and 257 Scan or Description reads, host writes and First before a linked drilldown.
 // Not measured: Other page types, custom navigation, propagation modes, and SetValue on the scan variable.
 
 // local object: the saved Document, linked CardPart, layout extension and scan control are the measured shape.
@@ -262,7 +262,7 @@ codeunit 59061 "PAG OpenNew Drilldown Tests"
     end;
 
     [Test]
-    procedure Scan_ManyPackageAssertions_UsesSecondPackage()
+    procedure Scan_257PackageAssertions_UsesSecondPackage()
     var
         Document: TestPage "PAG ON Refresh Document";
         Index: Integer;
