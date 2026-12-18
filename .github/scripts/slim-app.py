@@ -190,6 +190,20 @@ def whole_app_reads(text, tables, ids=()):
     return sorted(hits)
 
 
+def whole_app_reasons(tree, paths, config):
+    """One reason per file of `paths` (files of `tree`) that reads a listing of the whole app (full_tokens, full_tables, a number of
+    `platform_ids`): a slim app would list fewer objects, so such a test sees another app."""
+    full_tokens = set(config.get('full_tokens', []))
+    tables, ids = config.get('full_tables', []), platform_ids(config)
+    out = []
+    for p in sorted(paths):
+        hit = sorted({t for o in tree.files[p] for t in o.tokens} & full_tokens)
+        hit += whole_app_reads(tree.texts[p], tables, ids)
+        if hit:
+            out.append('%s names %s: it reads the metadata of the whole app' % (p, ', '.join(hit)))
+    return out
+
+
 def always_paths(tree, config):
     out = {}
     for prefix, why in config.get('always_prefixes', {}).items():
@@ -261,15 +275,9 @@ def plan(root, config, selection, git=None, base=None):
     if reasons:
         return full_path(reasons)
     kept = closure(tree, seeds, always)
-    full_tokens = set(config.get('full_tokens', []))
     # What a test can read is what the seeds reach. An always file that nothing reached is kept only for its global effect;
     # a subscriber in it runs only when its event is raised, by a test that names the publisher.
-    reached = closure(tree, seeds, always, with_always=False)
-    for p, why in sorted(reached.items()):
-        hit = sorted({t for o in tree.files[p] for t in o.tokens} & full_tokens)
-        hit += whole_app_reads(tree.texts[p], config.get('full_tables', []), platform_ids(config))
-        if hit:
-            reasons.append('%s names %s: it reads the metadata of the whole app' % (p, ', '.join(hit)))
+    reasons += whole_app_reasons(tree, closure(tree, seeds, always, with_always=False), config)
     if reasons:
         return full_path(reasons)
     total = len(tree.files)
@@ -295,21 +303,11 @@ def side_plan(root, config, side_app, tree=None):
     bad = [s for s in seeds if not SAFE_PATH.match(s)]
     if bad:
         reasons.append('a seed path has an unusual character: %s' % bad[0])
-    full_tokens = set(config.get('full_tokens', []))
-    tables = config.get('full_tables', [])
-    ids = platform_ids(config)
-    for p in sorted(side.files):  # the side app's own tests read the app they run beside
-        hit = sorted({t for o in side.files[p] for t in o.tokens} & full_tokens) + whole_app_reads(side.texts[p], tables, ids)
-        if hit:
-            reasons.append('%s names %s: it reads the metadata of the whole app' % (p, ', '.join(hit)))
+    reasons += whole_app_reasons(side, side.files, config)  # the side app's own tests read the app they run beside
     if reasons:
         return full_path(reasons)
     kept = closure(tree, seeds, always)
-    reached = closure(tree, seeds, always, with_always=False)
-    for p in sorted(reached):
-        hit = sorted({t for o in tree.files[p] for t in o.tokens} & full_tokens) + whole_app_reads(tree.texts[p], tables, ids)
-        if hit:
-            reasons.append('%s names %s: it reads the metadata of the whole app' % (p, ', '.join(hit)))
+    reasons += whole_app_reasons(tree, closure(tree, seeds, always, with_always=False), config)
     if reasons:
         return full_path(reasons)
     return {'mode': 'slim', 'reasons': [], 'seeds': sorted(seeds), 'keep': sorted(kept), 'files_total': len(tree.files),
