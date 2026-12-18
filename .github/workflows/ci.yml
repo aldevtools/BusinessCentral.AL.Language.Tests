@@ -538,6 +538,8 @@ jobs:
         tests/al-language-xapp-p
         tests/al-language-xapp-q
         tests/al-language-xapp-r
+        tests/al-language-xapp-u
+        tests/al-language-xapp-v
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -654,6 +656,8 @@ jobs:
         tests/al-language-xapp-p
         tests/al-language-xapp-q
         tests/al-language-xapp-r
+        tests/al-language-xapp-u
+        tests/al-language-xapp-v
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -707,6 +711,8 @@ jobs:
         tests/al-language-xapp-p
         tests/al-language-xapp-q
         tests/al-language-xapp-r
+        tests/al-language-xapp-u
+        tests/al-language-xapp-v
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -787,6 +793,8 @@ jobs:
         tests/al-language-xapp-p
         tests/al-language-xapp-q
         tests/al-language-xapp-r
+        tests/al-language-xapp-u
+        tests/al-language-xapp-v
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -844,6 +852,8 @@ jobs:
         tests/al-language-xapp-p
         tests/al-language-xapp-q
         tests/al-language-xapp-r
+        tests/al-language-xapp-u
+        tests/al-language-xapp-v
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -973,6 +983,8 @@ jobs:
         tests/al-language-xapp-p
         tests/al-language-xapp-q
         tests/al-language-xapp-r
+        tests/al-language-xapp-u
+        tests/al-language-xapp-v
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -1023,6 +1035,8 @@ jobs:
         tests/al-language-xapp-p
         tests/al-language-xapp-q
         tests/al-language-xapp-r
+        tests/al-language-xapp-u
+        tests/al-language-xapp-v
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -1081,6 +1095,8 @@ jobs:
         tests/al-language-xapp-p
         tests/al-language-xapp-q
         tests/al-language-xapp-r
+        tests/al-language-xapp-u
+        tests/al-language-xapp-v
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
