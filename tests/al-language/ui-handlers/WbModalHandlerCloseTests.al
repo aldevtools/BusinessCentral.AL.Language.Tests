@@ -48,10 +48,11 @@
 //   (the twin page over an empty table): refused -> FormCloseNotAllowed, allowed -> the handler error, as the twin. So the
 //   SourceTable and the stored row do not decide. ViaProc (the same twin page, RunModal as a statement in a local procedure
 //   that the test calls): refused -> the handler error (Dialog), trace Part:None; allowed -> the handler error, Part:None|Page:OK.
-//   So the asserterror statement decides, not the call site (separated in 120 cells on 27.5, 28.5 and 29.0 by the corpus
-//   maintainer, cells to follow in their own PR): asserterror on the RunModal call itself (every twin) turns a refused close
-//   into FormCloseNotAllowed; asserterror on a procedure that runs RunModal (every grid cell, and the ViaProc twin) keeps the
-//   handler error, the page not asked.
+//   The direct twins and ViaProc differ in three things at once (what asserterror wraps, where RunModal is called, where the
+//   page variable is declared), so these cells do not separate them. The corpus maintainer separated the three in 120 cells on
+//   27.5, 28.5 and 29.0, to be pinned in their own follow-up PR; their result: the asserterror statement decides, not the call
+//   site. asserterror on the RunModal call itself (every direct twin) turns a refused close into FormCloseNotAllowed; asserterror
+//   on a procedure that runs RunModal (every grid cell, and the ViaProc twin) keeps the handler error, the page not asked.
 // Not measured (non-lookup cells): a page with an unsaved row or a hidden part; a part that is not a ListPart; Page.RunModal with a record;
 //   a page whose OnQueryClosePage shows a dialog; a handler that closed the page before it raised; two parts (corpus PR 2352).
 
