@@ -78,6 +78,28 @@ table 79239 "XVS Tbl"
                 Rec.PParamWriteRead(xRec);
             27:
                 Rec.PXRecWriteParamRead(xRec);
+            28:
+                Rec.PSetViewNamed(xRec);
+            29:
+                Rec.PFpbNamed(xRec);
+            30:
+                Rec.PModalV(xRec);
+            31:
+                Rec.PModalK(xRec);
+            32:
+                Rec.PModalRec(xRec);
+            33:
+                Rec.PModalView(xRec);
+            34:
+                Rec.PRunPH(xRec);
+            35:
+                Rec.PRunPHK(xRec);
+            36:
+                Rec.PNamedFilterRead(xRec);
+            37:
+                Rec.PRunPRec(xRec);
+            38:
+                Rec.PModalKNamed(xRec);
         end;
         Log.Put('T.I!', xRec.K, xRec.V, Rec.K, Rec.V);
     end;
@@ -140,6 +162,28 @@ table 79239 "XVS Tbl"
                 Rec.PParamWriteRead(xRec);
             27:
                 Rec.PXRecWriteParamRead(xRec);
+            28:
+                Rec.PSetViewNamed(xRec);
+            29:
+                Rec.PFpbNamed(xRec);
+            30:
+                Rec.PModalV(xRec);
+            31:
+                Rec.PModalK(xRec);
+            32:
+                Rec.PModalRec(xRec);
+            33:
+                Rec.PModalView(xRec);
+            34:
+                Rec.PRunPH(xRec);
+            35:
+                Rec.PRunPHK(xRec);
+            36:
+                Rec.PNamedFilterRead(xRec);
+            37:
+                Rec.PRunPRec(xRec);
+            38:
+                Rec.PModalKNamed(xRec);
         end;
         Log.Put('T.D!', xRec.K, xRec.V, Rec.K, Rec.V);
     end;
@@ -202,6 +246,28 @@ table 79239 "XVS Tbl"
                 Rec.PParamWriteRead(xRec);
             27:
                 Rec.PXRecWriteParamRead(xRec);
+            28:
+                Rec.PSetViewNamed(xRec);
+            29:
+                Rec.PFpbNamed(xRec);
+            30:
+                Rec.PModalV(xRec);
+            31:
+                Rec.PModalK(xRec);
+            32:
+                Rec.PModalRec(xRec);
+            33:
+                Rec.PModalView(xRec);
+            34:
+                Rec.PRunPH(xRec);
+            35:
+                Rec.PRunPHK(xRec);
+            36:
+                Rec.PNamedFilterRead(xRec);
+            37:
+                Rec.PRunPRec(xRec);
+            38:
+                Rec.PModalKNamed(xRec);
         end;
         Log.Put('T.M!', xRec.K, xRec.V, Rec.K, Rec.V);
     end;
@@ -264,6 +330,28 @@ table 79239 "XVS Tbl"
                 Rec.PParamWriteRead(xRec);
             27:
                 Rec.PXRecWriteParamRead(xRec);
+            28:
+                Rec.PSetViewNamed(xRec);
+            29:
+                Rec.PFpbNamed(xRec);
+            30:
+                Rec.PModalV(xRec);
+            31:
+                Rec.PModalK(xRec);
+            32:
+                Rec.PModalRec(xRec);
+            33:
+                Rec.PModalView(xRec);
+            34:
+                Rec.PRunPH(xRec);
+            35:
+                Rec.PRunPHK(xRec);
+            36:
+                Rec.PNamedFilterRead(xRec);
+            37:
+                Rec.PRunPRec(xRec);
+            38:
+                Rec.PModalKNamed(xRec);
         end;
         Log.Put('T.R!', xRec.K, xRec.V, Rec.K, Rec.V);
     end;
@@ -482,6 +570,88 @@ table 79239 "XVS Tbl"
         xRec.V := 'xch';
         Log.Add('r ' + X.K + ',' + X.V);
     end;
+
+    procedure PSetViewNamed(var X: Record "XVS Tbl")
+    var
+        P: Page "XVS Card";
+    begin
+        xRec.SetRange(V, 'xf');
+        P.SetTableView(X);
+        Log.Add('pn ' + P.GetView() + ' ' + P.GetKV());
+    end;
+
+    procedure PFpbNamed(var X: Record "XVS Tbl")
+    var
+        F: FilterPageBuilder;
+    begin
+        xRec.SetRange(V, 'xf');
+        F.AddRecord('T', X);
+        Log.Add('fn ' + F.GetView('T', false));
+    end;
+
+    procedure PModalV(var X: Record "XVS Tbl")
+    begin
+        X.V := 'xch';
+        Page.RunModal(Page::"XVS Card2", xRec);
+    end;
+
+    procedure PModalK(var X: Record "XVS Tbl")
+    begin
+        X.K := 'B';
+        Page.RunModal(Page::"XVS Card2", xRec);
+    end;
+
+    procedure PModalRec(var X: Record "XVS Tbl")
+    var
+        P: Page "XVS Card2";
+    begin
+        X.V := 'xch';
+        P.SetRecord(xRec);
+        P.RunModal();
+    end;
+
+    procedure PModalView(var X: Record "XVS Tbl")
+    var
+        P: Page "XVS Card2";
+    begin
+        X.V := 'xch';
+        X.SetRange(V, 'sto');
+        P.SetTableView(xRec);
+        P.RunModal();
+    end;
+
+    procedure PRunPH(var X: Record "XVS Tbl")
+    begin
+        X.V := 'xch';
+        Page.Run(Page::"XVS Card2", xRec);
+    end;
+
+    procedure PRunPHK(var X: Record "XVS Tbl")
+    begin
+        X.K := 'B';
+        Page.Run(Page::"XVS Card2", xRec);
+    end;
+
+    procedure PNamedFilterRead(var X: Record "XVS Tbl")
+    begin
+        xRec.SetRange(V, 'xf');
+        Log.Add('nf ' + X.GetView());
+    end;
+
+    procedure PRunPRec(var X: Record "XVS Tbl")
+    var
+        P: Page "XVS Card2";
+    begin
+        X.V := 'xch';
+        P.SetRecord(xRec);
+        P.Run();
+    end;
+
+    procedure PModalKNamed(var X: Record "XVS Tbl")
+    begin
+        xRec.K := 'B';
+        Page.RunModal(Page::"XVS Card2", X);
+    end;
 }
 
 page 79241 "XVS Card"
@@ -508,6 +678,31 @@ page 79241 "XVS Card"
     procedure GetView(): Text
     begin
         exit(Rec.GetView());
+    end;
+}
+
+page 79244 "XVS Card2"
+{
+    PageType = Card;
+    SourceTable = "XVS Tbl";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(K; Rec.K) { ApplicationArea = All; }
+            field(V; Rec.V) { ApplicationArea = All; }
+        }
+    }
+
+    var
+        Log: Codeunit "XVS Log";
+
+    trigger OnOpenPage()
+    begin
+        Log.Add('op ' + Rec.K + ',' + Rec.V + ' ' + Rec.GetView());
     end;
 }
 
@@ -542,6 +737,32 @@ tableextension 79240 "XVS Tbl Ext" extends "XVS Tbl"
                 Rec.PNamedOnly(xRec);
             25:
                 Rec.PNamedThenParam(xRec);
+            26:
+                Rec.PParamWriteRead(xRec);
+            27:
+                Rec.PXRecWriteParamRead(xRec);
+            28:
+                Rec.PSetViewNamed(xRec);
+            29:
+                Rec.PFpbNamed(xRec);
+            30:
+                Rec.PModalV(xRec);
+            31:
+                Rec.PModalK(xRec);
+            32:
+                Rec.PModalRec(xRec);
+            33:
+                Rec.PModalView(xRec);
+            34:
+                Rec.PRunPH(xRec);
+            35:
+                Rec.PRunPHK(xRec);
+            36:
+                Rec.PNamedFilterRead(xRec);
+            37:
+                Rec.PRunPRec(xRec);
+            38:
+                Rec.PModalKNamed(xRec);
         end;
         Log.Put('E.BI!', xRec.K, xRec.V, Rec.K, Rec.V);
     end;
@@ -577,6 +798,32 @@ tableextension 79240 "XVS Tbl Ext" extends "XVS Tbl"
                 Rec.PNamedOnly(xRec);
             25:
                 Rec.PNamedThenParam(xRec);
+            26:
+                Rec.PParamWriteRead(xRec);
+            27:
+                Rec.PXRecWriteParamRead(xRec);
+            28:
+                Rec.PSetViewNamed(xRec);
+            29:
+                Rec.PFpbNamed(xRec);
+            30:
+                Rec.PModalV(xRec);
+            31:
+                Rec.PModalK(xRec);
+            32:
+                Rec.PModalRec(xRec);
+            33:
+                Rec.PModalView(xRec);
+            34:
+                Rec.PRunPH(xRec);
+            35:
+                Rec.PRunPHK(xRec);
+            36:
+                Rec.PNamedFilterRead(xRec);
+            37:
+                Rec.PRunPRec(xRec);
+            38:
+                Rec.PModalKNamed(xRec);
         end;
         Log.Put('E.AI!', xRec.K, xRec.V, Rec.K, Rec.V);
     end;
@@ -607,6 +854,32 @@ tableextension 79240 "XVS Tbl Ext" extends "XVS Tbl"
                 Rec.PNamedOnly(xRec);
             25:
                 Rec.PNamedThenParam(xRec);
+            26:
+                Rec.PParamWriteRead(xRec);
+            27:
+                Rec.PXRecWriteParamRead(xRec);
+            28:
+                Rec.PSetViewNamed(xRec);
+            29:
+                Rec.PFpbNamed(xRec);
+            30:
+                Rec.PModalV(xRec);
+            31:
+                Rec.PModalK(xRec);
+            32:
+                Rec.PModalRec(xRec);
+            33:
+                Rec.PModalView(xRec);
+            34:
+                Rec.PRunPH(xRec);
+            35:
+                Rec.PRunPHK(xRec);
+            36:
+                Rec.PNamedFilterRead(xRec);
+            37:
+                Rec.PRunPRec(xRec);
+            38:
+                Rec.PModalKNamed(xRec);
         end;
         Log.Put('E.BD!', xRec.K, xRec.V, Rec.K, Rec.V);
     end;
@@ -642,6 +915,32 @@ tableextension 79240 "XVS Tbl Ext" extends "XVS Tbl"
                 Rec.PNamedOnly(xRec);
             25:
                 Rec.PNamedThenParam(xRec);
+            26:
+                Rec.PParamWriteRead(xRec);
+            27:
+                Rec.PXRecWriteParamRead(xRec);
+            28:
+                Rec.PSetViewNamed(xRec);
+            29:
+                Rec.PFpbNamed(xRec);
+            30:
+                Rec.PModalV(xRec);
+            31:
+                Rec.PModalK(xRec);
+            32:
+                Rec.PModalRec(xRec);
+            33:
+                Rec.PModalView(xRec);
+            34:
+                Rec.PRunPH(xRec);
+            35:
+                Rec.PRunPHK(xRec);
+            36:
+                Rec.PNamedFilterRead(xRec);
+            37:
+                Rec.PRunPRec(xRec);
+            38:
+                Rec.PModalKNamed(xRec);
         end;
         Log.Put('E.AD!', xRec.K, xRec.V, Rec.K, Rec.V);
     end;
@@ -672,6 +971,32 @@ tableextension 79240 "XVS Tbl Ext" extends "XVS Tbl"
                 Rec.PNamedOnly(xRec);
             25:
                 Rec.PNamedThenParam(xRec);
+            26:
+                Rec.PParamWriteRead(xRec);
+            27:
+                Rec.PXRecWriteParamRead(xRec);
+            28:
+                Rec.PSetViewNamed(xRec);
+            29:
+                Rec.PFpbNamed(xRec);
+            30:
+                Rec.PModalV(xRec);
+            31:
+                Rec.PModalK(xRec);
+            32:
+                Rec.PModalRec(xRec);
+            33:
+                Rec.PModalView(xRec);
+            34:
+                Rec.PRunPH(xRec);
+            35:
+                Rec.PRunPHK(xRec);
+            36:
+                Rec.PNamedFilterRead(xRec);
+            37:
+                Rec.PRunPRec(xRec);
+            38:
+                Rec.PModalKNamed(xRec);
         end;
         Log.Put('E.BM!', xRec.K, xRec.V, Rec.K, Rec.V);
     end;
@@ -707,6 +1032,32 @@ tableextension 79240 "XVS Tbl Ext" extends "XVS Tbl"
                 Rec.PNamedOnly(xRec);
             25:
                 Rec.PNamedThenParam(xRec);
+            26:
+                Rec.PParamWriteRead(xRec);
+            27:
+                Rec.PXRecWriteParamRead(xRec);
+            28:
+                Rec.PSetViewNamed(xRec);
+            29:
+                Rec.PFpbNamed(xRec);
+            30:
+                Rec.PModalV(xRec);
+            31:
+                Rec.PModalK(xRec);
+            32:
+                Rec.PModalRec(xRec);
+            33:
+                Rec.PModalView(xRec);
+            34:
+                Rec.PRunPH(xRec);
+            35:
+                Rec.PRunPHK(xRec);
+            36:
+                Rec.PNamedFilterRead(xRec);
+            37:
+                Rec.PRunPRec(xRec);
+            38:
+                Rec.PModalKNamed(xRec);
         end;
         Log.Put('E.AM!', xRec.K, xRec.V, Rec.K, Rec.V);
     end;
@@ -737,6 +1088,32 @@ tableextension 79240 "XVS Tbl Ext" extends "XVS Tbl"
                 Rec.PNamedOnly(xRec);
             25:
                 Rec.PNamedThenParam(xRec);
+            26:
+                Rec.PParamWriteRead(xRec);
+            27:
+                Rec.PXRecWriteParamRead(xRec);
+            28:
+                Rec.PSetViewNamed(xRec);
+            29:
+                Rec.PFpbNamed(xRec);
+            30:
+                Rec.PModalV(xRec);
+            31:
+                Rec.PModalK(xRec);
+            32:
+                Rec.PModalRec(xRec);
+            33:
+                Rec.PModalView(xRec);
+            34:
+                Rec.PRunPH(xRec);
+            35:
+                Rec.PRunPHK(xRec);
+            36:
+                Rec.PNamedFilterRead(xRec);
+            37:
+                Rec.PRunPRec(xRec);
+            38:
+                Rec.PModalKNamed(xRec);
         end;
         Log.Put('E.BR!', xRec.K, xRec.V, Rec.K, Rec.V);
     end;
@@ -772,6 +1149,32 @@ tableextension 79240 "XVS Tbl Ext" extends "XVS Tbl"
                 Rec.PNamedOnly(xRec);
             25:
                 Rec.PNamedThenParam(xRec);
+            26:
+                Rec.PParamWriteRead(xRec);
+            27:
+                Rec.PXRecWriteParamRead(xRec);
+            28:
+                Rec.PSetViewNamed(xRec);
+            29:
+                Rec.PFpbNamed(xRec);
+            30:
+                Rec.PModalV(xRec);
+            31:
+                Rec.PModalK(xRec);
+            32:
+                Rec.PModalRec(xRec);
+            33:
+                Rec.PModalView(xRec);
+            34:
+                Rec.PRunPH(xRec);
+            35:
+                Rec.PRunPHK(xRec);
+            36:
+                Rec.PNamedFilterRead(xRec);
+            37:
+                Rec.PRunPRec(xRec);
+            38:
+                Rec.PModalKNamed(xRec);
         end;
         Log.Put('E.AR!', xRec.K, xRec.V, Rec.K, Rec.V);
     end;
@@ -872,5 +1275,10 @@ codeunit 79247 "XVS Runner"
     procedure Dump(): Text
     begin
         exit(Log.Dump());
+    end;
+
+    procedure Note(Line: Text)
+    begin
+        Log.Add(Line);
     end;
 }
