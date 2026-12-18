@@ -282,6 +282,127 @@ codeunit 90007 "LT RIT Twin10 Tests"
                     'B':
                         exit(Report::"LT RIT T10 G312bF B");
                 end;
+            'G519':
+                case V of
+                    'N':
+                        exit(Report::"LT RIT T10 G519 N");
+                    'X':
+                        exit(Report::"LT RIT T10 G519 X");
+                    'E':
+                        exit(Report::"LT RIT T10 G519 E");
+                    'B':
+                        exit(Report::"LT RIT T10 G519 B");
+                end;
+            'G520':
+                case V of
+                    'N':
+                        exit(Report::"LT RIT T10 G520 N");
+                    'X':
+                        exit(Report::"LT RIT T10 G520 X");
+                    'E':
+                        exit(Report::"LT RIT T10 G520 E");
+                    'B':
+                        exit(Report::"LT RIT T10 G520 B");
+                end;
+            'G521':
+                case V of
+                    'N':
+                        exit(Report::"LT RIT T10 G521 N");
+                    'X':
+                        exit(Report::"LT RIT T10 G521 X");
+                    'E':
+                        exit(Report::"LT RIT T10 G521 E");
+                    'B':
+                        exit(Report::"LT RIT T10 G521 B");
+                end;
+            'G528LP':
+                case V of
+                    'N':
+                        exit(Report::"LT RIT T10 G528LP N");
+                    'X':
+                        exit(Report::"LT RIT T10 G528LP X");
+                    'E':
+                        exit(Report::"LT RIT T10 G528LP E");
+                    'B':
+                        exit(Report::"LT RIT T10 G528LP B");
+                end;
+            'G528PO':
+                case V of
+                    'N':
+                        exit(Report::"LT RIT T10 G528PO N");
+                    'X':
+                        exit(Report::"LT RIT T10 G528PO X");
+                    'E':
+                        exit(Report::"LT RIT T10 G528PO E");
+                    'B':
+                        exit(Report::"LT RIT T10 G528PO B");
+                end;
+            'G522':
+                case V of
+                    'N':
+                        exit(Report::"LT RIT T10 G522 N");
+                    'X':
+                        exit(Report::"LT RIT T10 G522 X");
+                    'E':
+                        exit(Report::"LT RIT T10 G522 E");
+                    'B':
+                        exit(Report::"LT RIT T10 G522 B");
+                end;
+            'G523':
+                case V of
+                    'N':
+                        exit(Report::"LT RIT T10 G523 N");
+                    'X':
+                        exit(Report::"LT RIT T10 G523 X");
+                    'E':
+                        exit(Report::"LT RIT T10 G523 E");
+                    'B':
+                        exit(Report::"LT RIT T10 G523 B");
+                end;
+            'G524':
+                case V of
+                    'N':
+                        exit(Report::"LT RIT T10 G524 N");
+                    'X':
+                        exit(Report::"LT RIT T10 G524 X");
+                    'E':
+                        exit(Report::"LT RIT T10 G524 E");
+                    'B':
+                        exit(Report::"LT RIT T10 G524 B");
+                end;
+            'G525':
+                case V of
+                    'N':
+                        exit(Report::"LT RIT T10 G525 N");
+                    'X':
+                        exit(Report::"LT RIT T10 G525 X");
+                    'E':
+                        exit(Report::"LT RIT T10 G525 E");
+                    'B':
+                        exit(Report::"LT RIT T10 G525 B");
+                end;
+            'G526':
+                case V of
+                    'N':
+                        exit(Report::"LT RIT T10 G526 N");
+                    'X':
+                        exit(Report::"LT RIT T10 G526 X");
+                    'E':
+                        exit(Report::"LT RIT T10 G526 E");
+                    'B':
+                        exit(Report::"LT RIT T10 G526 B");
+                end;
+            'G527':
+                case V of
+                    'N':
+                        exit(Report::"LT RIT T10 G527 N");
+                    'X':
+                        exit(Report::"LT RIT T10 G527 X");
+                    'E':
+                        exit(Report::"LT RIT T10 G527 E");
+                    'B':
+                        exit(Report::"LT RIT T10 G527 B");
+                end;
         end;
     end;
 
@@ -290,7 +411,8 @@ codeunit 90007 "LT RIT Twin10 Tests"
     var
         Verdict: Text;
     begin
-        SeedRows();
+        if not Form.StartsWith('T28') then
+            SeedRows();
         Switch.SetFail(Fam.EndsWith('F'));
         Log.Take();
         OpResult := '';
@@ -325,6 +447,8 @@ codeunit 90007 "LT RIT Twin10 Tests"
         Out: OutStream;
         Ref: RecordRef;
         Ri: Record Integer;
+        Row: Record "LT RIT T10 Row";
+        Ins: Record "LT RIT T10 Ins";
         Bln: Boolean;
     begin
         case Form of
@@ -342,6 +466,45 @@ codeunit 90007 "LT RIT Twin10 Tests"
                 OpG4C18(V);
             'Run':
                 Report.Run(Id, false);
+            'POR':
+                begin
+                    Ins.DeleteAll();
+                    Report.Run(Id, false);
+                    Res('rows=' + Format(Row.Count()) + ' ins=' + Format(Ins.Count()));
+                end;
+            'T28SA':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Bln := Report.SaveAs(Id, '', ReportFormat::Xml, Out);
+                    Res('ret=' + Format(Bln) + ' xml=' + XmlText10());
+                end;
+            'T28PO':
+                Report.Run(Id, false);
+            'S21aU', 'S21aD', 'S21bU', 'S21cU', 'S21dD':
+                begin
+                    Clear(Blob);
+                    Blob.CreateOutStream(Out);
+                    Ref.Open(Database::"LT RIT T10 Row");
+                    Ref.Field(2).SetFilter('1 | 3');
+                    if not (Form in ['S21bU']) then begin
+                        Ref.CurrentKeyIndex(2);
+                        Ref.Ascending(false);
+                    end;
+                    if Form = 'S21cU' then
+                        Ref.Field(2).SetFilter('');
+                    if Form <> 'S21cU' then
+                        Ref.FindLast();
+                    if Form in ['S21aU', 'S21bU', 'S21cU'] then begin
+                        Bln := Report.SaveAs(Id, '', ReportFormat::Xml, Out, Ref);
+                        Res('ret=' + Format(Bln) + ' xml=' + XmlText10());
+                    end else begin
+                        Report.SaveAs(Id, '', ReportFormat::Xml, Out, Ref);
+                        Res('written=' + Format(Blob.Length() > 0) + ' xml=' + XmlText10());
+                    end;
+                    Res(OpResult + ' ref=' + Format(Ref.Field(1).Value) + '/' + Format(Ref.Ascending()));
+                end;
+
             'SA':
                 begin
                     Clear(Blob);
@@ -656,6 +819,26 @@ codeunit 90007 "LT RIT Twin10 Tests"
                 end;
         end;
         Error('LT RIT no error');
+    end;
+
+    [MessageHandler]
+    procedure MsgH(Msg: Text[1024])
+    begin
+        Log.Add('msg ' + Msg);
+    end;
+
+    [ConfirmHandler]
+    procedure ConfYes(Question: Text[1024]; var Reply: Boolean)
+    begin
+        Log.Add('confirm ' + Question);
+        Reply := true;
+    end;
+
+    [ConfirmHandler]
+    procedure ConfNo(Question: Text[1024]; var Reply: Boolean)
+    begin
+        Log.Add('confirm ' + Question);
+        Reply := false;
     end;
 
     local procedure XmlText10(): Text
@@ -2303,6 +2486,690 @@ codeunit 90007 "LT RIT Twin10 Tests"
         Twin10('G4', 'C18', 'B');
         Observer.Expect('twin N', 'ok | log=pre A/B;post A/B; | ');
         Observer.Expect('declaring B', 'ok | log=pre A/B;post A/B; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_19_LP_SA_X_vs_N()
+    begin
+        Twin10('G519', 'SA', 'X');
+        Observer.Expect('twin N', 'ok | log= | ret=Yes xml=( D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b ( D:C C:CNo=2 C:CVal=b ) D:P C:PNo=1 C:PVal=a ( D:C C:CNo=1 C:CVal=a ) ) ');
+        Observer.Expect('declaring X', 'ok | log= | ret=Yes xml=( D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b ( D:C C:CNo=2 C:CVal=b ) D:P C:PNo=1 C:PVal=a ( D:C C:CNo=1 C:CVal=a ) ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_19_LP_SA_E_vs_N()
+    begin
+        Twin10('G519', 'SA', 'E');
+        Observer.Expect('twin N', 'ok | log= | ret=Yes xml=( D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b ( D:C C:CNo=2 C:CVal=b ) D:P C:PNo=1 C:PVal=a ( D:C C:CNo=1 C:CVal=a ) ) ');
+        Observer.Expect('declaring E', 'ok | log= | ret=Yes xml=( D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b ( D:C C:CNo=2 C:CVal=b ) D:P C:PNo=1 C:PVal=a ( D:C C:CNo=1 C:CVal=a ) ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_19_LP_SA_B_vs_N()
+    begin
+        Twin10('G519', 'SA', 'B');
+        Observer.Expect('twin N', 'ok | log= | ret=Yes xml=( D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b ( D:C C:CNo=2 C:CVal=b ) D:P C:PNo=1 C:PVal=a ( D:C C:CNo=1 C:CVal=a ) ) ');
+        Observer.Expect('declaring B', 'ok | log= | ret=Yes xml=( D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b ( D:C C:CNo=2 C:CVal=b ) D:P C:PNo=1 C:PVal=a ( D:C C:CNo=1 C:CVal=a ) ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_19_LP_SAR_X_vs_N()
+    begin
+        Twin10('G519', 'SAR', 'X');
+        Observer.Expect('twin N', 'ok | log= | ret=Yes xml=( D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b ( D:C C:CNo=2 C:CVal=b ) D:P C:PNo=1 C:PVal=a ( D:C C:CNo=1 C:CVal=a ) ) ');
+        Observer.Expect('declaring X', 'ok | log= | ret=Yes xml=( D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b ( D:C C:CNo=2 C:CVal=b ) D:P C:PNo=1 C:PVal=a ( D:C C:CNo=1 C:CVal=a ) ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_19_LP_SAR_E_vs_N()
+    begin
+        Twin10('G519', 'SAR', 'E');
+        Observer.Expect('twin N', 'ok | log= | ret=Yes xml=( D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b ( D:C C:CNo=2 C:CVal=b ) D:P C:PNo=1 C:PVal=a ( D:C C:CNo=1 C:CVal=a ) ) ');
+        Observer.Expect('declaring E', 'ok | log= | ret=Yes xml=( D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b ( D:C C:CNo=2 C:CVal=b ) D:P C:PNo=1 C:PVal=a ( D:C C:CNo=1 C:CVal=a ) ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_19_LP_SAR_B_vs_N()
+    begin
+        Twin10('G519', 'SAR', 'B');
+        Observer.Expect('twin N', 'ok | log= | ret=Yes xml=( D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b ( D:C C:CNo=2 C:CVal=b ) D:P C:PNo=1 C:PVal=a ( D:C C:CNo=1 C:CVal=a ) ) ');
+        Observer.Expect('declaring B', 'ok | log= | ret=Yes xml=( D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b ( D:C C:CNo=2 C:CVal=b ) D:P C:PNo=1 C:PVal=a ( D:C C:CNo=1 C:CVal=a ) ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_20_LP_SA_X_vs_N()
+    begin
+        Twin10('G520', 'SA', 'X');
+        Observer.Expect('twin N', 'ok | log= | ret=Yes xml=( D:P C:PNo=1 C:PVal=a ( D:T C:TNo=1 C:TVal=a D:T C:TNo=101 C:TVal=a ) D:P C:PNo=2 C:PVal=b ( D:T C:TNo=2 C:TVal=b D:T C:TNo=102 C:TVal=b ) ) ');
+        Observer.Expect('declaring X', 'ok | log= | ret=Yes xml=( D:P C:PNo=1 C:PVal=a ( D:T C:TNo=1 C:TVal=a D:T C:TNo=101 C:TVal=a ) D:P C:PNo=2 C:PVal=b ( D:T C:TNo=2 C:TVal=b D:T C:TNo=102 C:TVal=b ) ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_20_LP_SA_E_vs_N()
+    begin
+        Twin10('G520', 'SA', 'E');
+        Observer.Expect('twin N', 'ok | log= | ret=Yes xml=( D:P C:PNo=1 C:PVal=a ( D:T C:TNo=1 C:TVal=a D:T C:TNo=101 C:TVal=a ) D:P C:PNo=2 C:PVal=b ( D:T C:TNo=2 C:TVal=b D:T C:TNo=102 C:TVal=b ) ) ');
+        Observer.Expect('declaring E', 'ok | log= | ret=Yes xml=( D:P C:PNo=1 C:PVal=a ( D:T C:TNo=1 C:TVal=a D:T C:TNo=101 C:TVal=a ) D:P C:PNo=2 C:PVal=b ( D:T C:TNo=2 C:TVal=b D:T C:TNo=102 C:TVal=b ) ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_20_LP_SA_B_vs_N()
+    begin
+        Twin10('G520', 'SA', 'B');
+        Observer.Expect('twin N', 'ok | log= | ret=Yes xml=( D:P C:PNo=1 C:PVal=a ( D:T C:TNo=1 C:TVal=a D:T C:TNo=101 C:TVal=a ) D:P C:PNo=2 C:PVal=b ( D:T C:TNo=2 C:TVal=b D:T C:TNo=102 C:TVal=b ) ) ');
+        Observer.Expect('declaring B', 'ok | log= | ret=Yes xml=( D:P C:PNo=1 C:PVal=a ( D:T C:TNo=1 C:TVal=a D:T C:TNo=101 C:TVal=a ) D:P C:PNo=2 C:PVal=b ( D:T C:TNo=2 C:TVal=b D:T C:TNo=102 C:TVal=b ) ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_20_LP_SAR_X_vs_N()
+    begin
+        Twin10('G520', 'SAR', 'X');
+        Observer.Expect('twin N', 'ok | log= | ret=Yes xml=( D:P C:PNo=1 C:PVal=a ( D:T C:TNo=1 C:TVal=a D:T C:TNo=101 C:TVal=a ) D:P C:PNo=2 C:PVal=b ( D:T C:TNo=2 C:TVal=b D:T C:TNo=102 C:TVal=b ) ) ');
+        Observer.Expect('declaring X', 'ok | log= | ret=Yes xml=( D:P C:PNo=1 C:PVal=a ( D:T C:TNo=1 C:TVal=a D:T C:TNo=101 C:TVal=a ) D:P C:PNo=2 C:PVal=b ( D:T C:TNo=2 C:TVal=b D:T C:TNo=102 C:TVal=b ) ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_20_LP_SAR_E_vs_N()
+    begin
+        Twin10('G520', 'SAR', 'E');
+        Observer.Expect('twin N', 'ok | log= | ret=Yes xml=( D:P C:PNo=1 C:PVal=a ( D:T C:TNo=1 C:TVal=a D:T C:TNo=101 C:TVal=a ) D:P C:PNo=2 C:PVal=b ( D:T C:TNo=2 C:TVal=b D:T C:TNo=102 C:TVal=b ) ) ');
+        Observer.Expect('declaring E', 'ok | log= | ret=Yes xml=( D:P C:PNo=1 C:PVal=a ( D:T C:TNo=1 C:TVal=a D:T C:TNo=101 C:TVal=a ) D:P C:PNo=2 C:PVal=b ( D:T C:TNo=2 C:TVal=b D:T C:TNo=102 C:TVal=b ) ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_20_LP_SAR_B_vs_N()
+    begin
+        Twin10('G520', 'SAR', 'B');
+        Observer.Expect('twin N', 'ok | log= | ret=Yes xml=( D:P C:PNo=1 C:PVal=a ( D:T C:TNo=1 C:TVal=a D:T C:TNo=101 C:TVal=a ) D:P C:PNo=2 C:PVal=b ( D:T C:TNo=2 C:TVal=b D:T C:TNo=102 C:TVal=b ) ) ');
+        Observer.Expect('declaring B', 'ok | log= | ret=Yes xml=( D:P C:PNo=1 C:PVal=a ( D:T C:TNo=1 C:TVal=a D:T C:TNo=101 C:TVal=a ) D:P C:PNo=2 C:PVal=b ( D:T C:TNo=2 C:TVal=b D:T C:TNo=102 C:TVal=b ) ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_21a_Filter_Key2_Descending_LastRow_Used_X_vs_N()
+    begin
+        Twin10('G521', 'S21aU', 'X');
+        Observer.Expect('twin N', 'ok | log= | ret=Yes xml=( D:P C:PNo=6 C:PVal=f D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b D:P C:PNo=1 C:PVal=a )  ref=1/No');
+        Observer.Expect('declaring X', 'ok | log= | ret=Yes xml=( D:P C:PNo=6 C:PVal=f D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b D:P C:PNo=1 C:PVal=a )  ref=1/No');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_21a_Filter_Key2_Descending_LastRow_Used_E_vs_N()
+    begin
+        Twin10('G521', 'S21aU', 'E');
+        Observer.Expect('twin N', 'ok | log= | ret=Yes xml=( D:P C:PNo=6 C:PVal=f D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b D:P C:PNo=1 C:PVal=a )  ref=1/No');
+        Observer.Expect('declaring E', 'ok | log= | ret=Yes xml=( D:P C:PNo=6 C:PVal=f D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b D:P C:PNo=1 C:PVal=a )  ref=1/No');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_21a_Filter_Key2_Descending_LastRow_Used_B_vs_N()
+    begin
+        Twin10('G521', 'S21aU', 'B');
+        Observer.Expect('twin N', 'ok | log= | ret=Yes xml=( D:P C:PNo=6 C:PVal=f D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b D:P C:PNo=1 C:PVal=a )  ref=1/No');
+        Observer.Expect('declaring B', 'ok | log= | ret=Yes xml=( D:P C:PNo=6 C:PVal=f D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b D:P C:PNo=1 C:PVal=a )  ref=1/No');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_21a_Filter_Key2_Descending_LastRow_Dropped_X_vs_N()
+    begin
+        Twin10('G521', 'S21aD', 'X');
+        Observer.Expect('twin N', 'ok | log= | written=Yes xml=( D:P C:PNo=6 C:PVal=f D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b D:P C:PNo=1 C:PVal=a )  ref=1/No');
+        Observer.Expect('declaring X', 'ok | log= | written=Yes xml=( D:P C:PNo=6 C:PVal=f D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b D:P C:PNo=1 C:PVal=a )  ref=1/No');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_21a_Filter_Key2_Descending_LastRow_Dropped_E_vs_N()
+    begin
+        Twin10('G521', 'S21aD', 'E');
+        Observer.Expect('twin N', 'ok | log= | written=Yes xml=( D:P C:PNo=6 C:PVal=f D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b D:P C:PNo=1 C:PVal=a )  ref=1/No');
+        Observer.Expect('declaring E', 'ok | log= | written=Yes xml=( D:P C:PNo=6 C:PVal=f D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b D:P C:PNo=1 C:PVal=a )  ref=1/No');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_21a_Filter_Key2_Descending_LastRow_Dropped_B_vs_N()
+    begin
+        Twin10('G521', 'S21aD', 'B');
+        Observer.Expect('twin N', 'ok | log= | written=Yes xml=( D:P C:PNo=6 C:PVal=f D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b D:P C:PNo=1 C:PVal=a )  ref=1/No');
+        Observer.Expect('declaring B', 'ok | log= | written=Yes xml=( D:P C:PNo=6 C:PVal=f D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b D:P C:PNo=1 C:PVal=a )  ref=1/No');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_21b_Filter_LastRow_Used_X_vs_N()
+    begin
+        Twin10('G521', 'S21bU', 'X');
+        Observer.Expect('twin N', 'ok | log= | ret=Yes xml=( D:P C:PNo=1 C:PVal=a D:P C:PNo=2 C:PVal=b D:P C:PNo=3 C:PVal=c D:P C:PNo=6 C:PVal=f )  ref=6/Yes');
+        Observer.Expect('declaring X', 'ok | log= | ret=Yes xml=( D:P C:PNo=1 C:PVal=a D:P C:PNo=2 C:PVal=b D:P C:PNo=3 C:PVal=c D:P C:PNo=6 C:PVal=f )  ref=6/Yes');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_21b_Filter_LastRow_Used_E_vs_N()
+    begin
+        Twin10('G521', 'S21bU', 'E');
+        Observer.Expect('twin N', 'ok | log= | ret=Yes xml=( D:P C:PNo=1 C:PVal=a D:P C:PNo=2 C:PVal=b D:P C:PNo=3 C:PVal=c D:P C:PNo=6 C:PVal=f )  ref=6/Yes');
+        Observer.Expect('declaring E', 'ok | log= | ret=Yes xml=( D:P C:PNo=1 C:PVal=a D:P C:PNo=2 C:PVal=b D:P C:PNo=3 C:PVal=c D:P C:PNo=6 C:PVal=f )  ref=6/Yes');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_21b_Filter_LastRow_Used_B_vs_N()
+    begin
+        Twin10('G521', 'S21bU', 'B');
+        Observer.Expect('twin N', 'ok | log= | ret=Yes xml=( D:P C:PNo=1 C:PVal=a D:P C:PNo=2 C:PVal=b D:P C:PNo=3 C:PVal=c D:P C:PNo=6 C:PVal=f )  ref=6/Yes');
+        Observer.Expect('declaring B', 'ok | log= | ret=Yes xml=( D:P C:PNo=1 C:PVal=a D:P C:PNo=2 C:PVal=b D:P C:PNo=3 C:PVal=c D:P C:PNo=6 C:PVal=f )  ref=6/Yes');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_21c_Key2_Descending_Used_X_vs_N()
+    begin
+        Twin10('G521', 'S21cU', 'X');
+        Observer.Expect('twin N', 'ok | log= | ret=Yes xml=( D:P C:PNo=6 C:PVal=f D:P C:PNo=5 C:PVal=e D:P C:PNo=4 C:PVal=d D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b D:P C:PNo=1 C:PVal=a )  ref=0/No');
+        Observer.Expect('declaring X', 'ok | log= | ret=Yes xml=( D:P C:PNo=6 C:PVal=f D:P C:PNo=5 C:PVal=e D:P C:PNo=4 C:PVal=d D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b D:P C:PNo=1 C:PVal=a )  ref=0/No');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_21c_Key2_Descending_Used_E_vs_N()
+    begin
+        Twin10('G521', 'S21cU', 'E');
+        Observer.Expect('twin N', 'ok | log= | ret=Yes xml=( D:P C:PNo=6 C:PVal=f D:P C:PNo=5 C:PVal=e D:P C:PNo=4 C:PVal=d D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b D:P C:PNo=1 C:PVal=a )  ref=0/No');
+        Observer.Expect('declaring E', 'ok | log= | ret=Yes xml=( D:P C:PNo=6 C:PVal=f D:P C:PNo=5 C:PVal=e D:P C:PNo=4 C:PVal=d D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b D:P C:PNo=1 C:PVal=a )  ref=0/No');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_21c_Key2_Descending_Used_B_vs_N()
+    begin
+        Twin10('G521', 'S21cU', 'B');
+        Observer.Expect('twin N', 'ok | log= | ret=Yes xml=( D:P C:PNo=6 C:PVal=f D:P C:PNo=5 C:PVal=e D:P C:PNo=4 C:PVal=d D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b D:P C:PNo=1 C:PVal=a )  ref=0/No');
+        Observer.Expect('declaring B', 'ok | log= | ret=Yes xml=( D:P C:PNo=6 C:PVal=f D:P C:PNo=5 C:PVal=e D:P C:PNo=4 C:PVal=d D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b D:P C:PNo=1 C:PVal=a )  ref=0/No');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_21d_Key2_Descending_LastRow_Dropped_X_vs_N()
+    begin
+        Twin10('G521', 'S21dD', 'X');
+        Observer.Expect('twin N', 'ok | log= | written=Yes xml=( D:P C:PNo=6 C:PVal=f D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b D:P C:PNo=1 C:PVal=a )  ref=1/No');
+        Observer.Expect('declaring X', 'ok | log= | written=Yes xml=( D:P C:PNo=6 C:PVal=f D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b D:P C:PNo=1 C:PVal=a )  ref=1/No');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_21d_Key2_Descending_LastRow_Dropped_E_vs_N()
+    begin
+        Twin10('G521', 'S21dD', 'E');
+        Observer.Expect('twin N', 'ok | log= | written=Yes xml=( D:P C:PNo=6 C:PVal=f D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b D:P C:PNo=1 C:PVal=a )  ref=1/No');
+        Observer.Expect('declaring E', 'ok | log= | written=Yes xml=( D:P C:PNo=6 C:PVal=f D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b D:P C:PNo=1 C:PVal=a )  ref=1/No');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_21d_Key2_Descending_LastRow_Dropped_B_vs_N()
+    begin
+        Twin10('G521', 'S21dD', 'B');
+        Observer.Expect('twin N', 'ok | log= | written=Yes xml=( D:P C:PNo=6 C:PVal=f D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b D:P C:PNo=1 C:PVal=a )  ref=1/No');
+        Observer.Expect('declaring B', 'ok | log= | written=Yes xml=( D:P C:PNo=6 C:PVal=f D:P C:PNo=3 C:PVal=c D:P C:PNo=2 C:PVal=b D:P C:PNo=1 C:PVal=a )  ref=1/No');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_22_PO_Run_X_vs_N()
+    begin
+        Twin10('G522', 'POR', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;left 3; | rows=3 ins=0');
+        Observer.Expect('declaring X', 'ok | log=pre;left 3; | rows=3 ins=0');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_22_PO_Run_E_vs_N()
+    begin
+        Twin10('G522', 'POR', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;left 3; | rows=3 ins=0');
+        Observer.Expect('declaring E', 'ok | log=pre;left 3; | rows=3 ins=0');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_22_PO_Run_B_vs_N()
+    begin
+        Twin10('G522', 'POR', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;left 3; | rows=3 ins=0');
+        Observer.Expect('declaring B', 'ok | log=pre;left 3; | rows=3 ins=0');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_23_PO_Run_X_vs_N()
+    begin
+        Twin10('G523', 'POR', 'X');
+        Observer.Expect('twin N', 'ok | log=post;q 4d;q 5e;q 6f; | rows=6 ins=0');
+        Observer.Expect('declaring X', 'ok | log=post;q 4d;q 5e;q 6f; | rows=6 ins=0');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_23_PO_Run_E_vs_N()
+    begin
+        Twin10('G523', 'POR', 'E');
+        Observer.Expect('twin N', 'ok | log=post;q 4d;q 5e;q 6f; | rows=6 ins=0');
+        Observer.Expect('declaring E', 'ok | log=post;q 4d;q 5e;q 6f; | rows=6 ins=0');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_23_PO_Run_B_vs_N()
+    begin
+        Twin10('G523', 'POR', 'B');
+        Observer.Expect('twin N', 'ok | log=post;q 4d;q 5e;q 6f; | rows=6 ins=0');
+        Observer.Expect('declaring B', 'ok | log=post;q 4d;q 5e;q 6f; | rows=6 ins=0');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_24_PO_Run_X_vs_N()
+    begin
+        Twin10('G524', 'POR', 'X');
+        Observer.Expect('twin N', 'ok | log=post;oninsert 7; | rows=6 ins=1');
+        Observer.Expect('declaring X', 'ok | log=post;oninsert 7; | rows=6 ins=1');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_24_PO_Run_E_vs_N()
+    begin
+        Twin10('G524', 'POR', 'E');
+        Observer.Expect('twin N', 'ok | log=post;oninsert 7; | rows=6 ins=1');
+        Observer.Expect('declaring E', 'ok | log=post;oninsert 7; | rows=6 ins=1');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_24_PO_Run_B_vs_N()
+    begin
+        Twin10('G524', 'POR', 'B');
+        Observer.Expect('twin N', 'ok | log=post;oninsert 7; | rows=6 ins=1');
+        Observer.Expect('declaring B', 'ok | log=post;oninsert 7; | rows=6 ins=1');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('MsgH')]
+    procedure G5_25_PO_Run_X_vs_N()
+    begin
+        Twin10('G525', 'POR', 'X');
+        Observer.Expect('twin N', 'ok | log=post;msg done; | rows=6 ins=0');
+        Observer.Expect('declaring X', 'ok | log=post;msg done; | rows=6 ins=0');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('MsgH')]
+    procedure G5_25_PO_Run_E_vs_N()
+    begin
+        Twin10('G525', 'POR', 'E');
+        Observer.Expect('twin N', 'ok | log=post;msg done; | rows=6 ins=0');
+        Observer.Expect('declaring E', 'ok | log=post;msg done; | rows=6 ins=0');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('MsgH')]
+    procedure G5_25_PO_Run_B_vs_N()
+    begin
+        Twin10('G525', 'POR', 'B');
+        Observer.Expect('twin N', 'ok | log=post;msg done; | rows=6 ins=0');
+        Observer.Expect('declaring B', 'ok | log=post;msg done; | rows=6 ins=0');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfYes,MsgH')]
+    procedure G5_27_PO_Run_X_vs_N()
+    begin
+        Twin10('G527', 'POR', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;left 3;gui Yes;confirm Continue?;post;q 4d;q 5e;q 6f;oninsert 7;msg done; | rows=3 ins=1');
+        Observer.Expect('declaring X', 'ok | log=pre;left 3;gui Yes;confirm Continue?;post;q 4d;q 5e;q 6f;oninsert 7;msg done; | rows=3 ins=1');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfYes,MsgH')]
+    procedure G5_27_PO_Run_E_vs_N()
+    begin
+        Twin10('G527', 'POR', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;left 3;gui Yes;confirm Continue?;post;q 4d;q 5e;q 6f;oninsert 7;msg done; | rows=3 ins=1');
+        Observer.Expect('declaring E', 'ok | log=pre;left 3;gui Yes;confirm Continue?;post;q 4d;q 5e;q 6f;oninsert 7;msg done; | rows=3 ins=1');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfYes,MsgH')]
+    procedure G5_27_PO_Run_B_vs_N()
+    begin
+        Twin10('G527', 'POR', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;left 3;gui Yes;confirm Continue?;post;q 4d;q 5e;q 6f;oninsert 7;msg done; | rows=3 ins=1');
+        Observer.Expect('declaring B', 'ok | log=pre;left 3;gui Yes;confirm Continue?;post;q 4d;q 5e;q 6f;oninsert 7;msg done; | rows=3 ins=1');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfYes')]
+    procedure G5_26_PO_ConfirmYes_X_vs_N()
+    begin
+        Twin10('G526', 'POR', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;gui Yes;confirm Continue?;post; | rows=6 ins=0');
+        Observer.Expect('declaring X', 'ok | log=pre;gui Yes;confirm Continue?;post; | rows=6 ins=0');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfYes')]
+    procedure G5_26_PO_ConfirmYes_E_vs_N()
+    begin
+        Twin10('G526', 'POR', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;gui Yes;confirm Continue?;post; | rows=6 ins=0');
+        Observer.Expect('declaring E', 'ok | log=pre;gui Yes;confirm Continue?;post; | rows=6 ins=0');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfYes')]
+    procedure G5_26_PO_ConfirmYes_B_vs_N()
+    begin
+        Twin10('G526', 'POR', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;gui Yes;confirm Continue?;post; | rows=6 ins=0');
+        Observer.Expect('declaring B', 'ok | log=pre;gui Yes;confirm Continue?;post; | rows=6 ins=0');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfNo')]
+    procedure G5_26_PO_ConfirmNo_X_vs_N()
+    begin
+        Twin10('G526', 'POR', 'X');
+        Observer.Expect('twin N', 'ok | log=pre;gui Yes;confirm Continue?; | rows=6 ins=0');
+        Observer.Expect('declaring X', 'ok | log=pre;gui Yes;confirm Continue?; | rows=6 ins=0');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfNo')]
+    procedure G5_26_PO_ConfirmNo_E_vs_N()
+    begin
+        Twin10('G526', 'POR', 'E');
+        Observer.Expect('twin N', 'ok | log=pre;gui Yes;confirm Continue?; | rows=6 ins=0');
+        Observer.Expect('declaring E', 'ok | log=pre;gui Yes;confirm Continue?; | rows=6 ins=0');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ConfNo')]
+    procedure G5_26_PO_ConfirmNo_B_vs_N()
+    begin
+        Twin10('G526', 'POR', 'B');
+        Observer.Expect('twin N', 'ok | log=pre;gui Yes;confirm Continue?; | rows=6 ins=0');
+        Observer.Expect('declaring B', 'ok | log=pre;gui Yes;confirm Continue?; | rows=6 ins=0');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_28_Disabled_SA_Used_X_vs_N()
+    begin
+        Twin10('G528LP', 'T28SA', 'X');
+        Observer.Expect('twin N', 'ok | log=pre read=Yes;rec 1;rec 2;rec 3; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring X', 'ok | log=pre read=Yes;rec 1;rec 2;rec 3; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_28_Disabled_SA_Used_E_vs_N()
+    begin
+        Twin10('G528LP', 'T28SA', 'E');
+        Observer.Expect('twin N', 'ok | log=pre read=Yes;rec 1;rec 2;rec 3; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring E', 'ok | log=pre read=Yes;rec 1;rec 2;rec 3; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_28_Disabled_SA_Used_B_vs_N()
+    begin
+        Twin10('G528LP', 'T28SA', 'B');
+        Observer.Expect('twin N', 'ok | log=pre read=Yes;rec 1;rec 2;rec 3; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring B', 'ok | log=pre read=Yes;rec 1;rec 2;rec 3; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_28_Disabled_PO_Run_X_vs_N()
+    begin
+        Twin10('G528PO', 'T28PO', 'X');
+        Observer.Expect('twin N', 'ok | log=pre read=Yes;post read=Yes; | ');
+        Observer.Expect('declaring X', 'ok | log=pre read=Yes;post read=Yes; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_28_Disabled_PO_Run_E_vs_N()
+    begin
+        Twin10('G528PO', 'T28PO', 'E');
+        Observer.Expect('twin N', 'ok | log=pre read=Yes;post read=Yes; | ');
+        Observer.Expect('declaring E', 'ok | log=pre read=Yes;post read=Yes; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure G5_28_Disabled_PO_Run_B_vs_N()
+    begin
+        Twin10('G528PO', 'T28PO', 'B');
+        Observer.Expect('twin N', 'ok | log=pre read=Yes;post read=Yes; | ');
+        Observer.Expect('declaring B', 'ok | log=pre read=Yes;post read=Yes; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure G5_28_Restrictive_SA_Used_X_vs_N()
+    begin
+        Twin10('G528LP', 'T28SA', 'X');
+        Observer.Expect('twin N', 'ok | log=pre read=No;rec 1;rec 2;rec 3; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring X', 'ok | log=pre read=No;rec 1;rec 2;rec 3; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure G5_28_Restrictive_SA_Used_E_vs_N()
+    begin
+        Twin10('G528LP', 'T28SA', 'E');
+        Observer.Expect('twin N', 'ok | log=pre read=No;rec 1;rec 2;rec 3; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring E', 'ok | log=pre read=No;rec 1;rec 2;rec 3; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure G5_28_Restrictive_SA_Used_B_vs_N()
+    begin
+        Twin10('G528LP', 'T28SA', 'B');
+        Observer.Expect('twin N', 'ok | log=pre read=No;rec 1;rec 2;rec 3; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring B', 'ok | log=pre read=No;rec 1;rec 2;rec 3; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure G5_28_Restrictive_PO_Run_X_vs_N()
+    begin
+        Twin10('G528PO', 'T28PO', 'X');
+        Observer.Expect('twin N', 'ok | log=pre read=No;post read=No; | ');
+        Observer.Expect('declaring X', 'ok | log=pre read=No;post read=No; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure G5_28_Restrictive_PO_Run_E_vs_N()
+    begin
+        Twin10('G528PO', 'T28PO', 'E');
+        Observer.Expect('twin N', 'ok | log=pre read=No;post read=No; | ');
+        Observer.Expect('declaring E', 'ok | log=pre read=No;post read=No; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::Restrictive)]
+    procedure G5_28_Restrictive_PO_Run_B_vs_N()
+    begin
+        Twin10('G528PO', 'T28PO', 'B');
+        Observer.Expect('twin N', 'ok | log=pre read=No;post read=No; | ');
+        Observer.Expect('declaring B', 'ok | log=pre read=No;post read=No; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::NonRestrictive)]
+    procedure G5_28_NonRestrictive_SA_Used_X_vs_N()
+    begin
+        Twin10('G528LP', 'T28SA', 'X');
+        Observer.Expect('twin N', 'ok | log=pre read=No;rec 1;rec 2;rec 3; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring X', 'ok | log=pre read=No;rec 1;rec 2;rec 3; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::NonRestrictive)]
+    procedure G5_28_NonRestrictive_SA_Used_E_vs_N()
+    begin
+        Twin10('G528LP', 'T28SA', 'E');
+        Observer.Expect('twin N', 'ok | log=pre read=No;rec 1;rec 2;rec 3; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring E', 'ok | log=pre read=No;rec 1;rec 2;rec 3; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::NonRestrictive)]
+    procedure G5_28_NonRestrictive_SA_Used_B_vs_N()
+    begin
+        Twin10('G528LP', 'T28SA', 'B');
+        Observer.Expect('twin N', 'ok | log=pre read=No;rec 1;rec 2;rec 3; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('declaring B', 'ok | log=pre read=No;rec 1;rec 2;rec 3; | ret=Yes xml=( D:Row C:Num=1 D:Row C:Num=2 D:Row C:Num=3 ) ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::NonRestrictive)]
+    procedure G5_28_NonRestrictive_PO_Run_X_vs_N()
+    begin
+        Twin10('G528PO', 'T28PO', 'X');
+        Observer.Expect('twin N', 'ok | log=pre read=No;post read=No; | ');
+        Observer.Expect('declaring X', 'ok | log=pre read=No;post read=No; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::NonRestrictive)]
+    procedure G5_28_NonRestrictive_PO_Run_E_vs_N()
+    begin
+        Twin10('G528PO', 'T28PO', 'E');
+        Observer.Expect('twin N', 'ok | log=pre read=No;post read=No; | ');
+        Observer.Expect('declaring E', 'ok | log=pre read=No;post read=No; | ');
+        Observer.Expect('equal', 'Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [TestPermissions(TestPermissions::NonRestrictive)]
+    procedure G5_28_NonRestrictive_PO_Run_B_vs_N()
+    begin
+        Twin10('G528PO', 'T28PO', 'B');
+        Observer.Expect('twin N', 'ok | log=pre read=No;post read=No; | ');
+        Observer.Expect('declaring B', 'ok | log=pre read=No;post read=No; | ');
         Observer.Expect('equal', 'Yes');
         Observer.Verify();
     end;

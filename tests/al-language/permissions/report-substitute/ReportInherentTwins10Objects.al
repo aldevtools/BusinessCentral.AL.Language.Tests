@@ -57,6 +57,7 @@ table 90005 "LT RIT T10 Row"
     keys
     {
         key(PK; "No.") { Clustered = true; }
+        key(K2; Val, "No.") { }
     }
 }
 
@@ -4003,5 +4004,1486 @@ codeunit 90165 "LT RIT T10 P2 Helper"
         Rep.SetGlobal(NewValue);
     end;
 
+}
+
+
+// local object: round 10, family G519; twin without Inherent properties
+report 90166 "LT RIT T10 G519 N"
+{
+    UsageCategory = None;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90166.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting(Val) order(descending) where(Grp = const(1), "No." = filter(1 .. 3));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+
+            dataitem(C; "LT RIT T10 Row")
+            {
+                DataItemTableView = sorting("No.") where(Val = filter('a'|'b'|'e'));
+                DataItemLinkReference = P;
+                DataItemLink = Grp = field(Grp), "No." = field("No.");
+                column(CNo; "No.") { }
+                column(CVal; Val) { }
+            }
+        }
+    }
+}
+
+// local object: round 10, family G519; InherentPermissions = X
+report 90167 "LT RIT T10 G519 X"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90167.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting(Val) order(descending) where(Grp = const(1), "No." = filter(1 .. 3));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+
+            dataitem(C; "LT RIT T10 Row")
+            {
+                DataItemTableView = sorting("No.") where(Val = filter('a'|'b'|'e'));
+                DataItemLinkReference = P;
+                DataItemLink = Grp = field(Grp), "No." = field("No.");
+                column(CNo; "No.") { }
+                column(CVal; Val) { }
+            }
+        }
+    }
+}
+
+// local object: round 10, family G519; InherentEntitlements = X
+report 90168 "LT RIT T10 G519 E"
+{
+    UsageCategory = None;
+    InherentEntitlements = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90168.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting(Val) order(descending) where(Grp = const(1), "No." = filter(1 .. 3));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+
+            dataitem(C; "LT RIT T10 Row")
+            {
+                DataItemTableView = sorting("No.") where(Val = filter('a'|'b'|'e'));
+                DataItemLinkReference = P;
+                DataItemLink = Grp = field(Grp), "No." = field("No.");
+                column(CNo; "No.") { }
+                column(CVal; Val) { }
+            }
+        }
+    }
+}
+
+// local object: round 10, family G519; both properties
+report 90169 "LT RIT T10 G519 B"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90169.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting(Val) order(descending) where(Grp = const(1), "No." = filter(1 .. 3));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+
+            dataitem(C; "LT RIT T10 Row")
+            {
+                DataItemTableView = sorting("No.") where(Val = filter('a'|'b'|'e'));
+                DataItemLinkReference = P;
+                DataItemLink = Grp = field(Grp), "No." = field("No.");
+                column(CNo; "No.") { }
+                column(CVal; Val) { }
+            }
+        }
+    }
+}
+
+// local object: round 10, family G520; twin without Inherent properties
+report 90172 "LT RIT T10 G520 N"
+{
+    UsageCategory = None;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90172.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+
+            dataitem(T; "LT RIT T10 Row")
+            {
+                DataItemTableView = sorting("No.");
+                UseTemporary = true;
+                column(TNo; "No.") { }
+                column(TVal; Val) { }
+            }
+
+            trigger OnAfterGetRecord()
+            begin
+                FillTmp(P);
+            end;
+        }
+    }
+
+    local procedure FillTmp(Src: Record "LT RIT T10 Row")
+    begin
+        T.DeleteAll();
+        T := Src;
+        T.Insert();
+        T."No." := Src."No." + 100;
+        T.Insert();
+    end;
+}
+
+// local object: round 10, family G520; InherentPermissions = X
+report 90173 "LT RIT T10 G520 X"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90173.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+
+            dataitem(T; "LT RIT T10 Row")
+            {
+                DataItemTableView = sorting("No.");
+                UseTemporary = true;
+                column(TNo; "No.") { }
+                column(TVal; Val) { }
+            }
+
+            trigger OnAfterGetRecord()
+            begin
+                FillTmp(P);
+            end;
+        }
+    }
+
+    local procedure FillTmp(Src: Record "LT RIT T10 Row")
+    begin
+        T.DeleteAll();
+        T := Src;
+        T.Insert();
+        T."No." := Src."No." + 100;
+        T.Insert();
+    end;
+}
+
+// local object: round 10, family G520; InherentEntitlements = X
+report 90174 "LT RIT T10 G520 E"
+{
+    UsageCategory = None;
+    InherentEntitlements = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90174.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+
+            dataitem(T; "LT RIT T10 Row")
+            {
+                DataItemTableView = sorting("No.");
+                UseTemporary = true;
+                column(TNo; "No.") { }
+                column(TVal; Val) { }
+            }
+
+            trigger OnAfterGetRecord()
+            begin
+                FillTmp(P);
+            end;
+        }
+    }
+
+    local procedure FillTmp(Src: Record "LT RIT T10 Row")
+    begin
+        T.DeleteAll();
+        T := Src;
+        T.Insert();
+        T."No." := Src."No." + 100;
+        T.Insert();
+    end;
+}
+
+// local object: round 10, family G520; both properties
+report 90175 "LT RIT T10 G520 B"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90175.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.") where("No." = filter(1 .. 2));
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+
+            dataitem(T; "LT RIT T10 Row")
+            {
+                DataItemTableView = sorting("No.");
+                UseTemporary = true;
+                column(TNo; "No.") { }
+                column(TVal; Val) { }
+            }
+
+            trigger OnAfterGetRecord()
+            begin
+                FillTmp(P);
+            end;
+        }
+    }
+
+    local procedure FillTmp(Src: Record "LT RIT T10 Row")
+    begin
+        T.DeleteAll();
+        T := Src;
+        T.Insert();
+        T."No." := Src."No." + 100;
+        T.Insert();
+    end;
+}
+
+// local object: round 10, family G521; twin without Inherent properties
+report 90176 "LT RIT T10 G521 N"
+{
+    UsageCategory = None;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90176.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.");
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+}
+
+// local object: round 10, family G521; InherentPermissions = X
+report 90177 "LT RIT T10 G521 X"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90177.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.");
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+}
+
+// local object: round 10, family G521; InherentEntitlements = X
+report 90178 "LT RIT T10 G521 E"
+{
+    UsageCategory = None;
+    InherentEntitlements = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90178.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.");
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+}
+
+// local object: round 10, family G521; both properties
+report 90179 "LT RIT T10 G521 B"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90179.rdlc';
+
+    dataset
+    {
+        dataitem(P; "LT RIT T10 Row")
+        {
+            DataItemTableView = sorting("No.");
+            column(PNo; "No.") { }
+            column(PVal; Val) { }
+        }
+    }
+}
+
+// local object: round 10, family G528LP; twin without Inherent properties
+report 90180 "LT RIT T10 G528LP N"
+{
+    UsageCategory = None;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90180.rdlc';
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre read=' + Format(Tab.ReadPermission()));
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+}
+
+// local object: round 10, family G528LP; InherentPermissions = X
+report 90181 "LT RIT T10 G528LP X"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90181.rdlc';
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre read=' + Format(Tab.ReadPermission()));
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+}
+
+// local object: round 10, family G528LP; InherentEntitlements = X
+report 90182 "LT RIT T10 G528LP E"
+{
+    UsageCategory = None;
+    InherentEntitlements = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90182.rdlc';
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre read=' + Format(Tab.ReadPermission()));
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+}
+
+// local object: round 10, family G528LP; both properties
+report 90183 "LT RIT T10 G528LP B"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+    UseRequestPage = false;
+    DefaultLayout = RDLC;
+    RDLCLayout = './reports/LtRitT10R90183.rdlc';
+
+    dataset
+    {
+        dataitem(Row; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = filter(1 .. 3));
+            column(Num; Number) { }
+
+            trigger OnAfterGetRecord()
+            begin
+                Log.Add('rec ' + Format(Number));
+            end;
+        }
+    }
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre read=' + Format(Tab.ReadPermission()));
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+}
+
+// local object: round 10, family G528PO; twin without Inherent properties
+report 90184 "LT RIT T10 G528PO N"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre read=' + Format(Tab.ReadPermission()));
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post read=' + Format(Tab.ReadPermission()));
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+}
+
+// local object: round 10, family G528PO; InherentPermissions = X
+report 90185 "LT RIT T10 G528PO X"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre read=' + Format(Tab.ReadPermission()));
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post read=' + Format(Tab.ReadPermission()));
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+}
+
+// local object: round 10, family G528PO; InherentEntitlements = X
+report 90186 "LT RIT T10 G528PO E"
+{
+    UsageCategory = None;
+    InherentEntitlements = X;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre read=' + Format(Tab.ReadPermission()));
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post read=' + Format(Tab.ReadPermission()));
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+}
+
+// local object: round 10, family G528PO; both properties
+report 90187 "LT RIT T10 G528PO B"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre read=' + Format(Tab.ReadPermission()));
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post read=' + Format(Tab.ReadPermission()));
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+}
+
+// local object: round 10, family G522; twin without Inherent properties
+report 90188 "LT RIT T10 G522 N"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+        Wipe();
+    end;
+
+    local procedure Wipe()
+    begin
+        Tab.SetFilter(Grp, '%1', 1);
+        Tab.DeleteAll();
+        Tab.Reset();
+        Log.Add('left ' + Format(Tab.Count()));
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+        Qry: Query "LT RIT T10 Qry";
+        Fac: Codeunit "LT RIT T10 Factory";
+        Svc: Interface "LT RIT T10 IFace";
+}
+
+// local object: round 10, family G522; InherentPermissions = X
+report 90189 "LT RIT T10 G522 X"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+        Wipe();
+    end;
+
+    local procedure Wipe()
+    begin
+        Tab.SetFilter(Grp, '%1', 1);
+        Tab.DeleteAll();
+        Tab.Reset();
+        Log.Add('left ' + Format(Tab.Count()));
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+        Qry: Query "LT RIT T10 Qry";
+        Fac: Codeunit "LT RIT T10 Factory";
+        Svc: Interface "LT RIT T10 IFace";
+}
+
+// local object: round 10, family G522; InherentEntitlements = X
+report 90191 "LT RIT T10 G522 E"
+{
+    UsageCategory = None;
+    InherentEntitlements = X;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+        Wipe();
+    end;
+
+    local procedure Wipe()
+    begin
+        Tab.SetFilter(Grp, '%1', 1);
+        Tab.DeleteAll();
+        Tab.Reset();
+        Log.Add('left ' + Format(Tab.Count()));
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+        Qry: Query "LT RIT T10 Qry";
+        Fac: Codeunit "LT RIT T10 Factory";
+        Svc: Interface "LT RIT T10 IFace";
+}
+
+// local object: round 10, family G522; both properties
+report 90192 "LT RIT T10 G522 B"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+        Wipe();
+    end;
+
+    local procedure Wipe()
+    begin
+        Tab.SetFilter(Grp, '%1', 1);
+        Tab.DeleteAll();
+        Tab.Reset();
+        Log.Add('left ' + Format(Tab.Count()));
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+        Qry: Query "LT RIT T10 Qry";
+        Fac: Codeunit "LT RIT T10 Factory";
+        Svc: Interface "LT RIT T10 IFace";
+}
+
+// local object: round 10, family G523; twin without Inherent properties
+report 90193 "LT RIT T10 G523 N"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        ReadQuery();
+    end;
+
+    local procedure ReadQuery()
+    begin
+        Qry.Open();
+        while Qry.Read() do
+            Log.Add('q ' + Format(Qry.No) + Qry.Val);
+        Qry.Close();
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+        Qry: Query "LT RIT T10 Qry";
+        Fac: Codeunit "LT RIT T10 Factory";
+        Svc: Interface "LT RIT T10 IFace";
+}
+
+// local object: round 10, family G523; InherentPermissions = X
+report 90194 "LT RIT T10 G523 X"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        ReadQuery();
+    end;
+
+    local procedure ReadQuery()
+    begin
+        Qry.Open();
+        while Qry.Read() do
+            Log.Add('q ' + Format(Qry.No) + Qry.Val);
+        Qry.Close();
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+        Qry: Query "LT RIT T10 Qry";
+        Fac: Codeunit "LT RIT T10 Factory";
+        Svc: Interface "LT RIT T10 IFace";
+}
+
+// local object: round 10, family G523; InherentEntitlements = X
+report 90195 "LT RIT T10 G523 E"
+{
+    UsageCategory = None;
+    InherentEntitlements = X;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        ReadQuery();
+    end;
+
+    local procedure ReadQuery()
+    begin
+        Qry.Open();
+        while Qry.Read() do
+            Log.Add('q ' + Format(Qry.No) + Qry.Val);
+        Qry.Close();
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+        Qry: Query "LT RIT T10 Qry";
+        Fac: Codeunit "LT RIT T10 Factory";
+        Svc: Interface "LT RIT T10 IFace";
+}
+
+// local object: round 10, family G523; both properties
+report 90196 "LT RIT T10 G523 B"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        ReadQuery();
+    end;
+
+    local procedure ReadQuery()
+    begin
+        Qry.Open();
+        while Qry.Read() do
+            Log.Add('q ' + Format(Qry.No) + Qry.Val);
+        Qry.Close();
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+        Qry: Query "LT RIT T10 Qry";
+        Fac: Codeunit "LT RIT T10 Factory";
+        Svc: Interface "LT RIT T10 IFace";
+}
+
+// local object: round 10, family G524; twin without Inherent properties
+report 90197 "LT RIT T10 G524 N"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        CallInterface();
+    end;
+
+    local procedure CallInterface()
+    begin
+        Svc := Fac.Create();
+        Svc.Execute();
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+        Qry: Query "LT RIT T10 Qry";
+        Fac: Codeunit "LT RIT T10 Factory";
+        Svc: Interface "LT RIT T10 IFace";
+}
+
+// local object: round 10, family G524; InherentPermissions = X
+report 90198 "LT RIT T10 G524 X"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        CallInterface();
+    end;
+
+    local procedure CallInterface()
+    begin
+        Svc := Fac.Create();
+        Svc.Execute();
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+        Qry: Query "LT RIT T10 Qry";
+        Fac: Codeunit "LT RIT T10 Factory";
+        Svc: Interface "LT RIT T10 IFace";
+}
+
+// local object: round 10, family G524; InherentEntitlements = X
+report 90199 "LT RIT T10 G524 E"
+{
+    UsageCategory = None;
+    InherentEntitlements = X;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        CallInterface();
+    end;
+
+    local procedure CallInterface()
+    begin
+        Svc := Fac.Create();
+        Svc.Execute();
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+        Qry: Query "LT RIT T10 Qry";
+        Fac: Codeunit "LT RIT T10 Factory";
+        Svc: Interface "LT RIT T10 IFace";
+}
+
+// local object: round 10, family G524; both properties
+report 90200 "LT RIT T10 G524 B"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        CallInterface();
+    end;
+
+    local procedure CallInterface()
+    begin
+        Svc := Fac.Create();
+        Svc.Execute();
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+        Qry: Query "LT RIT T10 Qry";
+        Fac: Codeunit "LT RIT T10 Factory";
+        Svc: Interface "LT RIT T10 IFace";
+}
+
+// local object: round 10, family G525; twin without Inherent properties
+report 90201 "LT RIT T10 G525 N"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        Message('done');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+        Qry: Query "LT RIT T10 Qry";
+        Fac: Codeunit "LT RIT T10 Factory";
+        Svc: Interface "LT RIT T10 IFace";
+}
+
+// local object: round 10, family G525; InherentPermissions = X
+report 90202 "LT RIT T10 G525 X"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        Message('done');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+        Qry: Query "LT RIT T10 Qry";
+        Fac: Codeunit "LT RIT T10 Factory";
+        Svc: Interface "LT RIT T10 IFace";
+}
+
+// local object: round 10, family G525; InherentEntitlements = X
+report 90203 "LT RIT T10 G525 E"
+{
+    UsageCategory = None;
+    InherentEntitlements = X;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        Message('done');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+        Qry: Query "LT RIT T10 Qry";
+        Fac: Codeunit "LT RIT T10 Factory";
+        Svc: Interface "LT RIT T10 IFace";
+}
+
+// local object: round 10, family G525; both properties
+report 90204 "LT RIT T10 G525 B"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        Message('done');
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+        Qry: Query "LT RIT T10 Qry";
+        Fac: Codeunit "LT RIT T10 Factory";
+        Svc: Interface "LT RIT T10 IFace";
+}
+
+// local object: round 10, family G526; twin without Inherent properties
+report 90205 "LT RIT T10 G526 N"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+        AskFirst();
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    local procedure AskFirst()
+    begin
+        Log.Add('gui ' + Format(GuiAllowed()));
+        if GuiAllowed() then
+            if not Confirm('Continue?') then
+                CurrReport.Quit();
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+        Qry: Query "LT RIT T10 Qry";
+        Fac: Codeunit "LT RIT T10 Factory";
+        Svc: Interface "LT RIT T10 IFace";
+}
+
+// local object: round 10, family G526; InherentPermissions = X
+report 90206 "LT RIT T10 G526 X"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+        AskFirst();
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    local procedure AskFirst()
+    begin
+        Log.Add('gui ' + Format(GuiAllowed()));
+        if GuiAllowed() then
+            if not Confirm('Continue?') then
+                CurrReport.Quit();
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+        Qry: Query "LT RIT T10 Qry";
+        Fac: Codeunit "LT RIT T10 Factory";
+        Svc: Interface "LT RIT T10 IFace";
+}
+
+// local object: round 10, family G526; InherentEntitlements = X
+report 90207 "LT RIT T10 G526 E"
+{
+    UsageCategory = None;
+    InherentEntitlements = X;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+        AskFirst();
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    local procedure AskFirst()
+    begin
+        Log.Add('gui ' + Format(GuiAllowed()));
+        if GuiAllowed() then
+            if not Confirm('Continue?') then
+                CurrReport.Quit();
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+        Qry: Query "LT RIT T10 Qry";
+        Fac: Codeunit "LT RIT T10 Factory";
+        Svc: Interface "LT RIT T10 IFace";
+}
+
+// local object: round 10, family G526; both properties
+report 90208 "LT RIT T10 G526 B"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+        AskFirst();
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+    end;
+
+    local procedure AskFirst()
+    begin
+        Log.Add('gui ' + Format(GuiAllowed()));
+        if GuiAllowed() then
+            if not Confirm('Continue?') then
+                CurrReport.Quit();
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+        Qry: Query "LT RIT T10 Qry";
+        Fac: Codeunit "LT RIT T10 Factory";
+        Svc: Interface "LT RIT T10 IFace";
+}
+
+// local object: round 10, family G527; twin without Inherent properties
+report 90209 "LT RIT T10 G527 N"
+{
+    UsageCategory = None;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+        Wipe();
+        AskFirst();
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        ReadQuery();
+        CallInterface();
+        Message('done');
+    end;
+
+    local procedure Wipe()
+    begin
+        Tab.SetFilter(Grp, '%1', 1);
+        Tab.DeleteAll();
+        Tab.Reset();
+        Log.Add('left ' + Format(Tab.Count()));
+    end;
+
+    local procedure ReadQuery()
+    begin
+        Qry.Open();
+        while Qry.Read() do
+            Log.Add('q ' + Format(Qry.No) + Qry.Val);
+        Qry.Close();
+    end;
+
+    local procedure CallInterface()
+    begin
+        Svc := Fac.Create();
+        Svc.Execute();
+    end;
+
+    local procedure AskFirst()
+    begin
+        Log.Add('gui ' + Format(GuiAllowed()));
+        if GuiAllowed() then
+            if not Confirm('Continue?') then
+                CurrReport.Quit();
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+        Qry: Query "LT RIT T10 Qry";
+        Fac: Codeunit "LT RIT T10 Factory";
+        Svc: Interface "LT RIT T10 IFace";
+}
+
+// local object: round 10, family G527; InherentPermissions = X
+report 90214 "LT RIT T10 G527 X"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+        Wipe();
+        AskFirst();
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        ReadQuery();
+        CallInterface();
+        Message('done');
+    end;
+
+    local procedure Wipe()
+    begin
+        Tab.SetFilter(Grp, '%1', 1);
+        Tab.DeleteAll();
+        Tab.Reset();
+        Log.Add('left ' + Format(Tab.Count()));
+    end;
+
+    local procedure ReadQuery()
+    begin
+        Qry.Open();
+        while Qry.Read() do
+            Log.Add('q ' + Format(Qry.No) + Qry.Val);
+        Qry.Close();
+    end;
+
+    local procedure CallInterface()
+    begin
+        Svc := Fac.Create();
+        Svc.Execute();
+    end;
+
+    local procedure AskFirst()
+    begin
+        Log.Add('gui ' + Format(GuiAllowed()));
+        if GuiAllowed() then
+            if not Confirm('Continue?') then
+                CurrReport.Quit();
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+        Qry: Query "LT RIT T10 Qry";
+        Fac: Codeunit "LT RIT T10 Factory";
+        Svc: Interface "LT RIT T10 IFace";
+}
+
+// local object: round 10, family G527; InherentEntitlements = X
+report 90215 "LT RIT T10 G527 E"
+{
+    UsageCategory = None;
+    InherentEntitlements = X;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+        Wipe();
+        AskFirst();
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        ReadQuery();
+        CallInterface();
+        Message('done');
+    end;
+
+    local procedure Wipe()
+    begin
+        Tab.SetFilter(Grp, '%1', 1);
+        Tab.DeleteAll();
+        Tab.Reset();
+        Log.Add('left ' + Format(Tab.Count()));
+    end;
+
+    local procedure ReadQuery()
+    begin
+        Qry.Open();
+        while Qry.Read() do
+            Log.Add('q ' + Format(Qry.No) + Qry.Val);
+        Qry.Close();
+    end;
+
+    local procedure CallInterface()
+    begin
+        Svc := Fac.Create();
+        Svc.Execute();
+    end;
+
+    local procedure AskFirst()
+    begin
+        Log.Add('gui ' + Format(GuiAllowed()));
+        if GuiAllowed() then
+            if not Confirm('Continue?') then
+                CurrReport.Quit();
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+        Qry: Query "LT RIT T10 Qry";
+        Fac: Codeunit "LT RIT T10 Factory";
+        Svc: Interface "LT RIT T10 IFace";
+}
+
+// local object: round 10, family G527; both properties
+report 90216 "LT RIT T10 G527 B"
+{
+    UsageCategory = None;
+    InherentPermissions = X;
+    InherentEntitlements = X;
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    trigger OnPreReport()
+    begin
+        Log.Add('pre');
+        Wipe();
+        AskFirst();
+    end;
+
+    trigger OnPostReport()
+    begin
+        Log.Add('post');
+        ReadQuery();
+        CallInterface();
+        Message('done');
+    end;
+
+    local procedure Wipe()
+    begin
+        Tab.SetFilter(Grp, '%1', 1);
+        Tab.DeleteAll();
+        Tab.Reset();
+        Log.Add('left ' + Format(Tab.Count()));
+    end;
+
+    local procedure ReadQuery()
+    begin
+        Qry.Open();
+        while Qry.Read() do
+            Log.Add('q ' + Format(Qry.No) + Qry.Val);
+        Qry.Close();
+    end;
+
+    local procedure CallInterface()
+    begin
+        Svc := Fac.Create();
+        Svc.Execute();
+    end;
+
+    local procedure AskFirst()
+    begin
+        Log.Add('gui ' + Format(GuiAllowed()));
+        if GuiAllowed() then
+            if not Confirm('Continue?') then
+                CurrReport.Quit();
+    end;
+
+    var
+        Log: Codeunit "LT RIT T10 Log";
+        Tab: Record "LT RIT T10 Row";
+        Qry: Query "LT RIT T10 Qry";
+        Fac: Codeunit "LT RIT T10 Factory";
+        Svc: Interface "LT RIT T10 IFace";
+}
+
+// local object: round 10, cells 22 to 27: the query read in a loop
+query 90217 "LT RIT T10 Qry"
+{
+    QueryType = Normal;
+
+    elements
+    {
+        dataitem(Row; "LT RIT T10 Row")
+        {
+            DataItemTableFilter = Grp = filter(2 .. 3);
+            column(No; "No.") { }
+            column(Val; Val) { }
+        }
+    }
+}
+
+// local object: round 10, cell 24: a table with OnInsert, written with Insert(true)
+table 90218 "LT RIT T10 Ins"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnInsert()
+    var
+        Log: Codeunit "LT RIT T10 Log";
+    begin
+        Log.Add('oninsert ' + Format("No."));
+    end;
+}
+
+// local object: round 10, cell 24: the interface a codeunit returns
+interface "LT RIT T10 IFace"
+{
+    procedure Execute();
+}
+
+// local object: round 10, cell 24: the implementation, inserts with Insert(true)
+codeunit 90219 "LT RIT T10 Impl" implements "LT RIT T10 IFace"
+{
+    procedure Execute()
+    var
+        Ins: Record "LT RIT T10 Ins";
+    begin
+        Ins."No." := 7;
+        Ins.Insert(true);
+    end;
+}
+
+// local object: round 10, cell 24: returns the interface
+codeunit 90220 "LT RIT T10 Factory"
+{
+    procedure Create(): Interface "LT RIT T10 IFace"
+    var
+        Impl: Codeunit "LT RIT T10 Impl";
+    begin
+        exit(Impl);
+    end;
 }
 
