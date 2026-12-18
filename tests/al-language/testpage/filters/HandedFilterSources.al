@@ -1040,7 +1040,7 @@ codeunit 93066 "TP Handed Source Tests"
 
     [Test]
     procedure Handed_Matrix_Or()
-    // CLAIM: a filter of an OR a|b on a record handed to Page.Run reads, on a Boolean, Option or Enum field, as the stored number (an OR as Rec.GetFilter reads it), and on Integer, Decimal, Date, Code and Text as Rec.GetFilter reads it (header fact 1).
+    // CLAIM: a filter of an OR a|b on a record handed to Page.Run reads on the page as Rec.GetFilter reads it, on each field type of the matrix (header fact 1).
     var
         Observer: Codeunit "Probe Observer";
     begin

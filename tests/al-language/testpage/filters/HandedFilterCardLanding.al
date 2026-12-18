@@ -29,7 +29,7 @@
 //      filter: it reads Flag false, the first Option member (Quote), Num 0 and an empty Tag.
 //   6. TestPage.Filter.GetFilter on these pages reads the number of a Boolean or an Option value (Flag 1 or 0, Opt 0, 1, 2), a range of Option
 //      members as numbers (0..1), an Integer or Code range as written, and a filter of two Option values (SetFilter with %1|%2) by the member names
-//      (Order|Invoice). 7. Calls after a landing (tests Calls_*, the end of the codeunit; one call on a Card that landed after its action filtered the row away, opened at row 1 and at row 4): GoToKey to a row inside the filter returns true and moves, to a row outside it returns false and the Card stays on the landed row; First and Last move to the first and last match, Previous moves back one match and returns false on the first; a second Invoke of the same action stays on the landed row, an action ending with FindFirst or FindLast lands on 2 or 4, and Modify of Txt shows the text on the landed row; Filter.SetFilter re-lands on the first row that passes (Flag 0 shows row 1, Flag 1 row 2, Id 2..4 next to Flag 1 row 2) and a filter no row passes reads empty field values without an error; Editable() is false for OpenView and true for OpenEdit on the page and its controls, Visible() true; Close then OpenView on the same variable opens on row 1 with no filter text. When the landing found no row (SetRange(Id, 9)) the Card closes and every call (GoToKey, First, Last, Previous, Invoke, Filter.SetFilter, Editable, Visible, Caption, a field read, Close) raises TestPageNotOpened (The TestPage is not open.); OpenView on the same variable reopens on row 1.
+//      (Order|Invoice). 7. Calls after a landing (tests Calls_*, the end of the codeunit; one call on a Card that landed after its action filtered the row away, opened at row 1 and at row 4): GoToKey to a row inside the filter returns true and moves, to a row outside it returns false and the Card stays on the landed row; First and Last move to the first and last match, Previous moves back one match and returns false on the first; a second Invoke of the same action stays on the landed row, an action ending with FindFirst or FindLast lands on 2 or 4, and Modify of Txt shows the text on the landed row; Filter.SetFilter re-lands on the first row that passes (Flag 0 shows row 1, Flag 1 row 2, Id 2..4 next to Flag 1 row 2) and a filter no row passes reads empty field values without an error; Editable() is false for OpenView and true for OpenEdit on the page and its controls, Visible() true; Close then OpenView on the same variable opens on row 1 with no filter text. When the landing found no row (SetRange(Id, 9)) the Card closes and every call, each measured on its own, raises TestPageNotOpened (The TestPage is not open.): GoToKey, GoToRecord, First, Last, Previous, Invoke of an action, Enabled() of an action, Filter.SetFilter, Filter.GetFilter, Value, AsBoolean and AsInteger of a control, Editable(), Visible() and Caption() of each of the three controls, Editable() and Caption() of the page, and Close; OpenView on the same variable reopens on row 1. Round 2: on the Id view a second Invoke of IdThree stays on row 3 and IdTwoToThree after it keeps row 3 with the filter text 2..3; Editable() of the controls and of the page is false for OpenView and true for OpenEdit on this view too; GoToRecord behaves as GoToKey (true and moves inside the filter, false outside); Enabled() of the actions is true; the page Caption carries the landed row ('TP CL Card - 2'); SetFilter(Flag, '0') then GetFilter(Flag) reads 0 and SetFilter(Id, '2..3') then GetFilter(Id) reads 2..3 (the Card moves to the first row that passes); AsBoolean, AsInteger and Value read the landed row. The landing depends on the action body: Txt := 'M' with Modify lands on 2 (start 1, text unchanged) and on 4 showing M (start 4); Get(2) lands on 2 from both starts; Next() lands on 2 (start 1) and 4 (start 4); after each, GoToKey inside the filter returns true and moves, and Previous returns false on the first match and true on the last.
 // local object: the pages and the log codeunit are the shape the test checks (a Card whose action sets a filter, a part, a trigger, an editable List).
 // Observation form: every test ends in Verify(); the values are what BC produced.
 // BC versions: 27.5, 28.5, 29.0 (measured by the corpus CI)
@@ -1796,7 +1796,7 @@ codeunit 62260 "TP CL Tests"
 
     [Test]
     procedure Calls_IdNone_GoTo_Start1()
-    // CLAIM: when the action SetRange(Id, 9) matches no row the Card closes; GoToKey to every row (opened at row 1) then raises TestPageNotOpened (The TestPage is not open.), as do the field reads and the Close that follows (header fact 7).
+    // CLAIM: when the action SetRange(Id, 9) matches no row the Card closes; GoToKey to rows 1 to 4 (opened at row 1), each as its own observation, then raises TestPageNotOpened (The TestPage is not open.), as does the read of the Id control that follows and the Close (header fact 7).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1813,7 +1813,7 @@ codeunit 62260 "TP CL Tests"
 
     [Test]
     procedure Calls_IdNone_GoTo_Start4()
-    // CLAIM: when the action SetRange(Id, 9) matches no row the Card closes; GoToKey to every row (opened at row 4) then raises TestPageNotOpened (The TestPage is not open.), as do the field reads and the Close that follows (header fact 7).
+    // CLAIM: when the action SetRange(Id, 9) matches no row the Card closes; GoToKey to rows 1 to 4 (opened at row 4), each as its own observation, then raises TestPageNotOpened (The TestPage is not open.), as does the read of the Id control that follows and the Close (header fact 7).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1890,7 +1890,7 @@ codeunit 62260 "TP CL Tests"
 
     [Test]
     procedure Calls_IdNone_Position_Start1()
-    // CLAIM: when the action SetRange(Id, 9) matches no row the Card closes; First, Last and Previous (opened at row 1) then raises TestPageNotOpened (The TestPage is not open.), as do the field reads and the Close that follows (header fact 7).
+    // CLAIM: when the action SetRange(Id, 9) matches no row the Card closes; First, Last and Previous (opened at row 1), each as its own observation, then raises TestPageNotOpened (The TestPage is not open.), as does the read of the Id control that follows and the Close (header fact 7).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1905,7 +1905,7 @@ codeunit 62260 "TP CL Tests"
 
     [Test]
     procedure Calls_IdNone_Position_Start4()
-    // CLAIM: when the action SetRange(Id, 9) matches no row the Card closes; First, Last and Previous (opened at row 4) then raises TestPageNotOpened (The TestPage is not open.), as do the field reads and the Close that follows (header fact 7).
+    // CLAIM: when the action SetRange(Id, 9) matches no row the Card closes; First, Last and Previous (opened at row 4), each as its own observation, then raises TestPageNotOpened (The TestPage is not open.), as does the read of the Id control that follows and the Close (header fact 7).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1958,7 +1958,7 @@ codeunit 62260 "TP CL Tests"
 
     [Test]
     procedure Calls_IdNone_Invoke_Start1()
-    // CLAIM: when the action SetRange(Id, 9) matches no row the Card closes; Invoke of an action of the page (opened at row 1) then raises TestPageNotOpened (The TestPage is not open.), as do the field reads and the Close that follows (header fact 7).
+    // CLAIM: when the action SetRange(Id, 9) matches no row the Card closes; Invoke of IdThree, IdNine and IdTwoToThree (opened at row 1), each as its own observation, then raises TestPageNotOpened (The TestPage is not open.), as does the read of the Id control that follows and the Close (header fact 7).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1973,7 +1973,7 @@ codeunit 62260 "TP CL Tests"
 
     [Test]
     procedure Calls_IdNone_Invoke_Start4()
-    // CLAIM: when the action SetRange(Id, 9) matches no row the Card closes; Invoke of an action of the page (opened at row 4) then raises TestPageNotOpened (The TestPage is not open.), as do the field reads and the Close that follows (header fact 7).
+    // CLAIM: when the action SetRange(Id, 9) matches no row the Card closes; Invoke of IdThree, IdNine and IdTwoToThree (opened at row 4), each as its own observation, then raises TestPageNotOpened (The TestPage is not open.), as does the read of the Id control that follows and the Close (header fact 7).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2022,7 +2022,7 @@ codeunit 62260 "TP CL Tests"
 
     [Test]
     procedure Calls_IdNone_Filter_Start1()
-    // CLAIM: when the action SetRange(Id, 9) matches no row the Card closes; Filter.SetFilter on Id and on Flag (opened at row 1) then raises TestPageNotOpened (The TestPage is not open.), as do the field reads and the Close that follows (header fact 7).
+    // CLAIM: when the action SetRange(Id, 9) matches no row the Card closes; Filter.SetFilter on Id and on Flag (opened at row 1), each as its own observation, then raises TestPageNotOpened (The TestPage is not open.), as does the read of the Id control that follows and the Close (header fact 7).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2039,7 +2039,7 @@ codeunit 62260 "TP CL Tests"
 
     [Test]
     procedure Calls_IdNone_Filter_Start4()
-    // CLAIM: when the action SetRange(Id, 9) matches no row the Card closes; Filter.SetFilter on Id and on Flag (opened at row 4) then raises TestPageNotOpened (The TestPage is not open.), as do the field reads and the Close that follows (header fact 7).
+    // CLAIM: when the action SetRange(Id, 9) matches no row the Card closes; Filter.SetFilter on Id and on Flag (opened at row 4), each as its own observation, then raises TestPageNotOpened (The TestPage is not open.), as does the read of the Id control that follows and the Close (header fact 7).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2078,7 +2078,7 @@ codeunit 62260 "TP CL Tests"
 
     [Test]
     procedure Calls_IdNone_Props_Start1()
-    // CLAIM: when the action SetRange(Id, 9) matches no row the Card closes; Editable(), Visible() and Caption() of a control and Editable() of the page (opened at row 1) then raises TestPageNotOpened (The TestPage is not open.), as do the field reads and the Close that follows (header fact 7).
+    // CLAIM: when the action SetRange(Id, 9) closes the Card (opened at row 1), the first call of the sequence, Editable() of the Flag control, raises TestPageNotOpened; the later calls of that expression never ran, they are measured one per observation in Calls_IdNone_PropsFlag, PropsId and PropsTxtPage (header fact 7).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2089,7 +2089,7 @@ codeunit 62260 "TP CL Tests"
 
     [Test]
     procedure Calls_IdNone_Props_Start4()
-    // CLAIM: when the action SetRange(Id, 9) matches no row the Card closes; Editable(), Visible() and Caption() of a control and Editable() of the page (opened at row 4) then raises TestPageNotOpened (The TestPage is not open.), as do the field reads and the Close that follows (header fact 7).
+    // CLAIM: when the action SetRange(Id, 9) closes the Card (opened at row 4), the first call of the sequence, Editable() of the Flag control, raises TestPageNotOpened; the later calls of that expression never ran, they are measured one per observation in Calls_IdNone_PropsFlag, PropsId and PropsTxtPage (header fact 7).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2183,6 +2183,728 @@ codeunit 62260 "TP CL Tests"
     begin
         Note(Observer, 'reopen', CallAfterLandN(4, false, 'a', 'reopen'));
         Observer.Expect('reopen', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed error: The TestPage is not open. | close error code=TestPageNotOpened text=The TestPage is not open. | opened id=1 flag=<no> txt=Alpha one id filter= flag filter= | goto 2 <yes> id=2 flag=<yes> txt=Beta two id filter= flag filter=');
+        Observer.Verify();
+    end;
+
+    // ---- Round 2 of the calls after a landing: GoToRecord, Enabled, Caption, GetFilter after SetFilter, the field readers, landings through other action bodies.
+    [TryFunction]
+    local procedure DoDF(var C: TestPage "TP CL Card"; Call: Text; var Ret: Text)
+    var
+        Row: Record "TP CL Row";
+    begin
+        case Call of
+            'goto1':
+                Ret := 'goto ' + Format(C.GoToKey(1));
+            'gtr1':
+                begin
+                    Row.Get(1);
+                    Ret := 'gotorecord ' + Format(C.GoToRecord(Row));
+                end;
+            'goto2':
+                Ret := 'goto ' + Format(C.GoToKey(2));
+            'gtr2':
+                begin
+                    Row.Get(2);
+                    Ret := 'gotorecord ' + Format(C.GoToRecord(Row));
+                end;
+            'goto3':
+                Ret := 'goto ' + Format(C.GoToKey(3));
+            'gtr3':
+                begin
+                    Row.Get(3);
+                    Ret := 'gotorecord ' + Format(C.GoToRecord(Row));
+                end;
+            'goto4':
+                Ret := 'goto ' + Format(C.GoToKey(4));
+            'gtr4':
+                begin
+                    Row.Get(4);
+                    Ret := 'gotorecord ' + Format(C.GoToRecord(Row));
+                end;
+            'previous':
+                Ret := 'previous ' + Format(C.Previous());
+            'enabled':
+                Ret := 'SetRangeOnly=' + Format(C.SetRangeOnly.Enabled()) + ' FindFirstAct=' + Format(C.FindFirstAct.Enabled()) + ' ModifyTxt=' + Format(C.ModifyTxt.Enabled());
+            'sf0get':
+                begin
+                    C.Filter.SetFilter(Flag, '0');
+                    Ret := 'flag filter=' + C.Filter.GetFilter(Flag);
+                end;
+            'caption':
+                Ret := 'page caption=' + C.Caption();
+            'readers':
+                Ret := 'bool=' + Format(C.FlagCtl.AsBoolean()) + ' int=' + Format(C.IdCtl.AsInteger()) + ' txt=' + C.TxtCtl.Value();
+        end;
+    end;
+
+    local procedure CallAfterLandDF(StartId: Integer; Act: Text; Call: Text): Text
+    var
+        C: TestPage "TP CL Card";
+        Result: Text;
+        Ret: Text;
+    begin
+        Seed();
+        C.OpenView();
+        if StartId > 1 then
+            if not C.GoToKey(StartId) then
+                exit('goto failed');
+        Result := 'start ' + ReadCF(C);
+        case Act of
+            'SetRangeOnly':
+                C.SetRangeOnly.Invoke();
+            'ModifyTxt':
+                C.ModifyTxt.Invoke();
+            'GetTwo':
+                C.GetTwo.Invoke();
+            'NextAct':
+                C.NextAct.Invoke();
+        end;
+        Result += ' | landed ' + ReadCF(C);
+        if DoDF(C, Call, Ret) then
+            Result += ' | call ' + Ret
+        else
+            Result += ' | call error code=' + GetLastErrorCode() + ' text=' + GetLastErrorText();
+        Result += ' | then ' + ReadCF(C);
+        if not CloseCF(C) then
+            Result += ' | close error: ' + GetLastErrorText();
+        exit(Result);
+    end;
+
+    // ---- Round 2 of the calls after a landing: GoToRecord, Enabled, Caption, GetFilter after SetFilter, the field readers, landings through other action bodies.
+    [TryFunction]
+    local procedure DoDI(var C: TestPage "TP CL Card Id"; Call: Text; var Ret: Text)
+    var
+        Row: Record "TP CL Row";
+    begin
+        case Call of
+            'goto1':
+                Ret := 'goto ' + Format(C.GoToKey(1));
+            'gtr1':
+                begin
+                    Row.Get(1);
+                    Ret := 'gotorecord ' + Format(C.GoToRecord(Row));
+                end;
+            'goto2':
+                Ret := 'goto ' + Format(C.GoToKey(2));
+            'gtr2':
+                begin
+                    Row.Get(2);
+                    Ret := 'gotorecord ' + Format(C.GoToRecord(Row));
+                end;
+            'goto3':
+                Ret := 'goto ' + Format(C.GoToKey(3));
+            'gtr3':
+                begin
+                    Row.Get(3);
+                    Ret := 'gotorecord ' + Format(C.GoToRecord(Row));
+                end;
+            'goto4':
+                Ret := 'goto ' + Format(C.GoToKey(4));
+            'gtr4':
+                begin
+                    Row.Get(4);
+                    Ret := 'gotorecord ' + Format(C.GoToRecord(Row));
+                end;
+            'previous':
+                Ret := 'previous ' + Format(C.Previous());
+            'enabled':
+                Ret := 'IdThree=' + Format(C.IdThree.Enabled()) + ' IdNine=' + Format(C.IdNine.Enabled()) + ' IdTwoToThree=' + Format(C.IdTwoToThree.Enabled());
+            'sf23get':
+                begin
+                    C.Filter.SetFilter(Id, '2..3');
+                    Ret := 'id filter=' + C.Filter.GetFilter(Id);
+                end;
+            'caption':
+                Ret := 'page caption=' + C.Caption();
+            'readers':
+                Ret := 'bool=' + Format(C.FlagCtl.AsBoolean()) + ' int=' + Format(C.IdCtl.AsInteger()) + ' txt=' + C.TxtCtl.Value();
+        end;
+    end;
+
+    local procedure CallAfterLandDI(StartId: Integer; Act: Text; Call: Text): Text
+    var
+        C: TestPage "TP CL Card Id";
+        Result: Text;
+        Ret: Text;
+    begin
+        Seed();
+        C.OpenView();
+        if StartId > 1 then
+            if not C.GoToKey(StartId) then
+                exit('goto failed');
+        Result := 'start ' + ReadCI(C);
+        case Act of
+            'IdThree':
+                C.IdThree.Invoke();
+        end;
+        Result += ' | landed ' + ReadCI(C);
+        if DoDI(C, Call, Ret) then
+            Result += ' | call ' + Ret
+        else
+            Result += ' | call error code=' + GetLastErrorCode() + ' text=' + GetLastErrorText();
+        Result += ' | then ' + ReadCI(C);
+        if not CloseCI(C) then
+            Result += ' | close error: ' + GetLastErrorText();
+        exit(Result);
+    end;
+
+    // ---- Round 2 of the calls after a landing: GoToRecord, Enabled, Caption, GetFilter after SetFilter, the field readers, landings through other action bodies.
+    [TryFunction]
+    local procedure DoDN(var C: TestPage "TP CL Card Id"; Call: Text; var Ret: Text)
+    var
+        Row: Record "TP CL Row";
+    begin
+        case Call of
+            'p-flag-editable':
+                Ret := 'Flag Editable=' + Format(C.FlagCtl.Editable());
+            'p-flag-visible':
+                Ret := 'Flag Visible=' + Format(C.FlagCtl.Visible());
+            'p-flag-caption':
+                Ret := 'Flag Caption=' + Format(C.FlagCtl.Caption());
+            'p-id-editable':
+                Ret := 'Id Editable=' + Format(C.IdCtl.Editable());
+            'p-id-visible':
+                Ret := 'Id Visible=' + Format(C.IdCtl.Visible());
+            'p-id-caption':
+                Ret := 'Id Caption=' + Format(C.IdCtl.Caption());
+            'p-txt-editable':
+                Ret := 'Txt Editable=' + Format(C.TxtCtl.Editable());
+            'p-txt-visible':
+                Ret := 'Txt Visible=' + Format(C.TxtCtl.Visible());
+            'p-txt-caption':
+                Ret := 'Txt Caption=' + Format(C.TxtCtl.Caption());
+            'p-page-editable':
+                Ret := 'page Editable=' + Format(C.Editable());
+            'p-page-caption':
+                Ret := 'page Caption=' + C.Caption();
+            'r-id':
+                Ret := 'Id value=' + C.IdCtl.Value();
+            'r-flag':
+                Ret := 'Flag value=' + C.FlagCtl.Value();
+            'r-txt':
+                Ret := 'Txt value=' + C.TxtCtl.Value();
+            'r-flagbool':
+                Ret := 'Flag AsBoolean=' + Format(C.FlagCtl.AsBoolean());
+            'r-idint':
+                Ret := 'Id AsInteger=' + Format(C.IdCtl.AsInteger());
+            'r-gfid':
+                Ret := 'Id filter=' + C.Filter.GetFilter(Id);
+            'r-gfflag':
+                Ret := 'Flag filter=' + C.Filter.GetFilter(Flag);
+            'gtr':
+                begin
+                    Row.Get(1);
+                    Ret := 'gotorecord ' + Format(C.GoToRecord(Row));
+                end;
+            'enabled':
+                Ret := 'IdThree=' + Format(C.IdThree.Enabled());
+        end;
+    end;
+
+    local procedure CallAfterLandDN(StartId: Integer; Act: Text; Call: Text): Text
+    var
+        C: TestPage "TP CL Card Id";
+        Result: Text;
+        Ret: Text;
+    begin
+        Seed();
+        C.OpenView();
+        if StartId > 1 then
+            if not C.GoToKey(StartId) then
+                exit('goto failed');
+        Result := 'start ' + ReadCN(C);
+        case Act of
+            'IdNine':
+                C.IdNine.Invoke();
+        end;
+        Result += ' | landed ' + ReadCN(C);
+        if DoDN(C, Call, Ret) then
+            Result += ' | call ' + Ret
+        else
+            Result += ' | call error code=' + GetLastErrorCode() + ' text=' + GetLastErrorText();
+        Result += ' | then ' + ReadCN(C);
+        if not CloseCN(C) then
+            Result += ' | close error: ' + GetLastErrorText();
+        exit(Result);
+    end;
+
+    [Test]
+    procedure Calls_Id_Invoke_Start1()
+    // CLAIM: on the Card that landed on row 3 after SetRange(Id, 3) (opened at row 1), a second Invoke of IdThree stays on row 3 and Invoke of IdTwoToThree after it keeps row 3 and changes the Id filter text to 2..3 (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'inv-same', CallAfterLandI(1, false, 'a', 'inv-same'));
+        Note(Observer, 'inv-range', CallAfterLandI(1, false, 'a', 'inv-range'));
+        Observer.Expect('inv-same', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=3 flag=<no> txt=Gamma id filter=3 flag filter= | call invoked | then id=3 flag=<no> txt=Gamma id filter=3 flag filter=');
+        Observer.Expect('inv-range', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=3 flag=<no> txt=Gamma id filter=3 flag filter= | call invoked | then id=3 flag=<no> txt=Gamma id filter=2..3 flag filter=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Calls_Id_Props_Start1()
+    // CLAIM: on the Card that landed on row 3 after SetRange(Id, 3) and OpenView (opened at row 1), Editable() of the Id, Flag and Txt controls and of the page is false, Visible() true, captions Flag and Id (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'props', CallAfterLandI(1, false, 'a', 'props'));
+        Observer.Expect('props', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=3 flag=<no> txt=Gamma id filter=3 flag filter= | call flag editable=<no> visible=<yes> caption=Flag | id editable=<no> visible=<yes> caption=Id | txt editable=<no> visible=<yes> | page editable=<no> | then id=3 flag=<no> txt=Gamma id filter=3 flag filter=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Calls_Id_PropsEdit_Start1()
+    // CLAIM: on the Card that landed on row 3 after SetRange(Id, 3) and OpenEdit (opened at row 1), Editable() of the controls and of the page is true, Visible() true, captions Flag and Id (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'props', CallAfterLandI(1, true, 'a', 'props'));
+        Observer.Expect('props', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=3 flag=<no> txt=Gamma id filter=3 flag filter= | call flag editable=<yes> visible=<yes> caption=Flag | id editable=<yes> visible=<yes> caption=Id | txt editable=<yes> visible=<yes> | page editable=<yes> | then id=3 flag=<no> txt=Gamma id filter=3 flag filter=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Calls_Id_Invoke_Start4()
+    // CLAIM: on the Card that landed on row 3 after SetRange(Id, 3) (opened at row 4), a second Invoke of IdThree stays on row 3 and Invoke of IdTwoToThree after it keeps row 3 and changes the Id filter text to 2..3 (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'inv-same', CallAfterLandI(4, false, 'a', 'inv-same'));
+        Note(Observer, 'inv-range', CallAfterLandI(4, false, 'a', 'inv-range'));
+        Observer.Expect('inv-same', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed id=3 flag=<no> txt=Gamma id filter=3 flag filter= | call invoked | then id=3 flag=<no> txt=Gamma id filter=3 flag filter=');
+        Observer.Expect('inv-range', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed id=3 flag=<no> txt=Gamma id filter=3 flag filter= | call invoked | then id=3 flag=<no> txt=Gamma id filter=2..3 flag filter=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Calls_Id_Props_Start4()
+    // CLAIM: on the Card that landed on row 3 after SetRange(Id, 3) and OpenView (opened at row 4), Editable() of the Id, Flag and Txt controls and of the page is false, Visible() true, captions Flag and Id (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'props', CallAfterLandI(4, false, 'a', 'props'));
+        Observer.Expect('props', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed id=3 flag=<no> txt=Gamma id filter=3 flag filter= | call flag editable=<no> visible=<yes> caption=Flag | id editable=<no> visible=<yes> caption=Id | txt editable=<no> visible=<yes> | page editable=<no> | then id=3 flag=<no> txt=Gamma id filter=3 flag filter=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Calls_Id_PropsEdit_Start4()
+    // CLAIM: on the Card that landed on row 3 after SetRange(Id, 3) and OpenEdit (opened at row 4), Editable() of the controls and of the page is true, Visible() true, captions Flag and Id (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'props', CallAfterLandI(4, true, 'a', 'props'));
+        Observer.Expect('props', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed id=3 flag=<no> txt=Gamma id filter=3 flag filter= | call flag editable=<yes> visible=<yes> caption=Flag | id editable=<yes> visible=<yes> caption=Id | txt editable=<yes> visible=<yes> | page editable=<yes> | then id=3 flag=<no> txt=Gamma id filter=3 flag filter=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Calls_Flag_GoToRecord_Start1()
+    // CLAIM: on the Card that landed on row 2 after SetRange(Flag, true) (opened at row 1), GoToRecord to a row inside the filter (2, 4) returns true and moves there, to a row outside it (1, 3) returns false and the Card stays on row 2 (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'gtr2', CallAfterLandDF(1, 'SetRangeOnly', 'gtr2'));
+        Note(Observer, 'gtr4', CallAfterLandDF(1, 'SetRangeOnly', 'gtr4'));
+        Note(Observer, 'gtr1', CallAfterLandDF(1, 'SetRangeOnly', 'gtr1'));
+        Note(Observer, 'gtr3', CallAfterLandDF(1, 'SetRangeOnly', 'gtr3'));
+        Observer.Expect('gtr2', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=2 flag=<yes> txt=Beta two id filter= flag filter=1 | call gotorecord <yes> | then id=2 flag=<yes> txt=Beta two id filter= flag filter=1');
+        Observer.Expect('gtr4', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=2 flag=<yes> txt=Beta two id filter= flag filter=1 | call gotorecord <yes> | then id=4 flag=<yes> txt=Delta id filter= flag filter=1');
+        Observer.Expect('gtr1', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=2 flag=<yes> txt=Beta two id filter= flag filter=1 | call gotorecord <no> | then id=2 flag=<yes> txt=Beta two id filter= flag filter=1');
+        Observer.Expect('gtr3', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=2 flag=<yes> txt=Beta two id filter= flag filter=1 | call gotorecord <no> | then id=2 flag=<yes> txt=Beta two id filter= flag filter=1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Calls_Flag_Misc_Start1()
+    // CLAIM: on the Card that landed on row 2 after SetRange(Flag, true) (opened at row 1), Enabled() of the actions is true, the page Caption is 'TP CL Card - 2' (it carries the landed row), SetFilter(Flag, '0') then GetFilter(Flag) reads 0 and shows row 1, and AsBoolean, AsInteger and Value read the landed row (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'enabled', CallAfterLandDF(1, 'SetRangeOnly', 'enabled'));
+        Note(Observer, 'caption', CallAfterLandDF(1, 'SetRangeOnly', 'caption'));
+        Note(Observer, 'sf0get', CallAfterLandDF(1, 'SetRangeOnly', 'sf0get'));
+        Note(Observer, 'readers', CallAfterLandDF(1, 'SetRangeOnly', 'readers'));
+        Observer.Expect('enabled', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=2 flag=<yes> txt=Beta two id filter= flag filter=1 | call SetRangeOnly=<yes> FindFirstAct=<yes> ModifyTxt=<yes> | then id=2 flag=<yes> txt=Beta two id filter= flag filter=1');
+        Observer.Expect('caption', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=2 flag=<yes> txt=Beta two id filter= flag filter=1 | call page caption=TP CL Card - 2 | then id=2 flag=<yes> txt=Beta two id filter= flag filter=1');
+        Observer.Expect('sf0get', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=2 flag=<yes> txt=Beta two id filter= flag filter=1 | call flag filter=0 | then id=1 flag=<no> txt=Alpha one id filter= flag filter=0');
+        Observer.Expect('readers', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=2 flag=<yes> txt=Beta two id filter= flag filter=1 | call bool=<yes> int=2 txt=Beta two | then id=2 flag=<yes> txt=Beta two id filter= flag filter=1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Calls_Flag_GoToRecord_Start4()
+    // CLAIM: on the Card that landed on row 4 after SetRange(Flag, true) (opened at row 4), GoToRecord to a row inside the filter (2, 4) returns true and moves there, to a row outside it (1, 3) returns false and the Card stays on row 4 (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'gtr2', CallAfterLandDF(4, 'SetRangeOnly', 'gtr2'));
+        Note(Observer, 'gtr4', CallAfterLandDF(4, 'SetRangeOnly', 'gtr4'));
+        Note(Observer, 'gtr1', CallAfterLandDF(4, 'SetRangeOnly', 'gtr1'));
+        Note(Observer, 'gtr3', CallAfterLandDF(4, 'SetRangeOnly', 'gtr3'));
+        Observer.Expect('gtr2', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed id=4 flag=<yes> txt=Delta id filter= flag filter=1 | call gotorecord <yes> | then id=2 flag=<yes> txt=Beta two id filter= flag filter=1');
+        Observer.Expect('gtr4', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed id=4 flag=<yes> txt=Delta id filter= flag filter=1 | call gotorecord <yes> | then id=4 flag=<yes> txt=Delta id filter= flag filter=1');
+        Observer.Expect('gtr1', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed id=4 flag=<yes> txt=Delta id filter= flag filter=1 | call gotorecord <no> | then id=4 flag=<yes> txt=Delta id filter= flag filter=1');
+        Observer.Expect('gtr3', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed id=4 flag=<yes> txt=Delta id filter= flag filter=1 | call gotorecord <no> | then id=4 flag=<yes> txt=Delta id filter= flag filter=1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Calls_Flag_Misc_Start4()
+    // CLAIM: on the Card that landed on row 4 after SetRange(Flag, true) (opened at row 4), Enabled() of the actions is true, the page Caption is 'TP CL Card - 4' (it carries the landed row), SetFilter(Flag, '0') then GetFilter(Flag) reads 0 and shows row 1, and AsBoolean, AsInteger and Value read the landed row (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'enabled', CallAfterLandDF(4, 'SetRangeOnly', 'enabled'));
+        Note(Observer, 'caption', CallAfterLandDF(4, 'SetRangeOnly', 'caption'));
+        Note(Observer, 'sf0get', CallAfterLandDF(4, 'SetRangeOnly', 'sf0get'));
+        Note(Observer, 'readers', CallAfterLandDF(4, 'SetRangeOnly', 'readers'));
+        Observer.Expect('enabled', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed id=4 flag=<yes> txt=Delta id filter= flag filter=1 | call SetRangeOnly=<yes> FindFirstAct=<yes> ModifyTxt=<yes> | then id=4 flag=<yes> txt=Delta id filter= flag filter=1');
+        Observer.Expect('caption', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed id=4 flag=<yes> txt=Delta id filter= flag filter=1 | call page caption=TP CL Card - 4 | then id=4 flag=<yes> txt=Delta id filter= flag filter=1');
+        Observer.Expect('sf0get', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed id=4 flag=<yes> txt=Delta id filter= flag filter=1 | call flag filter=0 | then id=1 flag=<no> txt=Alpha one id filter= flag filter=0');
+        Observer.Expect('readers', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed id=4 flag=<yes> txt=Delta id filter= flag filter=1 | call bool=<yes> int=4 txt=Delta | then id=4 flag=<yes> txt=Delta id filter= flag filter=1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Calls_IdNone_PropsFlag_Start1()
+    // CLAIM: on the closed Card (opened at row 1), Editable(), Visible() and Caption() of the Flag control each raise TestPageNotOpened (The TestPage is not open.) (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'p-flag-editable', CallAfterLandDN(1, 'IdNine', 'p-flag-editable'));
+        Note(Observer, 'p-flag-visible', CallAfterLandDN(1, 'IdNine', 'p-flag-visible'));
+        Note(Observer, 'p-flag-caption', CallAfterLandDN(1, 'IdNine', 'p-flag-caption'));
+        Observer.Expect('p-flag-editable', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Expect('p-flag-visible', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Expect('p-flag-caption', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Calls_IdNone_PropsId_Start1()
+    // CLAIM: on the closed Card (opened at row 1), Editable(), Visible() and Caption() of the Id control each raise TestPageNotOpened (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'p-id-editable', CallAfterLandDN(1, 'IdNine', 'p-id-editable'));
+        Note(Observer, 'p-id-visible', CallAfterLandDN(1, 'IdNine', 'p-id-visible'));
+        Note(Observer, 'p-id-caption', CallAfterLandDN(1, 'IdNine', 'p-id-caption'));
+        Observer.Expect('p-id-editable', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Expect('p-id-visible', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Expect('p-id-caption', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Calls_IdNone_PropsTxtPage_Start1()
+    // CLAIM: on the closed Card (opened at row 1), Editable(), Visible() and Caption() of the Txt control and Editable() of the page each raise TestPageNotOpened (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'p-txt-editable', CallAfterLandDN(1, 'IdNine', 'p-txt-editable'));
+        Note(Observer, 'p-txt-visible', CallAfterLandDN(1, 'IdNine', 'p-txt-visible'));
+        Note(Observer, 'p-txt-caption', CallAfterLandDN(1, 'IdNine', 'p-txt-caption'));
+        Note(Observer, 'p-page-editable', CallAfterLandDN(1, 'IdNine', 'p-page-editable'));
+        Observer.Expect('p-txt-editable', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Expect('p-txt-visible', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Expect('p-txt-caption', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Expect('p-page-editable', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Calls_IdNone_PageCaptionEnabled_Start1()
+    // CLAIM: on the closed Card (opened at row 1), the Caption of the page, Enabled() of an action and GoToRecord each raise TestPageNotOpened (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'p-page-caption', CallAfterLandDN(1, 'IdNine', 'p-page-caption'));
+        Note(Observer, 'enabled', CallAfterLandDN(1, 'IdNine', 'enabled'));
+        Note(Observer, 'gtr', CallAfterLandDN(1, 'IdNine', 'gtr'));
+        Observer.Expect('p-page-caption', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Expect('enabled', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Expect('gtr', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Calls_IdNone_ReadersValue_Start1()
+    // CLAIM: on the closed Card (opened at row 1), Value of the Id, Flag and Txt controls each raise TestPageNotOpened (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'r-id', CallAfterLandDN(1, 'IdNine', 'r-id'));
+        Note(Observer, 'r-flag', CallAfterLandDN(1, 'IdNine', 'r-flag'));
+        Note(Observer, 'r-txt', CallAfterLandDN(1, 'IdNine', 'r-txt'));
+        Observer.Expect('r-id', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Expect('r-flag', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Expect('r-txt', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Calls_IdNone_ReadersAs_Start1()
+    // CLAIM: on the closed Card (opened at row 1), AsBoolean of the Flag control and AsInteger of the Id control each raise TestPageNotOpened (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'r-flagbool', CallAfterLandDN(1, 'IdNine', 'r-flagbool'));
+        Note(Observer, 'r-idint', CallAfterLandDN(1, 'IdNine', 'r-idint'));
+        Observer.Expect('r-flagbool', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Expect('r-idint', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Calls_IdNone_ReadersFilter_Start1()
+    // CLAIM: on the closed Card (opened at row 1), Filter.GetFilter(Id) and Filter.GetFilter(Flag) each raise TestPageNotOpened (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'r-gfid', CallAfterLandDN(1, 'IdNine', 'r-gfid'));
+        Note(Observer, 'r-gfflag', CallAfterLandDN(1, 'IdNine', 'r-gfflag'));
+        Observer.Expect('r-gfid', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Expect('r-gfflag', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Calls_IdNone_PropsFlag_Start4()
+    // CLAIM: on the closed Card (opened at row 4), Editable(), Visible() and Caption() of the Flag control each raise TestPageNotOpened (The TestPage is not open.) (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'p-flag-editable', CallAfterLandDN(4, 'IdNine', 'p-flag-editable'));
+        Note(Observer, 'p-flag-visible', CallAfterLandDN(4, 'IdNine', 'p-flag-visible'));
+        Note(Observer, 'p-flag-caption', CallAfterLandDN(4, 'IdNine', 'p-flag-caption'));
+        Observer.Expect('p-flag-editable', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Expect('p-flag-visible', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Expect('p-flag-caption', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Calls_IdNone_PropsId_Start4()
+    // CLAIM: on the closed Card (opened at row 4), Editable(), Visible() and Caption() of the Id control each raise TestPageNotOpened (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'p-id-editable', CallAfterLandDN(4, 'IdNine', 'p-id-editable'));
+        Note(Observer, 'p-id-visible', CallAfterLandDN(4, 'IdNine', 'p-id-visible'));
+        Note(Observer, 'p-id-caption', CallAfterLandDN(4, 'IdNine', 'p-id-caption'));
+        Observer.Expect('p-id-editable', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Expect('p-id-visible', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Expect('p-id-caption', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Calls_IdNone_PropsTxtPage_Start4()
+    // CLAIM: on the closed Card (opened at row 4), Editable(), Visible() and Caption() of the Txt control and Editable() of the page each raise TestPageNotOpened (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'p-txt-editable', CallAfterLandDN(4, 'IdNine', 'p-txt-editable'));
+        Note(Observer, 'p-txt-visible', CallAfterLandDN(4, 'IdNine', 'p-txt-visible'));
+        Note(Observer, 'p-txt-caption', CallAfterLandDN(4, 'IdNine', 'p-txt-caption'));
+        Note(Observer, 'p-page-editable', CallAfterLandDN(4, 'IdNine', 'p-page-editable'));
+        Observer.Expect('p-txt-editable', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Expect('p-txt-visible', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Expect('p-txt-caption', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Expect('p-page-editable', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Calls_IdNone_PageCaptionEnabled_Start4()
+    // CLAIM: on the closed Card (opened at row 4), the Caption of the page, Enabled() of an action and GoToRecord each raise TestPageNotOpened (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'p-page-caption', CallAfterLandDN(4, 'IdNine', 'p-page-caption'));
+        Note(Observer, 'enabled', CallAfterLandDN(4, 'IdNine', 'enabled'));
+        Note(Observer, 'gtr', CallAfterLandDN(4, 'IdNine', 'gtr'));
+        Observer.Expect('p-page-caption', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Expect('enabled', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Expect('gtr', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Calls_IdNone_ReadersValue_Start4()
+    // CLAIM: on the closed Card (opened at row 4), Value of the Id, Flag and Txt controls each raise TestPageNotOpened (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'r-id', CallAfterLandDN(4, 'IdNine', 'r-id'));
+        Note(Observer, 'r-flag', CallAfterLandDN(4, 'IdNine', 'r-flag'));
+        Note(Observer, 'r-txt', CallAfterLandDN(4, 'IdNine', 'r-txt'));
+        Observer.Expect('r-id', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Expect('r-flag', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Expect('r-txt', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Calls_IdNone_ReadersAs_Start4()
+    // CLAIM: on the closed Card (opened at row 4), AsBoolean of the Flag control and AsInteger of the Id control each raise TestPageNotOpened (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'r-flagbool', CallAfterLandDN(4, 'IdNine', 'r-flagbool'));
+        Note(Observer, 'r-idint', CallAfterLandDN(4, 'IdNine', 'r-idint'));
+        Observer.Expect('r-flagbool', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Expect('r-idint', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Calls_IdNone_ReadersFilter_Start4()
+    // CLAIM: on the closed Card (opened at row 4), Filter.GetFilter(Id) and Filter.GetFilter(Flag) each raise TestPageNotOpened (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'r-gfid', CallAfterLandDN(4, 'IdNine', 'r-gfid'));
+        Note(Observer, 'r-gfflag', CallAfterLandDN(4, 'IdNine', 'r-gfflag'));
+        Observer.Expect('r-gfid', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Expect('r-gfflag', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed error: The TestPage is not open. | call error code=TestPageNotOpened text=The TestPage is not open. | then error: The TestPage is not open. | close error: The TestPage is not open.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Calls_Id_GoToRecord_Start1()
+    // CLAIM: on the Card that landed on row 3 after SetRange(Id, 3) (opened at row 1), GoToRecord to row 3 returns true and stays, to rows 1, 2 and 4 returns false and the Card stays on 3 (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'gtr3', CallAfterLandDI(1, 'IdThree', 'gtr3'));
+        Note(Observer, 'gtr1', CallAfterLandDI(1, 'IdThree', 'gtr1'));
+        Note(Observer, 'gtr2', CallAfterLandDI(1, 'IdThree', 'gtr2'));
+        Note(Observer, 'gtr4', CallAfterLandDI(1, 'IdThree', 'gtr4'));
+        Observer.Expect('gtr3', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=3 flag=<no> txt=Gamma id filter=3 flag filter= | call gotorecord <yes> | then id=3 flag=<no> txt=Gamma id filter=3 flag filter=');
+        Observer.Expect('gtr1', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=3 flag=<no> txt=Gamma id filter=3 flag filter= | call gotorecord <no> | then id=3 flag=<no> txt=Gamma id filter=3 flag filter=');
+        Observer.Expect('gtr2', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=3 flag=<no> txt=Gamma id filter=3 flag filter= | call gotorecord <no> | then id=3 flag=<no> txt=Gamma id filter=3 flag filter=');
+        Observer.Expect('gtr4', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=3 flag=<no> txt=Gamma id filter=3 flag filter= | call gotorecord <no> | then id=3 flag=<no> txt=Gamma id filter=3 flag filter=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Calls_Id_Misc_Start1()
+    // CLAIM: on the Card that landed on row 3 after SetRange(Id, 3) (opened at row 1), Enabled() of the three actions is true, the page Caption is 'TP CL Card Id - 3', SetFilter(Id, '2..3') then GetFilter(Id) reads 2..3 and the Card moves to row 2, and AsBoolean, AsInteger and Value read row 3 (false, 3, Gamma) (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'enabled', CallAfterLandDI(1, 'IdThree', 'enabled'));
+        Note(Observer, 'caption', CallAfterLandDI(1, 'IdThree', 'caption'));
+        Note(Observer, 'sf23get', CallAfterLandDI(1, 'IdThree', 'sf23get'));
+        Note(Observer, 'readers', CallAfterLandDI(1, 'IdThree', 'readers'));
+        Observer.Expect('enabled', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=3 flag=<no> txt=Gamma id filter=3 flag filter= | call IdThree=<yes> IdNine=<yes> IdTwoToThree=<yes> | then id=3 flag=<no> txt=Gamma id filter=3 flag filter=');
+        Observer.Expect('caption', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=3 flag=<no> txt=Gamma id filter=3 flag filter= | call page caption=TP CL Card Id - 3 | then id=3 flag=<no> txt=Gamma id filter=3 flag filter=');
+        Observer.Expect('sf23get', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=3 flag=<no> txt=Gamma id filter=3 flag filter= | call id filter=2..3 | then id=2 flag=<yes> txt=Beta two id filter=2..3 flag filter=');
+        Observer.Expect('readers', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=3 flag=<no> txt=Gamma id filter=3 flag filter= | call bool=<no> int=3 txt=Gamma | then id=3 flag=<no> txt=Gamma id filter=3 flag filter=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Calls_Body_ModifyTxt_Start1()
+    // CLAIM: after the action body Txt := 'M' and Modify after SetRange(Flag, true) (opened at row 1) the Card landed on row 2 (Beta two); GoToKey to rows 2 and 4 (inside the filter) returns true and moves, Previous returns false and stays, and the field readers read the landed row (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'goto2', CallAfterLandDF(1, 'ModifyTxt', 'goto2'));
+        Note(Observer, 'goto4', CallAfterLandDF(1, 'ModifyTxt', 'goto4'));
+        Note(Observer, 'previous', CallAfterLandDF(1, 'ModifyTxt', 'previous'));
+        Note(Observer, 'readers', CallAfterLandDF(1, 'ModifyTxt', 'readers'));
+        Observer.Expect('goto2', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=2 flag=<yes> txt=Beta two id filter= flag filter=1 | call goto <yes> | then id=2 flag=<yes> txt=Beta two id filter= flag filter=1');
+        Observer.Expect('goto4', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=2 flag=<yes> txt=Beta two id filter= flag filter=1 | call goto <yes> | then id=4 flag=<yes> txt=Delta id filter= flag filter=1');
+        Observer.Expect('previous', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=2 flag=<yes> txt=Beta two id filter= flag filter=1 | call previous <no> | then id=2 flag=<yes> txt=Beta two id filter= flag filter=1');
+        Observer.Expect('readers', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=2 flag=<yes> txt=Beta two id filter= flag filter=1 | call bool=<yes> int=2 txt=Beta two | then id=2 flag=<yes> txt=Beta two id filter= flag filter=1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Calls_Body_GetTwo_Start1()
+    // CLAIM: after the action body Get(2) after SetRange(Flag, true) (opened at row 1) the Card landed on row 2; GoToKey to rows 2 and 4 (inside the filter) returns true and moves, Previous returns false and stays, and the field readers read the landed row (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'goto2', CallAfterLandDF(1, 'GetTwo', 'goto2'));
+        Note(Observer, 'goto4', CallAfterLandDF(1, 'GetTwo', 'goto4'));
+        Note(Observer, 'previous', CallAfterLandDF(1, 'GetTwo', 'previous'));
+        Note(Observer, 'readers', CallAfterLandDF(1, 'GetTwo', 'readers'));
+        Observer.Expect('goto2', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=2 flag=<yes> txt=Beta two id filter= flag filter=1 | call goto <yes> | then id=2 flag=<yes> txt=Beta two id filter= flag filter=1');
+        Observer.Expect('goto4', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=2 flag=<yes> txt=Beta two id filter= flag filter=1 | call goto <yes> | then id=4 flag=<yes> txt=Delta id filter= flag filter=1');
+        Observer.Expect('previous', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=2 flag=<yes> txt=Beta two id filter= flag filter=1 | call previous <no> | then id=2 flag=<yes> txt=Beta two id filter= flag filter=1');
+        Observer.Expect('readers', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=2 flag=<yes> txt=Beta two id filter= flag filter=1 | call bool=<yes> int=2 txt=Beta two | then id=2 flag=<yes> txt=Beta two id filter= flag filter=1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Calls_Body_NextAct_Start1()
+    // CLAIM: after the action body Next() after SetRange(Flag, true) (opened at row 1) the Card landed on row 2; GoToKey to rows 2 and 4 (inside the filter) returns true and moves, Previous returns false and stays, and the field readers read the landed row (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'goto2', CallAfterLandDF(1, 'NextAct', 'goto2'));
+        Note(Observer, 'goto4', CallAfterLandDF(1, 'NextAct', 'goto4'));
+        Note(Observer, 'previous', CallAfterLandDF(1, 'NextAct', 'previous'));
+        Note(Observer, 'readers', CallAfterLandDF(1, 'NextAct', 'readers'));
+        Observer.Expect('goto2', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=2 flag=<yes> txt=Beta two id filter= flag filter=1 | call goto <yes> | then id=2 flag=<yes> txt=Beta two id filter= flag filter=1');
+        Observer.Expect('goto4', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=2 flag=<yes> txt=Beta two id filter= flag filter=1 | call goto <yes> | then id=4 flag=<yes> txt=Delta id filter= flag filter=1');
+        Observer.Expect('previous', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=2 flag=<yes> txt=Beta two id filter= flag filter=1 | call previous <no> | then id=2 flag=<yes> txt=Beta two id filter= flag filter=1');
+        Observer.Expect('readers', 'start id=1 flag=<no> txt=Alpha one id filter= flag filter= | landed id=2 flag=<yes> txt=Beta two id filter= flag filter=1 | call bool=<yes> int=2 txt=Beta two | then id=2 flag=<yes> txt=Beta two id filter= flag filter=1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Calls_Body_ModifyTxt_Start4()
+    // CLAIM: after the action body Txt := 'M' and Modify after SetRange(Flag, true) (opened at row 4) the Card landed on row 4 showing M; GoToKey to rows 2 and 4 (inside the filter) returns true and moves, Previous returns true and moves to row 2, and the field readers read the landed row (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'goto2', CallAfterLandDF(4, 'ModifyTxt', 'goto2'));
+        Note(Observer, 'goto4', CallAfterLandDF(4, 'ModifyTxt', 'goto4'));
+        Note(Observer, 'previous', CallAfterLandDF(4, 'ModifyTxt', 'previous'));
+        Note(Observer, 'readers', CallAfterLandDF(4, 'ModifyTxt', 'readers'));
+        Observer.Expect('goto2', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed id=4 flag=<yes> txt=M id filter= flag filter=1 | call goto <yes> | then id=2 flag=<yes> txt=Beta two id filter= flag filter=1');
+        Observer.Expect('goto4', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed id=4 flag=<yes> txt=M id filter= flag filter=1 | call goto <yes> | then id=4 flag=<yes> txt=M id filter= flag filter=1');
+        Observer.Expect('previous', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed id=4 flag=<yes> txt=M id filter= flag filter=1 | call previous <yes> | then id=2 flag=<yes> txt=Beta two id filter= flag filter=1');
+        Observer.Expect('readers', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed id=4 flag=<yes> txt=M id filter= flag filter=1 | call bool=<yes> int=4 txt=M | then id=4 flag=<yes> txt=M id filter= flag filter=1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Calls_Body_GetTwo_Start4()
+    // CLAIM: after the action body Get(2) after SetRange(Flag, true) (opened at row 4) the Card landed on row 2; GoToKey to rows 2 and 4 (inside the filter) returns true and moves, Previous returns false and stays, and the field readers read the landed row (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'goto2', CallAfterLandDF(4, 'GetTwo', 'goto2'));
+        Note(Observer, 'goto4', CallAfterLandDF(4, 'GetTwo', 'goto4'));
+        Note(Observer, 'previous', CallAfterLandDF(4, 'GetTwo', 'previous'));
+        Note(Observer, 'readers', CallAfterLandDF(4, 'GetTwo', 'readers'));
+        Observer.Expect('goto2', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed id=2 flag=<yes> txt=Beta two id filter= flag filter=1 | call goto <yes> | then id=2 flag=<yes> txt=Beta two id filter= flag filter=1');
+        Observer.Expect('goto4', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed id=2 flag=<yes> txt=Beta two id filter= flag filter=1 | call goto <yes> | then id=4 flag=<yes> txt=Delta id filter= flag filter=1');
+        Observer.Expect('previous', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed id=2 flag=<yes> txt=Beta two id filter= flag filter=1 | call previous <no> | then id=2 flag=<yes> txt=Beta two id filter= flag filter=1');
+        Observer.Expect('readers', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed id=2 flag=<yes> txt=Beta two id filter= flag filter=1 | call bool=<yes> int=2 txt=Beta two | then id=2 flag=<yes> txt=Beta two id filter= flag filter=1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Calls_Body_NextAct_Start4()
+    // CLAIM: after the action body Next() after SetRange(Flag, true) (opened at row 4) the Card landed on row 4; GoToKey to rows 2 and 4 (inside the filter) returns true and moves, Previous returns true and moves to row 2, and the field readers read the landed row (header fact 7).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Note(Observer, 'goto2', CallAfterLandDF(4, 'NextAct', 'goto2'));
+        Note(Observer, 'goto4', CallAfterLandDF(4, 'NextAct', 'goto4'));
+        Note(Observer, 'previous', CallAfterLandDF(4, 'NextAct', 'previous'));
+        Note(Observer, 'readers', CallAfterLandDF(4, 'NextAct', 'readers'));
+        Observer.Expect('goto2', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed id=4 flag=<yes> txt=Delta id filter= flag filter=1 | call goto <yes> | then id=2 flag=<yes> txt=Beta two id filter= flag filter=1');
+        Observer.Expect('goto4', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed id=4 flag=<yes> txt=Delta id filter= flag filter=1 | call goto <yes> | then id=4 flag=<yes> txt=Delta id filter= flag filter=1');
+        Observer.Expect('previous', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed id=4 flag=<yes> txt=Delta id filter= flag filter=1 | call previous <yes> | then id=2 flag=<yes> txt=Beta two id filter= flag filter=1');
+        Observer.Expect('readers', 'start id=4 flag=<yes> txt=Delta id filter= flag filter= | landed id=4 flag=<yes> txt=Delta id filter= flag filter=1 | call bool=<yes> int=4 txt=Delta | then id=4 flag=<yes> txt=Delta id filter= flag filter=1');
         Observer.Verify();
     end;
 }
