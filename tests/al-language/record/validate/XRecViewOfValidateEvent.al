@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-validate-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 84953..84971 (XV Row, XV TRow, XV Mode, XV Row Ext, XV Log, XV Subs, XV Subs Val, XV Subs Man, XV Chg, XV Chg2, XV Edit, XV Edit Tmp, XV Edit Plain, XV Link, XV Link Tmp, XV Parent, XV Tests)
+// Fixtures used: Probe Observer (codeunit 69160); own objects 91371..91389 (XV Row, XV TRow, XV Mode, XV Row Ext, XV Log, XV Subs, XV Subs Val, XV Subs Man, XV Chg, XV Chg2, XV Edit, XV Edit Tmp, XV Edit Plain, XV Link, XV Link Tmp, XV Parent, XV Tests)
 // local object: the view of the xRec handed to validate events, field triggers and table procedures is under test
 // Probe (al-runner issue 6924, runner PR 10963): the view of xRec (filters, current key, order, marked-only, marks, count) when the
 //   validated record has a non-default view, and the field classes that reach the event. Rows A(Val a), B(b), C(a). Each reader logs
@@ -26,14 +26,14 @@
 //   exception), extension fields and extension triggers in another app, two extensions on one field, a base OnValidate with an extension trigger on the same field.
 // BC versions: 27, 28, 29
 
-enum 84954 "XV Mode"
+enum 91372 "XV Mode"
 {
     value(0; A) { }
     value(1; B) { }
     value(2; C) { }
 }
 
-table 84955 "XV TRow"
+table 91373 "XV TRow"
 {
     TableType = Temporary;
     fields
@@ -75,7 +75,7 @@ table 84955 "XV TRow"
     end;
 }
 
-table 84953 "XV Row"
+table 91371 "XV Row"
 {
     DataClassification = SystemMetadata;
     fields
@@ -188,7 +188,7 @@ table 84953 "XV Row"
 
 }
 
-tableextension 84956 "XV Row Ext" extends "XV Row"
+tableextension 91374 "XV Row Ext" extends "XV Row"
 {
     fields
     {
@@ -212,7 +212,7 @@ tableextension 84956 "XV Row Ext" extends "XV Row"
         L: Codeunit "XV Log";
 }
 
-page 84963 "XV Edit"
+page 91381 "XV Edit"
 {
     PageType = List;
     ApplicationArea = All;
@@ -258,7 +258,7 @@ page 84963 "XV Edit"
     }
 }
 
-page 84964 "XV Edit Tmp"
+page 91382 "XV Edit Tmp"
 {
     PageType = List;
     ApplicationArea = All;
@@ -321,7 +321,7 @@ page 84964 "XV Edit Tmp"
     end;
 }
 
-page 84965 "XV Edit Plain"
+page 91383 "XV Edit Plain"
 {
     PageType = List;
     ApplicationArea = All;
@@ -366,7 +366,7 @@ page 84965 "XV Edit Plain"
     }
 }
 
-page 84966 "XV Link"
+page 91384 "XV Link"
 {
     PageType = List;
     ApplicationArea = All;
@@ -411,7 +411,7 @@ page 84966 "XV Link"
     }
 }
 
-page 84967 "XV Link Tmp"
+page 91385 "XV Link Tmp"
 {
     PageType = List;
     ApplicationArea = All;
@@ -473,7 +473,7 @@ page 84967 "XV Link Tmp"
     end;
 }
 
-page 84968 "XV Parent"
+page 91386 "XV Parent"
 {
     PageType = List;
     ApplicationArea = All;
@@ -516,7 +516,7 @@ page 84968 "XV Parent"
     }
 }
 
-codeunit 84957 "XV Log"
+codeunit 91375 "XV Log"
 {
     SingleInstance = true;
 
@@ -566,7 +566,7 @@ codeunit 84957 "XV Log"
     end;
 }
 
-codeunit 84958 "XV Subs"
+codeunit 91376 "XV Subs"
 {
     [EventSubscriber(ObjectType::Table, Database::"XV Row", 'OnBeforeValidateEvent', 'Name', false, false)]
     local procedure BName(var Rec: Record "XV Row"; var xRec: Record "XV Row"; CurrFieldNo: Integer)
@@ -1056,7 +1056,7 @@ codeunit 84958 "XV Subs"
 
 }
 
-codeunit 84959 "XV Subs Val"
+codeunit 91377 "XV Subs Val"
 {
     [EventSubscriber(ObjectType::Table, Database::"XV Row", 'OnBeforeValidateEvent', 'NameV', false, false)]
     local procedure BVal(Rec: Record "XV Row"; xRec: Record "XV Row"; CurrFieldNo: Integer)
@@ -1077,7 +1077,7 @@ codeunit 84959 "XV Subs Val"
     end;
 }
 
-codeunit 84960 "XV Subs Man"
+codeunit 91378 "XV Subs Man"
 {
     EventSubscriberInstance = Manual;
 
@@ -1100,7 +1100,7 @@ codeunit 84960 "XV Subs Man"
     end;
 }
 
-codeunit 84961 "XV Chg"
+codeunit 91379 "XV Chg"
 {
     procedure Apply(var X: Record "XV Row"; Mode: Text)
     begin
@@ -1143,7 +1143,7 @@ codeunit 84961 "XV Chg"
     end;
 }
 
-codeunit 84962 "XV Chg2"
+codeunit 91380 "XV Chg2"
 {
     [EventSubscriber(ObjectType::Table, Database::"XV Row", 'OnBeforeValidateEvent', 'Chg', false, false)]
     local procedure B2(var Rec: Record "XV Row"; var xRec: Record "XV Row"; CurrFieldNo: Integer)
@@ -1163,7 +1163,7 @@ codeunit 84962 "XV Chg2"
     end;
 }
 
-codeunit 84969 "XV Tests"
+codeunit 91387 "XV Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
