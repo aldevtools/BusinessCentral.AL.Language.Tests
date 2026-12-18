@@ -1158,6 +1158,28 @@ codeunit 59070 "PAG OpenNew Assist Tests"
     end;
 
     [Test]
+    procedure AssistEdit_DeleteAllThenFailedMarker_ShowsEmptyPart()
+    // CLAIM: A failed marker action after DeleteAll leaves each control and the table empty.
+    var
+        Host: TestPage "PAG ON Assist Document";
+        Detail: Record "PAG ON Assist Detail Row";
+    begin
+        Initialize();
+        InsertLinkedDetail(Host);
+        Detail.Get('DETAIL-A');
+        Detail.DeleteAll();
+        ClearLastError();
+        if TryMarker(Host) then
+            Error('Marker unexpectedly succeeded after deletion.');
+        if GetLastErrorText() <> 'The PAG ON Assist Detail Row does not exist. Identification fields and values: Code=''DETAIL-A''' then
+            Error('Unexpected marker error [%1].', GetLastErrorText());
+        if not Detail.IsEmpty() then
+            Error('Marker recreated the detail.');
+        CheckPart(Host, '', '', '');
+        Host.Close();
+    end;
+
+    [Test]
     procedure AssistEdit_FailedMarkerThenKey_ReinsertsLinkedRow()
     // CLAIM: The key action after the missing-row error restores the detail with blank controls without an intervening part read.
     var
@@ -1238,7 +1260,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
         Initialize();
         InsertLinkedDetail(Host);
         Host.Detail.Marker.AssistEdit();
-        CheckImmediateDuplicate(Host);
+        CheckDuplicateKey(Host);
         Detail.Get('DETAIL-A');
         Detail.TestField(Marker, 2);
         Detail.TestField("Before Assist", 'DETAIL-A');
@@ -1259,7 +1281,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
         Detail.Marker := 5;
         Detail."Before Assist" := 'EXTERNAL';
         Detail.Modify();
-        CheckImmediateDuplicate(Host);
+        CheckDuplicateKey(Host);
         Detail.Get('DETAIL-A');
         Detail.TestField(Marker, 5);
         Detail.TestField("Before Assist", 'EXTERNAL');
@@ -1278,7 +1300,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
         InsertLinkedDetail(Host);
         if not Host.Detail.First() then
             Error('First did not find the linked detail.');
-        CheckImmediateDuplicate(Host);
+        CheckDuplicateKey(Host);
         Detail.Get('DETAIL-A');
         Detail.TestField(Marker, 1);
         Detail.TestField("Before Assist", 'DETAIL-A');
@@ -1297,7 +1319,7 @@ codeunit 59070 "PAG OpenNew Assist Tests"
         InsertLinkedDetail(Host);
         if not Host.Detail.GoToKey('DETAIL-A') then
             Error('GoToKey did not find the linked detail.');
-        CheckImmediateDuplicate(Host);
+        CheckDuplicateKey(Host);
         Detail.Get('DETAIL-A');
         Detail.TestField(Marker, 1);
         Detail.TestField("Before Assist", 'DETAIL-A');
@@ -1324,21 +1346,12 @@ codeunit 59070 "PAG OpenNew Assist Tests"
         if not Host.GoToKey(1) then
             Error('The first header was not found.');
         Host."Detail Code".AssertEquals('DETAIL-A');
-        CheckImmediateDuplicate(Host);
+        CheckDuplicateKey(Host);
         Detail.Get('DETAIL-A');
         Detail.TestField(Marker, 1);
         Detail.TestField("Before Assist", 'DETAIL-A');
         CheckPart(Host, 'DETAIL-A', '1', 'DETAIL-A');
         Host.Close();
-    end;
-
-    local procedure CheckImmediateDuplicate(var Host: TestPage "PAG ON Assist Document")
-    begin
-        ClearLastError();
-        if TryRepeatKey(Host) then
-            Error('The duplicate key was not rejected by the AssistEdit call.');
-        if GetLastErrorText() <> 'The record in table PAG ON Assist Detail Row already exists. Identification fields and values: Code=''DETAIL-A''' then
-            Error('Unexpected duplicate error [%1].', GetLastErrorText());
     end;
 }
 
