@@ -1045,4 +1045,22 @@ codeunit 51723 "PAG DocumentFlowField Tests"
         Host.Lines.LabelText.AssertEquals('Derived line');
         Host.Close();
     end;
+
+    [Test]
+    procedure Document_Action_LinkedCodeList_KeepsCommittedWrite()
+    // CLAIM: A list on the original lookup table leaves the committed description visible and stored.
+    var
+        Header: Record "Action Header Row";
+        Document: TestPage "PAG Direct Linked Document";
+    begin
+        Initialize();
+        Seed(Header, 1);
+        Document.OpenView();
+        Document.GoToRecord(Header);
+        Document.CalculateAndWrite.Invoke();
+        Header.Get(1);
+        Header.TestField(Description, 'Written by action');
+        Document.Description.AssertEquals('Written by action');
+        Document.Close();
+    end;
 }

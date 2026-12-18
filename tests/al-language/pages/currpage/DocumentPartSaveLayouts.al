@@ -1991,3 +1991,74 @@ codeunit 69109 "PAG Doc Independent Writer"
         Commit();
     end;
 }
+
+// local object: isolate a linked list on the original header without the save counter.
+page 69118 "PAG Direct Linked Document"
+{
+    PageType = Document;
+    SourceTable = "Action Header Row";
+    ApplicationArea = All;
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field(Id; Rec.Id) { }
+                field(Description; Rec.Description) { }
+            }
+            part(Links; "PAG Direct Code Part")
+            {
+                SubPageLink = Id = field(Id);
+            }
+        }
+    }
+}
+
+// local object: the triggering action is supplied by a page extension.
+pageextension 69119 "PAG Direct Linked Ext" extends "PAG Direct Linked Document"
+{
+    actions
+    {
+        addlast(Processing)
+        {
+            action(CalculateAndWrite)
+            {
+                trigger OnAction()
+                begin
+                    Rec.CalcFields("Linked Code");
+                    Rec.TestField("Linked Code", 'RELATED');
+                    WriteCommittedDescription(Rec.Id);
+                end;
+            }
+        }
+    }
+
+    local procedure WriteCommittedDescription(Id: Integer)
+    var
+        Header: Record "Action Header Row";
+    begin
+        Header.Get(Id);
+        Header.Description := 'Written by action';
+        Header.Modify(true);
+        Commit();
+    end;
+}
+
+// local object: expose the Code field from the table read by the lookup.
+page 69120 "PAG Direct Code Part"
+{
+    PageType = ListPart;
+    SourceTable = "Action Link Row";
+    ApplicationArea = All;
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(Code; Rec.Code) { }
+            }
+        }
+    }
+}
