@@ -372,7 +372,7 @@ page 69007 "PAG Doc Mixed Parts"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Worker: Codeunit "PAG Doc Action Worker";
+                    Worker: Codeunit "PAG Doc Independent Writer";
                 begin
                     Rec.Description := Rec.Description;
                     Rec.CalcFields("Detail Label");
@@ -385,7 +385,7 @@ page 69007 "PAG Doc Mixed Parts"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Worker: Codeunit "PAG Doc Action Worker";
+                    Worker: Codeunit "PAG Doc Independent Writer";
                 begin
                     Rec.Description := Rec.Description;
                     Rec.CalcFields("By Sequence");
@@ -398,7 +398,7 @@ page 69007 "PAG Doc Mixed Parts"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Worker: Codeunit "PAG Doc Action Worker";
+                    Worker: Codeunit "PAG Doc Independent Writer";
                 begin
                     Rec.Description := Rec.Description;
                     Rec.CalcFields("Total Sequence");
@@ -411,7 +411,7 @@ page 69007 "PAG Doc Mixed Parts"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Worker: Codeunit "PAG Doc Action Worker";
+                    Worker: Codeunit "PAG Doc Independent Writer";
                 begin
                     Rec.Description := Rec.Description;
                     Rec.CalcFields("Detail Count");
@@ -424,7 +424,7 @@ page 69007 "PAG Doc Mixed Parts"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Worker: Codeunit "PAG Doc Action Worker";
+                    Worker: Codeunit "PAG Doc Independent Writer";
                 begin
                     Rec.Description := Rec.Description;
                     Rec.CalcFields("Has Detail");
@@ -437,7 +437,7 @@ page 69007 "PAG Doc Mixed Parts"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Worker: Codeunit "PAG Doc Action Worker";
+                    Worker: Codeunit "PAG Doc Independent Writer";
                 begin
                     Rec.Description := Rec.Description;
                     Rec.CalcFields("Negative Sequence");
@@ -450,7 +450,7 @@ page 69007 "PAG Doc Mixed Parts"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Worker: Codeunit "PAG Doc Action Worker";
+                    Worker: Codeunit "PAG Doc Independent Writer";
                 begin
                     Rec.CalcFields("Detail Label", "Detail Count");
                     Rec.TestField("Detail Label", 'Existing line');
@@ -503,7 +503,7 @@ page 69059 "PAG Doc NoParts Write"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Worker: Codeunit "PAG Doc Action Worker";
+                    Worker: Codeunit "PAG Doc Independent Writer";
                 begin
                     Rec."Related Code" := 'LINKED';
                     Rec.TestField("Related Code", 'LINKED');
@@ -515,7 +515,7 @@ page 69059 "PAG Doc NoParts Write"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Worker: Codeunit "PAG Doc Action Worker";
+                    Worker: Codeunit "PAG Doc Independent Writer";
                 begin
                     Rec.Validate("Related Code", 'LINKED');
                     Rec.TestField("Related Code", 'LINKED');
@@ -575,7 +575,7 @@ page 69066 "PAG Doc Linked Write"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Worker: Codeunit "PAG Doc Action Worker";
+                    Worker: Codeunit "PAG Doc Independent Writer";
                 begin
                     Rec."Related Code" := 'LINKED';
                     Rec.TestField("Related Code", 'LINKED');
@@ -587,7 +587,7 @@ page 69066 "PAG Doc Linked Write"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Worker: Codeunit "PAG Doc Action Worker";
+                    Worker: Codeunit "PAG Doc Independent Writer";
                 begin
                     Rec.Validate("Related Code", 'LINKED');
                     Rec.TestField("Related Code", 'LINKED');
@@ -1832,6 +1832,14 @@ page 69104 "PAG Doc Subscribed Line"
             }
         }
     }
+
+    trigger OnAfterGetRecord()
+    var
+        Header: Record "PAG Doc Action Header";
+    begin
+        if Rec.Id <> 0 then
+            Header.Get(Rec.Id);
+    end;
 }
 
 // local object: only this list dispatches the subscriber.
@@ -1960,4 +1968,26 @@ page 69108 "PAG Doc Derived"
             }
         }
     }
+}
+
+// local object: commit through a second buffer without calculating or assigning the page field.
+codeunit 69109 "PAG Doc Independent Writer"
+{
+    procedure StoreHeader(var Host: Record "PAG Doc Action Header"; ShowModal: Boolean)
+    var
+        Writer: Record "PAG Doc Action Header";
+        Detail: Record "PAG Doc Action Detail";
+        Workspace: Page "PAG Doc Action Modal";
+    begin
+        Commit();
+        if ShowModal then begin
+            Detail.SetRange(Id, Host.Id);
+            Workspace.SetTableView(Detail);
+            Workspace.RunModal();
+        end;
+        Writer.Get(Host.Id);
+        Writer.Description := 'Stored by action';
+        Writer.Modify(true);
+        Commit();
+    end;
 }

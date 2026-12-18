@@ -344,8 +344,8 @@ codeunit 51723 "PAG DocumentFlowField Tests"
     end;
 
     [Test]
-    procedure Document_Action_ValidateNoParts_KeepsCommittedWrite()
-    // CLAIM: Without parts, validation of the lookup leaves the committed description intact.
+    procedure Document_Action_ValidateNoParts_RejectsCodeLookup()
+    // CLAIM: Without parts, Validate rejects the Code lookup before either header write.
     var
         Header: Record "PAG Doc Action Header";
         Host: TestPage "PAG Doc NoParts Write";
@@ -354,13 +354,13 @@ codeunit 51723 "PAG DocumentFlowField Tests"
         SeedActionSaveHeader(Header, 31);
         Host.OpenView();
         Host.GoToRecord(Header);
-        Host.ValidateLink.Invoke();
+        asserterror Host.ValidateLink.Invoke();
+        if GetLastErrorText() <> 'The type of the Related Code FlowField in the PAG Doc Action Header table must be Decimal.' then
+            Error('Unexpected validation error [%1].', GetLastErrorText());
 
         Header.Get(31);
-        Header.TestField(Description, 'Stored by action');
-        Header.TestField(Saves, 1);
-        Host.Description.AssertEquals('Stored by action');
-        Host.Close();
+        Header.TestField(Description, 'Original');
+        Header.TestField(Saves, 0);
     end;
 
     [Test]
@@ -384,8 +384,8 @@ codeunit 51723 "PAG DocumentFlowField Tests"
     end;
 
     [Test]
-    procedure Document_Action_ValidateLinked_KeepsCommittedWrite()
-    // CLAIM: With a linked list and CardPart, validation of the lookup leaves the committed description intact.
+    procedure Document_Action_ValidateLinked_RejectsCodeLookup()
+    // CLAIM: With a linked list and CardPart, Validate rejects the Code lookup before either header write.
     var
         Header: Record "PAG Doc Action Header";
         Host: TestPage "PAG Doc Linked Write";
@@ -394,13 +394,13 @@ codeunit 51723 "PAG DocumentFlowField Tests"
         SeedActionSaveHeader(Header, 31);
         Host.OpenView();
         Host.GoToRecord(Header);
-        Host.ValidateLink.Invoke();
+        asserterror Host.ValidateLink.Invoke();
+        if GetLastErrorText() <> 'The type of the Related Code FlowField in the PAG Doc Action Header table must be Decimal.' then
+            Error('Unexpected validation error [%1].', GetLastErrorText());
 
         Header.Get(31);
-        Header.TestField(Description, 'Stored by action');
-        Header.TestField(Saves, 1);
-        Host.Description.AssertEquals('Stored by action');
-        Host.Close();
+        Header.TestField(Description, 'Original');
+        Header.TestField(Saves, 0);
     end;
 
     [Test]

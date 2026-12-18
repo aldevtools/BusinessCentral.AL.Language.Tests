@@ -29,25 +29,6 @@ codeunit 69917 "PAG Doc Action Worker"
         Writer.Modify(true);
         Commit();
     end;
-
-    procedure StoreHeader(var Host: Record "PAG Doc Action Header"; ShowModal: Boolean)
-    var
-        Writer: Record "PAG Doc Action Header";
-        Detail: Record "PAG Doc Action Detail";
-        Workspace: Page "PAG Doc Action Modal";
-    begin
-        Commit();
-        if ShowModal then begin
-            Detail.SetRange(Id, Host.Id);
-            Workspace.SetTableView(Detail);
-            Workspace.RunModal();
-        end;
-        Writer.Get(Host.Id);
-        Writer.Description := 'Stored by action';
-        Writer.Modify(true);
-        Commit();
-    end;
-
 }
 
 pageextension 69918 "PAG Doc Action Host Ext" extends "PAG Doc Action Host"
