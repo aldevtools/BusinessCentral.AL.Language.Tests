@@ -41,6 +41,10 @@ stacked PR), so the shared ids are the same objects. The check uses
 
 Modes
 -----
+  ADVISORY=1      -- report collisions as warnings and exit 0 (the scheduled
+                     sweep; a red master run costs more than the annotation).
+  A PR that contains another open PR's head commit (merge-train PRs) does not
+  collide with it.
   PR_NUMBER set   -- compare that PR against every other open PR (the CI case).
   PR_NUMBER unset -- compare every open PR against every other, pairwise. This
                      is what a push to `master` runs, so a collision that only
@@ -189,6 +193,12 @@ def base_decls(base, ref):
     return _base_cache[mb]
 
 
+def contains(a_ref, b_ref):
+    """True when the head commit of `b_ref` is part of the history of `a_ref`."""
+    return run("git", "merge-base", "--is-ancestor", b_ref, a_ref,
+               check=False).returncode == 0
+
+
 def fetch_pr(repo_unused, number, sha):
     ref = f"refs/remotes/xpr/{number}"
     run("git", "fetch", "--no-tags", "--quiet", "origin",
@@ -225,6 +235,7 @@ def main() -> int:
         print("No open pull requests — nothing to cross-check.")
         return 0
 
+    advisory = os.environ.get("ADVISORY") == "1"
     self_num = os.environ.get("PR_NUMBER", "").strip()
     self_num = int(self_num) if self_num.isdigit() else None
     if self_num is not None and not any(p["number"] == self_num for p in prs):
@@ -262,6 +273,12 @@ def main() -> int:
               f"shared ids are the same objects — skipped")
     pairs = [p for p in pairs if p not in contained]
 
+    # A PR that carries the head commit of another open PR (a merge-train PR
+    # holds the commits of the PRs it merges) shares those claims by design.
+    # It is the same change, not a second claim of the id.
+    pairs = [(a, b) for a, b in pairs
+             if not (contains(refs[a], refs[b]) or contains(refs[b], refs[a]))]
+
     collisions = []
     for a, b in pairs:
         for key in sorted(set(claimed[a]) & set(claimed[b])):
@@ -289,15 +306,17 @@ def main() -> int:
             for path, lineno, name in claimed[num][(kind, obj_id)]:
                 print(f"          {path}:{lineno}  \"{name}\"")
         print()
+    # ADVISORY=1 (the scheduled sweep): same annotations as warnings, exit 0.
+    level = "warning" if advisory else "error"
     for a, b, (kind, obj_id) in collisions:
         # In the CI case one side of the pair is this PR, so name only the other.
         # In the pairwise case neither side is "here" -- name both, or the
         # annotation points at an arbitrary one of the two.
         who = (f"open PR #{b if self_num == a else a}" if self_num in (a, b)
                else f"open PRs #{a} and #{b}")
-        print(f"::error::{kind} id {obj_id} is claimed by {who} "
+        print(f"::{level}::{kind} id {obj_id} is claimed by {who} "
               f"— AL0297 once both merge; renumber one of them")
-    return 1
+    return 0 if advisory else 1
 
 
 if __name__ == "__main__":
