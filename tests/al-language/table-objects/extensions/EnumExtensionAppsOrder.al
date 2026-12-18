@@ -2,7 +2,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-extensible-enums
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160, support app); the enums 93966 to 93969, 93974 and 93975 and the enum extensions 93970 and
-//   93976 to 93979 (XApp A), 54120 to 54126 and 93986 (XApp B) and 54160 (XApp D). Own object: codeunit 59260.
+//   93976 to 93979 (XApp A), 54120 to 54126 and 93986 (XApp B) and 54160 (XApp D). Own object: codeunit 59200.
 // local object: which apps extend the enum, and with which ids, is what the tests measure.
 // Probe (AL Runner issue 10897): in which order does AL list the values of an enum that enum extensions of two or more apps extend? A
 //   companion of ExtensionListOrder.al of corpus pull request 2338 (not merged yet): there the enum and all its extensions are in one app,
@@ -26,7 +26,7 @@
 // Not measured: the main test app's own extensions beside those of other apps, three apps on one path.
 // BC versions: 27, 28, 29 by CI
 
-codeunit 59260 "LT XAO Apps Order Tests"
+codeunit 59200 "LT XAO Apps Order Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

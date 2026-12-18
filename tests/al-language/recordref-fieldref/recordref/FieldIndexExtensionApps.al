@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/recordref/recordref-fieldindex-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160, support app); "FIX XA Host BC", "BD", "DC", "BDCM", "BB" and "AAB" (93970 to 93973, 93976
-//   and 93977, XApp A) and their table extensions 93974 and 93975 (XApp A), 93987 to 93989 and 54135 to 54137 (XApp B), 54152 to 54154
+//   and 93977, XApp A) and their table extensions 93974 and 93975 (XApp A), 93987 to 93989 and 54135, 54137 and 79958 (XApp B), 54152 to 54154
 //   (XApp C) and 54172 to 54174 (XApp D). Own objects 59258 and 59259.
 // local object: which apps extend the table is what the tests measure.
 // Probe (AL Runner issue 10886): in which order does RecordRef.FieldIndex(n) list the fields of a table that table extensions of two or more apps extend? A companion

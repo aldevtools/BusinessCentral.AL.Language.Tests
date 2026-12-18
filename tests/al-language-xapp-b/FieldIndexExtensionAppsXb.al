@@ -30,7 +30,7 @@ tableextension 93989 "FIX XB Ext BDCM" extends "FIX XA Host BDCM"
 
 // Two extensions of one table of fixture A, the higher id first with the higher field number (al-runner pull request 10899, review round 1,
 // HIGH 1).
-tableextension 54136 "FIX XB Ext BB High" extends "FIX XA Host BB"
+tableextension 79958 "FIX XB Ext BB High" extends "FIX XA Host BB"
 {
     fields
     {
