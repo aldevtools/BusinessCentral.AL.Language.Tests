@@ -2,7 +2,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onaftergetrecord-page-trigger
 // Scope: in-scope (Cloud). TestPage; ModalPageHandler and PageHandler with a TestPage.
 // local object: the route the page is opened by, the row triggers that change Rec during the walk, an action and a saved write before
-// Fixtures used: Probe Observer (codeunit 69160); own objects 63330 to 63341
+// Fixtures used: Probe Observer (codeunit 69160); own objects 88338 to 88349
 //   Last(), an editable list and a virtual table list are what is under test
 // Probe (al-runner issue 6924, runner PR 10951): Last() on a list page with OnAfterGetRecord and OnAfterGetCurrRecord (log R<id>, C<id>).
 //   T2: OpenView, OpenEdit, TestPage.Trap with Page.Run, a PageHandler, a ModalPageHandler, RunModal on a Page variable. T3: a row trigger that
@@ -15,7 +15,7 @@
 //   A virtual table list is walked like a table: the log of Last() has Count - 17 entries and ends with the last key.
 // BC versions: 27, 28, 29
 
-table 63330 "WC Row"
+table 88338 "WC Row"
 {
     DataClassification = SystemMetadata;
     fields
@@ -26,7 +26,7 @@ table 63330 "WC Row"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-codeunit 63331 "WC Log"
+codeunit 88339 "WC Log"
 {
     SingleInstance = true;
     var
@@ -50,7 +50,7 @@ codeunit 63331 "WC Log"
 }
 
 
-page 63332 "WC Plain"
+page 88340 "WC Plain"
 {
     PageType = List;
     SourceTable = "WC Row";
@@ -106,7 +106,7 @@ page 63332 "WC Plain"
         Log: Codeunit "WC Log";
 }
 
-page 63333 "WC Edit"
+page 88341 "WC Edit"
 {
     PageType = List;
     SourceTable = "WC Row";
@@ -168,7 +168,7 @@ page 63333 "WC Edit"
         Log: Codeunit "WC Log";
 }
 
-page 63334 "WC Asg"
+page 88342 "WC Asg"
 {
     PageType = List;
     SourceTable = "WC Row";
@@ -209,7 +209,7 @@ page 63334 "WC Asg"
         Log: Codeunit "WC Log";
 }
 
-page 63335 "WC Flt"
+page 88343 "WC Flt"
 {
     PageType = List;
     SourceTable = "WC Row";
@@ -251,7 +251,7 @@ page 63335 "WC Flt"
         Log: Codeunit "WC Log";
 }
 
-page 63336 "WC Get"
+page 88344 "WC Get"
 {
     PageType = List;
     SourceTable = "WC Row";
@@ -293,7 +293,7 @@ page 63336 "WC Get"
         Log: Codeunit "WC Log";
 }
 
-page 63337 "WC Nxt"
+page 88345 "WC Nxt"
 {
     PageType = List;
     SourceTable = "WC Row";
@@ -335,7 +335,7 @@ page 63337 "WC Nxt"
         Log: Codeunit "WC Log";
 }
 
-page 63338 "WC Mod"
+page 88346 "WC Mod"
 {
     PageType = List;
     SourceTable = "WC Row";
@@ -379,7 +379,7 @@ page 63338 "WC Mod"
         Log: Codeunit "WC Log";
 }
 
-page 63339 "WC VT"
+page 88347 "WC VT"
 {
     PageType = List;
     SourceTable = AllObjWithCaption;
@@ -425,7 +425,7 @@ page 63339 "WC VT"
         Log: Codeunit "WC Log";
 }
 
-page 63340 "WC VT Field"
+page 88348 "WC VT Field"
 {
     PageType = List;
     SourceTable = Field;
@@ -471,7 +471,7 @@ page 63340 "WC VT Field"
         Log: Codeunit "WC Log";
 }
 
-codeunit 63341 "WC T2 Tests"
+codeunit 88349 "WC T2 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

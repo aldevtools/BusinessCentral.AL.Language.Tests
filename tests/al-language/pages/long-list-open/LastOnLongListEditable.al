@@ -2,7 +2,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onaftergetrecord-page-trigger
 // Scope: in-scope (Cloud). TestPage; ModalPageHandler and PageHandler with a TestPage.
 // local object: an editable list (the empty insert row at the end), InsertAllowed, DelayedInsert, ModifyAllowed, DeleteAllowed are what is under test
-// Fixtures used: Probe Observer (codeunit 69160); own objects 63345 to 63354
+// Fixtures used: Probe Observer (codeunit 69160); own objects 88353 to 88362
 // Probe (al-runner issue 6924, runner PR 10951): Last() on an editable list page opened with OpenEdit (row counts 15 to 61), OpenView, a
 //   lookup variable; a find page; pages with InsertAllowed false, DelayedInsert, ModifyAllowed false, DeleteAllowed false; a page with
 //   Editable false opened with OpenEdit. Log: R<id>, C<id> (C0 is the empty record), N and F on the find page.
@@ -12,7 +12,7 @@
 //   keep it. OpenView, a lookup variable and Editable = false give the known walk without C0.
 // BC versions: 27, 28, 29
 
-table 63345 "WD Row"
+table 88353 "WD Row"
 {
     DataClassification = SystemMetadata;
     fields
@@ -23,7 +23,7 @@ table 63345 "WD Row"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-codeunit 63346 "WD Log"
+codeunit 88354 "WD Log"
 {
     SingleInstance = true;
     var
@@ -47,7 +47,7 @@ codeunit 63346 "WD Log"
 }
 
 
-page 63347 "WD E Plain"
+page 88355 "WD E Plain"
 {
     PageType = List;
     SourceTable = "WD Row";
@@ -80,7 +80,7 @@ page 63347 "WD E Plain"
         Log: Codeunit "WD Log";
 }
 
-page 63348 "WD E Find"
+page 88356 "WD E Find"
 {
     PageType = List;
     SourceTable = "WD Row";
@@ -131,7 +131,7 @@ page 63348 "WD E Find"
         Log: Codeunit "WD Log";
 }
 
-page 63349 "WD E NoIns"
+page 88357 "WD E NoIns"
 {
     PageType = List;
     SourceTable = "WD Row";
@@ -164,7 +164,7 @@ page 63349 "WD E NoIns"
         Log: Codeunit "WD Log";
 }
 
-page 63350 "WD E Delay"
+page 88358 "WD E Delay"
 {
     PageType = List;
     SourceTable = "WD Row";
@@ -197,7 +197,7 @@ page 63350 "WD E Delay"
         Log: Codeunit "WD Log";
 }
 
-page 63351 "WD E NoMod"
+page 88359 "WD E NoMod"
 {
     PageType = List;
     SourceTable = "WD Row";
@@ -230,7 +230,7 @@ page 63351 "WD E NoMod"
         Log: Codeunit "WD Log";
 }
 
-page 63352 "WD E NoDel"
+page 88360 "WD E NoDel"
 {
     PageType = List;
     SourceTable = "WD Row";
@@ -263,7 +263,7 @@ page 63352 "WD E NoDel"
         Log: Codeunit "WD Log";
 }
 
-page 63353 "WD N Plain"
+page 88361 "WD N Plain"
 {
     PageType = List;
     SourceTable = "WD Row";
@@ -296,7 +296,7 @@ page 63353 "WD N Plain"
         Log: Codeunit "WD Log";
 }
 
-codeunit 63354 "WD T3 Tests"
+codeunit 88362 "WD T3 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

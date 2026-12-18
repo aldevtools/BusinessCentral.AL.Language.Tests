@@ -2,7 +2,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onaftergetrecord-page-trigger
 // Scope: in-scope (Cloud). TestPage; ModalPageHandler and PageHandler with a TestPage.
 // local object: a repeater column whose source is a function call, and what the column function logs, are what is under test
-// Fixtures used: Probe Observer (codeunit 69160); own objects 63314 to 63319
+// Fixtures used: Probe Observer (codeunit 69160); own objects 88322 to 88327
 // Probe (al-runner issue 6924, runner PR 10951): TestPage.Last() on a long list page whose repeater has a column with a function as source
 //   (field(CalcCol; Calc())) or a column with StyleExpr, Visible and Editable. Calc logs F<id>; the row triggers log R<id> and C<id>; the
 //   find page (OnFindRecord/OnNextRecord pass through) logs F(<Which>) and N(<Steps>). Cells: plain page, find page and a page with
@@ -14,7 +14,7 @@
 //   On the find page F<k> follows R<k> before the N(1) of that row.
 // BC versions: 27, 28, 29
 
-table 63314 "WA Row"
+table 88322 "WA Row"
 {
     DataClassification = SystemMetadata;
     fields
@@ -25,7 +25,7 @@ table 63314 "WA Row"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-codeunit 63315 "WA Log"
+codeunit 88323 "WA Log"
 {
     SingleInstance = true;
     var
@@ -48,7 +48,7 @@ codeunit 63315 "WA Log"
     end;
 }
 
-page 63316 "WA Fn Plain"
+page 88324 "WA Fn Plain"
 {
     PageType = List;
     SourceTable = "WA Row";
@@ -88,7 +88,7 @@ page 63316 "WA Fn Plain"
         Log: Codeunit "WA Log";
 }
 
-page 63317 "WA Fn Find"
+page 88325 "WA Fn Find"
 {
     PageType = List;
     SourceTable = "WA Row";
@@ -146,7 +146,7 @@ page 63317 "WA Fn Find"
         Log: Codeunit "WA Log";
 }
 
-page 63318 "WA Fn Style"
+page 88326 "WA Fn Style"
 {
     PageType = List;
     SourceTable = "WA Row";
@@ -193,7 +193,7 @@ page 63318 "WA Fn Style"
         Log: Codeunit "WA Log";
 }
 
-codeunit 63319 "WA T1 Tests"
+codeunit 88327 "WA T1 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

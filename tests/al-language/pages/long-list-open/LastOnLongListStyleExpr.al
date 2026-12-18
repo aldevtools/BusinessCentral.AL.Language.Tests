@@ -2,7 +2,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onaftergetrecord-page-trigger
 // Scope: in-scope (Cloud). TestPage; ModalPageHandler and PageHandler with a TestPage.
 // local object: the column properties StyleExpr, Visible and Editable (set from variables) and the row count are what is under test
-// Fixtures used: Probe Observer (codeunit 69160); own objects 63320 to 63327
+// Fixtures used: Probe Observer (codeunit 69160); own objects 88328 to 88335
 // Probe (al-runner issue 6924, runner PR 10951): a list page whose OnAfterGetRecord sets a style text and two flags; one page each with
 //   no column property, StyleExpr, Visible, Editable (plain), and a find page with StyleExpr. 20 to 100 rows, OpenView or lookup variable.
 //   Log: R<id> OnAfterGetRecord, S<id> the procedure that sets the variables, C<id> OnAfterGetCurrRecord, N and F of the find page.
@@ -11,7 +11,7 @@
 //   40 rows. Last() then starts at row 40 (the last row read), or at the shown row when the list has no more than 40 rows.
 // BC versions: 27, 28, 29
 
-table 63320 "WB Row"
+table 88328 "WB Row"
 {
     DataClassification = SystemMetadata;
     fields
@@ -22,7 +22,7 @@ table 63320 "WB Row"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-codeunit 63321 "WB Log"
+codeunit 88329 "WB Log"
 {
     SingleInstance = true;
     var
@@ -46,7 +46,7 @@ codeunit 63321 "WB Log"
 }
 
 
-page 63323 "WB P Style"
+page 88331 "WB P Style"
 {
     PageType = List;
     SourceTable = "WB Row";
@@ -91,7 +91,7 @@ page 63323 "WB P Style"
         EdFlag: Boolean;
 }
 
-page 63327 "WB P StyleFind"
+page 88335 "WB P StyleFind"
 {
     PageType = List;
     SourceTable = "WB Row";
@@ -155,7 +155,7 @@ page 63327 "WB P StyleFind"
 }
 
 
-page 63322 "WB P None"
+page 88330 "WB P None"
 {
     PageType = List;
     SourceTable = "WB Row";
@@ -200,7 +200,7 @@ page 63322 "WB P None"
         EdFlag: Boolean;
 }
 
-page 63324 "WB P Vis"
+page 88332 "WB P Vis"
 {
     PageType = List;
     SourceTable = "WB Row";
@@ -245,7 +245,7 @@ page 63324 "WB P Vis"
         EdFlag: Boolean;
 }
 
-page 63326 "WB P Ed"
+page 88334 "WB P Ed"
 {
     PageType = List;
     SourceTable = "WB Row";
@@ -291,7 +291,7 @@ page 63326 "WB P Ed"
 }
 
 
-codeunit 63325 "WB T1C Tests"
+codeunit 88333 "WB T1C Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

@@ -2,7 +2,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onaftergetrecord-page-trigger
 // Scope: in-scope (Cloud). TestPage; ModalPageHandler and PageHandler with a TestPage.
 // local object: a find page (OnFindRecord and OnNextRecord pass through) with a ListPart and a page extension, a filter, the cursor off row 1 are what is under test
-// Fixtures used: Probe Observer (codeunit 69160); own objects 63360 to 63369
+// Fixtures used: Probe Observer (codeunit 69160); own objects 88368 to 88377
 // Probe (al-runner issue 6924, runner PR 10951): the shape of base page "Item List" (find triggers, parts, extensions of the suite).
 //   Base: find page, Editable false. Part: the same with a ListPart over a child table (2 rows per row, SubPageLink on the key) and a page
 //   extension whose OnAfterGetRecord logs E<id>; the part logs P<id>.<seq> (OnAfterGetRecord) and Q<id>.<seq> (OnAfterGetCurrRecord). Cells:
@@ -14,7 +14,7 @@
 //   window that is loaded: row 20, row 23 of a view filtered to '>=3&<>10', row 40 after GoToKey(30).
 // BC versions: 27, 28, 29
 
-table 63360 "WE Row"
+table 88368 "WE Row"
 {
     DataClassification = SystemMetadata;
     fields
@@ -25,7 +25,7 @@ table 63360 "WE Row"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-table 63366 "WE Child"
+table 88374 "WE Child"
 {
     DataClassification = SystemMetadata;
     fields
@@ -36,7 +36,7 @@ table 63366 "WE Child"
     keys { key(PK; ParentId, Seq) { Clustered = true; } }
 }
 
-codeunit 63361 "WE Log"
+codeunit 88369 "WE Log"
 {
     SingleInstance = true;
     var
@@ -106,7 +106,7 @@ codeunit 63361 "WE Log"
     end;
 }
 
-page 63367 "WE Kids"
+page 88375 "WE Kids"
 {
     PageType = ListPart;
     SourceTable = "WE Child";
@@ -138,7 +138,7 @@ page 63367 "WE Kids"
         Log: Codeunit "WE Log";
 }
 
-page 63362 "WE F Base"
+page 88370 "WE F Base"
 {
     PageType = List;
     SourceTable = "WE Row";
@@ -190,7 +190,7 @@ page 63362 "WE F Base"
         Log: Codeunit "WE Log";
 }
 
-page 63363 "WE F Part"
+page 88371 "WE F Part"
 {
     PageType = List;
     SourceTable = "WE Row";
@@ -246,7 +246,7 @@ page 63363 "WE F Part"
         Log: Codeunit "WE Log";
 }
 
-pageextension 63368 "WE F Part Ext" extends "WE F Part"
+pageextension 88376 "WE F Part Ext" extends "WE F Part"
 {
     trigger OnAfterGetRecord()
     begin
@@ -257,7 +257,7 @@ pageextension 63368 "WE F Part Ext" extends "WE F Part"
         Log: Codeunit "WE Log";
 }
 
-codeunit 63369 "WE T4 Tests"
+codeunit 88377 "WE T4 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
