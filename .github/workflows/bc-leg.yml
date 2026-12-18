@@ -52,8 +52,6 @@ on:
       server_settings:        {type: string, default: ""}
       # SQL Server memory cap in MB (bc-linux input, MsDyn365Bc.On.Linux #269). 2048 is bc-linux's own default.
       sql_memory_limit_mb:    {type: number, default: 2048}
-      # Cap on the NST's GC heap, percent of the runner's 16 GB. Unbounded, Server GC grew to 12.8 GB while the NST published al-language.app and the kernel killed it (legs BC OnPrem 27.5 and BC OnPrem DotNet 29.0, 2026-12-17, runner image ubuntu26/20261214.36).
-      nst_gc_heap_hard_limit_percent: {type: string, default: "65"}
       # Slim app (.github/scripts/slim-app.py, CONTRIBUTING.md "Slim app in pull requests"): base64 of the JSON list of seed files, or "" for
       # the full app, or 'per-shard' (each shard of `shards` names its own seeds, or none for the full app). When set, the leg first runs the shards with a slim build of the same app (job `shard_slim`); when that fails for any
       # reason, job `shard` runs the full app and its result is the leg's result.
@@ -68,9 +66,9 @@ jobs:
       fail-fast: false
       matrix:
         shard: ${{ fromJson(inputs.shards != 'null' && inputs.shards || format('[{{"n":"1 of 1","range":"{0}"}}]', inputs.codeunit_range)) }}
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@f336eb4a0b0bda0a2e8b6f0e0121ac8654703685
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@8408200edfbd10097fd7efcf486654bc4aea1a02
     with:
-      bc_linux_ref:           "f336eb4a0b0bda0a2e8b6f0e0121ac8654703685"
+      bc_linux_ref:           "8408200edfbd10097fd7efcf486654bc4aea1a02"
       runner_image:           ${{ inputs.runner_image }}
       bc_version:             ${{ inputs.bc_version }}
       bc_country:             ${{ inputs.bc_country }}
@@ -91,9 +89,8 @@ jobs:
       extra_apps:             ${{ inputs.extra_apps }}
       server_settings:        ${{ inputs.server_settings }}
       sql_memory_limit_mb:    ${{ inputs.sql_memory_limit_mb }}
-      nst_gc_heap_hard_limit_percent: ${{ inputs.nst_gc_heap_hard_limit_percent }}
-      # 'per-shard': each shard slims to its own seeds (matrix.shard.seeds, ci-shards.py unit shards); a shard without seeds builds the full app.
-      pre_compile_script:     ${{ (inputs.slim_seeds_b64 == 'per-shard' && !matrix.shard.seeds) && 'true' || format('python3 .github/scripts/slim-app.py apply --seeds-b64 {0}', inputs.slim_seeds_b64 == 'per-shard' && matrix.shard.seeds || inputs.slim_seeds_b64) }}
+      # 'per-shard': each shard slims to its own seeds (matrix.shard.seeds, ci-shards.py unit shards); a shard without seeds builds the full app and gets more swap for its publish.
+      pre_compile_script:     ${{ (inputs.slim_seeds_b64 == 'per-shard' && !matrix.shard.seeds) && 'bash .github/scripts/add-swap.sh' || format('python3 .github/scripts/slim-app.py apply --seeds-b64 {0}', inputs.slim_seeds_b64 == 'per-shard' && matrix.shard.seeds || inputs.slim_seeds_b64) }}
 
   # The slim run counts only when it produced results: a shard that exited 0 without running any test must not pass the leg.
   # Output ok is 'true' only when every slim shard succeeded and left a JUnit file with at least one test (slim-app.py check).
@@ -170,10 +167,10 @@ jobs:
       fail-fast: false
       matrix:
         shard: ${{ fromJson(inputs.shards != 'null' && inputs.shards || format('[{{"n":"1 of 1","range":"{0}"}}]', inputs.codeunit_range)) }}
-    # Workflow, scripts and runner image (ci.yml) pinned to one bc-linux commit (branch nst-gc-hard-limit: the pin below plus only the input nst_gc_heap_hard_limit_percent; before it, branch pin-b1d553bd-oom-evidence: the previous pin (branch pin-89312e8-publish-once: the pin before it plus only the prebuilt-database restore #187 and #284) plus only the memory evidence of a failed job, bc-linux #278). The runner image keeps the tag of the previous pin: #278 changes no file the image is built from. shard_slim and shard use the same pin.
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@f336eb4a0b0bda0a2e8b6f0e0121ac8654703685
+    # Workflow, scripts and runner image (ci.yml) pinned to one bc-linux commit (branch pin-b1d553bd-oom-evidence: the previous pin (branch pin-89312e8-publish-once: the pin before it plus only the prebuilt-database restore #187 and #284) plus only the memory evidence of a failed job, bc-linux #278). The runner image keeps the tag of the previous pin: #278 changes no file the image is built from. shard_slim and shard use the same pin.
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@8408200edfbd10097fd7efcf486654bc4aea1a02
     with:
-      bc_linux_ref:           "f336eb4a0b0bda0a2e8b6f0e0121ac8654703685"
+      bc_linux_ref:           "8408200edfbd10097fd7efcf486654bc4aea1a02"
       runner_image:           ${{ inputs.runner_image }}
       bc_version:             ${{ inputs.bc_version }}
       bc_country:             ${{ inputs.bc_country }}
@@ -194,7 +191,8 @@ jobs:
       extra_apps:             ${{ inputs.extra_apps }}
       server_settings:        ${{ inputs.server_settings }}
       sql_memory_limit_mb:    ${{ inputs.sql_memory_limit_mb }}
-      nst_gc_heap_hard_limit_percent: ${{ inputs.nst_gc_heap_hard_limit_percent }}
+      # The full app needs more memory at its publish than the runner has (add-swap.sh says how much).
+      pre_compile_script:     bash .github/scripts/add-swap.sh
 
   test:
     needs: [slim_check, drop_slim_results, shard]
