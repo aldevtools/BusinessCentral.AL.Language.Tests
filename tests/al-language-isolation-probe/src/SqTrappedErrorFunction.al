@@ -489,8 +489,8 @@ codeunit 55759 "LT SQTE C8 C"
 
     [Test]
     procedure Z_Report()
-    // CLAIM: the cell reads A: it starts no transaction of its own; B: it starts no transaction of its own, Range(3) starts at S+0, Next gives S+3,
-    //   Current is S+3; C: Current is S+3, Next gives S+4; D: Current is S+4; Z: Current is S+4; rows a=0 b=0 c=0 d=0 z=0.
+    // CLAIM: the cell reads A: no number drawn yet, so Current is not read; B: no number drawn yet at the start of the test, then Range(3) starts
+    //   at S+0, Next gives S+3, Current is S+3; C: Current is S+3, Next gives S+4; D: Current is S+4; Z: Current is S+4; rows a=0 b=0 c=0 d=0 z=0.
     begin
         Cell.VerifyCell('TC8C', 'a:nostart; | b:nostart;range(3)=S+0;next=S+3;cur=S+3; | c:cur=S+3;next=S+4; | d:cur=S+4; | z:cur=S+4; # a=0 b=0 c=0 d=0 z=0');
     end;
@@ -545,8 +545,8 @@ codeunit 55760 "LT SQTE C8K F"
 
     [Test]
     procedure Z_Report()
-    // CLAIM: the cell reads A: it starts no transaction of its own; B: it starts no transaction of its own, Range(3) starts at S+0, Next gives S+3,
-    //   Current is S+3; C: Current is S+3, Next gives S+4; D: Current is S+4; Z: Current is S+4; rows a=1 b=0 c=0 d=0 z=0.
+    // CLAIM: the cell reads A: no number drawn yet, so Current is not read; B: no number drawn yet at the start of the test, then Range(3) starts
+    //   at S+0, Next gives S+3, Current is S+3; C: Current is S+3, Next gives S+4; D: Current is S+4; Z: Current is S+4; rows a=1 b=0 c=0 d=0 z=0.
     begin
         Cell.VerifyCell('TC8KF', 'a:nostart; | b:nostart;range(3)=S+0;next=S+3;cur=S+3; | c:cur=S+3;next=S+4; | d:cur=S+4; | z:cur=S+4; # a=1 b=0 c=0 d=0 z=0');
     end;
