@@ -22,7 +22,7 @@
 //           ThenCount, ThenFindSet (with Next to the end), ThenModifyOtherRow (row 2), ThenModifyTheRow (row 1, by another variable).
 //   Trigger: the same on a table with an OnModify and an OnDelete of its own. trigger runs: how often one ran, read from the buffer after the write.
 //   OtherCompanyBuffer: the rows, the buffer and the other variable are in another company; the lock is in that company or in the one of the session.
-// MEASURED, the 91 tests but the partial-load and Company-read cells, the same on 27.5, 28.5 and 29.0 (the run is cited in the pull request). Every cell with a RecordRef lock reads as its control with a Record lock. With a
+// MEASURED, all tests except the 14 partial-load and Company-read cells, the same on 27.5, 28.5 and 29.0 (the run is cited in the pull request). Every cell with a RecordRef lock reads as its control with a Record lock. With a
 //   lock of the table the write passes, whatever the other lock, the order of the two or the read beside them is.
 //   Without a lock, with a lock of another table only, also with a Get of the row after it, and after the Commit it raises DB:RecordChanged. Through a GetBuffer it raises under a lock of the table too (RU_Stale_GetBuffer_OtherLockTableGet of
 //   TestRecordStaleBufferWrite.al has that with a Get under the lock).
@@ -30,7 +30,7 @@
 //   The trigger runs once, also before the error. A buffer of another company needs the lock in that company.
 // The cells with a Record lock repeat on purpose what RU_Stale_InsertBuffer_OtherLockTableGet and RU_Stale_GetBuffer_OtherLockTableGet of
 //   TestRecordStaleBufferWrite.al pin for a Get under the lock: each is the control of its RecordRef pair, with the same steps on the same table.
-// LockInOtherCompany (measured; the 18 tests after OtherCompanyBuffer): the buffer of an Insert in the session's company, a lock of the
+// LockInOtherCompany (measured; the 18 tests after OtherCompanyBuffer, not the LockInOtherCompany_* cells of partial loads and Company reads): the buffer of an Insert in the session's company, a lock of the
 //   table in another company by a Record or a RecordRef, then a Get of the row, a FindFirst, a Count, an Insert into another table, a Record.LockTable of
 //   another table, or all three, before Modify(false); the lock alone before Modify(true) or Delete(false); and the lock after a second Commit. The Record
 //   cells repeat on purpose corpus pull request 2325 (FailedInsertEdgeShapes.al, Q3 to Q8 of StaleModifyLockOtherCompany.al, K1, W1, W-Delete) as the control
@@ -43,7 +43,9 @@
 //   (the control) or a RecordRef, the load of a partial record's missing fields (a partial Get by another variable before the Commit, then a read of
 //   Body or LoadFields(Body); a partial Get after the lock, then a read of Body), and a read of the Company table other than the one filtered FindFirst
 //   of the lock step: a Get, a Count, two FindFirst. And a buffer of another company with a filtered Company.FindFirst before the lock in the company of
-//   the session. Predicted: each raises DB:RecordChanged, as its control.
+//   the session. Predicted: each raises DB:RecordChanged, as its control. The six partial-load cells also note AreFieldsLoaded(Body) of the partial
+//   record right before and right after the load ('body loaded'). Predicted: not loaded before, loaded after, as a partial Get after the session's own
+//   Insert leaves a field out of the buffer (TestRecPartialLoadNarrow.Codeunit.al:108-111). If Body is loaded before, the cell measures no load.
 // Not measured: RecordRef.LockTable with arguments, a lock after a failed write, a Rename, triggers of a table extension, events.
 // Object ids 59516, 59517 and 59520 (tables), 59518 and 59519 (codeunits).
 // BC versions: 27, 28, 29 by CI
@@ -1330,12 +1332,13 @@ codeunit 59518 "REC RefLm Tests"
     [Test]
     procedure LockInOtherCompany_ModifyFalse_RecordLock_PartialGetBeforeTheCommit_ThenFieldRead()
     // CLAIM: The buffer of the variable's own Insert, a partial Get of the row (SetLoadFields(Id)) by another variable before the Commit, Record.LockTable of the
-    //   table in another company, then a read of Body of the partial record: Modify(false) raises DB:RecordChanged, and stored reads 'other'.
+    //   table in another company, then a read of Body of the partial record (Body not loaded before the read, loaded after it): Modify(false) raises DB:RecordChanged, and stored reads 'other'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
     begin
         Cells.ObserveWrite(Observer, 'insertpartial', 'lockother loadbody', 'modify');
+        Observer.Expect('body loaded', 'before not loaded, after loaded');
         Observer.Expect('write|text', 'The changes to the REC RefLm Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
         Observer.Expect('write|code', 'DB:RecordChanged');
         Observer.Expect('stored', 'other');
@@ -1345,12 +1348,13 @@ codeunit 59518 "REC RefLm Tests"
     [Test]
     procedure LockInOtherCompany_ModifyFalse_RecordRefLock_PartialGetBeforeTheCommit_ThenFieldRead()
     // CLAIM: The buffer of the variable's own Insert, a partial Get of the row (SetLoadFields(Id)) by another variable before the Commit, RecordRef.LockTable of
-    //   the table in another company, then a read of Body of the partial record: Modify(false) raises DB:RecordChanged, and stored reads 'other'.
+    //   the table in another company, then a read of Body of the partial record (Body not loaded before the read, loaded after it): Modify(false) raises DB:RecordChanged, and stored reads 'other'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
     begin
         Cells.ObserveWrite(Observer, 'insertpartial', 'lockrefother loadbody', 'modify');
+        Observer.Expect('body loaded', 'before not loaded, after loaded');
         Observer.Expect('write|text', 'The changes to the REC RefLm Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
         Observer.Expect('write|code', 'DB:RecordChanged');
         Observer.Expect('stored', 'other');
@@ -1360,12 +1364,13 @@ codeunit 59518 "REC RefLm Tests"
     [Test]
     procedure LockInOtherCompany_ModifyFalse_RecordLock_PartialGetBeforeTheCommit_ThenLoadFields()
     // CLAIM: The buffer of the variable's own Insert, a partial Get of the row (SetLoadFields(Id)) by another variable before the Commit, Record.LockTable of the
-    //   table in another company, then LoadFields(Body) of the partial record: Modify(false) raises DB:RecordChanged, and stored reads 'other'.
+    //   table in another company, then LoadFields(Body) of the partial record (Body not loaded before it, loaded after it): Modify(false) raises DB:RecordChanged, and stored reads 'other'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
     begin
         Cells.ObserveWrite(Observer, 'insertpartial', 'lockother loadfields', 'modify');
+        Observer.Expect('body loaded', 'before not loaded, after loaded');
         Observer.Expect('write|text', 'The changes to the REC RefLm Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
         Observer.Expect('write|code', 'DB:RecordChanged');
         Observer.Expect('stored', 'other');
@@ -1375,12 +1380,13 @@ codeunit 59518 "REC RefLm Tests"
     [Test]
     procedure LockInOtherCompany_ModifyFalse_RecordRefLock_PartialGetBeforeTheCommit_ThenLoadFields()
     // CLAIM: The buffer of the variable's own Insert, a partial Get of the row (SetLoadFields(Id)) by another variable before the Commit, RecordRef.LockTable of
-    //   the table in another company, then LoadFields(Body) of the partial record: Modify(false) raises DB:RecordChanged, and stored reads 'other'.
+    //   the table in another company, then LoadFields(Body) of the partial record (Body not loaded before it, loaded after it): Modify(false) raises DB:RecordChanged, and stored reads 'other'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
     begin
         Cells.ObserveWrite(Observer, 'insertpartial', 'lockrefother loadfields', 'modify');
+        Observer.Expect('body loaded', 'before not loaded, after loaded');
         Observer.Expect('write|text', 'The changes to the REC RefLm Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
         Observer.Expect('write|code', 'DB:RecordChanged');
         Observer.Expect('stored', 'other');
@@ -1390,12 +1396,13 @@ codeunit 59518 "REC RefLm Tests"
     [Test]
     procedure LockInOtherCompany_ModifyFalse_RecordLock_ThenPartialGetThenFieldRead()
     // CLAIM: The buffer of the variable's own Insert, Record.LockTable of the table in another company, then a partial Get of the row (SetLoadFields(Id)) and a
-    //   read of Body: Modify(false) raises DB:RecordChanged, and stored reads 'other'.
+    //   read of Body (Body not loaded before the read, loaded after it): Modify(false) raises DB:RecordChanged, and stored reads 'other'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
     begin
         Cells.ObserveWrite(Observer, 'insert', 'lockother partialget loadbody', 'modify');
+        Observer.Expect('body loaded', 'before not loaded, after loaded');
         Observer.Expect('write|text', 'The changes to the REC RefLm Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
         Observer.Expect('write|code', 'DB:RecordChanged');
         Observer.Expect('stored', 'other');
@@ -1405,12 +1412,13 @@ codeunit 59518 "REC RefLm Tests"
     [Test]
     procedure LockInOtherCompany_ModifyFalse_RecordRefLock_ThenPartialGetThenFieldRead()
     // CLAIM: The buffer of the variable's own Insert, RecordRef.LockTable of the table in another company, then a partial Get of the row (SetLoadFields(Id)) and a
-    //   read of Body: Modify(false) raises DB:RecordChanged, and stored reads 'other'.
+    //   read of Body (Body not loaded before the read, loaded after it): Modify(false) raises DB:RecordChanged, and stored reads 'other'.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLm Cells";
     begin
         Cells.ObserveWrite(Observer, 'insert', 'lockrefother partialget loadbody', 'modify');
+        Observer.Expect('body loaded', 'before not loaded, after loaded');
         Observer.Expect('write|text', 'The changes to the REC RefLm Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
         Observer.Expect('write|code', 'DB:RecordChanged');
         Observer.Expect('stored', 'other');
@@ -1670,6 +1678,7 @@ codeunit 59519 "REC RefLm Cells"
         NoErrorTxt: Label 'REC_REFLM_NO_ERROR', Locked = true;
         Partial: Record "REC RefLm Row";
         LoadedBody: Text;
+        BodyLoaded: Text;
 
     /// <summary>One cell: the buffer of Row, the other variable's committed Modify, the steps, then the write through Row.</summary>
     procedure ObserveWrite(var Observer: Codeunit "Probe Observer"; Buffer: Text; Steps: Text; Write: Text)
@@ -1688,6 +1697,8 @@ codeunit 59519 "REC RefLm Cells"
         Commit();
         foreach Step in Steps.Split(' ') do
             RunStep(Step);
+        if BodyLoaded <> '' then
+            Observer.Observe('body loaded', BodyLoaded);
         Row.Body := 'stale';
         asserterror begin
             RunWrite(Row, Write);
@@ -1849,6 +1860,14 @@ codeunit 59519 "REC RefLm Cells"
         Company.SetFilter(Name, '<>%1', CompanyName());
         Company.FindFirst();
         exit(Company.Name);
+    end;
+
+    /// <summary>Whether the partial record holds Body (AreFieldsLoaded), as a text that does not depend on the language.</summary>
+    local procedure BodyState(): Text
+    begin
+        if Partial.AreFieldsLoaded(Body) then
+            exit('loaded');
+        exit('not loaded');
     end;
 
     local procedure MakeBuffer(var Row: Record "REC RefLm Row"; Buffer: Text)
@@ -2041,9 +2060,17 @@ codeunit 59519 "REC RefLm Cells"
                     Partial.Get(1);
                 end;
             'loadbody':
-                LoadedBody := Partial.Body;
+                begin
+                    BodyLoaded := 'before ' + BodyState();
+                    LoadedBody := Partial.Body;
+                    BodyLoaded += ', after ' + BodyState();
+                end;
             'loadfields':
-                Partial.LoadFields(Body);
+                begin
+                    BodyLoaded := 'before ' + BodyState();
+                    Partial.LoadFields(Body);
+                    BodyLoaded += ', after ' + BodyState();
+                end;
             'companyget':
                 Company.Get(OtherCompany());
             'companycount':
