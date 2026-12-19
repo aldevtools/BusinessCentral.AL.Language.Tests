@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-events-in-al
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); self-contained table 61500, page 61501, report 61502, extensions 61500-61503,
-//   subscribers 61503-61508, test codeunit 61509
+//   subscribers 61503-61508, test codeunit 61509; tableextension 67870 and subscriber codeunit 67871 (al-runner 8557, below)
 // Probe (outside issue al-runner 8060): the Event Subscription row of a subscriber to an event that a table, page or report
 // extension declares, bound to the base object (ObjectType::Table / Page / Report). Every column is read: Event Type, Publisher
 // Object Type and ID, Published Function, Active, Error Information, Subscriber Instance; and how many rows a filter on the
@@ -9,6 +9,10 @@
 // of a report extension (same app); a business event and an IncludeSender integration event of a table extension; a manual
 // subscriber; SkipOnMissingLicense/SkipOnMissingPermission true; a table extension of a System Application table (another app).
 // Values: what BC 27.5, 28.5 and 29.0 produced (identical on all three).
+// Added (al-runner 8557): EER_CustomerExt_* - the five access shapes of an event that a table extension of a Base Application table (Customer)
+//   declares: local, internal, public, internal with IncludeSender, local with IncludeSender; the row of a Static-Automatic subscriber in the
+//   same app. Values of these tests: BC 28.5 (28.5.54976.59776); 27.5 and 29.0 by CI. Not pinned here: a subscriber in another app than the
+//   extension, Manual or SingleInstance subscribers of these events, BusinessEvent on Customer, the whole-table read.
 // BC versions: 27, 28, 29
 
 table 61500 "LT EER Rec"
@@ -150,6 +154,65 @@ codeunit 61507 "LT EER Other App Sub"
     end;
 }
 
+// local object: tableextension of Customer; the events it declares are the definition under test (standing rule 2). Nothing raises these events.
+// al-runner 8557: a table extension of a Base Application table with one event per access shape.
+tableextension 67870 "LT EER Customer Ext" extends Customer
+{
+    [IntegrationEvent(false, false)]
+    local procedure OnCustExtLocal()
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    internal procedure OnCustExtInternal()
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    procedure OnCustExtPublic()
+    begin
+    end;
+
+    [IntegrationEvent(true, false)]
+    internal procedure OnCustExtInternalSender()
+    begin
+    end;
+
+    [IntegrationEvent(true, false)]
+    local procedure OnCustExtLocalSender()
+    begin
+    end;
+}
+
+// local object: the subscribers whose Event Subscription rows are read (standing rule 2).
+codeunit 67871 "LT EER Customer Sub"
+{
+    [EventSubscriber(ObjectType::Table, Database::Customer, 'OnCustExtLocal', '', false, false)]
+    local procedure OnCustExtLocalSub()
+    begin
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::Customer, 'OnCustExtInternal', '', false, false)]
+    local procedure OnCustExtInternalSub()
+    begin
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::Customer, 'OnCustExtPublic', '', false, false)]
+    local procedure OnCustExtPublicSub()
+    begin
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::Customer, 'OnCustExtInternalSender', '', false, false)]
+    local procedure OnCustExtInternalSenderSub(var Sender: Record Customer)
+    begin
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::Customer, 'OnCustExtLocalSender', '', false, false)]
+    local procedure OnCustExtLocalSenderSub(var Sender: Record Customer)
+    begin
+    end;
+}
+
 codeunit 61509 "LT EER Rows"
 {
     Subtype = Test;
@@ -277,6 +340,90 @@ codeunit 61509 "LT EER Rows"
         Observer.Observe('withError', Format(E.Count()));
         Observer.Expect('inactive', '0');
         Observer.Expect('withError', '0');
+        Observer.Verify();
+    end;
+
+    // The columns BC 28.5.54976.59776 gave for the rows of the Static-Automatic subscribers of the events of "LT EER Customer Ext"
+    // (every column but the package id and the app name), or `none` when no row has the key.
+    local procedure DumpCustomerRow(SubscriberId: Integer; Fn: Text): Text
+    var
+        E: Record "Event Subscription";
+    begin
+        if not E.Get(SubscriberId, Fn) then
+            exit('none');
+        exit(StrSubstNo('Event Type=%1;Publisher Object Type=%2;Publisher Object ID=%3;Published Function=%4;Active=%5;Number of Calls=%6;Subscriber Instance=%7;Active Manual Instances=%8;Error Information=%9',
+            E."Event Type", E."Publisher Object Type", E."Publisher Object ID", E."Published Function", E.Active, E."Number of Calls",
+            E."Subscriber Instance", E."Active Manual Instances", E."Error Information"));
+    end;
+
+    [Test]
+    procedure EER_CustomerExt_LocalEvent_SameApp()
+    // CLAIM: a local integration event of a table extension of Customer gives one active Static-Automatic row whose publisher is table 18.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('row', DumpCustomerRow(Codeunit::"LT EER Customer Sub", 'OnCustExtLocalSub'));
+        Observer.Expect('row', 'Event Type=Integration;Publisher Object Type=Table;Publisher Object ID=18;Published Function=OnCustExtLocal;Active=Yes;Number of Calls=0;Subscriber Instance=Static-Automatic;Active Manual Instances=0;Error Information=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EER_CustomerExt_InternalEvent_SameApp()
+    // CLAIM: an internal integration event of a table extension of Customer gives the same row as a local one.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('row', DumpCustomerRow(Codeunit::"LT EER Customer Sub", 'OnCustExtInternalSub'));
+        Observer.Expect('row', 'Event Type=Integration;Publisher Object Type=Table;Publisher Object ID=18;Published Function=OnCustExtInternal;Active=Yes;Number of Calls=0;Subscriber Instance=Static-Automatic;Active Manual Instances=0;Error Information=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EER_CustomerExt_PublicEvent_SameApp()
+    // CLAIM: a public integration event of a table extension of Customer gives the same row as a local one.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('row', DumpCustomerRow(Codeunit::"LT EER Customer Sub", 'OnCustExtPublicSub'));
+        Observer.Expect('row', 'Event Type=Integration;Publisher Object Type=Table;Publisher Object ID=18;Published Function=OnCustExtPublic;Active=Yes;Number of Calls=0;Subscriber Instance=Static-Automatic;Active Manual Instances=0;Error Information=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EER_CustomerExt_InternalSenderEvent_SameApp()
+    // CLAIM: an internal integration event with IncludeSender gives the same row as one without it.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('row', DumpCustomerRow(Codeunit::"LT EER Customer Sub", 'OnCustExtInternalSenderSub'));
+        Observer.Expect('row', 'Event Type=Integration;Publisher Object Type=Table;Publisher Object ID=18;Published Function=OnCustExtInternalSender;Active=Yes;Number of Calls=0;Subscriber Instance=Static-Automatic;Active Manual Instances=0;Error Information=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EER_CustomerExt_LocalSenderEvent_SameApp()
+    // CLAIM: a local integration event with IncludeSender gives the same row as one without it.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('row', DumpCustomerRow(Codeunit::"LT EER Customer Sub", 'OnCustExtLocalSenderSub'));
+        Observer.Expect('row', 'Event Type=Integration;Publisher Object Type=Table;Publisher Object ID=18;Published Function=OnCustExtLocalSender;Active=Yes;Number of Calls=0;Subscriber Instance=Static-Automatic;Active Manual Instances=0;Error Information=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EER_CustomerExt_FiveEvents_OneRowEach()
+    // CLAIM: the five events of the extension give exactly five rows for the subscriber codeunit, none of them inactive.
+    var
+        E: Record "Event Subscription";
+        Observer: Codeunit "Probe Observer";
+    begin
+        E.SetRange("Subscriber Codeunit ID", Codeunit::"LT EER Customer Sub");
+        Observer.Observe('count', Format(E.Count()));
+        E.SetRange(Active, false);
+        Observer.Observe('inactive', Format(E.Count()));
+        Observer.Expect('count', '5');
+        Observer.Expect('inactive', '0');
         Observer.Verify();
     end;
 }
