@@ -5,12 +5,14 @@
 // 1. An isolated event runs each subscriber in its own transaction ("Test Isolated Event Sub Error", 67103, measures a
 //    subscriber that writes and raises: its write is rolled back). Two cells measure a subscriber that writes, commits,
 //    writes again and then raises: which of its rows are there after the event, and whether the error reaches the
-//    caller; the control does the same without the error. Their expected values are predictions.
+//    caller; the control does the same without the error. Measured as predicted on BC 27.5, 28.5 and 29.0 (the run is
+//    cited in the pull request): the row the subscriber committed stays, the row after its Commit is rolled back, and the
+//    error does not reach the caller.
 // 2. A ModifyAll and a DeleteAll with RunTrigger that write row 1 and raise in the OnModify or OnDelete trigger of row 2,
 //    under asserterror: is row 1 back as it was (its old value; the deleted row) after the asserterror? No corpus test
-//    measures a bulk write that raises part way (DbtEvents.al and ErTTriggerErrors.al raise at the first row), so these
-//    two cells only observe: they end with Observer.Finish() and fail on purpose on their first run, which reads the
-//    values.
+//    measures a bulk write that raises part way (DbtEvents.al and ErTTriggerErrors.al raise at the first row). The cells
+//    assert what BC 27.5, 28.5 and 29.0 gave, the same on all three: row 1 is back as it was (ModifyAll: its old value;
+//    DeleteAll: the row), and the error is the trigger's Dialog error.
 // BC versions: 27+
 
 table 69290 "IsoCommit Row"
@@ -185,7 +187,11 @@ codeunit 69293 "TxShape Tests"
         Observer.Observe('row 1 note', Row.Note);
         Row.Get(2);
         Observer.Observe('row 2 note', Row.Note);
-        Observer.Finish();
+        Observer.Expect('modifyall|text', 'txshape modify refused at 2');
+        Observer.Expect('modifyall|code', 'Dialog');
+        Observer.Expect('row 1 note', 'old');
+        Observer.Expect('row 2 note', 'old');
+        Observer.Verify();
     end;
 
     [Test]
@@ -202,6 +208,11 @@ codeunit 69293 "TxShape Tests"
         Observer.Observe('row 1', Format(Row.Get(1)));
         Observer.Observe('row 2', Format(Row.Get(2)));
         Observer.Observe('count', Format(Row.Count()));
-        Observer.Finish();
+        Observer.Expect('deleteall|text', 'txshape delete refused at 2');
+        Observer.Expect('deleteall|code', 'Dialog');
+        Observer.Expect('row 1', 'Yes');
+        Observer.Expect('row 2', 'Yes');
+        Observer.Expect('count', '2');
+        Observer.Verify();
     end;
 }
