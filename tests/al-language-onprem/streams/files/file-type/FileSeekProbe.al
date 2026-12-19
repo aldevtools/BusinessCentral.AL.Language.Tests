@@ -172,6 +172,48 @@ codeunit 61279 "LT File Seek Probe"
         Cleanup('fs-seek-c.bin');
     end;
 
+    // A further OutStream after a stream wrote since a Seek writes from the start too, as does a third stream after the
+    // measured overwrite case.
+    [Test]
+    procedure SeekFurtherOutStreams()
+    var
+        F: File;
+        O, O2: OutStream;
+        H: Text;
+        L: Integer;
+    begin
+        F.Create('fs-seek-f.bin');
+        F.Seek(0);
+        F.CreateOutStream(O);
+        O.Write('AB');
+        F.CreateOutStream(O2);
+        O2.Write('CD');
+        if F.Len() <> 3 then
+            Error('f Len %1', F.Len());
+        F.Close();
+        FileHex('fs-seek-f.bin', H, L);
+        if H <> '434400' then
+            Error('f bytes %1 len %2', H, L);
+
+        F.Create('fs-seek-g.bin');
+        F.CreateOutStream(O);
+        O.Write('AB');
+        F.Seek(0);
+        F.CreateOutStream(O);
+        O.Write('CD');
+        F.CreateOutStream(O2);
+        O2.Write('EF');
+        if F.Len() <> 3 then
+            Error('g Len %1', F.Len());
+        F.Close();
+        FileHex('fs-seek-g.bin', H, L);
+        if H <> '454600' then
+            Error('g bytes %1 len %2', H, L);
+
+        Cleanup('fs-seek-f.bin');
+        Cleanup('fs-seek-g.bin');
+    end;
+
     // Seek to or past the end keeps the length, a negative Seek raises StreamIO:IO, and a Seek after Close raises
     // FileNotOpened, for a text-mode Create.
     [Test]
