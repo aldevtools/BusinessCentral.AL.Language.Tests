@@ -388,7 +388,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure Plain_OpenView_20Rows()
-    // CLAIM: 20 rows: OpenView() reads 23 entries; Last() Yes, row 20, 3 row trigger entries; Previous() Yes, row 19, 3 row trigger entries; Next() Yes, row 20, 3 row trigger entries; First() Yes, row 1, 3 row trigger entries
+    // CLAIM: 20 rows: OpenView() reads 23 entries; Last() Yes, row 20, 3 log entries; Previous() Yes, row 19, 3 log entries; Next() Yes, row 20, 3 log entries; First() Yes, row 1, 3 log entries
     var
         P: TestPage "LLR Plain";
     begin
@@ -428,7 +428,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure Plain_OpenView_21Rows()
-    // CLAIM: 21 rows: OpenView() reads 23 entries; Last() Yes, row 21, 4 row trigger entries; Previous() Yes, row 20, 3 row trigger entries; Next() Yes, row 21, 3 row trigger entries; First() Yes, row 1, 3 row trigger entries
+    // CLAIM: 21 rows: OpenView() reads 23 entries; Last() Yes, row 21, 4 log entries; Previous() Yes, row 20, 3 log entries; Next() Yes, row 21, 3 log entries; First() Yes, row 1, 3 log entries
     var
         P: TestPage "LLR Plain";
     begin
@@ -468,7 +468,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure Plain_OpenView_30Rows()
-    // CLAIM: 30 rows: OpenView() reads 23 entries; Last() Yes, row 30, 13 row trigger entries; Previous() Yes, row 29, 3 row trigger entries; Next() Yes, row 30, 3 row trigger entries; First() Yes, row 1, 3 row trigger entries
+    // CLAIM: 30 rows: OpenView() reads 23 entries; Last() Yes, row 30, 13 log entries; Previous() Yes, row 29, 3 log entries; Next() Yes, row 30, 3 log entries; First() Yes, row 1, 3 log entries
     var
         P: TestPage "LLR Plain";
     begin
@@ -508,7 +508,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure Plain_OpenView_39Rows()
-    // CLAIM: 39 rows: OpenView() reads 23 entries; Last() Yes, row 39, 22 row trigger entries; Previous() Yes, row 38, 3 row trigger entries; Next() Yes, row 39, 3 row trigger entries; First() Yes, row 1, 3 row trigger entries
+    // CLAIM: 39 rows: OpenView() reads 23 entries; Last() Yes, row 39, 22 log entries; Previous() Yes, row 38, 3 log entries; Next() Yes, row 39, 3 log entries; First() Yes, row 1, 3 log entries
     var
         P: TestPage "LLR Plain";
     begin
@@ -548,7 +548,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure Plain_OpenView_40Rows()
-    // CLAIM: 40 rows: OpenView() reads 23 entries; Last() Yes, row 40, 23 row trigger entries; Previous() Yes, row 39, 3 row trigger entries; Next() Yes, row 40, 3 row trigger entries; First() Yes, row 1, 3 row trigger entries
+    // CLAIM: 40 rows: OpenView() reads 23 entries; Last() Yes, row 40, 23 log entries; Previous() Yes, row 39, 3 log entries; Next() Yes, row 40, 3 log entries; First() Yes, row 1, 3 log entries
     var
         P: TestPage "LLR Plain";
     begin
@@ -588,7 +588,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure Plain_OpenView_41Rows()
-    // CLAIM: 41 rows: OpenView() reads 23 entries; Last() Yes, row 41, 24 row trigger entries; Previous() Yes, row 40, 3 row trigger entries; Next() Yes, row 41, 3 row trigger entries; First() Yes, row 1, 3 row trigger entries
+    // CLAIM: 41 rows: OpenView() reads 23 entries; Last() Yes, row 41, 24 log entries; Previous() Yes, row 40, 3 log entries; Next() Yes, row 41, 3 log entries; First() Yes, row 1, 3 log entries
     var
         P: TestPage "LLR Plain";
     begin
@@ -628,7 +628,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure Plain_OpenView_60Rows()
-    // CLAIM: 60 rows: OpenView() reads 23 entries; Last() Yes, row 60, 43 row trigger entries; Previous() Yes, row 59, 3 row trigger entries; Next() Yes, row 60, 3 row trigger entries; First() Yes, row 1, 3 row trigger entries
+    // CLAIM: 60 rows: OpenView() reads 23 entries; Last() Yes, row 60, 43 log entries; Previous() Yes, row 59, 3 log entries; Next() Yes, row 60, 3 log entries; First() Yes, row 1, 3 log entries
     var
         P: TestPage "LLR Plain";
     begin
@@ -668,7 +668,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure Fn_OpenView_20Rows()
-    // CLAIM: 20 rows: OpenView() reads 45 entries; Last() Yes, row 20, 5 row trigger entries; Previous() Yes, row 19, 5 row trigger entries; Next() Yes, row 20, 5 row trigger entries; First() Yes, row 1, 5 row trigger entries
+    // CLAIM: 20 rows: OpenView() reads 45 entries; Last() Yes, row 20, 5 log entries; Previous() Yes, row 19, 5 log entries; Next() Yes, row 20, 5 log entries; First() Yes, row 1, 5 log entries
     var
         P: TestPage "LLR Fn";
     begin
@@ -724,7 +724,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure Fn_OpenView_21Rows()
-    // CLAIM: 21 rows: OpenView() reads 45 entries; Last() Yes, row 21, 7 row trigger entries; Previous() Yes, row 20, 5 row trigger entries; Next() Yes, row 21, 5 row trigger entries; First() Yes, row 1, 5 row trigger entries
+    // CLAIM: 21 rows: OpenView() reads 45 entries; Last() Yes, row 21, 7 log entries; Previous() Yes, row 20, 5 log entries; Next() Yes, row 21, 5 log entries; First() Yes, row 1, 5 log entries
     var
         P: TestPage "LLR Fn";
     begin
@@ -780,7 +780,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure Fn_OpenView_25Rows()
-    // CLAIM: 25 rows: OpenView() reads 45 entries; Last() Yes, row 25, 15 row trigger entries; Previous() Yes, row 24, 5 row trigger entries; Next() Yes, row 25, 5 row trigger entries; First() Yes, row 1, 5 row trigger entries
+    // CLAIM: 25 rows: OpenView() reads 45 entries; Last() Yes, row 25, 15 log entries; Previous() Yes, row 24, 5 log entries; Next() Yes, row 25, 5 log entries; First() Yes, row 1, 5 log entries
     var
         P: TestPage "LLR Fn";
     begin
@@ -836,7 +836,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure Fn_OpenView_30Rows()
-    // CLAIM: 30 rows: OpenView() reads 45 entries; Last() Yes, row 30, 25 row trigger entries; Previous() Yes, row 29, 5 row trigger entries; Next() Yes, row 30, 5 row trigger entries; First() Yes, row 1, 5 row trigger entries
+    // CLAIM: 30 rows: OpenView() reads 45 entries; Last() Yes, row 30, 25 log entries; Previous() Yes, row 29, 5 log entries; Next() Yes, row 30, 5 log entries; First() Yes, row 1, 5 log entries
     var
         P: TestPage "LLR Fn";
     begin
@@ -892,7 +892,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure Fn_OpenView_39Rows()
-    // CLAIM: 39 rows: OpenView() reads 45 entries; Last() Yes, row 39, 43 row trigger entries; Previous() Yes, row 38, 5 row trigger entries; Next() Yes, row 39, 5 row trigger entries; First() Yes, row 1, 5 row trigger entries
+    // CLAIM: 39 rows: OpenView() reads 45 entries; Last() Yes, row 39, 43 log entries; Previous() Yes, row 38, 5 log entries; Next() Yes, row 39, 5 log entries; First() Yes, row 1, 5 log entries
     var
         P: TestPage "LLR Fn";
     begin
@@ -948,7 +948,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure Fn_OpenView_40Rows()
-    // CLAIM: 40 rows: OpenView() reads 45 entries; Last() Yes, row 40, 45 row trigger entries; Previous() Yes, row 39, 5 row trigger entries; Next() Yes, row 40, 5 row trigger entries; First() Yes, row 1, 5 row trigger entries
+    // CLAIM: 40 rows: OpenView() reads 45 entries; Last() Yes, row 40, 45 log entries; Previous() Yes, row 39, 5 log entries; Next() Yes, row 40, 5 log entries; First() Yes, row 1, 5 log entries
     var
         P: TestPage "LLR Fn";
     begin
@@ -1004,7 +1004,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure Fn_OpenView_41Rows()
-    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; Previous() Yes, row 40, 5 row trigger entries; Next() Yes, row 41, 5 row trigger entries; First() Yes, row 1, 5 row trigger entries
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 log entries; Previous() Yes, row 40, 5 log entries; Next() Yes, row 41, 5 log entries; First() Yes, row 1, 5 log entries
     var
         P: TestPage "LLR Fn";
     begin
@@ -1060,7 +1060,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure Fn_OpenView_60Rows()
-    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 row trigger entries; Previous() Yes, row 59, 5 row trigger entries; Next() Yes, row 60, 5 row trigger entries; First() Yes, row 1, 5 row trigger entries
+    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 log entries; Previous() Yes, row 59, 5 log entries; Next() Yes, row 60, 5 log entries; First() Yes, row 1, 5 log entries
     var
         P: TestPage "LLR Fn";
     begin
@@ -1116,7 +1116,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure ExtBase_OpenView_20Rows()
-    // CLAIM: 20 rows: OpenView() reads 45 entries; Last() Yes, row 20, 5 row trigger entries; Previous() Yes, row 19, 5 row trigger entries; Next() Yes, row 20, 5 row trigger entries; First() Yes, row 1, 5 row trigger entries
+    // CLAIM: 20 rows: OpenView() reads 45 entries; Last() Yes, row 20, 5 log entries; Previous() Yes, row 19, 5 log entries; Next() Yes, row 20, 5 log entries; First() Yes, row 1, 5 log entries
     var
         P: TestPage "LLR Ext Base";
     begin
@@ -1172,7 +1172,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure ExtBase_OpenView_21Rows()
-    // CLAIM: 21 rows: OpenView() reads 45 entries; Last() Yes, row 21, 7 row trigger entries; Previous() Yes, row 20, 5 row trigger entries; Next() Yes, row 21, 5 row trigger entries; First() Yes, row 1, 5 row trigger entries
+    // CLAIM: 21 rows: OpenView() reads 45 entries; Last() Yes, row 21, 7 log entries; Previous() Yes, row 20, 5 log entries; Next() Yes, row 21, 5 log entries; First() Yes, row 1, 5 log entries
     var
         P: TestPage "LLR Ext Base";
     begin
@@ -1228,7 +1228,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure ExtBase_OpenView_25Rows()
-    // CLAIM: 25 rows: OpenView() reads 45 entries; Last() Yes, row 25, 15 row trigger entries; Previous() Yes, row 24, 5 row trigger entries; Next() Yes, row 25, 5 row trigger entries; First() Yes, row 1, 5 row trigger entries
+    // CLAIM: 25 rows: OpenView() reads 45 entries; Last() Yes, row 25, 15 log entries; Previous() Yes, row 24, 5 log entries; Next() Yes, row 25, 5 log entries; First() Yes, row 1, 5 log entries
     var
         P: TestPage "LLR Ext Base";
     begin
@@ -1284,7 +1284,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure ExtBase_OpenView_30Rows()
-    // CLAIM: 30 rows: OpenView() reads 45 entries; Last() Yes, row 30, 25 row trigger entries; Previous() Yes, row 29, 5 row trigger entries; Next() Yes, row 30, 5 row trigger entries; First() Yes, row 1, 5 row trigger entries
+    // CLAIM: 30 rows: OpenView() reads 45 entries; Last() Yes, row 30, 25 log entries; Previous() Yes, row 29, 5 log entries; Next() Yes, row 30, 5 log entries; First() Yes, row 1, 5 log entries
     var
         P: TestPage "LLR Ext Base";
     begin
@@ -1340,7 +1340,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure ExtBase_OpenView_39Rows()
-    // CLAIM: 39 rows: OpenView() reads 45 entries; Last() Yes, row 39, 43 row trigger entries; Previous() Yes, row 38, 5 row trigger entries; Next() Yes, row 39, 5 row trigger entries; First() Yes, row 1, 5 row trigger entries
+    // CLAIM: 39 rows: OpenView() reads 45 entries; Last() Yes, row 39, 43 log entries; Previous() Yes, row 38, 5 log entries; Next() Yes, row 39, 5 log entries; First() Yes, row 1, 5 log entries
     var
         P: TestPage "LLR Ext Base";
     begin
@@ -1396,7 +1396,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure ExtBase_OpenView_40Rows()
-    // CLAIM: 40 rows: OpenView() reads 45 entries; Last() Yes, row 40, 45 row trigger entries; Previous() Yes, row 39, 5 row trigger entries; Next() Yes, row 40, 5 row trigger entries; First() Yes, row 1, 5 row trigger entries
+    // CLAIM: 40 rows: OpenView() reads 45 entries; Last() Yes, row 40, 45 log entries; Previous() Yes, row 39, 5 log entries; Next() Yes, row 40, 5 log entries; First() Yes, row 1, 5 log entries
     var
         P: TestPage "LLR Ext Base";
     begin
@@ -1452,7 +1452,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure ExtBase_OpenView_41Rows()
-    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; Previous() Yes, row 40, 5 row trigger entries; Next() Yes, row 41, 5 row trigger entries; First() Yes, row 1, 5 row trigger entries
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 log entries; Previous() Yes, row 40, 5 log entries; Next() Yes, row 41, 5 log entries; First() Yes, row 1, 5 log entries
     var
         P: TestPage "LLR Ext Base";
     begin
@@ -1508,7 +1508,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure ExtBase_OpenView_60Rows()
-    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 row trigger entries; Previous() Yes, row 59, 5 row trigger entries; Next() Yes, row 60, 5 row trigger entries; First() Yes, row 1, 5 row trigger entries
+    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 log entries; Previous() Yes, row 59, 5 log entries; Next() Yes, row 60, 5 log entries; First() Yes, row 1, 5 log entries
     var
         P: TestPage "LLR Ext Base";
     begin
@@ -1564,7 +1564,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure Edit_OpenEdit_20Rows()
-    // CLAIM: 20 rows: OpenEdit() reads 23 entries; Last() Yes, row 20, 4 row trigger entries; Previous() Yes, row 19, 3 row trigger entries; Next() Yes, row 20, 3 row trigger entries; First() Yes, row 1, 3 row trigger entries
+    // CLAIM: 20 rows: OpenEdit() reads 23 entries; Last() Yes, row 20, 4 log entries; Previous() Yes, row 19, 3 log entries; Next() Yes, row 20, 3 log entries; First() Yes, row 1, 3 log entries
     var
         P: TestPage "LLR Edit";
     begin
@@ -1604,7 +1604,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure Edit_OpenEdit_21Rows()
-    // CLAIM: 21 rows: OpenEdit() reads 23 entries; Last() Yes, row 21, 6 row trigger entries; Previous() Yes, row 20, 3 row trigger entries; Next() Yes, row 21, 3 row trigger entries; First() Yes, row 1, 3 row trigger entries
+    // CLAIM: 21 rows: OpenEdit() reads 23 entries; Last() Yes, row 21, 6 log entries; Previous() Yes, row 20, 3 log entries; Next() Yes, row 21, 3 log entries; First() Yes, row 1, 3 log entries
     var
         P: TestPage "LLR Edit";
     begin
@@ -1644,7 +1644,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure Edit_OpenEdit_30Rows()
-    // CLAIM: 30 rows: OpenEdit() reads 23 entries; Last() Yes, row 30, 15 row trigger entries; Previous() Yes, row 29, 3 row trigger entries; Next() Yes, row 30, 3 row trigger entries; First() Yes, row 1, 3 row trigger entries
+    // CLAIM: 30 rows: OpenEdit() reads 23 entries; Last() Yes, row 30, 15 log entries; Previous() Yes, row 29, 3 log entries; Next() Yes, row 30, 3 log entries; First() Yes, row 1, 3 log entries
     var
         P: TestPage "LLR Edit";
     begin
@@ -1684,7 +1684,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure Edit_OpenEdit_39Rows()
-    // CLAIM: 39 rows: OpenEdit() reads 23 entries; Last() Yes, row 39, 24 row trigger entries; Previous() Yes, row 38, 3 row trigger entries; Next() Yes, row 39, 3 row trigger entries; First() Yes, row 1, 3 row trigger entries
+    // CLAIM: 39 rows: OpenEdit() reads 23 entries; Last() Yes, row 39, 24 log entries; Previous() Yes, row 38, 3 log entries; Next() Yes, row 39, 3 log entries; First() Yes, row 1, 3 log entries
     var
         P: TestPage "LLR Edit";
     begin
@@ -1724,7 +1724,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure Edit_OpenEdit_40Rows()
-    // CLAIM: 40 rows: OpenEdit() reads 23 entries; Last() Yes, row 40, 25 row trigger entries; Previous() Yes, row 39, 3 row trigger entries; Next() Yes, row 40, 3 row trigger entries; First() Yes, row 1, 3 row trigger entries
+    // CLAIM: 40 rows: OpenEdit() reads 23 entries; Last() Yes, row 40, 25 log entries; Previous() Yes, row 39, 3 log entries; Next() Yes, row 40, 3 log entries; First() Yes, row 1, 3 log entries
     var
         P: TestPage "LLR Edit";
     begin
@@ -1764,7 +1764,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure Edit_OpenEdit_41Rows()
-    // CLAIM: 41 rows: OpenEdit() reads 23 entries; Last() Yes, row 41, 26 row trigger entries; Previous() Yes, row 40, 3 row trigger entries; Next() Yes, row 41, 3 row trigger entries; First() Yes, row 1, 3 row trigger entries
+    // CLAIM: 41 rows: OpenEdit() reads 23 entries; Last() Yes, row 41, 26 log entries; Previous() Yes, row 40, 3 log entries; Next() Yes, row 41, 3 log entries; First() Yes, row 1, 3 log entries
     var
         P: TestPage "LLR Edit";
     begin
@@ -1804,7 +1804,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure EditNoC_OpenEdit_20Rows()
-    // CLAIM: 20 rows: OpenEdit() reads 21 entries; Last() Yes, row 20, 0 row trigger entries; Previous() Yes, row 19, 0 row trigger entries; Next() Yes, row 20, 0 row trigger entries; First() Yes, row 1, 0 row trigger entries
+    // CLAIM: 20 rows: OpenEdit() reads 21 entries; Last() Yes, row 20, 0 log entries; Previous() Yes, row 19, 0 log entries; Next() Yes, row 20, 0 log entries; First() Yes, row 1, 0 log entries
     var
         P: TestPage "LLR Edit NoC";
     begin
@@ -1844,7 +1844,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure EditNoC_OpenEdit_21Rows()
-    // CLAIM: 21 rows: OpenEdit() reads 21 entries; Last() Yes, row 21, 2 row trigger entries; Previous() Yes, row 20, 0 row trigger entries; Next() Yes, row 21, 0 row trigger entries; First() Yes, row 1, 0 row trigger entries
+    // CLAIM: 21 rows: OpenEdit() reads 21 entries; Last() Yes, row 21, 2 log entries; Previous() Yes, row 20, 0 log entries; Next() Yes, row 21, 0 log entries; First() Yes, row 1, 0 log entries
     var
         P: TestPage "LLR Edit NoC";
     begin
@@ -1884,7 +1884,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure EditNoC_OpenEdit_30Rows()
-    // CLAIM: 30 rows: OpenEdit() reads 21 entries; Last() Yes, row 30, 11 row trigger entries; Previous() Yes, row 29, 0 row trigger entries; Next() Yes, row 30, 0 row trigger entries; First() Yes, row 1, 0 row trigger entries
+    // CLAIM: 30 rows: OpenEdit() reads 21 entries; Last() Yes, row 30, 11 log entries; Previous() Yes, row 29, 0 log entries; Next() Yes, row 30, 0 log entries; First() Yes, row 1, 0 log entries
     var
         P: TestPage "LLR Edit NoC";
     begin
@@ -1924,7 +1924,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure EditNoC_OpenEdit_39Rows()
-    // CLAIM: 39 rows: OpenEdit() reads 21 entries; Last() Yes, row 39, 20 row trigger entries; Previous() Yes, row 38, 0 row trigger entries; Next() Yes, row 39, 0 row trigger entries; First() Yes, row 1, 0 row trigger entries
+    // CLAIM: 39 rows: OpenEdit() reads 21 entries; Last() Yes, row 39, 20 log entries; Previous() Yes, row 38, 0 log entries; Next() Yes, row 39, 0 log entries; First() Yes, row 1, 0 log entries
     var
         P: TestPage "LLR Edit NoC";
     begin
@@ -1964,7 +1964,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure EditNoC_OpenEdit_40Rows()
-    // CLAIM: 40 rows: OpenEdit() reads 21 entries; Last() Yes, row 40, 21 row trigger entries; Previous() Yes, row 39, 0 row trigger entries; Next() Yes, row 40, 0 row trigger entries; First() Yes, row 1, 0 row trigger entries
+    // CLAIM: 40 rows: OpenEdit() reads 21 entries; Last() Yes, row 40, 21 log entries; Previous() Yes, row 39, 0 log entries; Next() Yes, row 40, 0 log entries; First() Yes, row 1, 0 log entries
     var
         P: TestPage "LLR Edit NoC";
     begin
@@ -2004,7 +2004,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure EditNoC_OpenEdit_41Rows()
-    // CLAIM: 41 rows: OpenEdit() reads 21 entries; Last() Yes, row 41, 22 row trigger entries; Previous() Yes, row 40, 0 row trigger entries; Next() Yes, row 41, 0 row trigger entries; First() Yes, row 1, 0 row trigger entries
+    // CLAIM: 41 rows: OpenEdit() reads 21 entries; Last() Yes, row 41, 22 log entries; Previous() Yes, row 40, 0 log entries; Next() Yes, row 41, 0 log entries; First() Yes, row 1, 0 log entries
     var
         P: TestPage "LLR Edit NoC";
     begin
@@ -2044,7 +2044,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure FnEdit_OpenEdit_20Rows()
-    // CLAIM: 20 rows: OpenEdit() reads 45 entries; Last() Yes, row 20, 8 row trigger entries; Previous() Yes, row 19, 5 row trigger entries; Next() Yes, row 20, 5 row trigger entries; First() Yes, row 1, 5 row trigger entries
+    // CLAIM: 20 rows: OpenEdit() reads 45 entries; Last() Yes, row 20, 8 log entries; Previous() Yes, row 19, 5 log entries; Next() Yes, row 20, 5 log entries; First() Yes, row 1, 5 log entries
     var
         P: TestPage "LLR Fn Edit";
     begin
@@ -2100,7 +2100,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure FnEdit_OpenEdit_21Rows()
-    // CLAIM: 21 rows: OpenEdit() reads 45 entries; Last() Yes, row 21, 11 row trigger entries; Previous() Yes, row 20, 5 row trigger entries; Next() Yes, row 21, 5 row trigger entries; First() Yes, row 1, 5 row trigger entries
+    // CLAIM: 21 rows: OpenEdit() reads 45 entries; Last() Yes, row 21, 11 log entries; Previous() Yes, row 20, 5 log entries; Next() Yes, row 21, 5 log entries; First() Yes, row 1, 5 log entries
     var
         P: TestPage "LLR Fn Edit";
     begin
@@ -2156,7 +2156,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure FnEdit_OpenEdit_30Rows()
-    // CLAIM: 30 rows: OpenEdit() reads 45 entries; Last() Yes, row 30, 29 row trigger entries; Previous() Yes, row 29, 5 row trigger entries; Next() Yes, row 30, 5 row trigger entries; First() Yes, row 1, 5 row trigger entries
+    // CLAIM: 30 rows: OpenEdit() reads 45 entries; Last() Yes, row 30, 29 log entries; Previous() Yes, row 29, 5 log entries; Next() Yes, row 30, 5 log entries; First() Yes, row 1, 5 log entries
     var
         P: TestPage "LLR Fn Edit";
     begin
@@ -2212,7 +2212,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure FnEdit_OpenEdit_39Rows()
-    // CLAIM: 39 rows: OpenEdit() reads 45 entries; Last() Yes, row 39, 47 row trigger entries; Previous() Yes, row 38, 5 row trigger entries; Next() Yes, row 39, 5 row trigger entries; First() Yes, row 1, 5 row trigger entries
+    // CLAIM: 39 rows: OpenEdit() reads 45 entries; Last() Yes, row 39, 47 log entries; Previous() Yes, row 38, 5 log entries; Next() Yes, row 39, 5 log entries; First() Yes, row 1, 5 log entries
     var
         P: TestPage "LLR Fn Edit";
     begin
@@ -2268,7 +2268,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure FnEdit_OpenEdit_40Rows()
-    // CLAIM: 40 rows: OpenEdit() reads 45 entries; Last() Yes, row 40, 49 row trigger entries; Previous() Yes, row 39, 5 row trigger entries; Next() Yes, row 40, 5 row trigger entries; First() Yes, row 1, 5 row trigger entries
+    // CLAIM: 40 rows: OpenEdit() reads 45 entries; Last() Yes, row 40, 49 log entries; Previous() Yes, row 39, 5 log entries; Next() Yes, row 40, 5 log entries; First() Yes, row 1, 5 log entries
     var
         P: TestPage "LLR Fn Edit";
     begin
@@ -2324,7 +2324,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure FnEdit_OpenEdit_41Rows()
-    // CLAIM: 41 rows: OpenEdit() reads 45 entries; Last() Yes, row 41, 51 row trigger entries; Previous() Yes, row 40, 5 row trigger entries; Next() Yes, row 41, 5 row trigger entries; First() Yes, row 1, 5 row trigger entries
+    // CLAIM: 41 rows: OpenEdit() reads 45 entries; Last() Yes, row 41, 51 log entries; Previous() Yes, row 40, 5 log entries; Next() Yes, row 41, 5 log entries; First() Yes, row 1, 5 log entries
     var
         P: TestPage "LLR Fn Edit";
     begin
@@ -2380,7 +2380,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure FnEdit_OpenEdit_60Rows()
-    // CLAIM: 60 rows: OpenEdit() reads 45 entries; Last() Yes, row 60, 89 row trigger entries; Previous() Yes, row 59, 5 row trigger entries; Next() Yes, row 60, 5 row trigger entries; First() Yes, row 1, 5 row trigger entries
+    // CLAIM: 60 rows: OpenEdit() reads 45 entries; Last() Yes, row 60, 89 log entries; Previous() Yes, row 59, 5 log entries; Next() Yes, row 60, 5 log entries; First() Yes, row 1, 5 log entries
     var
         P: TestPage "LLR Fn Edit";
     begin
@@ -2436,7 +2436,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure ExtEditBase_OpenEdit_20Rows()
-    // CLAIM: 20 rows: OpenEdit() reads 45 entries; Last() Yes, row 20, 8 row trigger entries; Previous() Yes, row 19, 5 row trigger entries; Next() Yes, row 20, 5 row trigger entries; First() Yes, row 1, 5 row trigger entries
+    // CLAIM: 20 rows: OpenEdit() reads 45 entries; Last() Yes, row 20, 8 log entries; Previous() Yes, row 19, 5 log entries; Next() Yes, row 20, 5 log entries; First() Yes, row 1, 5 log entries
     var
         P: TestPage "LLR Ext Edit Base";
     begin
@@ -2492,7 +2492,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure ExtEditBase_OpenEdit_21Rows()
-    // CLAIM: 21 rows: OpenEdit() reads 45 entries; Last() Yes, row 21, 11 row trigger entries; Previous() Yes, row 20, 5 row trigger entries; Next() Yes, row 21, 5 row trigger entries; First() Yes, row 1, 5 row trigger entries
+    // CLAIM: 21 rows: OpenEdit() reads 45 entries; Last() Yes, row 21, 11 log entries; Previous() Yes, row 20, 5 log entries; Next() Yes, row 21, 5 log entries; First() Yes, row 1, 5 log entries
     var
         P: TestPage "LLR Ext Edit Base";
     begin
@@ -2548,7 +2548,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure ExtEditBase_OpenEdit_30Rows()
-    // CLAIM: 30 rows: OpenEdit() reads 45 entries; Last() Yes, row 30, 29 row trigger entries; Previous() Yes, row 29, 5 row trigger entries; Next() Yes, row 30, 5 row trigger entries; First() Yes, row 1, 5 row trigger entries
+    // CLAIM: 30 rows: OpenEdit() reads 45 entries; Last() Yes, row 30, 29 log entries; Previous() Yes, row 29, 5 log entries; Next() Yes, row 30, 5 log entries; First() Yes, row 1, 5 log entries
     var
         P: TestPage "LLR Ext Edit Base";
     begin
@@ -2604,7 +2604,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure ExtEditBase_OpenEdit_39Rows()
-    // CLAIM: 39 rows: OpenEdit() reads 45 entries; Last() Yes, row 39, 47 row trigger entries; Previous() Yes, row 38, 5 row trigger entries; Next() Yes, row 39, 5 row trigger entries; First() Yes, row 1, 5 row trigger entries
+    // CLAIM: 39 rows: OpenEdit() reads 45 entries; Last() Yes, row 39, 47 log entries; Previous() Yes, row 38, 5 log entries; Next() Yes, row 39, 5 log entries; First() Yes, row 1, 5 log entries
     var
         P: TestPage "LLR Ext Edit Base";
     begin
@@ -2660,7 +2660,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure ExtEditBase_OpenEdit_40Rows()
-    // CLAIM: 40 rows: OpenEdit() reads 45 entries; Last() Yes, row 40, 49 row trigger entries; Previous() Yes, row 39, 5 row trigger entries; Next() Yes, row 40, 5 row trigger entries; First() Yes, row 1, 5 row trigger entries
+    // CLAIM: 40 rows: OpenEdit() reads 45 entries; Last() Yes, row 40, 49 log entries; Previous() Yes, row 39, 5 log entries; Next() Yes, row 40, 5 log entries; First() Yes, row 1, 5 log entries
     var
         P: TestPage "LLR Ext Edit Base";
     begin
@@ -2716,7 +2716,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure ExtEditBase_OpenEdit_41Rows()
-    // CLAIM: 41 rows: OpenEdit() reads 45 entries; Last() Yes, row 41, 51 row trigger entries; Previous() Yes, row 40, 5 row trigger entries; Next() Yes, row 41, 5 row trigger entries; First() Yes, row 1, 5 row trigger entries
+    // CLAIM: 41 rows: OpenEdit() reads 45 entries; Last() Yes, row 41, 51 log entries; Previous() Yes, row 40, 5 log entries; Next() Yes, row 41, 5 log entries; First() Yes, row 1, 5 log entries
     var
         P: TestPage "LLR Ext Edit Base";
     begin
@@ -2772,7 +2772,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure FnEditNoC_OpenEdit_21Rows()
-    // CLAIM: 21 rows: OpenEdit() reads 41 entries; Last() Yes, row 21, 4 row trigger entries; Previous() Yes, row 20, 0 row trigger entries; Next() Yes, row 21, 0 row trigger entries; First() Yes, row 1, 0 row trigger entries
+    // CLAIM: 21 rows: OpenEdit() reads 41 entries; Last() Yes, row 21, 4 log entries; Previous() Yes, row 20, 0 log entries; Next() Yes, row 21, 0 log entries; First() Yes, row 1, 0 log entries
     var
         P: TestPage "LLR Fn Edit NoC";
     begin
@@ -2828,7 +2828,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure FnEditNoC_OpenEdit_30Rows()
-    // CLAIM: 30 rows: OpenEdit() reads 41 entries; Last() Yes, row 30, 22 row trigger entries; Previous() Yes, row 29, 0 row trigger entries; Next() Yes, row 30, 0 row trigger entries; First() Yes, row 1, 0 row trigger entries
+    // CLAIM: 30 rows: OpenEdit() reads 41 entries; Last() Yes, row 30, 22 log entries; Previous() Yes, row 29, 0 log entries; Next() Yes, row 30, 0 log entries; First() Yes, row 1, 0 log entries
     var
         P: TestPage "LLR Fn Edit NoC";
     begin
@@ -2884,7 +2884,7 @@ codeunit 95217 "LLR Count Tests"
 
     [Test]
     procedure FnEditNoC_OpenEdit_41Rows()
-    // CLAIM: 41 rows: OpenEdit() reads 41 entries; Last() Yes, row 41, 44 row trigger entries; Previous() Yes, row 40, 0 row trigger entries; Next() Yes, row 41, 0 row trigger entries; First() Yes, row 1, 0 row trigger entries
+    // CLAIM: 41 rows: OpenEdit() reads 41 entries; Last() Yes, row 41, 44 log entries; Previous() Yes, row 40, 0 log entries; Next() Yes, row 41, 0 log entries; First() Yes, row 1, 0 log entries
     var
         P: TestPage "LLR Fn Edit NoC";
     begin
@@ -2941,6 +2941,7 @@ codeunit 95217 "LLR Count Tests"
     [Test]
     [HandlerFunctions('HandleFn')]
     procedure Fn_LookupVar_41Rows()
+    // CLAIM: 41 rows: open: 45 log entries; Last() Yes, row 41, 47 log entries, CalcCol v41; Previous() Yes, row 40, 5 log entries, CalcCol v40; Next() Yes, row 41, 5 log entries, CalcCol v41; RunModal returns LookupOK with row 41 current at the close; after the close 0 log entries
     var
         Pg: Page "LLR Fn";
         Row: Record "LLR Row";
@@ -2997,6 +2998,7 @@ codeunit 95217 "LLR Count Tests"
     [Test]
     [HandlerFunctions('HandleExtBase')]
     procedure ExtBase_LookupVar_41Rows()
+    // CLAIM: 41 rows: open: 45 log entries; Last() Yes, row 41, 47 log entries, ExtCalc x41; Previous() Yes, row 40, 5 log entries, ExtCalc x40; Next() Yes, row 41, 5 log entries, ExtCalc x41; RunModal returns LookupOK with row 41 current at the close; after the close 0 log entries
     var
         Pg: Page "LLR Ext Base";
         Row: Record "LLR Row";
@@ -3053,6 +3055,7 @@ codeunit 95217 "LLR Count Tests"
     [Test]
     [HandlerFunctions('HandleFnEdit')]
     procedure FnEdit_LookupVar_41Rows()
+    // CLAIM: 41 rows: open: 45 log entries; Last() Yes, row 41, 47 log entries, CalcCol v41; Previous() Yes, row 40, 5 log entries, CalcCol v40; Next() Yes, row 41, 5 log entries, CalcCol v41; RunModal returns LookupOK with row 41 current at the close; after the close 0 log entries
     var
         Pg: Page "LLR Fn Edit";
         Row: Record "LLR Row";
@@ -3109,6 +3112,7 @@ codeunit 95217 "LLR Count Tests"
     [Test]
     [HandlerFunctions('HandleExtEditBase')]
     procedure ExtEditBase_LookupVar_41Rows()
+    // CLAIM: 41 rows: open: 45 log entries; Last() Yes, row 41, 47 log entries, ExtCalc x41; Previous() Yes, row 40, 5 log entries, ExtCalc x40; Next() Yes, row 41, 5 log entries, ExtCalc x41; RunModal returns LookupOK with row 41 current at the close; after the close 0 log entries
     var
         Pg: Page "LLR Ext Edit Base";
         Row: Record "LLR Row";
