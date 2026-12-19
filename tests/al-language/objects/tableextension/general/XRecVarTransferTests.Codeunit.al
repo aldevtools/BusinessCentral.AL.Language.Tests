@@ -9,11 +9,11 @@
 //   Insert, Modify, Delete or Rename (RunTrigger true; false as a neighbor for Insert, Modify and Delete) on the same row as the outer
 //   statement or on another row, run once in the second or third procedure. The procedure sets the value of the record to 'put' first.
 //   Every trigger logs Rec and xRec before and after the nested act; d0 lines are the outer statement, d1 lines the nested one.
-//   Cells: the extension's on trigger (E, 44 cells per outer statement) has the whole grid: the four nested statements on the same
+//   Cells: the extension's on trigger (E, 44 cells per outer statement, 40 for Rename) has the whole grid: the four nested statements on the same
 //   and on another row, L and R, V and B, one and two procedures, RunTrigger false for Insert, Modify and Delete. The table's own
 //   trigger (T) and the extension's before (EB) and after (EA) triggers have, per outer statement, 8 cells of the nested statement of
-//   the outer's own kind (same and another row, L and R, V and B, one procedure) and 6 cells of each of the three other nested
-//   statements (another row, L and R, by var, one procedure, RunTrigger true): 72 of them in all. Hops 2 and RunTrigger false are
+//   the outer's own kind (same and another row, L and R, V and B, one procedure) and 6 cells of the three other nested
+//   statements, 2 per statement (another row, L and R, by var, one procedure, RunTrigger true): 72 of them in all. Hops 2 and RunTrigger false are
 //   measured on E only.
 // Facts (340 cells, measured in a standalone app, the same on BC 27.5, 28.5 and 29.0):
 //   1. The triggers of a nested Insert, Modify or Delete run for the nested row with Rec = xRec = the buffer of the record at the call, whether

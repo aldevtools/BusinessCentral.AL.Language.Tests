@@ -11,7 +11,7 @@
 //   Every cell logs: pre = xRec as the trigger starts, in = GetView('T') after the sink (inside the procedure), x = xRec after the call, v = xRec.GetView(),
 //   rec = Rec, and the three fresh views of xRec in the trigger after the call (ar = AddRecord | AddRecordRef | AddRecord(Rec)+AddField). "V1" stands for
 //   "VERSION(1) SORTING(Field1)". Test names: <Tbl|Ext><Mod|Ins>_Setup<n>; each test runs the five sinks, each on fresh rows OLD/sto and B/bee (Mod: Rec.V = 'buf').
-// Result: see the assertions (measured on BC 27.5, 28.5 and 29.0 locally; the pull request CI run confirms them).
+// Result: see the assertions (measured on BC 27.5, 28.5 and 29.0).
 // BC versions: 27.5, 28.5, 29.0
 
 table 86010 "XFB Tbl"

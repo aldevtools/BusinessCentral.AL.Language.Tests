@@ -6,10 +6,10 @@
 //   ToFirst and the lowest ToLast) and logs every OnAfterGetRecord (R) and OnAfterGetCurrRecord (C) call; repeated entries are written as R:D01*3. The handler records the log when the page opens, the GoToKey
 //   result, the log of the GoToKey call (or its length and counts, "summary", for long logs), the key the TestPage stands on afterwards (No.), and what RunModal returns and which record the caller sees after OK.
 //   Tables measured: keys D01 to Dnn (two digits) with 2, 3, 6, 19, 20, 21, 22, 30, 31, 40 to 46, 59 to 62, 100 rows (Rows<n>), a posting date that rises with the key. W2 and W3: keys of two or three digits
-//   (D01 or D001) with 21, 62, 80, 99 and 100 rows. Over<n> (12, 30, 40, 62, 80, 99, 100 rows): the key D100 for the row with the highest date, keys D01.. for the others, so the key text order and the view order differ.
+//   (W2: D01 with 80 and 99 rows; W3: D001 with 21, 62, 80, 99 and 100 rows). Over<n> (12, 30, 40, 62, 80, 99, 100 rows): the key D100 for the row with the highest date, keys D01.. for the others, so the key text order and the view order differ.
 //   Scr<n> (12, 30, 62, 99, 100, 101 rows): keys D001.. and posting dates scrambled (date of row i = 7 * i mod n + 1), so the view order is unrelated to the key order. Targets: highest and lowest date, a middle
 //   row, a missing key (Z999); the Rows tables also D10, D21, D22. Further tests call GoToKey twice (highest then lowest, and the reverse) and Next after GoToKey.
-// Results: opening the page reads the first 21 rows (R:D01 to R:D21 once each) and stands on the first row (R:D01*3 then C:D01), whatever the row count. A table of up to 21 rows is fully read at that point: GoToKey
+// Results: opening the page reads the first 21 rows (R:D01 to R:D21 once each) and stands on D01, the last row of the descending view (R:D01*3 then C:D01), whatever the row count. A table of up to 21 rows is fully read at that point: GoToKey
 //   then reads no new row and walks over the rows already loaded, each as R:Dnn*3,C:Dnn. A table of more than 21 rows first reads on from R:D21 and then walks as above. GoToKey returns Yes and stands on the
 //   key for every key that exists, and No for a key that does not exist, with the TestPage back on the row it opened on (the missing key walks over every row). This holds in every table above: it does not depend
 //   on the row count (2 to 101), on the key text order (Over<n>, Scr<n>) or on the digits of the key (W2, W3). After OK the caller's record is the key the TestPage stands on.

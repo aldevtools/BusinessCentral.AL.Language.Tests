@@ -25,8 +25,8 @@
 //     XRecWriteParamRead: xRec.V := 'xch' by name, reads X.
 //   Positions: all routes at T; EB and EA only for SetRec, SetView, RunV, Fpb, AsgOutRd, AsgOutNo, CpyOutRd, TfOutRd, ParamRead, NamedOnly,
 //   NamedThenParam. The table extension's own OnInsert/OnDelete/OnModify/OnRename (EO) only log. Temporary records are in XRecVarFieldsTests.al.
-//   More routes (cells added after the first measurement; all at T, EB and EA in all four operations, except ParamWriteRead and
-//   XRecWriteParamRead, which are added only at EB and EA). Card2 is a second card page whose OnOpenPage logs "op <K,V> <GetView>";
+//   More routes (cells added after the first measurement; all at T, EB and EA in all four operations, including ParamWriteRead and
+//   XRecWriteParamRead, whose T cells were there before). Card2 is a second card page whose OnOpenPage logs "op <K,V> <GetView>";
 //   "h" is the page handler's own TestPage reading K,V.
 //   - SetViewNamed: xRec.SetRange(V, 'xf') by name, then P.SetTableView(X), the log reads the page's GetView and Rec ("pn").
 //     FpbNamed: xRec.SetRange(V, 'xf') by name, then FilterPageBuilder.AddRecord('T', X) ("fn"). NamedFilterRead: xRec.SetRange by

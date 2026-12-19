@@ -22,7 +22,7 @@
 //   and the base rule. A subscriber that changes the view of xRec: temporary record, the change is seen by every later reader of the same
 //   Validate (second subscriber, field trigger, table procedure, After event) and not by Rec; stored record, the change is the change of the
 //   view of Rec too and stays in the caller's variable.
-// Not measured: Rename, Modify(true), a page SubPageLink on a part, a report or query source, Validate of a Decimal FlowField (BC raises an internal
+// Not measured: Rename, Modify(true), a page SubPageLink on a part (see XRecViewPartSubPageLink.al), a report or query source, Validate of a Decimal FlowField (BC raises an internal
 //   exception), extension fields and extension triggers in another app, extension-added fields, extension order inside one app, a Validate from a page of an extension field.
 // BC versions: 27, 28, 29
 
