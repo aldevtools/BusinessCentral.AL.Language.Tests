@@ -465,13 +465,13 @@ codeunit 75546 "XP BK Tests"
     begin
         Variant(10);
         NoBreakControl(10);
-        Observer.Expect('v10 no break 3/1', 'No|The length of the string is 12, but it must be less than or equal to 10 characters. Value: TOOLONGCODE2|rows=|log=B:C1;T:C1;A:C1;');
         Observer.Expect('v10 3/1', 'Yes||rows=|log=B:C1;');
         Observer.Expect('v10 3/2', 'Yes||rows=C1,|log=B:C1;T:C1;A:C1;B:C2;');
         Observer.Expect('v10 10/1', 'Yes||rows=|log=B:C1;');
         Observer.Expect('v10 10/2', 'Yes||rows=C1,|log=B:C1;T:C1;A:C1;B:C2;');
         Observer.Expect('v10 10/5', 'Yes||rows=C1,C2,C3,C4,|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;');
         Observer.Expect('v10 10/1 last', 'Yes||rows=|log=B:C1;');
+        Observer.Expect('v10 no break 3/1', 'No|The length of the string is 12, but it must be less than or equal to 10 characters. Value: TOOLONGCODE2|rows=|log=B:C1;T:C1;A:C1;');
         Observer.Verify();
     end;
 
@@ -480,13 +480,13 @@ codeunit 75546 "XP BK Tests"
     begin
         Variant(11);
         NoBreakControl(11);
-        Observer.Expect('v11 no break 3/1', 'No|The record in table XP BK Item already exists. Identification fields and values: Code=''''|rows=|log=B:C1;T:C1;A:C1;B:;T:;A:;B:;T:;A:;');
         Observer.Expect('v11 3/1', 'Yes||rows=|log=B:C1;');
         Observer.Expect('v11 3/2', 'Yes||rows=C1,|log=B:C1;T:C1;A:C1;B:C2;');
         Observer.Expect('v11 10/1', 'Yes||rows=|log=B:C1;');
         Observer.Expect('v11 10/2', 'Yes||rows=C1,|log=B:C1;T:C1;A:C1;B:C2;');
         Observer.Expect('v11 10/5', 'Yes||rows=C1,C2,C3,C4,|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;');
         Observer.Expect('v11 10/1 last', 'Yes||rows=|log=B:C1;');
+        Observer.Expect('v11 no break 3/1', 'No|The record in table XP BK Item already exists. Identification fields and values: Code=''''|rows=|log=B:C1;T:C1;A:C1;B:;T:;A:;B:;T:;A:;');
         Observer.Verify();
     end;
 
@@ -495,13 +495,13 @@ codeunit 75546 "XP BK Tests"
     begin
         Variant(12);
         NoBreakControl(12);
-        Observer.Expect('v12 no break 3/1', 'No|The record in table XP BK Item already exists. Identification fields and values: Code=''C1''|rows=|log=B:C1;T:C1;A:C1;B:C1;T:C1;A:C1;B:C1;T:C1;A:C1;');
         Observer.Expect('v12 3/1', 'Yes||rows=|log=B:C1;');
         Observer.Expect('v12 3/2', 'Yes||rows=C1,|log=B:C1;T:C1;A:C1;B:C2;');
         Observer.Expect('v12 10/1', 'Yes||rows=|log=B:C1;');
         Observer.Expect('v12 10/2', 'Yes||rows=C1,|log=B:C1;T:C1;A:C1;B:C2;');
         Observer.Expect('v12 10/5', 'Yes||rows=C1,C2,C3,C4,|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;');
         Observer.Expect('v12 10/1 last', 'Yes||rows=|log=B:C1;');
+        Observer.Expect('v12 no break 3/1', 'No|The record in table XP BK Item already exists. Identification fields and values: Code=''C1''|rows=|log=B:C1;T:C1;A:C1;B:C1;T:C1;A:C1;B:C1;T:C1;A:C1;');
         Observer.Verify();
     end;
 
@@ -568,13 +568,13 @@ codeunit 75546 "XP BK Tests"
     begin
         Malformed('mm_next');
         NoBreakNextRow('mm_next');
-        Observer.Expect('mm_next no break 10/1', 'No|The ''Item'' start tag on line 1 position 52 does not match the end tag of ''Itm''. Line 1, position 89.|rows=|log=B:C1;T:C1;A:C1;');
         Observer.Expect('mm_next 3/1 before', 'No|The ''Item'' start tag on line 1 position 52 does not match the end tag of ''Itm''. Line 1, position 89.|rows=|log=B:C1;');
         Observer.Expect('mm_next 10/1 before', 'No|The ''Item'' start tag on line 1 position 52 does not match the end tag of ''Itm''. Line 1, position 89.|rows=|log=B:C1;');
         Observer.Expect('mm_next 10/5 before', 'No|The ''Item'' start tag on line 1 position 224 does not match the end tag of ''Itm''. Line 1, position 261.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;');
         Observer.Expect('mm_next 10/1 after', 'No|The ''Item'' start tag on line 1 position 52 does not match the end tag of ''Itm''. Line 1, position 89.|rows=|log=B:C1;T:C1;A:C1;');
         Observer.Expect('mm_next 10/5 after', 'No|The ''Item'' start tag on line 1 position 224 does not match the end tag of ''Itm''. Line 1, position 261.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;T:C5;A:C5;');
         Observer.Expect('mm_next no break 10', 'No|The ''Item'' start tag on line 1 position 224 does not match the end tag of ''Itm''. Line 1, position 261.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;T:C5;A:C5;');
+        Observer.Expect('mm_next no break 10/1', 'No|The ''Item'' start tag on line 1 position 52 does not match the end tag of ''Itm''. Line 1, position 89.|rows=|log=B:C1;T:C1;A:C1;');
         Observer.Verify();
     end;
 
@@ -609,13 +609,13 @@ codeunit 75546 "XP BK Tests"
     begin
         Malformed('trunc_next');
         NoBreakNextRow('trunc_next');
-        Observer.Expect('trunc_next no break 10/1', 'No|Unexpected end of file while parsing Name has occurred. Line 1, position 75.|rows=|log=B:C1;T:C1;A:C1;');
         Observer.Expect('trunc_next 3/1 before', 'No|Unexpected end of file while parsing Name has occurred. Line 1, position 75.|rows=|log=B:C1;');
         Observer.Expect('trunc_next 10/1 before', 'No|Unexpected end of file while parsing Name has occurred. Line 1, position 75.|rows=|log=B:C1;');
         Observer.Expect('trunc_next 10/5 before', 'No|Unexpected end of file while parsing Name has occurred. Line 1, position 247.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;');
         Observer.Expect('trunc_next 10/1 after', 'No|Unexpected end of file while parsing Name has occurred. Line 1, position 75.|rows=|log=B:C1;T:C1;A:C1;');
         Observer.Expect('trunc_next 10/5 after', 'No|Unexpected end of file while parsing Name has occurred. Line 1, position 247.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;T:C5;A:C5;');
         Observer.Expect('trunc_next no break 10', 'No|Unexpected end of file while parsing Name has occurred. Line 1, position 247.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;T:C5;A:C5;');
+        Observer.Expect('trunc_next no break 10/1', 'No|Unexpected end of file while parsing Name has occurred. Line 1, position 75.|rows=|log=B:C1;T:C1;A:C1;');
         Observer.Verify();
     end;
 
