@@ -1,11 +1,16 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-events-isolated
 // Scope: in-scope
-// Fixtures used: self-contained table 69290, codeunits 69291 (publisher), 69292 (subscriber); Probe Observer (69160)
-// Note: an isolated event runs each subscriber in its own transaction ("Test Isolated Event Sub Error", 67103, measures a
-// subscriber that writes and raises: its write is rolled back). These cells measure a subscriber that writes, commits,
-// writes again and then raises: which of its rows are there after the event, and whether the error reaches the caller.
-// The control does the same without the error. AL Runner issue #10894 (review of AL Runner pull request #10982).
-// Not measured yet: the expected values below are predictions; the CI of this pull request reads them.
+// Fixtures used: self-contained tables 69290, 69294, codeunits 69291 (publisher), 69292 (subscriber); Probe Observer (69160)
+// Note: transaction-end shapes for AL Runner pull request #10982 (issue #10894): what a rollback leaves.
+// 1. An isolated event runs each subscriber in its own transaction ("Test Isolated Event Sub Error", 67103, measures a
+//    subscriber that writes and raises: its write is rolled back). Two cells measure a subscriber that writes, commits,
+//    writes again and then raises: which of its rows are there after the event, and whether the error reaches the
+//    caller; the control does the same without the error. Their expected values are predictions.
+// 2. A ModifyAll and a DeleteAll with RunTrigger that write row 1 and raise in the OnModify or OnDelete trigger of row 2,
+//    under asserterror: is row 1 back as it was (its old value; the deleted row) after the asserterror? No corpus test
+//    measures a bulk write that raises part way (DbtEvents.al and ErTTriggerErrors.al raise at the first row), so these
+//    two cells only observe: they end with Observer.Finish() and fail on purpose on their first run, which reads the
+//    values.
 // BC versions: 27+
 
 table 69290 "IsoCommit Row"
@@ -22,6 +27,35 @@ table 69290 "IsoCommit Row"
     {
         key(PK; "Entry No.") { Clustered = true; }
     }
+}
+
+// Its OnModify and OnDelete triggers refuse the row with Entry No. 2.
+table 69294 "TxShape Bulk Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { }
+        field(2; Note; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+
+    trigger OnModify()
+    begin
+        if "Entry No." = 2 then
+            Error('txshape modify refused at 2');
+    end;
+
+    trigger OnDelete()
+    begin
+        if "Entry No." = 2 then
+            Error('txshape delete refused at 2');
+    end;
 }
 
 codeunit 69291 "IsoCommit Publisher"
@@ -57,7 +91,7 @@ codeunit 69292 "IsoCommit Subscriber"
     end;
 }
 
-codeunit 69293 "IsoCommit Tests"
+codeunit 69293 "TxShape Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -118,5 +152,56 @@ codeunit 69293 "IsoCommit Tests"
         Observer.Expect('row 2', 'Yes');
         Observer.Expect('count', '2');
         Observer.Verify();
+    end;
+
+    // Rows 1 and 2 with Note 'old', committed.
+    local procedure InitializeBulk()
+    var
+        Row: Record "TxShape Bulk Row";
+    begin
+        Row.DeleteAll();
+        Row."Entry No." := 1;
+        Row.Note := 'old';
+        Row.Insert();
+        Row."Entry No." := 2;
+        Row.Note := 'old';
+        Row.Insert();
+        Commit();
+        ClearLastError();
+    end;
+
+    [Test]
+    procedure ModifyAll_RaisesAtTheSecondRow_UnderAsserterror()
+    var
+        Row: Record "TxShape Bulk Row";
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeBulk();
+
+        asserterror Row.ModifyAll(Note, 'new', true);
+        Observer.ObserveError('modifyall');
+
+        Row.Get(1);
+        Observer.Observe('row 1 note', Row.Note);
+        Row.Get(2);
+        Observer.Observe('row 2 note', Row.Note);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure DeleteAll_RaisesAtTheSecondRow_UnderAsserterror()
+    var
+        Row: Record "TxShape Bulk Row";
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeBulk();
+
+        asserterror Row.DeleteAll(true);
+        Observer.ObserveError('deleteall');
+
+        Observer.Observe('row 1', Format(Row.Get(1)));
+        Observer.Observe('row 2', Format(Row.Get(2)));
+        Observer.Observe('count', Format(Row.Count()));
+        Observer.Finish();
     end;
 }
