@@ -614,6 +614,11 @@ jobs:
         tests/al-language-xapp-c
         tests/al-language-xapp-n
         tests/al-language-xapp-t
+        tests/al-language-twin-alpha
+        tests/al-language-twin-beta
+        tests/al-language-twin-gamma
+        tests/al-language-twin-delta
+        tests/al-language-twin-ext
         tests/al-language-xapp-e
         tests/al-language-xapp-p
         tests/al-language-xapp-q
@@ -726,6 +731,11 @@ jobs:
         tests/al-language-xapp-c
         tests/al-language-xapp-n
         tests/al-language-xapp-t
+        tests/al-language-twin-alpha
+        tests/al-language-twin-beta
+        tests/al-language-twin-gamma
+        tests/al-language-twin-delta
+        tests/al-language-twin-ext
         tests/al-language-xapp-e
         tests/al-language-xapp-g
         tests/al-language-xapp-h
@@ -783,6 +793,11 @@ jobs:
         tests/al-language-xapp-c
         tests/al-language-xapp-n
         tests/al-language-xapp-t
+        tests/al-language-twin-alpha
+        tests/al-language-twin-beta
+        tests/al-language-twin-gamma
+        tests/al-language-twin-delta
+        tests/al-language-twin-ext
         tests/al-language-xapp-e
         tests/al-language-xapp-p
         tests/al-language-xapp-q
@@ -863,6 +878,11 @@ jobs:
         tests/al-language-xapp-c
         tests/al-language-xapp-n
         tests/al-language-xapp-t
+        tests/al-language-twin-alpha
+        tests/al-language-twin-beta
+        tests/al-language-twin-gamma
+        tests/al-language-twin-delta
+        tests/al-language-twin-ext
         tests/al-language-xapp-e
         tests/al-language-xapp-p
         tests/al-language-xapp-q
@@ -920,6 +940,11 @@ jobs:
         tests/al-language-xapp-c
         tests/al-language-xapp-n
         tests/al-language-xapp-t
+        tests/al-language-twin-alpha
+        tests/al-language-twin-beta
+        tests/al-language-twin-gamma
+        tests/al-language-twin-delta
+        tests/al-language-twin-ext
         tests/al-language-xapp-e
         tests/al-language-xapp-p
         tests/al-language-xapp-q
@@ -1054,6 +1079,11 @@ jobs:
         tests/al-language-xapp-c
         tests/al-language-xapp-n
         tests/al-language-xapp-t
+        tests/al-language-twin-alpha
+        tests/al-language-twin-beta
+        tests/al-language-twin-gamma
+        tests/al-language-twin-delta
+        tests/al-language-twin-ext
         tests/al-language-xapp-e
         tests/al-language-xapp-p
         tests/al-language-xapp-q
@@ -1109,6 +1139,11 @@ jobs:
         tests/al-language-xapp-c
         tests/al-language-xapp-n
         tests/al-language-xapp-t
+        tests/al-language-twin-alpha
+        tests/al-language-twin-beta
+        tests/al-language-twin-gamma
+        tests/al-language-twin-delta
+        tests/al-language-twin-ext
         tests/al-language-xapp-e
         tests/al-language-xapp-p
         tests/al-language-xapp-q
@@ -1172,6 +1207,11 @@ jobs:
         tests/al-language-xapp-c
         tests/al-language-xapp-n
         tests/al-language-xapp-t
+        tests/al-language-twin-alpha
+        tests/al-language-twin-beta
+        tests/al-language-twin-gamma
+        tests/al-language-twin-delta
+        tests/al-language-twin-ext
         tests/al-language-xapp-e
         tests/al-language-xapp-p
         tests/al-language-xapp-q
