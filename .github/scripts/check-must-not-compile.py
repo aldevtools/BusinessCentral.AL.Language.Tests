@@ -3,10 +3,15 @@
 the header of the file records. See tests/must-not-compile/README.md for the header grammar.
 
 usage: check-must-not-compile.py --al "<AL command>" --symbols DIR [--bc-major 27] [--al-major N] [--cases DIR] [--only NAME] [--keep]
+                                 [--order FILE] [--require-order] [--record-order FILE]
   --al        the compiler command, called as: <al> compile /project:DIR /packagecachepath:DIR/.alpackages /out:FILE [/define:...]
   --symbols   a folder with the .app symbol packages of the BC major (Application, Base Application, System Application, ...)
   --bc-major  the BC major under test (decides @from / @until); default 27
   --al-major  the compiler's major version (decides @min-al); default: unknown, cases with @min-al are then run
+  --order     the order file (default tests/must-not-compile/order.tsv): a case with a row for the BC major must also report its codes in
+              the recorded ORDER (the @expect lines stay a multiset: the order is the compiler's, not the writer's)
+  --require-order  a case with two or more @expect lines and no order row for the BC major fails
+  --record-order   measure instead of check: write the order rows of this BC major into FILE (rows of other majors are kept)
 Exit status 0 when every case behaves as recorded, 1 otherwise."""
 import argparse, json, os, re, shutil, subprocess, sys, tempfile
 
@@ -130,6 +135,72 @@ def run_case(al, symbols, case_path, h, define, runtime=None):
         return p.returncode, built, p.stdout
 
 
+ORDER_HEADER = ('# The order in which the AL compiler reports the diagnostics of a must-not-compile case, per BC major (tests/must-not-compile/README.md,\n'
+                '# "Order of the diagnostics"). Columns: case file stem, BC major, the AL major(s) of the compiler the row holds for, the codes in the\n'
+                '# compiler\'s order, line:col of each. Written by check-must-not-compile.py --record-order; checked by check-must-not-compile.py\n'
+                '# (--order) with a compiler, and by test-must-not-compile.py (rows and @expect lines agree) without one.')
+
+
+def parse_order(text):
+    """{(case stem, bc major): [(set of AL majors, [(code, 'line:col'), ...]), ...]} from the text of an order file."""
+    rows = {}
+    for line in text.splitlines():
+        if not line.strip() or line.startswith('#'):
+            continue
+        stem, major, als, codes, pos = line.split('\t')
+        rows.setdefault((stem, int(major)), []).append(({int(x) for x in als.split(',')}, list(zip(codes.split(), pos.split()))))
+    return rows
+
+
+def format_order(rows):
+    out = [ORDER_HEADER]
+    for key in sorted(rows):
+        for als, r in sorted(rows[key], key=lambda x: sorted(x[0])):
+            out.append('%s\t%d\t%s\t%s\t%s' % (key[0], key[1], ','.join(map(str, sorted(als))), ' '.join(c for c, _ in r), ' '.join(p for _, p in r)))
+    return '\n'.join(out) + '\n'
+
+
+def add_order_row(rows, stem, bc_major, al_major, found):
+    """Record `found` ([(code, pos)]) for a compiler of `al_major`: it joins the row with the same codes, or starts a new one."""
+    for als, r in rows.setdefault((stem, bc_major), []):
+        if [c for c, _ in r] == [c for c, _ in found]:
+            als.add(al_major)
+            return
+    rows[(stem, bc_major)].append(({al_major}, found))
+
+
+def drop_order_rows(rows, bc_major, al_major):
+    """Forget what the compiler of `al_major` was recorded to do for `bc_major`."""
+    for key in [k for k in rows if k[1] == bc_major]:
+        for als, _ in rows[key]:
+            als.discard(al_major)
+        rows[key] = [(als, r) for als, r in rows[key] if als]
+        if not rows[key]:
+            del rows[key]
+
+
+def ordered_diagnostics(output):
+    """The error diagnostics of a compiler run in the order the compiler printed them: [(code, 'line:col')]."""
+    found = []
+    for line in output.splitlines():
+        m = DIAG.match(line.strip())
+        if m:
+            found.append((m.group('code'), '%s:%s' % (m.group('line') or '-', m.group('col') or '-')))
+    return found
+
+
+def check_order(recorded, al_major, found):
+    """Problems when the codes of `found` ([(code, pos)]) are not in the order recorded for the compiler of `al_major` (any recorded
+    order is accepted when the AL major is unknown). `recorded` is the list of rows of the case and BC major. Positions are not compared."""
+    got = [c for c, _ in found]
+    rows = [r for als, r in recorded if al_major is None or al_major in als]
+    if not rows:
+        return ['no order recorded for the AL %s compiler' % al_major]
+    if any([c for c, _ in r] == got for r in rows):
+        return []
+    return ['codes in another order than recorded: %s (recorded %s)' % (' '.join(got), ' / '.join(' '.join(c for c, _ in r) for r in rows))]
+
+
 def check(expected, found):
     """Return a list of problems; the codes must match as a multiset and every recorded message must be the start of (or equal to) the found one:
     the compilers differ in the explanation they append after the first sentence."""
@@ -160,11 +231,16 @@ def main():
     ap.add_argument('--runtime', help='app.json runtime; default follows --bc-major (RUNTIME_BY_BC_MAJOR)')
     ap.add_argument('--cases', default=os.path.join(os.path.dirname(__file__), '..', '..', 'tests', 'must-not-compile', 'cases'))
     ap.add_argument('--only')
+    ap.add_argument('--order', default=os.path.join(os.path.dirname(__file__), '..', '..', 'tests', 'must-not-compile', 'order.tsv'))
+    ap.add_argument('--require-order', action='store_true')
+    ap.add_argument('--record-order')
     a = ap.parse_args()
     cases = sorted(f for f in os.listdir(a.cases) if f.endswith('.al'))
     if a.only:
         cases = [c for c in cases if a.only in c]
     runtime = a.runtime or RUNTIME_BY_BC_MAJOR.get(a.bc_major)
+    order = parse_order(open(a.order).read()) if os.path.exists(a.order) else {}
+    measured = {}
     bad = 0
     ran = 0
     for c in cases:
@@ -181,6 +257,14 @@ def main():
         ran += 1
         found = [(code, msg) for code, msg, _ in parse_diagnostics(out)]
         problems = check(h['expect'], found)
+        stem = c[:-3]
+        if a.record_order:
+            if len(h['expect']) > 1 and not problems:
+                measured[stem] = ordered_diagnostics(out)
+        elif (stem, a.bc_major) in order:
+            problems += check_order(order[(stem, a.bc_major)], a.al_major, ordered_diagnostics(out))
+        elif a.require_order and len(h['expect']) > 1:
+            problems.append('no order row for BC %d in %s' % (a.bc_major, a.order))
         if built or rc == 0:
             problems.append('the compiler ACCEPTED the file')
         if problems:
@@ -190,6 +274,19 @@ def main():
                 print('     ' + p)
         else:
             print('ok   %s  (%s)' % (c, ', '.join(code for code, _ in h['expect'])))
+    if a.record_order:
+        if a.al_major is None:
+            sys.exit('--record-order needs --al-major')
+        rows = parse_order(open(a.record_order).read()) if os.path.exists(a.record_order) else {}
+        if not a.only:
+            drop_order_rows(rows, a.bc_major, a.al_major)
+        for stem, found in measured.items():
+            for als, _ in rows.get((stem, a.bc_major), []):
+                als.discard(a.al_major)
+            rows[(stem, a.bc_major)] = [(als, r) for als, r in rows.get((stem, a.bc_major), []) if als]
+            add_order_row(rows, stem, a.bc_major, a.al_major, found)
+        open(a.record_order, 'w').write(format_order(rows))
+        print('%d order row(s) of BC %d written to %s' % (len(measured), a.bc_major, a.record_order))
     print('%d case(s) run, %d failed' % (ran, bad))
     sys.exit(1 if bad else 0)
 
