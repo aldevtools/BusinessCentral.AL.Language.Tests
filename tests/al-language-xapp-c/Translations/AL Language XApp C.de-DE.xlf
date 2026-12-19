@@ -9,6 +9,11 @@
           <note from="Developer" annotates="general" priority="2"></note>
           <note from="Xliff Generator" annotates="general" priority="3">Codeunit LOC LabelGen Lang - NamedType LanguageLbl</note>
         </trans-unit>
+        <trans-unit id="Table 30306371 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TlCap Foreign Base</source>
+          <target>Fremde Basis</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table TlCap Foreign Base - Property Caption</note>
+        </trans-unit>
       </group>
     </body>
   </file>
