@@ -38,7 +38,24 @@
 //   drops out, first row A drops out, empty view G9) with the filter set in filter group 0 BEFORE CurrPage.Update(false),
 //   the mode the merged OpenView cells did not cover (they use G2After).
 //   Measured on BC 27.5, 28.5 and 29.0.
-// Object ids 88920 (writer RZ), page 88915 (writer RZG).
+// Writer RTU (al-runner issue 6924, a partner suite): a Worksheet whose source table is temporary and whose rows the caller hands
+//   over with Rec.Copy(Source, true) before LookupMode(true) and RunModal; a header field's OnValidate sets a filter on Rec that
+//   leaves the row the page stands on and calls CurrPage.Update(false), then an action reads the rows of the view through
+//   Copy(Rec, true) and FindSet, then OK. The page declares only OnAfterGetRecord (no OnAfterGetCurrRecord, no
+//   OnFindRecord/OnNextRecord). Cells RTU_<page>_<start>_<filter>[_Save], 18 in all:
+//   - page: TempGetRec (page 88916, the partner shape), TempBoth (88917, the same with OnAfterGetCurrRecord as well), DbGetRec
+//     (88918, the table LT RZ Line itself, opened with OpenEdit, only OnAfterGetRecord);
+//   - move: B to G1 (rows after it), F to G1 (last row), A to G2 (first row), C to G1 (kept, control), B to G9 (no row left),
+//     B to G1 with Update(true).
+//   Each cell observes the row the page opens on and the log of the open, the filter step (as the RZ cells), the row shown after it,
+//   the rows the action reads (S:<rows>), Next() and the rows of the view, and for the temporary pages the action RunModal returns
+//   and the log after it. Log: R:<key> OnAfterGetRecord, C:<key> OnAfterGetCurrRecord, A:filter/done <key> the field trigger.
+//   Already pinned: the plain Worksheet over the table with both row triggers (RZ_PlainWs_*), page 88915 with only
+//   OnAfterGetCurrRecord (RZG_*), a temporary Worksheet filled before Run with an edit from its first row (PNLORLog.Codeunit.al
+//   TempWs_*). Not pinned: the cells above.
+//   Result: measuring (Observer.Finish); each cell lists its observations.
+//   Not measured: OnFindRecord/OnNextRecord on the temporary page, a filter in filter group 2, SaveValues, a part.
+// Object ids 88920 (writer RZ), page 88915 (writer RZG), pages 88916 to 88918 (writer RTU).
 // BC versions: 27, 28, 29
 
 codeunit 88920 "LT RZ Update From Validate"
@@ -1005,6 +1022,314 @@ codeunit 88920 "LT RZ Update From Validate"
         Observer.Expect('rows', '');
         Observer.Verify();
     end;
+
+    // ---- Writer RTU (al-runner issue 6924): CurrPage.Update after a header filter that leaves the current row, on a temporary
+    // Worksheet filled before RunModal (pages 88916, 88917) and on the table (page 88918). See the file header.
+    var
+        RtuStart: Code[20];
+        RtuGroup: Code[20];
+        RtuSave: Boolean;
+
+    local procedure RtuTemp(Both: Boolean; StartNo: Code[20]; GroupCode: Code[20]; SaveRecord: Boolean)
+    var
+        Line: Record "LT RZ Line";
+        Source: Record "LT RZ Line" temporary;
+        WsGetRec: Page "LT RZ Temp Ws GetRec";
+        WsBoth: Page "LT RZ Temp Ws Both";
+        Result: Action;
+    begin
+        Observer.Discard();
+        Log.SeedLines();
+        Log.Clear();
+        if Line.FindSet() then
+            repeat
+                Source := Line;
+                Source.Insert();
+            until Line.Next() = 0;
+        Line.DeleteAll();
+        Source.FindSet();
+        RtuStart := StartNo;
+        RtuGroup := GroupCode;
+        RtuSave := SaveRecord;
+        if Both then begin
+            WsBoth.LookupMode(true);
+            WsBoth.SetSource(Source);
+            WsBoth.Editable(true);
+            Result := WsBoth.RunModal();
+        end else begin
+            WsGetRec.LookupMode(true);
+            WsGetRec.SetSource(Source);
+            WsGetRec.Editable(true);
+            Result := WsGetRec.RunModal();
+        end;
+        Observer.Observe('action', Format(Result));
+        Observer.Observe('log after', Log.Take());
+    end;
+
+    [ModalPageHandler]
+    procedure RtuTempGetRecHandler(var Ws: TestPage "LT RZ Temp Ws GetRec")
+    begin
+        Observer.Observe('opened on', Ws."No.".Value());
+        Observer.Observe('log of the open', Log.Take());
+        Observer.Observe('goto', Format(Ws.GoToKey(RtuStart)));
+        Log.Clear();
+        if RtuSave then
+            Ws.GroupFilterSave.SetValue(RtuGroup)
+        else
+            Ws.GroupFilter.SetValue(RtuGroup);
+        Observer.Observe('validate log', Log.Take());
+        Observer.Observe('current', Ws."No.".Value());
+        Ws.ReadRows.Invoke();
+        Observer.Observe('action log', Log.Take());
+        Observer.Observe('next', Format(Ws.Next()) + '|' + Ws."No.".Value());
+        Observer.Observe('rows', RtuTempGetRecRows(Ws));
+        Log.Clear();
+        Ws.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure RtuTempBothHandler(var Ws: TestPage "LT RZ Temp Ws Both")
+    begin
+        Observer.Observe('opened on', Ws."No.".Value());
+        Observer.Observe('log of the open', Log.Take());
+        Observer.Observe('goto', Format(Ws.GoToKey(RtuStart)));
+        Log.Clear();
+        if RtuSave then
+            Ws.GroupFilterSave.SetValue(RtuGroup)
+        else
+            Ws.GroupFilter.SetValue(RtuGroup);
+        Observer.Observe('validate log', Log.Take());
+        Observer.Observe('current', Ws."No.".Value());
+        Ws.ReadRows.Invoke();
+        Observer.Observe('action log', Log.Take());
+        Observer.Observe('next', Format(Ws.Next()) + '|' + Ws."No.".Value());
+        Observer.Observe('rows', RtuTempBothRows(Ws));
+        Log.Clear();
+        Ws.OK().Invoke();
+    end;
+
+    local procedure RtuDb(StartNo: Code[20]; GroupCode: Code[20]; SaveRecord: Boolean)
+    var
+        Ws: TestPage "LT RZ Db Ws GetRec";
+    begin
+        Observer.Discard();
+        Log.SeedLines();
+        Log.Clear();
+        Ws.OpenEdit();
+        Observer.Observe('opened on', Ws."No.".Value());
+        Observer.Observe('log of the open', Log.Take());
+        Observer.Observe('goto', Format(Ws.GoToKey(StartNo)));
+        Log.Clear();
+        if SaveRecord then
+            Ws.GroupFilterSave.SetValue(GroupCode)
+        else
+            Ws.GroupFilter.SetValue(GroupCode);
+        Observer.Observe('validate log', Log.Take());
+        Observer.Observe('current', Ws."No.".Value());
+        Ws.ReadRows.Invoke();
+        Observer.Observe('action log', Log.Take());
+        Observer.Observe('next', Format(Ws.Next()) + '|' + Ws."No.".Value());
+        Observer.Observe('rows', RtuDbRows(Ws));
+        Ws.Close();
+    end;
+
+    local procedure RtuTempGetRecRows(var Ws: TestPage "LT RZ Temp Ws GetRec") Result: Text
+    begin
+        if Ws.First() then
+            repeat
+                Result += Ws."No.".Value() + ',';
+            until not Ws.Next();
+    end;
+
+    local procedure RtuTempBothRows(var Ws: TestPage "LT RZ Temp Ws Both") Result: Text
+    begin
+        if Ws.First() then
+            repeat
+                Result += Ws."No.".Value() + ',';
+            until not Ws.Next();
+    end;
+
+    local procedure RtuDbRows(var Ws: TestPage "LT RZ Db Ws GetRec") Result: Text
+    begin
+        if Ws.First() then
+            repeat
+                Result += Ws."No.".Value() + ',';
+            until not Ws.Next();
+    end;
+
+    // TempGetRec: current row B leaves, rows after it.
+    // CLAIM: the row page 88916 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    [Test]
+    [HandlerFunctions('RtuTempGetRecHandler')]
+    procedure RTU_TempGetRec_B_G1()
+    begin
+        RtuTemp(false, 'B', 'G1', false);
+        Observer.Finish();
+    end;
+
+    // TempGetRec: current row F leaves as the last row.
+    // CLAIM: the row page 88916 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    [Test]
+    [HandlerFunctions('RtuTempGetRecHandler')]
+    procedure RTU_TempGetRec_F_G1()
+    begin
+        RtuTemp(false, 'F', 'G1', false);
+        Observer.Finish();
+    end;
+
+    // TempGetRec: first row A leaves (the partner shape: the page opens on its first row).
+    // CLAIM: the row page 88916 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    [Test]
+    [HandlerFunctions('RtuTempGetRecHandler')]
+    procedure RTU_TempGetRec_A_G2()
+    begin
+        RtuTemp(false, 'A', 'G2', false);
+        Observer.Finish();
+    end;
+
+    // TempGetRec: the filter keeps the current row C (control).
+    // CLAIM: the row page 88916 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    [Test]
+    [HandlerFunctions('RtuTempGetRecHandler')]
+    procedure RTU_TempGetRec_C_G1()
+    begin
+        RtuTemp(false, 'C', 'G1', false);
+        Observer.Finish();
+    end;
+
+    // TempGetRec: the filter leaves no row.
+    // CLAIM: the row page 88916 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    [Test]
+    [HandlerFunctions('RtuTempGetRecHandler')]
+    procedure RTU_TempGetRec_B_G9()
+    begin
+        RtuTemp(false, 'B', 'G9', false);
+        Observer.Finish();
+    end;
+
+    // TempGetRec: CurrPage.Update(true) instead of Update(false).
+    // CLAIM: the row page 88916 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    [Test]
+    [HandlerFunctions('RtuTempGetRecHandler')]
+    procedure RTU_TempGetRec_B_G1_Save()
+    begin
+        RtuTemp(false, 'B', 'G1', true);
+        Observer.Finish();
+    end;
+
+    // TempBoth: current row B leaves, rows after it.
+    // CLAIM: the row page 88917 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    [Test]
+    [HandlerFunctions('RtuTempBothHandler')]
+    procedure RTU_TempBoth_B_G1()
+    begin
+        RtuTemp(true, 'B', 'G1', false);
+        Observer.Finish();
+    end;
+
+    // TempBoth: current row F leaves as the last row.
+    // CLAIM: the row page 88917 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    [Test]
+    [HandlerFunctions('RtuTempBothHandler')]
+    procedure RTU_TempBoth_F_G1()
+    begin
+        RtuTemp(true, 'F', 'G1', false);
+        Observer.Finish();
+    end;
+
+    // TempBoth: first row A leaves (the partner shape: the page opens on its first row).
+    // CLAIM: the row page 88917 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    [Test]
+    [HandlerFunctions('RtuTempBothHandler')]
+    procedure RTU_TempBoth_A_G2()
+    begin
+        RtuTemp(true, 'A', 'G2', false);
+        Observer.Finish();
+    end;
+
+    // TempBoth: the filter keeps the current row C (control).
+    // CLAIM: the row page 88917 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    [Test]
+    [HandlerFunctions('RtuTempBothHandler')]
+    procedure RTU_TempBoth_C_G1()
+    begin
+        RtuTemp(true, 'C', 'G1', false);
+        Observer.Finish();
+    end;
+
+    // TempBoth: the filter leaves no row.
+    // CLAIM: the row page 88917 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    [Test]
+    [HandlerFunctions('RtuTempBothHandler')]
+    procedure RTU_TempBoth_B_G9()
+    begin
+        RtuTemp(true, 'B', 'G9', false);
+        Observer.Finish();
+    end;
+
+    // TempBoth: CurrPage.Update(true) instead of Update(false).
+    // CLAIM: the row page 88917 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    [Test]
+    [HandlerFunctions('RtuTempBothHandler')]
+    procedure RTU_TempBoth_B_G1_Save()
+    begin
+        RtuTemp(true, 'B', 'G1', true);
+        Observer.Finish();
+    end;
+
+    // DbGetRec: current row B leaves, rows after it.
+    // CLAIM: the row page 88918 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    [Test]
+    procedure RTU_DbGetRec_B_G1()
+    begin
+        RtuDb('B', 'G1', false);
+        Observer.Finish();
+    end;
+
+    // DbGetRec: current row F leaves as the last row.
+    // CLAIM: the row page 88918 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    [Test]
+    procedure RTU_DbGetRec_F_G1()
+    begin
+        RtuDb('F', 'G1', false);
+        Observer.Finish();
+    end;
+
+    // DbGetRec: first row A leaves (the partner shape: the page opens on its first row).
+    // CLAIM: the row page 88918 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    [Test]
+    procedure RTU_DbGetRec_A_G2()
+    begin
+        RtuDb('A', 'G2', false);
+        Observer.Finish();
+    end;
+
+    // DbGetRec: the filter keeps the current row C (control).
+    // CLAIM: the row page 88918 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    [Test]
+    procedure RTU_DbGetRec_C_G1()
+    begin
+        RtuDb('C', 'G1', false);
+        Observer.Finish();
+    end;
+
+    // DbGetRec: the filter leaves no row.
+    // CLAIM: the row page 88918 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    [Test]
+    procedure RTU_DbGetRec_B_G9()
+    begin
+        RtuDb('B', 'G9', false);
+        Observer.Finish();
+    end;
+
+    // DbGetRec: CurrPage.Update(true) instead of Update(false).
+    // CLAIM: the row page 88918 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    [Test]
+    procedure RTU_DbGetRec_B_G1_Save()
+    begin
+        RtuDb('B', 'G1', true);
+        Observer.Finish();
+    end;
 }
 
 // local object: the page shape is what the RZG cells measure: a List with a header group, DelayedInsert and only OnAfterGetCurrRecord
@@ -1109,5 +1434,315 @@ page 88915 "LT RZ Update List Curr"
         Log: Codeunit "LT RZ Log Mgt";
     begin
         Log.Add('C:' + Rec."No.");
+    end;
+}
+
+// local object: the page shape is what the RTU cells measure: a Worksheet, temporary source table, rows handed over with SetSource before RunModal, only OnAfterGetRecord, no OnFindRecord/OnNextRecord,
+// a header field whose OnValidate filters Rec and calls CurrPage.Update(false) (GroupFilter) or Update(true) (GroupFilterSave), and an
+// action that reads the rows of the view through Copy(Rec, true) (Copy(Rec) on the table page). Log (LT RZ Log Mgt): A:filter/done <key>, R:<key>, C:<key>, S:<rows>.
+page 88916 "LT RZ Temp Ws GetRec"
+{
+    PageType = Worksheet;
+    SourceTable = "LT RZ Line";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            group(Filters)
+            {
+                field(GroupFilter; GroupFilter)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        ApplyFilter(GroupFilter, false);
+                    end;
+                }
+                field(GroupFilterSave; GroupFilterSave)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        ApplyFilter(GroupFilterSave, true);
+                    end;
+                }
+            }
+            repeater(Lines)
+            {
+                Editable = false;
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field("Group Code"; Rec."Group Code") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ReadRows)
+            {
+                ApplicationArea = All;
+                Caption = 'Read Rows';
+
+                trigger OnAction()
+                var
+                    Rows: Record "LT RZ Line" temporary;
+                    Log: Codeunit "LT RZ Log Mgt";
+                    Seen: Text;
+                begin
+                    Rows.Copy(Rec, true);
+                    if Rows.FindSet() then
+                        repeat
+                            Seen += Rows."No." + ',';
+                        until Rows.Next() = 0;
+                    Log.Add('S:' + Seen);
+                end;
+            }
+        }
+    }
+
+    var
+        GroupFilter: Code[20];
+        GroupFilterSave: Code[20];
+
+    procedure SetSource(var Source: Record "LT RZ Line" temporary)
+    begin
+        Rec.Copy(Source, true);
+    end;
+
+    local procedure ApplyFilter(NewFilter: Code[20]; SaveRecord: Boolean)
+    var
+        Log: Codeunit "LT RZ Log Mgt";
+    begin
+        Log.Add('A:filter ' + Rec."No.");
+        if NewFilter = '' then
+            Rec.SetRange("Group Code")
+        else
+            Rec.SetRange("Group Code", NewFilter);
+        CurrPage.Update(SaveRecord);
+        Log.Add('A:done ' + Rec."No.");
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT RZ Log Mgt";
+    begin
+        Log.Add('R:' + Rec."No.");
+    end;
+}
+
+// local object: the page shape is what the RTU cells measure: a Worksheet, temporary source table, rows handed over with SetSource before RunModal, OnAfterGetRecord and OnAfterGetCurrRecord, no OnFindRecord/OnNextRecord,
+// a header field whose OnValidate filters Rec and calls CurrPage.Update(false) (GroupFilter) or Update(true) (GroupFilterSave), and an
+// action that reads the rows of the view through Copy(Rec, true) (Copy(Rec) on the table page). Log (LT RZ Log Mgt): A:filter/done <key>, R:<key>, C:<key>, S:<rows>.
+page 88917 "LT RZ Temp Ws Both"
+{
+    PageType = Worksheet;
+    SourceTable = "LT RZ Line";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            group(Filters)
+            {
+                field(GroupFilter; GroupFilter)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        ApplyFilter(GroupFilter, false);
+                    end;
+                }
+                field(GroupFilterSave; GroupFilterSave)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        ApplyFilter(GroupFilterSave, true);
+                    end;
+                }
+            }
+            repeater(Lines)
+            {
+                Editable = false;
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field("Group Code"; Rec."Group Code") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ReadRows)
+            {
+                ApplicationArea = All;
+                Caption = 'Read Rows';
+
+                trigger OnAction()
+                var
+                    Rows: Record "LT RZ Line" temporary;
+                    Log: Codeunit "LT RZ Log Mgt";
+                    Seen: Text;
+                begin
+                    Rows.Copy(Rec, true);
+                    if Rows.FindSet() then
+                        repeat
+                            Seen += Rows."No." + ',';
+                        until Rows.Next() = 0;
+                    Log.Add('S:' + Seen);
+                end;
+            }
+        }
+    }
+
+    var
+        GroupFilter: Code[20];
+        GroupFilterSave: Code[20];
+
+    procedure SetSource(var Source: Record "LT RZ Line" temporary)
+    begin
+        Rec.Copy(Source, true);
+    end;
+
+    local procedure ApplyFilter(NewFilter: Code[20]; SaveRecord: Boolean)
+    var
+        Log: Codeunit "LT RZ Log Mgt";
+    begin
+        Log.Add('A:filter ' + Rec."No.");
+        if NewFilter = '' then
+            Rec.SetRange("Group Code")
+        else
+            Rec.SetRange("Group Code", NewFilter);
+        CurrPage.Update(SaveRecord);
+        Log.Add('A:done ' + Rec."No.");
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT RZ Log Mgt";
+    begin
+        Log.Add('R:' + Rec."No.");
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Log: Codeunit "LT RZ Log Mgt";
+    begin
+        Log.Add('C:' + Rec."No.");
+    end;
+}
+
+// local object: the page shape is what the RTU cells measure: a Worksheet, the table LT RZ Line itself, only OnAfterGetRecord, no OnFindRecord/OnNextRecord,
+// a header field whose OnValidate filters Rec and calls CurrPage.Update(false) (GroupFilter) or Update(true) (GroupFilterSave), and an
+// action that reads the rows of the view through Copy(Rec, true) (Copy(Rec) on the table page). Log (LT RZ Log Mgt): A:filter/done <key>, R:<key>, C:<key>, S:<rows>.
+page 88918 "LT RZ Db Ws GetRec"
+{
+    PageType = Worksheet;
+    SourceTable = "LT RZ Line";
+    ApplicationArea = All;
+    UsageCategory = None;
+    InsertAllowed = false;
+    DeleteAllowed = false;
+
+    layout
+    {
+        area(Content)
+        {
+            group(Filters)
+            {
+                field(GroupFilter; GroupFilter)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        ApplyFilter(GroupFilter, false);
+                    end;
+                }
+                field(GroupFilterSave; GroupFilterSave)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        ApplyFilter(GroupFilterSave, true);
+                    end;
+                }
+            }
+            repeater(Lines)
+            {
+                Editable = false;
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field("Group Code"; Rec."Group Code") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ReadRows)
+            {
+                ApplicationArea = All;
+                Caption = 'Read Rows';
+
+                trigger OnAction()
+                var
+                    Rows: Record "LT RZ Line";
+                    Log: Codeunit "LT RZ Log Mgt";
+                    Seen: Text;
+                begin
+                    Rows.Copy(Rec);
+                    if Rows.FindSet() then
+                        repeat
+                            Seen += Rows."No." + ',';
+                        until Rows.Next() = 0;
+                    Log.Add('S:' + Seen);
+                end;
+            }
+        }
+    }
+
+    var
+        GroupFilter: Code[20];
+        GroupFilterSave: Code[20];
+
+    local procedure ApplyFilter(NewFilter: Code[20]; SaveRecord: Boolean)
+    var
+        Log: Codeunit "LT RZ Log Mgt";
+    begin
+        Log.Add('A:filter ' + Rec."No.");
+        if NewFilter = '' then
+            Rec.SetRange("Group Code")
+        else
+            Rec.SetRange("Group Code", NewFilter);
+        CurrPage.Update(SaveRecord);
+        Log.Add('A:done ' + Rec."No.");
+    end;
+
+    trigger OnAfterGetRecord()
+    var
+        Log: Codeunit "LT RZ Log Mgt";
+    begin
+        Log.Add('R:' + Rec."No.");
     end;
 }
