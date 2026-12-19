@@ -358,6 +358,7 @@ codeunit 61509 "LT EER Rows"
 
     [Test]
     procedure EER_CustomerExt_LocalEvent_SameApp()
+    // CLAIM: a local integration event of a table extension of Customer gives one active Static-Automatic row whose publisher is table 18.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -368,6 +369,7 @@ codeunit 61509 "LT EER Rows"
 
     [Test]
     procedure EER_CustomerExt_InternalEvent_SameApp()
+    // CLAIM: an internal integration event of a table extension of Customer gives the same row as a local one.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -378,6 +380,7 @@ codeunit 61509 "LT EER Rows"
 
     [Test]
     procedure EER_CustomerExt_PublicEvent_SameApp()
+    // CLAIM: a public integration event of a table extension of Customer gives the same row as a local one.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -388,6 +391,7 @@ codeunit 61509 "LT EER Rows"
 
     [Test]
     procedure EER_CustomerExt_InternalSenderEvent_SameApp()
+    // CLAIM: an internal integration event with IncludeSender gives the same row as one without it.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -398,6 +402,7 @@ codeunit 61509 "LT EER Rows"
 
     [Test]
     procedure EER_CustomerExt_LocalSenderEvent_SameApp()
+    // CLAIM: a local integration event with IncludeSender gives the same row as one without it.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -408,6 +413,7 @@ codeunit 61509 "LT EER Rows"
 
     [Test]
     procedure EER_CustomerExt_FiveEvents_OneRowEach()
+    // CLAIM: the five events of the extension give exactly five rows for the subscriber codeunit, none of them inactive.
     var
         E: Record "Event Subscription";
         Observer: Codeunit "Probe Observer";
