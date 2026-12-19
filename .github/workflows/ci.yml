@@ -1081,6 +1081,235 @@ jobs:
       rdlc_renderer:        true
       rdlc_trust_layouts:   true
 
+  # The test app tests/al-language-https-geturl-bounds-a (al-runner issue 6924, runner pull request 10703): a label of 63 and 64 characters, a host of 253 and 254 characters.
+  # One job per set of the four Public*BaseUrl settings (bc-linux input server_settings), as BC GetUrl Hosts A to F of corpus pull request 2176.
+  # Not a required status check: its checks are named "BC GetUrl Bounds A <ver> / test".
+  test-geturl-bounds-a:
+    name: BC GetUrl Bounds A ${{ matrix.bc_version }}
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    uses: ./.github/workflows/bc-leg.yml
+    permissions:
+      contents: read
+      actions: write
+    with:
+      shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-https-geturl-bounds-a']) }}
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
+      bc_version:           ${{ matrix.bc_version }}
+      bc_country:           "w1"
+      # The test app depends on the support app (Probe Observer), not on al-language: al-language is not published here.
+      app_dirs: |
+        tests/al-language-internals-fixture
+        tests/al-language-xapp-a
+        tests/al-language-xapp-d
+        tests/al-language-xapp-b
+        tests/al-language-xapp-c
+        tests/al-language-xapp-n
+        tests/al-language-xapp-t
+        tests/al-language-xapp-e
+        tests/al-language-xapp-p
+        tests/al-language-xapp-q
+        tests/al-language-xapp-r
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
+        tests/al-language-support
+      test_app_dirs:        "tests/al-language-https-geturl-bounds-a"
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-https-geturl-bounds-a'] || '200140..200149' }}
+      server_settings:      "PublicWebBaseUrl=https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.test/;PublicWinBaseUrl=https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.test/;PublicSOAPBaseUrl=https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/;PublicODataBaseUrl=https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/"
+      preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
+      al_tool_version:      "30.0.43.45776-beta"
+      runtime_version:      ${{ matrix.runtime }}
+      # The build the prepare job resolved for this version, the same for every shard (provenance.py resolve).
+      bc_artifact_url:      ${{ matrix.bc_artifact_url }}
+      sql_image:            "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
+      rdlc_renderer:        true
+      rdlc_trust_layouts:   true
+
+  # The test app tests/al-language-https-geturl-bounds-b (al-runner issue 6924, runner pull request 10703): IPv4 hosts with the octets 0 and 255.
+  # One job per set of the four Public*BaseUrl settings (bc-linux input server_settings), as BC GetUrl Hosts A to F of corpus pull request 2176.
+  # Not a required status check: its checks are named "BC GetUrl Bounds B <ver> / test".
+  test-geturl-bounds-b:
+    name: BC GetUrl Bounds B ${{ matrix.bc_version }}
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    uses: ./.github/workflows/bc-leg.yml
+    permissions:
+      contents: read
+      actions: write
+    with:
+      shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-https-geturl-bounds-b']) }}
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
+      bc_version:           ${{ matrix.bc_version }}
+      bc_country:           "w1"
+      # The test app depends on the support app (Probe Observer), not on al-language: al-language is not published here.
+      app_dirs: |
+        tests/al-language-internals-fixture
+        tests/al-language-xapp-a
+        tests/al-language-xapp-d
+        tests/al-language-xapp-b
+        tests/al-language-xapp-c
+        tests/al-language-xapp-n
+        tests/al-language-xapp-t
+        tests/al-language-xapp-e
+        tests/al-language-xapp-p
+        tests/al-language-xapp-q
+        tests/al-language-xapp-r
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
+        tests/al-language-support
+      test_app_dirs:        "tests/al-language-https-geturl-bounds-b"
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-https-geturl-bounds-b'] || '200150..200159' }}
+      server_settings:      "PublicWebBaseUrl=https://0.0.0.0/;PublicWinBaseUrl=https://255.255.255.255/;PublicSOAPBaseUrl=https://1.2.3.0/;PublicODataBaseUrl=https://1.2.3.255/"
+      preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
+      al_tool_version:      "30.0.43.45776-beta"
+      runtime_version:      ${{ matrix.runtime }}
+      # The build the prepare job resolved for this version, the same for every shard (provenance.py resolve).
+      bc_artifact_url:      ${{ matrix.bc_artifact_url }}
+      sql_image:            "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
+      rdlc_renderer:        true
+      rdlc_trust_layouts:   true
+
+  # The test app tests/al-language-https-geturl-bounds-c (al-runner issue 6924, runner pull request 10703): IPv4-like hosts just outside the shape (octet 256, five octets, three octets).
+  # One job per set of the four Public*BaseUrl settings (bc-linux input server_settings), as BC GetUrl Hosts A to F of corpus pull request 2176.
+  # Not a required status check: its checks are named "BC GetUrl Bounds C <ver> / test".
+  test-geturl-bounds-c:
+    name: BC GetUrl Bounds C ${{ matrix.bc_version }}
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    uses: ./.github/workflows/bc-leg.yml
+    permissions:
+      contents: read
+      actions: write
+    with:
+      shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-https-geturl-bounds-c']) }}
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
+      bc_version:           ${{ matrix.bc_version }}
+      bc_country:           "w1"
+      # The test app depends on the support app (Probe Observer), not on al-language: al-language is not published here.
+      app_dirs: |
+        tests/al-language-internals-fixture
+        tests/al-language-xapp-a
+        tests/al-language-xapp-d
+        tests/al-language-xapp-b
+        tests/al-language-xapp-c
+        tests/al-language-xapp-n
+        tests/al-language-xapp-t
+        tests/al-language-xapp-e
+        tests/al-language-xapp-p
+        tests/al-language-xapp-q
+        tests/al-language-xapp-r
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
+        tests/al-language-support
+      test_app_dirs:        "tests/al-language-https-geturl-bounds-c"
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-https-geturl-bounds-c'] || '200160..200169' }}
+      server_settings:      "PublicWebBaseUrl=https://1.2.3.256/;PublicWinBaseUrl=https://256.2.3.4/;PublicSOAPBaseUrl=https://1.2.3.4.5/;PublicODataBaseUrl=https://1.2.3/"
+      preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
+      al_tool_version:      "30.0.43.45776-beta"
+      runtime_version:      ${{ matrix.runtime }}
+      # The build the prepare job resolved for this version, the same for every shard (provenance.py resolve).
+      bc_artifact_url:      ${{ matrix.bc_artifact_url }}
+      sql_image:            "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
+      rdlc_renderer:        true
+      rdlc_trust_layouts:   true
+
+  # The test app tests/al-language-https-geturl-bounds-d (al-runner issue 6924, runner pull request 10703): a host with an empty label next to another odd label.
+  # One job per set of the four Public*BaseUrl settings (bc-linux input server_settings), as BC GetUrl Hosts A to F of corpus pull request 2176.
+  # Not a required status check: its checks are named "BC GetUrl Bounds D <ver> / test".
+  test-geturl-bounds-d:
+    name: BC GetUrl Bounds D ${{ matrix.bc_version }}
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    uses: ./.github/workflows/bc-leg.yml
+    permissions:
+      contents: read
+      actions: write
+    with:
+      shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-https-geturl-bounds-d']) }}
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
+      bc_version:           ${{ matrix.bc_version }}
+      bc_country:           "w1"
+      # The test app depends on the support app (Probe Observer), not on al-language: al-language is not published here.
+      app_dirs: |
+        tests/al-language-internals-fixture
+        tests/al-language-xapp-a
+        tests/al-language-xapp-d
+        tests/al-language-xapp-b
+        tests/al-language-xapp-c
+        tests/al-language-xapp-n
+        tests/al-language-xapp-t
+        tests/al-language-xapp-e
+        tests/al-language-xapp-p
+        tests/al-language-xapp-q
+        tests/al-language-xapp-r
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
+        tests/al-language-support
+      test_app_dirs:        "tests/al-language-https-geturl-bounds-d"
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-https-geturl-bounds-d'] || '200170..200179' }}
+      server_settings:      "PublicWebBaseUrl=https://a-..test/;PublicWinBaseUrl=https://-a..test/;PublicSOAPBaseUrl=https://a..-b.test/;PublicODataBaseUrl=https://a-..test/"
+      preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
+      al_tool_version:      "30.0.43.45776-beta"
+      runtime_version:      ${{ matrix.runtime }}
+      # The build the prepare job resolved for this version, the same for every shard (provenance.py resolve).
+      bc_artifact_url:      ${{ matrix.bc_artifact_url }}
+      sql_image:            "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
+      rdlc_renderer:        true
+      rdlc_trust_layouts:   true
+
+  # The test app tests/al-language-geturl-service-objects (al-runner issue 6924, runner pull request 10703): GetUrl of the service client types with temporary records,
+  # published pages and a closed RecordRef, on a tier with no public base addresses (the same cells as in tests/al-language-https-geturl-shapes-a, which has them with public ones).
+  # Not a required status check: its checks are named "BC GetUrl Service Objects <ver> / test".
+  test-geturl-service-objects:
+    name: BC GetUrl Service Objects ${{ matrix.bc_version }}
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    uses: ./.github/workflows/bc-leg.yml
+    permissions:
+      contents: read
+      actions: write
+    with:
+      shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-geturl-service-objects']) }}
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
+      bc_version:           ${{ matrix.bc_version }}
+      bc_country:           "w1"
+      # The test app depends on the support app (Probe Observer), not on al-language: al-language is not published here.
+      app_dirs: |
+        tests/al-language-internals-fixture
+        tests/al-language-xapp-a
+        tests/al-language-xapp-d
+        tests/al-language-xapp-b
+        tests/al-language-xapp-c
+        tests/al-language-xapp-n
+        tests/al-language-xapp-t
+        tests/al-language-xapp-e
+        tests/al-language-xapp-p
+        tests/al-language-xapp-q
+        tests/al-language-xapp-r
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
+        tests/al-language-support
+      test_app_dirs:        "tests/al-language-geturl-service-objects"
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-geturl-service-objects'] || '200180..200189' }}
+      preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
+      al_tool_version:      "30.0.43.45776-beta"
+      runtime_version:      ${{ matrix.runtime }}
+      # The build the prepare job resolved for this version, the same for every shard (provenance.py resolve).
+      bc_artifact_url:      ${{ matrix.bc_artifact_url }}
+      sql_image:            "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
+      rdlc_renderer:        true
+      rdlc_trust_layouts:   true
+
   # The test apps whose tests must run in a web-service session (a session without a client): BC answers dialogs, request
   # pages, TestPages, CurrentClientType and GetUrl(ClientType::Current) differently there. The legs above cannot run them:
   # bc-linux's test runners run every test in a session with a client, and a test cannot start a web-service session.
@@ -1379,7 +1608,7 @@ jobs:
   # (provenance.py check-manifest). Pull request runs and dispatched runs with an input do not write it.
   manifest:
     name: Results manifest
-    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-geturl-shapes-a, test-geturl-shapes-b, test-geturl-shapes-c, test-install-session, test-login-session, test-implied-app]
+    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-geturl-shapes-a, test-geturl-shapes-b, test-geturl-shapes-c, test-geturl-bounds-a, test-geturl-bounds-b, test-geturl-bounds-c, test-geturl-bounds-d, test-geturl-service-objects, test-install-session, test-login-session, test-implied-app]
     if: ${{ needs.prepare.outputs.full_master == 'true' && success() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
