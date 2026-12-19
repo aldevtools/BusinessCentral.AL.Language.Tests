@@ -95,7 +95,7 @@ table 82731 "REC BVI Entry"
     }
 }
 
-codeunit 82732 "REC BVI ReadIsolation Copy Tests"
+codeunit 82732 "REC BVI Isolation Copy Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
