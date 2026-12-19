@@ -4,9 +4,9 @@
 // Probe: written on 2026-12-09 against a local BC 27.5.54899 service tier whose session culture and profile locale were
 // de-DE; every literal asserted below is what that tier produced. The session culture comes from the container/service
 // tier the corpus CI starts for this case (a de-DE leg), not from AL code; AL GlobalLanguage alone does not change it.
-// Facts: the measured de-DE cells of Evaluate (Decimal, Date, Time, DateTime), Format (Decimal, Date, Time, DateTime,
-// Boolean, closing Date), a rejected Evaluate (the German Decimal text), StrSubstNo of a Decimal placeholder and a
-// Decimal filter text. Issue al-runner 10456.
+// Facts: the measured de-DE cells of Evaluate (Decimal, Date, Time, DateTime, Option), Format (Decimal, Date, Time,
+// DateTime, Boolean, closing Date), a rejected Evaluate (the German Decimal text), StrSubstNo of a Decimal
+// placeholder, and Decimal, Date, Integer, DateTime, Code, Guid, Option and Enum filter texts. Issue al-runner 10456.
 // BC versions: 27
 
 codeunit 71603 "LT Session Culture De"
@@ -419,6 +419,153 @@ codeunit 71603 "LT Session Culture De"
         Observer.Expect('df +1W', '+1W');
         Observer.Verify();
     end;
+
+    local procedure OptionVar(Txt: Text): Text
+    var
+        O: Option " ",Draft,Active;
+        Ok: Boolean;
+    begin
+        O := 2;
+        Ok := Evaluate(O, Txt);
+        exit(Format(Ok) + '|' + Format(O, 0, 9) + '/' + Format(O));
+    end;
+
+    local procedure OptionVarNoMatch(Txt: Text): Text
+    var
+        O: Option " ",Draft,Active;
+        Ok: Boolean;
+    begin
+        O := 2;
+        ClearLastError();
+        Ok := Evaluate(O, Txt);
+        exit(Format(Ok) + '|' + Format(O, 0, 9) + '/' + Format(O) + '|' + GetLastErrorText());
+    end;
+
+    local procedure OptionField(Txt: Text): Text
+    var
+        R: Record "LT SC Probe Option";
+        Ok: Boolean;
+    begin
+        R."Option Field" := 2;
+        Ok := Evaluate(R."Option Field", Txt);
+        exit(Format(Ok) + '|' + Format(R."Option Field", 0, 9) + '/' + Format(R."Option Field"));
+    end;
+
+    local procedure OptionFieldRef(Txt: Text): Text
+    var
+        R: Record "LT SC Probe Option";
+        RR: RecordRef;
+        FR: FieldRef;
+        Ok: Boolean;
+    begin
+        R."Option Field" := 2;
+        RR.GetTable(R);
+        FR := RR.Field(2);
+        Ok := Evaluate(FR, Txt);
+        exit(Format(Ok) + '|' + Format(R."Option Field", 0, 9) + '/' + Format(R."Option Field"));
+    end;
+
+    local procedure OptionFieldRefNoMatch(Txt: Text): Text
+    var
+        R: Record "LT SC Probe Option";
+        RR: RecordRef;
+        FR: FieldRef;
+        Ok: Boolean;
+    begin
+        R."Option Field" := 2;
+        RR.GetTable(R);
+        FR := RR.Field(2);
+        ClearLastError();
+        Ok := Evaluate(FR, Txt);
+        exit(Format(Ok) + '|' + Format(R."Option Field", 0, 9) + '/' + Format(R."Option Field") + '|' + GetLastErrorText());
+    end;
+
+    // The Option cells measured in a de-DE session (2026-12-12): into an Option variable and an Option FieldRef without
+    // an OptionCaption, the texts '', ' ', names in any case, the ordinals 1 and 2 and a text that names nothing with
+    // the result used.
+    [Test]
+    procedure De_Evaluate_Option_Variable()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('opt var empty', OptionVar(''));
+        Observer.Observe('opt var space', OptionVar(' '));
+        Observer.Observe('opt var spaces', OptionVar('  '));
+        Observer.Observe('opt var Draft', OptionVar('Draft'));
+        Observer.Observe('opt var draft', OptionVar('draft'));
+        Observer.Observe('opt var DRAFT', OptionVar('DRAFT'));
+        Observer.Observe('opt var Active', OptionVar('Active'));
+        Observer.Observe('opt var 1', OptionVar('1'));
+        Observer.Observe('opt var 2', OptionVar('2'));
+        Observer.Observe('opt var Nope', OptionVarNoMatch('Nope'));
+        Observer.Expect('opt var empty', 'Ja|0/ ');
+        Observer.Expect('opt var space', 'Ja|0/ ');
+        Observer.Expect('opt var spaces', 'Ja|0/ ');
+        Observer.Expect('opt var Draft', 'Ja|1/Draft');
+        Observer.Expect('opt var draft', 'Ja|1/Draft');
+        Observer.Expect('opt var DRAFT', 'Ja|1/Draft');
+        Observer.Expect('opt var Active', 'Ja|2/Active');
+        Observer.Expect('opt var 1', 'Ja|1/Draft');
+        Observer.Expect('opt var 2', 'Ja|2/Active');
+        Observer.Expect('opt var Nope', 'Nein|2/Active|');
+        Observer.Verify();
+    end;
+
+    // The same cells into a directly named Option field without an OptionCaption.
+    [Test]
+    procedure De_Evaluate_Option_Field_Direct()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('opt field empty', OptionField(''));
+        Observer.Observe('opt field space', OptionField(' '));
+        Observer.Observe('opt field spaces', OptionField('  '));
+        Observer.Observe('opt field Draft', OptionField('Draft'));
+        Observer.Observe('opt field draft', OptionField('draft'));
+        Observer.Observe('opt field DRAFT', OptionField('DRAFT'));
+        Observer.Observe('opt field Active', OptionField('Active'));
+        Observer.Observe('opt field 1', OptionField('1'));
+        Observer.Observe('opt field 2', OptionField('2'));
+        Observer.Expect('opt field empty', 'Ja|0/ ');
+        Observer.Expect('opt field space', 'Ja|0/ ');
+        Observer.Expect('opt field spaces', 'Ja|0/ ');
+        Observer.Expect('opt field Draft', 'Ja|1/Draft');
+        Observer.Expect('opt field draft', 'Ja|1/Draft');
+        Observer.Expect('opt field DRAFT', 'Ja|1/Draft');
+        Observer.Expect('opt field Active', 'Ja|2/Active');
+        Observer.Expect('opt field 1', 'Ja|1/Draft');
+        Observer.Expect('opt field 2', 'Ja|2/Active');
+        Observer.Verify();
+    end;
+
+    // The same cells through a FieldRef of an Option field without an OptionCaption.
+    [Test]
+    procedure De_Evaluate_Option_FieldRef()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('opt ref empty', OptionFieldRef(''));
+        Observer.Observe('opt ref space', OptionFieldRef(' '));
+        Observer.Observe('opt ref spaces', OptionFieldRef('  '));
+        Observer.Observe('opt ref Draft', OptionFieldRef('Draft'));
+        Observer.Observe('opt ref draft', OptionFieldRef('draft'));
+        Observer.Observe('opt ref DRAFT', OptionFieldRef('DRAFT'));
+        Observer.Observe('opt ref Active', OptionFieldRef('Active'));
+        Observer.Observe('opt ref 1', OptionFieldRef('1'));
+        Observer.Observe('opt ref 2', OptionFieldRef('2'));
+        Observer.Observe('opt ref Nope', OptionFieldRefNoMatch('Nope'));
+        Observer.Expect('opt ref empty', 'Ja|0/ ');
+        Observer.Expect('opt ref space', 'Ja|0/ ');
+        Observer.Expect('opt ref spaces', 'Ja|0/ ');
+        Observer.Expect('opt ref Draft', 'Ja|1/Draft');
+        Observer.Expect('opt ref draft', 'Ja|1/Draft');
+        Observer.Expect('opt ref DRAFT', 'Ja|1/Draft');
+        Observer.Expect('opt ref Active', 'Ja|2/Active');
+        Observer.Expect('opt ref 1', 'Ja|1/Draft');
+        Observer.Expect('opt ref 2', 'Ja|2/Active');
+        Observer.Expect('opt ref Nope', 'Nein|2/Active|');
+        Observer.Verify();
+    end;
 }
 
 // local object: the probe's typed fields; no shared fixture row carries Text, Code, Guid, Option, DateTime, Integer,
@@ -507,3 +654,24 @@ table 71614 "LT SC Probe Enum"
     }
 }
 
+
+// local object: the Option Evaluate cells (variable, direct field and FieldRef without an OptionCaption).
+table 71620 "LT SC Probe Option"
+{
+    Caption = 'SC Probe Option';
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; No; Integer) { }
+        field(2; "Option Field"; Option)
+        {
+            OptionMembers = " ",Draft,Active;
+        }
+    }
+
+    keys
+    {
+        key(PK; No) { Clustered = true; }
+    }
+}
