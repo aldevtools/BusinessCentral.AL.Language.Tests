@@ -2,28 +2,6 @@
 // Category_Report, Category_Process and to area(Promoted) of base pages that do not declare them. Fixtures: log 90336, pages 90337 to 90340,
 // page extensions 90341 to 90344. Table "LT UE Row" is in UeTriggerObjects.al.
 
-codeunit 90336 "LT UE Promo Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 page 90337 "LT UE Promo Process"
 {
     PageType = Card;
@@ -49,7 +27,7 @@ page 90337 "LT UE Promo Process"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT UE Promo Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('BaseAct');
                 end;
@@ -77,7 +55,7 @@ pageextension 90341 "LT UE Promo Process Ext" extends "LT UE Promo Process"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT UE Promo Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('ExtNew');
                 end;
@@ -88,7 +66,7 @@ pageextension 90341 "LT UE Promo Process Ext" extends "LT UE Promo Process"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT UE Promo Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('ExtReport');
                 end;
@@ -99,7 +77,7 @@ pageextension 90341 "LT UE Promo Process Ext" extends "LT UE Promo Process"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT UE Promo Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('ExtProcess');
                 end;
@@ -145,7 +123,7 @@ page 90338 "LT UE Promo No Area"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT UE Promo Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('BaseAct');
                 end;
@@ -166,7 +144,7 @@ pageextension 90342 "LT UE Promo No Area Ext" extends "LT UE Promo No Area"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT UE Promo Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('ExtLast');
                 end;
@@ -177,7 +155,7 @@ pageextension 90342 "LT UE Promo No Area Ext" extends "LT UE Promo No Area"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT UE Promo Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('ExtFirst');
                 end;
@@ -222,7 +200,7 @@ pageextension 90343 "LT UE Promo No Actions Ext" extends "LT UE Promo No Actions
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT UE Promo Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('NavAct');
                 end;
@@ -233,7 +211,7 @@ pageextension 90343 "LT UE Promo No Actions Ext" extends "LT UE Promo No Actions
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT UE Promo Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('NavAct2');
                 end;
@@ -278,7 +256,7 @@ pageextension 90344 "LT UE Promo No Actions Cat Ext" extends "LT UE Promo No Act
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT UE Promo Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('CatAct');
                 end;

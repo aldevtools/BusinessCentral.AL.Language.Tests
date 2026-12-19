@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-ext-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 92760 - 92779 (this file and ReportExtRequestPageTriggerOrderFiles*.al)
+// Fixtures used: Probe Observer (codeunit 69160); own objects 92760 - 92779 (this file and ReportExtRequestPageTriggerOrderFiles*.al); SH Trace (codeunit 53001)
 // Probe (runner PR 10269 review round 1, H4; al-runner issue 6924): the order of the request page triggers (OnOpenPage, OnClosePage,
 //   OnBeforeValidate and OnAfterValidate of a modified base field) and of OnPreReport / OnPostReport when one, two or three report
 //   extensions of the same app extend one report. Every extension has every trigger, so every report also shows two or three
@@ -17,28 +17,6 @@
 //   extensions. A SetValue on the base field: every extension's OnBeforeValidate (id order), the base OnValidate, every extension's
 //   OnAfterValidate (id order). OnInitReport of the base runs before the request page. Cancel: the same up to OnClosePage, no report triggers.
 // BC versions: 27, 28, 29
-
-codeunit 92761 "RXO Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 // One extension.
 report 92760 "RXO One Base"
@@ -89,7 +67,7 @@ report 92760 "RXO One Base"
 
     var
         BaseVal: Integer;
-        Log: Codeunit "RXO Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnInitReport()
     begin
@@ -139,7 +117,7 @@ reportextension 92762 "RXO One E" extends "RXO One Base"
     }
 
     var
-        Log: Codeunit "RXO Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -201,7 +179,7 @@ report 92763 "RXO Rev Base"
 
     var
         BaseVal: Integer;
-        Log: Codeunit "RXO Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnInitReport()
     begin
@@ -251,7 +229,7 @@ reportextension 92765 "RXO Rev A" extends "RXO Rev Base"
     }
 
     var
-        Log: Codeunit "RXO Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -296,7 +274,7 @@ reportextension 92764 "RXO Rev B" extends "RXO Rev Base"
     }
 
     var
-        Log: Codeunit "RXO Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -358,7 +336,7 @@ report 92766 "RXO RevN Base"
 
     var
         BaseVal: Integer;
-        Log: Codeunit "RXO Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnInitReport()
     begin
@@ -408,7 +386,7 @@ reportextension 92768 "RXO RevN B" extends "RXO RevN Base"
     }
 
     var
-        Log: Codeunit "RXO Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -453,7 +431,7 @@ reportextension 92767 "RXO RevN A" extends "RXO RevN Base"
     }
 
     var
-        Log: Codeunit "RXO Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -515,7 +493,7 @@ report 92769 "RXO Files Base"
 
     var
         BaseVal: Integer;
-        Log: Codeunit "RXO Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnInitReport()
     begin
@@ -582,7 +560,7 @@ report 92772 "RXO Files2 Base"
 
     var
         BaseVal: Integer;
-        Log: Codeunit "RXO Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnInitReport()
     begin
@@ -649,7 +627,7 @@ report 92775 "RXO Three Base"
 
     var
         BaseVal: Integer;
-        Log: Codeunit "RXO Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnInitReport()
     begin
@@ -699,7 +677,7 @@ reportextension 92777 "RXO Three C" extends "RXO Three Base"
     }
 
     var
-        Log: Codeunit "RXO Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -744,7 +722,7 @@ reportextension 92778 "RXO Three A" extends "RXO Three Base"
     }
 
     var
-        Log: Codeunit "RXO Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -789,7 +767,7 @@ reportextension 92776 "RXO Three B" extends "RXO Three Base"
     }
 
     var
-        Log: Codeunit "RXO Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -808,7 +786,7 @@ codeunit 92779 "RXO Order Probe"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "RXO Log";
+        Log: Codeunit "SH Trace";
         Cancel: Boolean;
 
     [Test]
@@ -817,6 +795,7 @@ codeunit 92779 "RXO Order Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         Cancel := false;
         Report.Run(Report::"RXO One Base");
@@ -843,6 +822,7 @@ codeunit 92779 "RXO Order Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         Cancel := false;
         Report.Run(Report::"RXO Rev Base");
@@ -869,6 +849,7 @@ codeunit 92779 "RXO Order Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         Cancel := false;
         Report.Run(Report::"RXO RevN Base");
@@ -895,6 +876,7 @@ codeunit 92779 "RXO Order Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         Cancel := false;
         Report.Run(Report::"RXO Files Base");
@@ -921,6 +903,7 @@ codeunit 92779 "RXO Order Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         Cancel := false;
         Report.Run(Report::"RXO Files2 Base");
@@ -947,6 +930,7 @@ codeunit 92779 "RXO Order Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         Cancel := false;
         Report.Run(Report::"RXO Three Base");
@@ -973,6 +957,7 @@ codeunit 92779 "RXO Order Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         Cancel := true;
         Report.Run(Report::"RXO Three Base");

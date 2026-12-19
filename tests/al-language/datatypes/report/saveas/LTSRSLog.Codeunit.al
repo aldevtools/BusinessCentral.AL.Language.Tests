@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-saveas-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained reports 99588-99594, codeunits 99595-99597
+// Fixtures used: Probe Observer (codeunit 69160); self-contained reports 99588-99594, codeunits 99595-99597; SH Trace (codeunit 53001)
 // Probe: observe probe (al-runner issue 10221, 2026-12-03): a standalone app first, then this file, on local BC 27.5, 28.5 and 29.0;
 //   every literal asserted below is what the BC service tier produced. Corpus CI confirms it.
 // Facts: a static report call (by number) raises SubstituteReport (codeunit "Reporting Triggers") and ReportManagement's OnAfterSubstituteReport
@@ -30,7 +30,7 @@ report 99588 "LT SRS NoLayout A"
         Log.Add('A-init');
     end;
     var
-        Log: Codeunit "LT SRS Log";
+        Log: Codeunit "SH Trace";
 }
 
 report 99589 "LT SRS NoLayout B"
@@ -49,7 +49,7 @@ report 99589 "LT SRS NoLayout B"
         Log.Add('B-init');
     end;
     var
-        Log: Codeunit "LT SRS Log";
+        Log: Codeunit "SH Trace";
 }
 
 report 99593 "LT SRS ProcOnly Prn A"
@@ -62,7 +62,7 @@ report 99593 "LT SRS ProcOnly Prn A"
         Log.Add('PA-pre');
     end;
     var
-        Log: Codeunit "LT SRS Log";
+        Log: Codeunit "SH Trace";
 }
 
 report 99594 "LT SRS ProcOnly Prn B"
@@ -75,7 +75,7 @@ report 99594 "LT SRS ProcOnly Prn B"
         Log.Add('PB-pre');
     end;
     var
-        Log: Codeunit "LT SRS Log";
+        Log: Codeunit "SH Trace";
 }
 
 report 99590 "LT SRS Rdlc C"
@@ -184,30 +184,11 @@ report 99592 "LT SRS Excel X"
 }
 
 
-codeunit 99596 "LT SRS Log"
-{
-    SingleInstance = true;
-    var
-        Text: Text;
-    procedure Add(Entry: Text)
-    begin
-        Text += Entry + ';';
-    end;
-    procedure Take(): Text
-    var
-        R: Text;
-    begin
-        R := Text;
-        Text := '';
-        exit(R);
-    end;
-}
-
 codeunit 99595 "LT SRS Subs"
 {
     EventSubscriberInstance = Manual;
     var
-        Log: Codeunit "LT SRS Log";
+        Log: Codeunit "SH Trace";
         FromId: Integer;
         ToId: Integer;
         UseAfter: Boolean;
@@ -248,7 +229,7 @@ codeunit 99597 "LT SRS Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT SRS Log";
+        Log: Codeunit "SH Trace";
 
     [TryFunction]
     local procedure TryCall(Which: Text; Id: Integer; var Output: Text)
@@ -335,6 +316,7 @@ codeunit 99597 "LT SRS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Cell(Observer, 'A nosub', 'xml', 99588, 0, 0, false);
         Cell(Observer, 'A to B sub', 'xml', 99588, 99588, 99589, false);
         Cell(Observer, 'A to B after', 'xml', 99588, 99588, 99589, true);
@@ -361,6 +343,7 @@ codeunit 99597 "LT SRS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Cell(Observer, 'A to C', 'xml', 99588, 99588, 99590, false);
         Cell(Observer, 'C to A', 'xml', 99590, 99590, 99588, false);
         Cell(Observer, 'W to A', 'xml', 99591, 99591, 99588, false);
@@ -411,6 +394,7 @@ codeunit 99597 "LT SRS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Cell(Observer, 'var A to B', 'xml var', 99588, 99588, 99589, false);
         Observer.Expect('var A to B ok', 'Yes');
         Observer.Expect('var A to B|text', '');
@@ -425,6 +409,7 @@ codeunit 99597 "LT SRS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Cell(Observer, 'pdf A nosub', 'pdf', 99588, 0, 0, false);
         Cell(Observer, 'pdf A to B', 'pdf', 99588, 99588, 99589, false);
         Cell(Observer, 'pdf A to W', 'pdf', 99588, 99588, 99591, false);
@@ -469,6 +454,7 @@ codeunit 99597 "LT SRS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Cell(Observer, 'pdf W to A', 'pdf', 99591, 99591, 99588, false);
         Cell(Observer, 'word W to X', 'word', 99591, 99591, 99592, false);
         Cell(Observer, 'excel X to W', 'excel', 99592, 99592, 99591, false);
@@ -495,6 +481,7 @@ codeunit 99597 "LT SRS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Cell(Observer, 'print PA nosub', 'print', 99593, 0, 0, false);
         Cell(Observer, 'print PA to PB', 'print', 99593, 99593, 99594, false);
         Observer.Expect('print PA nosub ok', 'Yes');
@@ -515,6 +502,7 @@ codeunit 99597 "LT SRS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Cell(Observer, 'execute A to B', 'execute', 99588, 99588, 99589, false);
         Observer.Expect('execute A to B ok', 'No');
         Observer.Expect('execute A to B|text', 'Report 99589 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
@@ -530,6 +518,7 @@ codeunit 99597 "LT SRS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Cell(Observer, 'xml A', 'xml', 99588, 0, 0, false);
         Cell(Observer, 'xml params A', 'xml params', 99588, 0, 0, false);
         Cell(Observer, 'pdf A', 'pdf', 99588, 0, 0, false);
@@ -574,6 +563,7 @@ codeunit 99597 "LT SRS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Cell(Observer, 'xml C', 'xml', 99590, 0, 0, false);
         Cell(Observer, 'xml params C', 'xml params', 99590, 0, 0, false);
         Cell(Observer, 'pdf C', 'pdf', 99590, 0, 0, false);
@@ -618,6 +608,7 @@ codeunit 99597 "LT SRS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Cell(Observer, 'xml W', 'xml', 99591, 0, 0, false);
         Cell(Observer, 'xml params W', 'xml params', 99591, 0, 0, false);
         Cell(Observer, 'pdf W', 'pdf', 99591, 0, 0, false);
@@ -662,6 +653,7 @@ codeunit 99597 "LT SRS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Cell(Observer, 'xml X', 'xml', 99592, 0, 0, false);
         Cell(Observer, 'xml params X', 'xml params', 99592, 0, 0, false);
         Cell(Observer, 'pdf X', 'pdf', 99592, 0, 0, false);
@@ -706,6 +698,7 @@ codeunit 99597 "LT SRS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Cell(Observer, 'xml PA', 'xml', 99593, 0, 0, false);
         Cell(Observer, 'xml params PA', 'xml params', 99593, 0, 0, false);
         Cell(Observer, 'pdf PA', 'pdf', 99593, 0, 0, false);

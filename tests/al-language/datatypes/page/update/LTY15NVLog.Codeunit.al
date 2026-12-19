@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects 91730 - 91734 (writer Y15)
+// Fixtures used: Probe Observer (69160); own objects 91730 - 91734 (writer Y15); SH Trace (codeunit 53001)
 // Probe: written against SaaS BC 29 and the corpus CI matrix; every literal asserted below is what the BC service tier produced.
 // Facts: al-runner issue 6468, follow-up to 6381 (a row of the new view follows: pages/lt-y5/Y5GoToKeyAfterActionFilter.al).
 //   A List page over rows 1, 2, 3 (Included = true, true, false). OnOpenPage sets SetRange(Included, true). Action ShowAll clears
@@ -168,31 +168,7 @@ page 91732 "LT Y15 NV List Logged"
     end;
 
     var
-        Log: Codeunit "LT Y15 NV Log";
-}
-
-codeunit 91733 "LT Y15 NV Log"
-{
-    SingleInstance = true;
-
-    procedure Add(Entry: Text)
-    begin
-        if Entries <> '' then
-            Entries += ';';
-        Entries += Entry;
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-
-    var
-        Entries: Text;
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 91734 "LT Y15 NV Tests"
@@ -202,7 +178,7 @@ codeunit 91734 "LT Y15 NV Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y15 NV Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed()
     var
@@ -238,6 +214,8 @@ codeunit 91734 "LT Y15 NV Tests"
     var
         List: TestPage "LT Y15 NV List";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         List.OpenView();
         Observer.Observe('open', List.Id.Value());
@@ -270,6 +248,8 @@ codeunit 91734 "LT Y15 NV Tests"
     var
         List: TestPage "LT Y15 NV List";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         StandOnLast(List);
         List.ShowIncluded.Invoke();
@@ -296,6 +276,8 @@ codeunit 91734 "LT Y15 NV Tests"
         Row: Record "LT Y15 NV Row";
         List: TestPage "LT Y15 NV List";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         StandOnLast(List);
         List.ShowIncluded.Invoke();
@@ -322,6 +304,8 @@ codeunit 91734 "LT Y15 NV Tests"
         Row: Record "LT Y15 NV Row";
         List: TestPage "LT Y15 NV List";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         StandOnLast(List);
         List.ShowIncludedNoUpdate.Invoke();
@@ -346,6 +330,8 @@ codeunit 91734 "LT Y15 NV Tests"
     var
         List: TestPage "LT Y15 NV List";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         List.OpenView();
         List.ShowAll.Invoke();
@@ -379,6 +365,8 @@ codeunit 91734 "LT Y15 NV Tests"
     var
         List: TestPage "LT Y15 NV List Logged";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         List.OpenView();
         List.ShowAll.Invoke();
