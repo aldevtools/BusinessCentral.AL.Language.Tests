@@ -213,6 +213,11 @@ codeunit 75546 "XP BK Tests"
     end;
 
     local procedure Cell(Name: Text; Rows: Integer; BreakNo: Integer; V: Integer; OnlyLast: Boolean; Before: Integer; After: Integer)
+    begin
+        CellDoc(Name, Doc(Rows, BreakNo, V, OnlyLast), BreakNo, Before, After);
+    end;
+
+    local procedure CellDoc(Name: Text; DocText: Text; BreakNo: Integer; Before: Integer; After: Integer)
     var
         Item: Record "XP BK Item";
         Cfg: Codeunit "XP BK Cfg";
@@ -224,7 +229,7 @@ codeunit 75546 "XP BK Tests"
         Commit();
         Cfg.Reset(Before, After);
         Cfg.SetBreak(BreakNo);
-        Cfg.Setup(Doc(Rows, BreakNo, V, OnlyLast), 75545);
+        Cfg.Setup(DocText, 75545);
         ClearLastError();
         Ok := Codeunit.Run(Codeunit::"XP BK Runner");
         Err := GetLastErrorText();
@@ -235,6 +240,72 @@ codeunit 75546 "XP BK Tests"
         Observer.Observe(Name, Format(Ok) + '|' + Err + '|rows=' + RowText + '|log=' + Cfg.Dump());
         Item.DeleteAll();
         Commit();
+    end;
+
+    // A document whose rest is not well formed (or has something after the root). Mode: mm_last mismatched end tag in the last row,
+    // mm_next the same in the row after the Break row, unc_last unclosed Name element in the last row, trunc_last the document ends inside the last row,
+    // trunc_next the document ends inside the row after the Break row, noroot the root end tag is missing, text_after text after the root end tag,
+    // root_after a second root element after the root, comment_after (control) a comment after the root, ws_after (control) blanks after the root.
+    local procedure DocMalformed(Rows: Integer; BreakNo: Integer; Mode: Text): Text
+    var
+        i: Integer;
+        Result: Text;
+    begin
+        Result := '<Items>';
+        case Mode of
+            'mm_last', 'unc_last', 'trunc_last':
+                begin
+                    for i := 1 to Rows - 1 do
+                        Result += Row(i, 9);
+                    case Mode of
+                        'mm_last':
+                            Result += '<Item><Code>C' + Format(Rows) + '</Code><Name>N' + Format(Rows) + '</Name></Itm></Items>';
+                        'unc_last':
+                            Result += '<Item><Code>C' + Format(Rows) + '</Code><Name>N' + Format(Rows) + '</Item></Items>';
+                        'trunc_last':
+                            Result += '<Item><Code>C' + Format(Rows);
+                    end;
+                end;
+            'mm_next', 'trunc_next':
+                begin
+                    for i := 1 to BreakNo do
+                        Result += Row(i, 9);
+                    if Mode = 'mm_next' then begin
+                        Result += '<Item><Code>C' + Format(BreakNo + 1) + '</Code><Name>N' + Format(BreakNo + 1) + '</Name></Itm>';
+                        for i := BreakNo + 2 to Rows do
+                            Result += Row(i, 9);
+                        Result += '</Items>';
+                    end else
+                        Result += '<Item><Code>C' + Format(BreakNo + 1) + '</Code><Na';
+                end;
+            else begin
+                for i := 1 to Rows do
+                    Result += Row(i, 9);
+                case Mode of
+                    'noroot':
+                        ;
+                    'text_after':
+                        Result += '</Items>junk';
+                    'root_after':
+                        Result += '</Items><Items/>';
+                    'comment_after':
+                        Result += '</Items><!-- c -->';
+                    'ws_after':
+                        Result += '</Items>   ';
+                end;
+            end;
+        end;
+        exit(Result);
+    end;
+
+    local procedure Malformed(Mode: Text)
+    begin
+        CellDoc(Mode + ' 3/1 before', DocMalformed(3, 1, Mode), 1, 2, 0);
+        CellDoc(Mode + ' 10/1 before', DocMalformed(10, 1, Mode), 1, 2, 0);
+        CellDoc(Mode + ' 10/5 before', DocMalformed(10, 5, Mode), 5, 2, 0);
+        CellDoc(Mode + ' 10/1 after', DocMalformed(10, 1, Mode), 1, 0, 7);
+        CellDoc(Mode + ' 10/5 after', DocMalformed(10, 5, Mode), 5, 0, 7);
+        CellDoc(Mode + ' no break 10', DocMalformed(10, 5, Mode), 99, 0, 0);
     end;
 
     local procedure Variant(V: Integer)
@@ -436,5 +507,75 @@ codeunit 75546 "XP BK Tests"
         Observer.Expect('after 3/1 v5', 'No|Imported XML cannot validate with the schema: The element ''Item'' has invalid child element ''Extra''.|rows=|log=B:C1;T:C1;A:C1;');
         Observer.Expect('after 3/1 v6', 'No|Imported XML cannot validate with the schema: The element ''Item'' has incomplete content. List of possible elements expected: ''Name''.|rows=|log=B:C1;T:C1;A:C1;');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure Import_BreakThenMalformed_MismatchedEndTagLast()
+    begin
+        Malformed('mm_last');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Import_BreakThenMalformed_MismatchedEndTagNextRow()
+    begin
+        Malformed('mm_next');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Import_BreakThenMalformed_UnclosedElementLast()
+    begin
+        Malformed('unc_last');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Import_BreakThenMalformed_TruncatedInLastRow()
+    begin
+        Malformed('trunc_last');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Import_BreakThenMalformed_TruncatedInNextRow()
+    begin
+        Malformed('trunc_next');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Import_BreakThenMalformed_MissingRootEnd()
+    begin
+        Malformed('noroot');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Import_BreakThenMalformed_TextAfterRoot()
+    begin
+        Malformed('text_after');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Import_BreakThenMalformed_SecondRootAfterRoot()
+    begin
+        Malformed('root_after');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Import_BreakThenMalformed_CommentAfterRoot()
+    begin
+        Malformed('comment_after');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Import_BreakThenMalformed_BlanksAfterRoot()
+    begin
+        Malformed('ws_after');
+        Observer.Finish();
     end;
 }
