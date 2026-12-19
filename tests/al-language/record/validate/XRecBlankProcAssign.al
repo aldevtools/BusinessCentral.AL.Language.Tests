@@ -6,7 +6,7 @@
 //  OnAfterValidate subscriber (As), the OnValidate trigger of the table (Tr) or an extension OnBeforeValidate trigger (Eb). xRec blank (Init, Code set, Validate) or filled (stored row). Stored and temporary.
 //  Every later reader (subscribers, trigger, extension trigger, the caller after Validate) logs xRec and Rec.
 // Result (measured, identical on 27.5, 28.5 and 29.0): see the Expect lines.
-// Not measured: a procedure that assigns xRec of a record other than the one validated, Insert/Modify/Delete as the caller.
+// Not measured: a procedure that assigns xRec of a record other than the one validated, Insert/Modify/Delete as the caller, a table with TableType Temporary and a start view (see XRecAssignRecView.al). The AsgRc cells do not show whether xRec := Rec ran (the shown fields are equal in xRec and Rec); XRecAssignRecView.al shows it.
 // BC versions: 27, 28, 29
 
 codeunit 96606 "XB Log"
@@ -742,7 +742,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgNm_Bs_Stored_Blank()
-    // CLAIM: xRec read in cell AsgNm_Bs_Stored_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Name is called in the OnBefore subscriber; stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -760,7 +760,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgNm_Bs_Stored_Full()
-    // CLAIM: xRec read in cell AsgNm_Bs_Stored_Full: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Name is called in the OnBefore subscriber; stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -777,7 +777,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgNm_Bs_Temp_Blank()
-    // CLAIM: xRec read in cell AsgNm_Bs_Temp_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Name is called in the OnBefore subscriber; temporary variable of the stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin
@@ -795,7 +795,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgNm_Bs_Temp_Full()
-    // CLAIM: xRec read in cell AsgNm_Bs_Temp_Full: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Name is called in the OnBefore subscriber; temporary variable of the stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin
@@ -812,7 +812,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgNm_As_Stored_Blank()
-    // CLAIM: xRec read in cell AsgNm_As_Stored_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Name is called in the OnAfter subscriber; stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -830,7 +830,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgNm_As_Stored_Full()
-    // CLAIM: xRec read in cell AsgNm_As_Stored_Full: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Name is called in the OnAfter subscriber; stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -847,7 +847,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgNm_As_Temp_Blank()
-    // CLAIM: xRec read in cell AsgNm_As_Temp_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Name is called in the OnAfter subscriber; temporary variable of the stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin
@@ -865,7 +865,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgNm_As_Temp_Full()
-    // CLAIM: xRec read in cell AsgNm_As_Temp_Full: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Name is called in the OnAfter subscriber; temporary variable of the stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin
@@ -882,7 +882,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgNm_Tr_Stored_Blank()
-    // CLAIM: xRec read in cell AsgNm_Tr_Stored_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Name is called in the table OnValidate trigger; stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -900,7 +900,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgNm_Tr_Stored_Full()
-    // CLAIM: xRec read in cell AsgNm_Tr_Stored_Full: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Name is called in the table OnValidate trigger; stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -917,7 +917,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgNm_Tr_Temp_Blank()
-    // CLAIM: xRec read in cell AsgNm_Tr_Temp_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Name is called in the table OnValidate trigger; temporary variable of the stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin
@@ -935,7 +935,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgNm_Tr_Temp_Full()
-    // CLAIM: xRec read in cell AsgNm_Tr_Temp_Full: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Name is called in the table OnValidate trigger; temporary variable of the stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin
@@ -952,7 +952,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgNm_Eb_Stored_Blank()
-    // CLAIM: xRec read in cell AsgNm_Eb_Stored_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Name is called in the extension OnBeforeValidate trigger; stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -970,7 +970,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgNm_Eb_Stored_Full()
-    // CLAIM: xRec read in cell AsgNm_Eb_Stored_Full: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Name is called in the extension OnBeforeValidate trigger; stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -987,7 +987,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgNm_Eb_Temp_Blank()
-    // CLAIM: xRec read in cell AsgNm_Eb_Temp_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Name is called in the extension OnBeforeValidate trigger; temporary variable of the stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin
@@ -1005,7 +1005,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgNm_Eb_Temp_Full()
-    // CLAIM: xRec read in cell AsgNm_Eb_Temp_Full: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Name is called in the extension OnBeforeValidate trigger; temporary variable of the stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin
@@ -1022,7 +1022,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgCd_Bs_Stored_Blank()
-    // CLAIM: xRec read in cell AsgCd_Bs_Stored_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Code is called in the OnBefore subscriber; stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -1040,7 +1040,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgCd_Bs_Stored_Full()
-    // CLAIM: xRec read in cell AsgCd_Bs_Stored_Full: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Code is called in the OnBefore subscriber; stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -1057,7 +1057,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgCd_Bs_Temp_Blank()
-    // CLAIM: xRec read in cell AsgCd_Bs_Temp_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Code is called in the OnBefore subscriber; temporary variable of the stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin
@@ -1075,7 +1075,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgCd_Bs_Temp_Full()
-    // CLAIM: xRec read in cell AsgCd_Bs_Temp_Full: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Code is called in the OnBefore subscriber; temporary variable of the stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin
@@ -1092,7 +1092,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgCd_As_Stored_Blank()
-    // CLAIM: xRec read in cell AsgCd_As_Stored_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Code is called in the OnAfter subscriber; stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -1110,7 +1110,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgCd_As_Stored_Full()
-    // CLAIM: xRec read in cell AsgCd_As_Stored_Full: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Code is called in the OnAfter subscriber; stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -1127,7 +1127,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgCd_As_Temp_Blank()
-    // CLAIM: xRec read in cell AsgCd_As_Temp_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Code is called in the OnAfter subscriber; temporary variable of the stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin
@@ -1145,7 +1145,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgCd_As_Temp_Full()
-    // CLAIM: xRec read in cell AsgCd_As_Temp_Full: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Code is called in the OnAfter subscriber; temporary variable of the stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin
@@ -1162,7 +1162,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgCd_Tr_Stored_Blank()
-    // CLAIM: xRec read in cell AsgCd_Tr_Stored_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Code is called in the table OnValidate trigger; stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -1180,7 +1180,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgCd_Tr_Stored_Full()
-    // CLAIM: xRec read in cell AsgCd_Tr_Stored_Full: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Code is called in the table OnValidate trigger; stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -1197,7 +1197,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgCd_Tr_Temp_Blank()
-    // CLAIM: xRec read in cell AsgCd_Tr_Temp_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Code is called in the table OnValidate trigger; temporary variable of the stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin
@@ -1215,7 +1215,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgCd_Tr_Temp_Full()
-    // CLAIM: xRec read in cell AsgCd_Tr_Temp_Full: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Code is called in the table OnValidate trigger; temporary variable of the stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin
@@ -1232,7 +1232,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgCd_Eb_Stored_Blank()
-    // CLAIM: xRec read in cell AsgCd_Eb_Stored_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Code is called in the extension OnBeforeValidate trigger; stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -1250,7 +1250,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgCd_Eb_Stored_Full()
-    // CLAIM: xRec read in cell AsgCd_Eb_Stored_Full: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Code is called in the extension OnBeforeValidate trigger; stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -1267,7 +1267,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgCd_Eb_Temp_Blank()
-    // CLAIM: xRec read in cell AsgCd_Eb_Temp_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Code is called in the extension OnBeforeValidate trigger; temporary variable of the stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin
@@ -1285,7 +1285,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgCd_Eb_Temp_Full()
-    // CLAIM: xRec read in cell AsgCd_Eb_Temp_Full: the file header describes the cells.
+    // CLAIM: a table procedure that sets xRec.Code is called in the extension OnBeforeValidate trigger; temporary variable of the stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin
@@ -1302,7 +1302,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgRc_Bs_Stored_Blank()
-    // CLAIM: xRec read in cell AsgRc_Bs_Stored_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the OnBefore subscriber; stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -1320,7 +1320,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgRc_Bs_Stored_Full()
-    // CLAIM: xRec read in cell AsgRc_Bs_Stored_Full: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the OnBefore subscriber; stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -1337,7 +1337,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgRc_Bs_Temp_Blank()
-    // CLAIM: xRec read in cell AsgRc_Bs_Temp_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the OnBefore subscriber; temporary variable of the stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin
@@ -1355,7 +1355,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgRc_Bs_Temp_Full()
-    // CLAIM: xRec read in cell AsgRc_Bs_Temp_Full: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the OnBefore subscriber; temporary variable of the stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin
@@ -1372,7 +1372,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgRc_As_Stored_Blank()
-    // CLAIM: xRec read in cell AsgRc_As_Stored_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the OnAfter subscriber; stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -1390,7 +1390,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgRc_As_Stored_Full()
-    // CLAIM: xRec read in cell AsgRc_As_Stored_Full: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the OnAfter subscriber; stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -1407,7 +1407,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgRc_As_Temp_Blank()
-    // CLAIM: xRec read in cell AsgRc_As_Temp_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the OnAfter subscriber; temporary variable of the stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin
@@ -1425,7 +1425,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgRc_As_Temp_Full()
-    // CLAIM: xRec read in cell AsgRc_As_Temp_Full: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the OnAfter subscriber; temporary variable of the stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin
@@ -1442,7 +1442,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgRc_Tr_Stored_Blank()
-    // CLAIM: xRec read in cell AsgRc_Tr_Stored_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the table OnValidate trigger; stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -1460,7 +1460,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgRc_Tr_Stored_Full()
-    // CLAIM: xRec read in cell AsgRc_Tr_Stored_Full: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the table OnValidate trigger; stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -1477,7 +1477,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgRc_Tr_Temp_Blank()
-    // CLAIM: xRec read in cell AsgRc_Tr_Temp_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the table OnValidate trigger; temporary variable of the stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin
@@ -1495,7 +1495,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgRc_Tr_Temp_Full()
-    // CLAIM: xRec read in cell AsgRc_Tr_Temp_Full: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the table OnValidate trigger; temporary variable of the stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin
@@ -1512,7 +1512,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgRc_Eb_Stored_Blank()
-    // CLAIM: xRec read in cell AsgRc_Eb_Stored_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the extension OnBeforeValidate trigger; stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -1530,7 +1530,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgRc_Eb_Stored_Full()
-    // CLAIM: xRec read in cell AsgRc_Eb_Stored_Full: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the extension OnBeforeValidate trigger; stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -1547,7 +1547,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgRc_Eb_Temp_Blank()
-    // CLAIM: xRec read in cell AsgRc_Eb_Temp_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the extension OnBeforeValidate trigger; temporary variable of the stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin
@@ -1565,7 +1565,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgRc_Eb_Temp_Full()
-    // CLAIM: xRec read in cell AsgRc_Eb_Temp_Full: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the extension OnBeforeValidate trigger; temporary variable of the stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin
@@ -1582,7 +1582,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgIn_Bs_Stored_Blank()
-    // CLAIM: xRec read in cell AsgIn_Bs_Stored_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec.Init() is called in the OnBefore subscriber; stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -1600,7 +1600,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgIn_Bs_Stored_Full()
-    // CLAIM: xRec read in cell AsgIn_Bs_Stored_Full: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec.Init() is called in the OnBefore subscriber; stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -1617,7 +1617,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgIn_Bs_Temp_Blank()
-    // CLAIM: xRec read in cell AsgIn_Bs_Temp_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec.Init() is called in the OnBefore subscriber; temporary variable of the stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin
@@ -1635,7 +1635,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgIn_Bs_Temp_Full()
-    // CLAIM: xRec read in cell AsgIn_Bs_Temp_Full: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec.Init() is called in the OnBefore subscriber; temporary variable of the stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin
@@ -1652,7 +1652,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgIn_As_Stored_Blank()
-    // CLAIM: xRec read in cell AsgIn_As_Stored_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec.Init() is called in the OnAfter subscriber; stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -1670,7 +1670,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgIn_As_Stored_Full()
-    // CLAIM: xRec read in cell AsgIn_As_Stored_Full: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec.Init() is called in the OnAfter subscriber; stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -1687,7 +1687,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgIn_As_Temp_Blank()
-    // CLAIM: xRec read in cell AsgIn_As_Temp_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec.Init() is called in the OnAfter subscriber; temporary variable of the stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin
@@ -1705,7 +1705,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgIn_As_Temp_Full()
-    // CLAIM: xRec read in cell AsgIn_As_Temp_Full: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec.Init() is called in the OnAfter subscriber; temporary variable of the stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin
@@ -1722,7 +1722,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgIn_Tr_Stored_Blank()
-    // CLAIM: xRec read in cell AsgIn_Tr_Stored_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec.Init() is called in the table OnValidate trigger; stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -1740,7 +1740,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgIn_Tr_Stored_Full()
-    // CLAIM: xRec read in cell AsgIn_Tr_Stored_Full: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec.Init() is called in the table OnValidate trigger; stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -1757,7 +1757,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgIn_Tr_Temp_Blank()
-    // CLAIM: xRec read in cell AsgIn_Tr_Temp_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec.Init() is called in the table OnValidate trigger; temporary variable of the stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin
@@ -1775,7 +1775,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgIn_Tr_Temp_Full()
-    // CLAIM: xRec read in cell AsgIn_Tr_Temp_Full: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec.Init() is called in the table OnValidate trigger; temporary variable of the stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin
@@ -1792,7 +1792,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgIn_Eb_Stored_Blank()
-    // CLAIM: xRec read in cell AsgIn_Eb_Stored_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec.Init() is called in the extension OnBeforeValidate trigger; stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -1810,7 +1810,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgIn_Eb_Stored_Full()
-    // CLAIM: xRec read in cell AsgIn_Eb_Stored_Full: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec.Init() is called in the extension OnBeforeValidate trigger; stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row";
     begin
@@ -1827,7 +1827,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgIn_Eb_Temp_Blank()
-    // CLAIM: xRec read in cell AsgIn_Eb_Temp_Blank: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec.Init() is called in the extension OnBeforeValidate trigger; temporary variable of the stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin
@@ -1845,7 +1845,7 @@ codeunit 96615 "XB Tests"
 
     [Test]
     procedure AsgIn_Eb_Temp_Full()
-    // CLAIM: xRec read in cell AsgIn_Eb_Temp_Full: the file header describes the cells.
+    // CLAIM: a table procedure that does xRec.Init() is called in the extension OnBeforeValidate trigger; temporary variable of the stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
         R: Record "XB Row" temporary;
     begin

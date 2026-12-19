@@ -6,7 +6,7 @@
 //  or second row, or adds a row, through the test page. The OnBefore and OnAfter subscribers (by var) of Name and Val and the table trigger log view and values of xRec and Rec, and call a table procedure that reads
 //  xRec. Direct_V1 and Direct_V2: Validate from code on a record with the link filter and a view, for comparison. The rows of the link: three lines of header H1, one of H2.
 // Result (measured, identical on 27.5, 28.5 and 29.0): see the Expect lines.
-// Not measured: a part page with SourceTableTemporary, a part that is a Card or Worksheet, other ways a part writes a field.
+// Not measured: a part page with SourceTableTemporary, a part that is a Card or Worksheet, other ways a part writes a field, extension-added fields on the part, a part page of a page extension.
 // BC versions: 27, 28, 29
 
 codeunit 96837 "XP Log"
@@ -299,7 +299,7 @@ codeunit 96869 "XP Tests"
 
     [Test]
     procedure PartModName_Plain()
-    // CLAIM: xRec read in cell PartModName_Plain: the file header describes the cells.
+    // CLAIM: on the list part with SubPageLink, Name of the first row is changed: the view (link filter, count) and values the readers see in xRec and Rec
     var
         Card: TestPage "XP Hdr Card";
     begin
@@ -320,7 +320,7 @@ codeunit 96869 "XP Tests"
 
     [Test]
     procedure PartModVal_Plain()
-    // CLAIM: xRec read in cell PartModVal_Plain: the file header describes the cells.
+    // CLAIM: on the list part with SubPageLink, Val of the first row is changed: the view (link filter, count) and values the readers see in xRec and Rec
     var
         Card: TestPage "XP Hdr Card";
     begin
@@ -341,7 +341,7 @@ codeunit 96869 "XP Tests"
 
     [Test]
     procedure PartModSecond_Plain()
-    // CLAIM: xRec read in cell PartModSecond_Plain: the file header describes the cells.
+    // CLAIM: on the list part with SubPageLink, Name of the second row is changed: the view (link filter, count) and values the readers see in xRec and Rec
     var
         Card: TestPage "XP Hdr Card";
     begin
@@ -363,7 +363,7 @@ codeunit 96869 "XP Tests"
 
     [Test]
     procedure PartNewRow_Plain()
-    // CLAIM: xRec read in cell PartNewRow_Plain: the file header describes the cells.
+    // CLAIM: on the list part with SubPageLink, a new row is added: the view (link filter, count) and values the readers see in xRec and Rec
     var
         Card: TestPage "XP Hdr Card";
     begin
@@ -387,7 +387,7 @@ codeunit 96869 "XP Tests"
 
     [Test]
     procedure PartModName_Desc()
-    // CLAIM: xRec read in cell PartModName_Desc: the file header describes the cells.
+    // CLAIM: on the list part with SubPageLink and SourceTableView sorting(Val) descending, Name of the first row is changed: the view (link filter, count) and values the readers see in xRec and Rec
     var
         Card: TestPage "XP Hdr Card Desc";
     begin
@@ -408,7 +408,7 @@ codeunit 96869 "XP Tests"
 
     [Test]
     procedure PartModVal_Desc()
-    // CLAIM: xRec read in cell PartModVal_Desc: the file header describes the cells.
+    // CLAIM: on the list part with SubPageLink and SourceTableView sorting(Val) descending, Val of the first row is changed: the view (link filter, count) and values the readers see in xRec and Rec
     var
         Card: TestPage "XP Hdr Card Desc";
     begin
@@ -429,7 +429,7 @@ codeunit 96869 "XP Tests"
 
     [Test]
     procedure PartModSecond_Desc()
-    // CLAIM: xRec read in cell PartModSecond_Desc: the file header describes the cells.
+    // CLAIM: on the list part with SubPageLink and SourceTableView sorting(Val) descending, Name of the second row is changed: the view (link filter, count) and values the readers see in xRec and Rec
     var
         Card: TestPage "XP Hdr Card Desc";
     begin
@@ -451,7 +451,7 @@ codeunit 96869 "XP Tests"
 
     [Test]
     procedure PartNewRow_Desc()
-    // CLAIM: xRec read in cell PartNewRow_Desc: the file header describes the cells.
+    // CLAIM: on the list part with SubPageLink and SourceTableView sorting(Val) descending, a new row is added: the view (link filter, count) and values the readers see in xRec and Rec
     var
         Card: TestPage "XP Hdr Card Desc";
     begin

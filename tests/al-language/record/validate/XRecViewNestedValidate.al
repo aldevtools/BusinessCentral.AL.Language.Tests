@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-validate-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 96011..96015
+// Fixtures used: Probe Observer (codeunit 69160); own objects 97960, 96012..96015
 // local object: the view of the xRec that a nested Validate shares with the outer Validate of the same record
 // Probe (al-runner issue 6924, runner PR 10963): table with fields FA, FB, FC; the OnValidate of FA validates FB, the OnValidate of FB validates FC (S4 to S6: two levels). Stored table, temporary table and
 //  temporary variable. Readers: the OnValidate triggers, the OnBefore and OnAfter subscribers (by var) and the table procedure they call, each logging view and values of xRec and Rec.
@@ -8,10 +8,10 @@
 //  trigger of FA before it validates FB; the readers in the nested Validate and in the OnAfter events of the outer ones log the view afterwards.
 // Result (measured, identical on 27.5, 28.5 and 29.0): see the Expect lines. The nested Validates use the one xRec of the outer Validate: a view change made by any reader is seen
 //  by every later reader of the chain, also by the OnAfter events of the outer Validates. On a stored record Rec shares the change, on a temporary record Rec keeps its own view.
-// Not measured: Validate of another record inside the trigger, a nested Validate from a page, a table extension trigger in the chain.
+// Not measured: Validate of another record inside the trigger, a nested Validate from a page, a table extension trigger in the chain, extension-added fields, an xRec that a reader assigns to inside the chain (see XRecAssignRecView.al for one Validate).
 // BC versions: 27, 28, 29
 
-codeunit 96011 "XN Log"
+codeunit 97960 "XN Log"
 {
     SingleInstance = true;
 
@@ -457,7 +457,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS1_Stored_none_V1()
-    // CLAIM: xRec read in cell NestS1_Stored_none_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); no reader changes the view; stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -477,7 +477,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS1_Stored_none_V2()
-    // CLAIM: xRec read in cell NestS1_Stored_none_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); no reader changes the view; stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -497,7 +497,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS1_Stored_range_V1()
-    // CLAIM: xRec read in cell NestS1_Stored_range_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FA changes the view of xRec with SetRange; stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -517,7 +517,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS1_Stored_range_V2()
-    // CLAIM: xRec read in cell NestS1_Stored_range_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FA changes the view of xRec with SetRange; stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -537,7 +537,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS1_Stored_key_V1()
-    // CLAIM: xRec read in cell NestS1_Stored_key_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FA changes the view of xRec with SetCurrentKey with Ascending(false); stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -557,7 +557,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS1_Stored_key_V2()
-    // CLAIM: xRec read in cell NestS1_Stored_key_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FA changes the view of xRec with SetCurrentKey with Ascending(false); stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -577,7 +577,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS1_Stored_mark_V1()
-    // CLAIM: xRec read in cell NestS1_Stored_mark_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FA changes the view of xRec with Mark with MarkedOnly; stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -597,7 +597,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS1_Stored_mark_V2()
-    // CLAIM: xRec read in cell NestS1_Stored_mark_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FA changes the view of xRec with Mark with MarkedOnly; stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -617,7 +617,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS1_Stored_reset_V1()
-    // CLAIM: xRec read in cell NestS1_Stored_reset_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FA changes the view of xRec with Reset; stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -636,7 +636,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS1_Stored_reset_V2()
-    // CLAIM: xRec read in cell NestS1_Stored_reset_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FA changes the view of xRec with Reset; stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -655,7 +655,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS2_Stored_range_V1()
-    // CLAIM: xRec read in cell NestS2_Stored_range_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FB changes the view of xRec with SetRange; stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -675,7 +675,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS2_Stored_range_V2()
-    // CLAIM: xRec read in cell NestS2_Stored_range_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FB changes the view of xRec with SetRange; stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -695,7 +695,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS2_Stored_key_V1()
-    // CLAIM: xRec read in cell NestS2_Stored_key_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FB changes the view of xRec with SetCurrentKey with Ascending(false); stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -715,7 +715,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS2_Stored_key_V2()
-    // CLAIM: xRec read in cell NestS2_Stored_key_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FB changes the view of xRec with SetCurrentKey with Ascending(false); stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -735,7 +735,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS2_Stored_mark_V1()
-    // CLAIM: xRec read in cell NestS2_Stored_mark_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FB changes the view of xRec with Mark with MarkedOnly; stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -755,7 +755,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS2_Stored_mark_V2()
-    // CLAIM: xRec read in cell NestS2_Stored_mark_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FB changes the view of xRec with Mark with MarkedOnly; stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -775,7 +775,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS2_Stored_reset_V1()
-    // CLAIM: xRec read in cell NestS2_Stored_reset_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FB changes the view of xRec with Reset; stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -794,7 +794,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS2_Stored_reset_V2()
-    // CLAIM: xRec read in cell NestS2_Stored_reset_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FB changes the view of xRec with Reset; stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -814,7 +814,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS3_Stored_range_V1()
-    // CLAIM: xRec read in cell NestS3_Stored_range_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnValidate trigger of FA before it validates FB changes the view of xRec with SetRange; stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -834,7 +834,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS3_Stored_range_V2()
-    // CLAIM: xRec read in cell NestS3_Stored_range_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnValidate trigger of FA before it validates FB changes the view of xRec with SetRange; stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -854,7 +854,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS3_Stored_key_V1()
-    // CLAIM: xRec read in cell NestS3_Stored_key_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnValidate trigger of FA before it validates FB changes the view of xRec with SetCurrentKey with Ascending(false); stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -874,7 +874,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS3_Stored_key_V2()
-    // CLAIM: xRec read in cell NestS3_Stored_key_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnValidate trigger of FA before it validates FB changes the view of xRec with SetCurrentKey with Ascending(false); stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -894,7 +894,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS3_Stored_mark_V1()
-    // CLAIM: xRec read in cell NestS3_Stored_mark_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnValidate trigger of FA before it validates FB changes the view of xRec with Mark with MarkedOnly; stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -914,7 +914,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS3_Stored_mark_V2()
-    // CLAIM: xRec read in cell NestS3_Stored_mark_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnValidate trigger of FA before it validates FB changes the view of xRec with Mark with MarkedOnly; stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -934,7 +934,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS3_Stored_reset_V1()
-    // CLAIM: xRec read in cell NestS3_Stored_reset_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnValidate trigger of FA before it validates FB changes the view of xRec with Reset; stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -953,7 +953,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS3_Stored_reset_V2()
-    // CLAIM: xRec read in cell NestS3_Stored_reset_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnValidate trigger of FA before it validates FB changes the view of xRec with Reset; stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -972,7 +972,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS4_Stored_none_V1()
-    // CLAIM: xRec read in cell NestS4_Stored_none_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); no reader changes the view; stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -992,7 +992,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS4_Stored_none_V2()
-    // CLAIM: xRec read in cell NestS4_Stored_none_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); no reader changes the view; stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -1019,7 +1019,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS4_Stored_range_V1()
-    // CLAIM: xRec read in cell NestS4_Stored_range_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FA changes the view of xRec with SetRange; stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -1039,7 +1039,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS4_Stored_range_V2()
-    // CLAIM: xRec read in cell NestS4_Stored_range_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FA changes the view of xRec with SetRange; stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -1067,7 +1067,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS4_Stored_key_V1()
-    // CLAIM: xRec read in cell NestS4_Stored_key_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FA changes the view of xRec with SetCurrentKey with Ascending(false); stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -1087,7 +1087,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS4_Stored_key_V2()
-    // CLAIM: xRec read in cell NestS4_Stored_key_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FA changes the view of xRec with SetCurrentKey with Ascending(false); stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -1114,7 +1114,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS4_Stored_mark_V1()
-    // CLAIM: xRec read in cell NestS4_Stored_mark_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FA changes the view of xRec with Mark with MarkedOnly; stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -1142,7 +1142,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS4_Stored_mark_V2()
-    // CLAIM: xRec read in cell NestS4_Stored_mark_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FA changes the view of xRec with Mark with MarkedOnly; stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -1169,7 +1169,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS4_Stored_reset_V1()
-    // CLAIM: xRec read in cell NestS4_Stored_reset_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FA changes the view of xRec with Reset; stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -1189,7 +1189,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS4_Stored_reset_V2()
-    // CLAIM: xRec read in cell NestS4_Stored_reset_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FA changes the view of xRec with Reset; stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -1209,7 +1209,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS5_Stored_range_V1()
-    // CLAIM: xRec read in cell NestS5_Stored_range_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FB changes the view of xRec with SetRange; stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -1229,7 +1229,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS5_Stored_range_V2()
-    // CLAIM: xRec read in cell NestS5_Stored_range_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FB changes the view of xRec with SetRange; stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -1256,7 +1256,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS5_Stored_key_V1()
-    // CLAIM: xRec read in cell NestS5_Stored_key_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FB changes the view of xRec with SetCurrentKey with Ascending(false); stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -1276,7 +1276,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS5_Stored_key_V2()
-    // CLAIM: xRec read in cell NestS5_Stored_key_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FB changes the view of xRec with SetCurrentKey with Ascending(false); stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -1303,7 +1303,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS5_Stored_mark_V1()
-    // CLAIM: xRec read in cell NestS5_Stored_mark_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FB changes the view of xRec with Mark with MarkedOnly; stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -1331,7 +1331,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS5_Stored_mark_V2()
-    // CLAIM: xRec read in cell NestS5_Stored_mark_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FB changes the view of xRec with Mark with MarkedOnly; stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -1358,7 +1358,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS5_Stored_reset_V1()
-    // CLAIM: xRec read in cell NestS5_Stored_reset_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FB changes the view of xRec with Reset; stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -1378,7 +1378,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS5_Stored_reset_V2()
-    // CLAIM: xRec read in cell NestS5_Stored_reset_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FB changes the view of xRec with Reset; stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -1398,7 +1398,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS6_Stored_range_V1()
-    // CLAIM: xRec read in cell NestS6_Stored_range_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FC changes the view of xRec with SetRange; stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -1418,7 +1418,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS6_Stored_range_V2()
-    // CLAIM: xRec read in cell NestS6_Stored_range_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FC changes the view of xRec with SetRange; stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -1445,7 +1445,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS6_Stored_key_V1()
-    // CLAIM: xRec read in cell NestS6_Stored_key_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FC changes the view of xRec with SetCurrentKey with Ascending(false); stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -1465,7 +1465,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS6_Stored_key_V2()
-    // CLAIM: xRec read in cell NestS6_Stored_key_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FC changes the view of xRec with SetCurrentKey with Ascending(false); stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -1492,7 +1492,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS6_Stored_mark_V1()
-    // CLAIM: xRec read in cell NestS6_Stored_mark_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FC changes the view of xRec with Mark with MarkedOnly; stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -1519,7 +1519,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS6_Stored_mark_V2()
-    // CLAIM: xRec read in cell NestS6_Stored_mark_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FC changes the view of xRec with Mark with MarkedOnly; stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -1546,7 +1546,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS6_Stored_reset_V1()
-    // CLAIM: xRec read in cell NestS6_Stored_reset_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FC changes the view of xRec with Reset; stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -1566,7 +1566,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS6_Stored_reset_V2()
-    // CLAIM: xRec read in cell NestS6_Stored_reset_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FC changes the view of xRec with Reset; stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row";
     begin
@@ -1586,7 +1586,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS1_Temp_none_V1()
-    // CLAIM: xRec read in cell NestS1_Temp_none_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); no reader changes the view; temporary variable of the stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -1605,7 +1605,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS1_Temp_none_V2()
-    // CLAIM: xRec read in cell NestS1_Temp_none_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); no reader changes the view; temporary variable of the stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -1625,7 +1625,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS1_Temp_range_V1()
-    // CLAIM: xRec read in cell NestS1_Temp_range_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FA changes the view of xRec with SetRange; temporary variable of the stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -1645,7 +1645,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS1_Temp_range_V2()
-    // CLAIM: xRec read in cell NestS1_Temp_range_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FA changes the view of xRec with SetRange; temporary variable of the stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -1665,7 +1665,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS1_Temp_key_V1()
-    // CLAIM: xRec read in cell NestS1_Temp_key_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FA changes the view of xRec with SetCurrentKey with Ascending(false); temporary variable of the stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -1684,7 +1684,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS1_Temp_key_V2()
-    // CLAIM: xRec read in cell NestS1_Temp_key_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FA changes the view of xRec with SetCurrentKey with Ascending(false); temporary variable of the stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -1703,7 +1703,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS1_Temp_mark_V1()
-    // CLAIM: xRec read in cell NestS1_Temp_mark_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FA changes the view of xRec with Mark with MarkedOnly; temporary variable of the stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -1723,7 +1723,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS1_Temp_mark_V2()
-    // CLAIM: xRec read in cell NestS1_Temp_mark_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FA changes the view of xRec with Mark with MarkedOnly; temporary variable of the stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -1743,7 +1743,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS1_Temp_reset_V1()
-    // CLAIM: xRec read in cell NestS1_Temp_reset_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FA changes the view of xRec with Reset; temporary variable of the stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -1762,7 +1762,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS1_Temp_reset_V2()
-    // CLAIM: xRec read in cell NestS1_Temp_reset_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FA changes the view of xRec with Reset; temporary variable of the stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -1782,7 +1782,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS2_Temp_range_V1()
-    // CLAIM: xRec read in cell NestS2_Temp_range_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FB changes the view of xRec with SetRange; temporary variable of the stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -1801,7 +1801,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS2_Temp_range_V2()
-    // CLAIM: xRec read in cell NestS2_Temp_range_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FB changes the view of xRec with SetRange; temporary variable of the stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -1821,7 +1821,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS2_Temp_key_V1()
-    // CLAIM: xRec read in cell NestS2_Temp_key_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FB changes the view of xRec with SetCurrentKey with Ascending(false); temporary variable of the stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -1840,7 +1840,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS2_Temp_key_V2()
-    // CLAIM: xRec read in cell NestS2_Temp_key_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FB changes the view of xRec with SetCurrentKey with Ascending(false); temporary variable of the stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -1859,7 +1859,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS2_Temp_mark_V1()
-    // CLAIM: xRec read in cell NestS2_Temp_mark_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FB changes the view of xRec with Mark with MarkedOnly; temporary variable of the stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -1879,7 +1879,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS2_Temp_mark_V2()
-    // CLAIM: xRec read in cell NestS2_Temp_mark_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FB changes the view of xRec with Mark with MarkedOnly; temporary variable of the stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -1899,7 +1899,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS2_Temp_reset_V1()
-    // CLAIM: xRec read in cell NestS2_Temp_reset_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FB changes the view of xRec with Reset; temporary variable of the stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -1918,7 +1918,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS2_Temp_reset_V2()
-    // CLAIM: xRec read in cell NestS2_Temp_reset_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FB changes the view of xRec with Reset; temporary variable of the stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -1938,7 +1938,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS3_Temp_range_V1()
-    // CLAIM: xRec read in cell NestS3_Temp_range_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnValidate trigger of FA before it validates FB changes the view of xRec with SetRange; temporary variable of the stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -1958,7 +1958,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS3_Temp_range_V2()
-    // CLAIM: xRec read in cell NestS3_Temp_range_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnValidate trigger of FA before it validates FB changes the view of xRec with SetRange; temporary variable of the stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -1978,7 +1978,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS3_Temp_key_V1()
-    // CLAIM: xRec read in cell NestS3_Temp_key_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnValidate trigger of FA before it validates FB changes the view of xRec with SetCurrentKey with Ascending(false); temporary variable of the stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -1997,7 +1997,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS3_Temp_key_V2()
-    // CLAIM: xRec read in cell NestS3_Temp_key_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnValidate trigger of FA before it validates FB changes the view of xRec with SetCurrentKey with Ascending(false); temporary variable of the stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -2016,7 +2016,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS3_Temp_mark_V1()
-    // CLAIM: xRec read in cell NestS3_Temp_mark_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnValidate trigger of FA before it validates FB changes the view of xRec with Mark with MarkedOnly; temporary variable of the stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -2036,7 +2036,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS3_Temp_mark_V2()
-    // CLAIM: xRec read in cell NestS3_Temp_mark_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnValidate trigger of FA before it validates FB changes the view of xRec with Mark with MarkedOnly; temporary variable of the stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -2056,7 +2056,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS3_Temp_reset_V1()
-    // CLAIM: xRec read in cell NestS3_Temp_reset_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnValidate trigger of FA before it validates FB changes the view of xRec with Reset; temporary variable of the stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -2075,7 +2075,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS3_Temp_reset_V2()
-    // CLAIM: xRec read in cell NestS3_Temp_reset_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnValidate trigger of FA before it validates FB changes the view of xRec with Reset; temporary variable of the stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -2095,7 +2095,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS4_Temp_none_V1()
-    // CLAIM: xRec read in cell NestS4_Temp_none_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); no reader changes the view; temporary variable of the stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -2115,7 +2115,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS4_Temp_none_V2()
-    // CLAIM: xRec read in cell NestS4_Temp_none_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); no reader changes the view; temporary variable of the stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -2135,7 +2135,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS4_Temp_range_V1()
-    // CLAIM: xRec read in cell NestS4_Temp_range_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FA changes the view of xRec with SetRange; temporary variable of the stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -2155,7 +2155,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS4_Temp_range_V2()
-    // CLAIM: xRec read in cell NestS4_Temp_range_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FA changes the view of xRec with SetRange; temporary variable of the stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -2175,7 +2175,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS4_Temp_key_V1()
-    // CLAIM: xRec read in cell NestS4_Temp_key_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FA changes the view of xRec with SetCurrentKey with Ascending(false); temporary variable of the stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -2195,7 +2195,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS4_Temp_key_V2()
-    // CLAIM: xRec read in cell NestS4_Temp_key_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FA changes the view of xRec with SetCurrentKey with Ascending(false); temporary variable of the stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -2215,7 +2215,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS4_Temp_mark_V1()
-    // CLAIM: xRec read in cell NestS4_Temp_mark_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FA changes the view of xRec with Mark with MarkedOnly; temporary variable of the stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -2235,7 +2235,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS4_Temp_mark_V2()
-    // CLAIM: xRec read in cell NestS4_Temp_mark_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FA changes the view of xRec with Mark with MarkedOnly; temporary variable of the stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -2262,7 +2262,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS4_Temp_reset_V1()
-    // CLAIM: xRec read in cell NestS4_Temp_reset_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FA changes the view of xRec with Reset; temporary variable of the stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -2282,7 +2282,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS4_Temp_reset_V2()
-    // CLAIM: xRec read in cell NestS4_Temp_reset_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FA changes the view of xRec with Reset; temporary variable of the stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -2302,7 +2302,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS5_Temp_range_V1()
-    // CLAIM: xRec read in cell NestS5_Temp_range_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FB changes the view of xRec with SetRange; temporary variable of the stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -2322,7 +2322,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS5_Temp_range_V2()
-    // CLAIM: xRec read in cell NestS5_Temp_range_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FB changes the view of xRec with SetRange; temporary variable of the stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -2342,7 +2342,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS5_Temp_key_V1()
-    // CLAIM: xRec read in cell NestS5_Temp_key_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FB changes the view of xRec with SetCurrentKey with Ascending(false); temporary variable of the stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -2362,7 +2362,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS5_Temp_key_V2()
-    // CLAIM: xRec read in cell NestS5_Temp_key_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FB changes the view of xRec with SetCurrentKey with Ascending(false); temporary variable of the stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -2382,7 +2382,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS5_Temp_mark_V1()
-    // CLAIM: xRec read in cell NestS5_Temp_mark_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FB changes the view of xRec with Mark with MarkedOnly; temporary variable of the stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -2402,7 +2402,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS5_Temp_mark_V2()
-    // CLAIM: xRec read in cell NestS5_Temp_mark_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FB changes the view of xRec with Mark with MarkedOnly; temporary variable of the stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -2422,7 +2422,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS5_Temp_reset_V1()
-    // CLAIM: xRec read in cell NestS5_Temp_reset_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FB changes the view of xRec with Reset; temporary variable of the stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -2442,7 +2442,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS5_Temp_reset_V2()
-    // CLAIM: xRec read in cell NestS5_Temp_reset_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FB changes the view of xRec with Reset; temporary variable of the stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -2462,7 +2462,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS6_Temp_range_V1()
-    // CLAIM: xRec read in cell NestS6_Temp_range_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FC changes the view of xRec with SetRange; temporary variable of the stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -2482,7 +2482,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS6_Temp_range_V2()
-    // CLAIM: xRec read in cell NestS6_Temp_range_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FC changes the view of xRec with SetRange; temporary variable of the stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -2502,7 +2502,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS6_Temp_key_V1()
-    // CLAIM: xRec read in cell NestS6_Temp_key_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FC changes the view of xRec with SetCurrentKey with Ascending(false); temporary variable of the stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -2522,7 +2522,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS6_Temp_key_V2()
-    // CLAIM: xRec read in cell NestS6_Temp_key_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FC changes the view of xRec with SetCurrentKey with Ascending(false); temporary variable of the stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -2542,7 +2542,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS6_Temp_mark_V1()
-    // CLAIM: xRec read in cell NestS6_Temp_mark_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FC changes the view of xRec with Mark with MarkedOnly; temporary variable of the stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -2562,7 +2562,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS6_Temp_mark_V2()
-    // CLAIM: xRec read in cell NestS6_Temp_mark_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FC changes the view of xRec with Mark with MarkedOnly; temporary variable of the stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -2582,7 +2582,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS6_Temp_reset_V1()
-    // CLAIM: xRec read in cell NestS6_Temp_reset_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FC changes the view of xRec with Reset; temporary variable of the stored table; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -2602,7 +2602,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS6_Temp_reset_V2()
-    // CLAIM: xRec read in cell NestS6_Temp_reset_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FC changes the view of xRec with Reset; temporary variable of the stored table; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN Row" temporary;
     begin
@@ -2622,7 +2622,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS1_TblTemp_none_V1()
-    // CLAIM: xRec read in cell NestS1_TblTemp_none_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); no reader changes the view; table with TableType Temporary; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -2641,7 +2641,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS1_TblTemp_none_V2()
-    // CLAIM: xRec read in cell NestS1_TblTemp_none_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); no reader changes the view; table with TableType Temporary; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -2661,7 +2661,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS1_TblTemp_range_V1()
-    // CLAIM: xRec read in cell NestS1_TblTemp_range_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FA changes the view of xRec with SetRange; table with TableType Temporary; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -2681,7 +2681,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS1_TblTemp_range_V2()
-    // CLAIM: xRec read in cell NestS1_TblTemp_range_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FA changes the view of xRec with SetRange; table with TableType Temporary; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -2701,7 +2701,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS1_TblTemp_key_V1()
-    // CLAIM: xRec read in cell NestS1_TblTemp_key_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FA changes the view of xRec with SetCurrentKey with Ascending(false); table with TableType Temporary; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -2720,7 +2720,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS1_TblTemp_key_V2()
-    // CLAIM: xRec read in cell NestS1_TblTemp_key_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FA changes the view of xRec with SetCurrentKey with Ascending(false); table with TableType Temporary; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -2739,7 +2739,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS1_TblTemp_mark_V1()
-    // CLAIM: xRec read in cell NestS1_TblTemp_mark_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FA changes the view of xRec with Mark with MarkedOnly; table with TableType Temporary; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -2759,7 +2759,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS1_TblTemp_mark_V2()
-    // CLAIM: xRec read in cell NestS1_TblTemp_mark_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FA changes the view of xRec with Mark with MarkedOnly; table with TableType Temporary; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -2779,7 +2779,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS1_TblTemp_reset_V1()
-    // CLAIM: xRec read in cell NestS1_TblTemp_reset_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FA changes the view of xRec with Reset; table with TableType Temporary; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -2798,7 +2798,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS1_TblTemp_reset_V2()
-    // CLAIM: xRec read in cell NestS1_TblTemp_reset_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FA changes the view of xRec with Reset; table with TableType Temporary; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -2818,7 +2818,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS2_TblTemp_range_V1()
-    // CLAIM: xRec read in cell NestS2_TblTemp_range_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FB changes the view of xRec with SetRange; table with TableType Temporary; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -2837,7 +2837,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS2_TblTemp_range_V2()
-    // CLAIM: xRec read in cell NestS2_TblTemp_range_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FB changes the view of xRec with SetRange; table with TableType Temporary; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -2857,7 +2857,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS2_TblTemp_key_V1()
-    // CLAIM: xRec read in cell NestS2_TblTemp_key_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FB changes the view of xRec with SetCurrentKey with Ascending(false); table with TableType Temporary; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -2876,7 +2876,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS2_TblTemp_key_V2()
-    // CLAIM: xRec read in cell NestS2_TblTemp_key_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FB changes the view of xRec with SetCurrentKey with Ascending(false); table with TableType Temporary; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -2895,7 +2895,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS2_TblTemp_mark_V1()
-    // CLAIM: xRec read in cell NestS2_TblTemp_mark_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FB changes the view of xRec with Mark with MarkedOnly; table with TableType Temporary; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -2915,7 +2915,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS2_TblTemp_mark_V2()
-    // CLAIM: xRec read in cell NestS2_TblTemp_mark_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FB changes the view of xRec with Mark with MarkedOnly; table with TableType Temporary; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -2935,7 +2935,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS2_TblTemp_reset_V1()
-    // CLAIM: xRec read in cell NestS2_TblTemp_reset_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FB changes the view of xRec with Reset; table with TableType Temporary; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -2954,7 +2954,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS2_TblTemp_reset_V2()
-    // CLAIM: xRec read in cell NestS2_TblTemp_reset_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnBefore subscriber of FB changes the view of xRec with Reset; table with TableType Temporary; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -2974,7 +2974,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS3_TblTemp_range_V1()
-    // CLAIM: xRec read in cell NestS3_TblTemp_range_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnValidate trigger of FA before it validates FB changes the view of xRec with SetRange; table with TableType Temporary; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -2994,7 +2994,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS3_TblTemp_range_V2()
-    // CLAIM: xRec read in cell NestS3_TblTemp_range_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnValidate trigger of FA before it validates FB changes the view of xRec with SetRange; table with TableType Temporary; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3014,7 +3014,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS3_TblTemp_key_V1()
-    // CLAIM: xRec read in cell NestS3_TblTemp_key_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnValidate trigger of FA before it validates FB changes the view of xRec with SetCurrentKey with Ascending(false); table with TableType Temporary; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3033,7 +3033,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS3_TblTemp_key_V2()
-    // CLAIM: xRec read in cell NestS3_TblTemp_key_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnValidate trigger of FA before it validates FB changes the view of xRec with SetCurrentKey with Ascending(false); table with TableType Temporary; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3052,7 +3052,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS3_TblTemp_mark_V1()
-    // CLAIM: xRec read in cell NestS3_TblTemp_mark_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnValidate trigger of FA before it validates FB changes the view of xRec with Mark with MarkedOnly; table with TableType Temporary; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3072,7 +3072,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS3_TblTemp_mark_V2()
-    // CLAIM: xRec read in cell NestS3_TblTemp_mark_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnValidate trigger of FA before it validates FB changes the view of xRec with Mark with MarkedOnly; table with TableType Temporary; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3092,7 +3092,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS3_TblTemp_reset_V1()
-    // CLAIM: xRec read in cell NestS3_TblTemp_reset_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnValidate trigger of FA before it validates FB changes the view of xRec with Reset; table with TableType Temporary; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3111,7 +3111,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS3_TblTemp_reset_V2()
-    // CLAIM: xRec read in cell NestS3_TblTemp_reset_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B); the OnValidate trigger of FA before it validates FB changes the view of xRec with Reset; table with TableType Temporary; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3131,7 +3131,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS4_TblTemp_none_V1()
-    // CLAIM: xRec read in cell NestS4_TblTemp_none_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); no reader changes the view; table with TableType Temporary; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3151,7 +3151,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS4_TblTemp_none_V2()
-    // CLAIM: xRec read in cell NestS4_TblTemp_none_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); no reader changes the view; table with TableType Temporary; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3171,7 +3171,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS4_TblTemp_range_V1()
-    // CLAIM: xRec read in cell NestS4_TblTemp_range_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FA changes the view of xRec with SetRange; table with TableType Temporary; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3191,7 +3191,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS4_TblTemp_range_V2()
-    // CLAIM: xRec read in cell NestS4_TblTemp_range_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FA changes the view of xRec with SetRange; table with TableType Temporary; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3211,7 +3211,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS4_TblTemp_key_V1()
-    // CLAIM: xRec read in cell NestS4_TblTemp_key_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FA changes the view of xRec with SetCurrentKey with Ascending(false); table with TableType Temporary; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3231,7 +3231,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS4_TblTemp_key_V2()
-    // CLAIM: xRec read in cell NestS4_TblTemp_key_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FA changes the view of xRec with SetCurrentKey with Ascending(false); table with TableType Temporary; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3251,7 +3251,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS4_TblTemp_mark_V1()
-    // CLAIM: xRec read in cell NestS4_TblTemp_mark_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FA changes the view of xRec with Mark with MarkedOnly; table with TableType Temporary; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3271,7 +3271,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS4_TblTemp_mark_V2()
-    // CLAIM: xRec read in cell NestS4_TblTemp_mark_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FA changes the view of xRec with Mark with MarkedOnly; table with TableType Temporary; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3298,7 +3298,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS4_TblTemp_reset_V1()
-    // CLAIM: xRec read in cell NestS4_TblTemp_reset_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FA changes the view of xRec with Reset; table with TableType Temporary; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3318,7 +3318,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS4_TblTemp_reset_V2()
-    // CLAIM: xRec read in cell NestS4_TblTemp_reset_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FA changes the view of xRec with Reset; table with TableType Temporary; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3338,7 +3338,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS5_TblTemp_range_V1()
-    // CLAIM: xRec read in cell NestS5_TblTemp_range_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FB changes the view of xRec with SetRange; table with TableType Temporary; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3358,7 +3358,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS5_TblTemp_range_V2()
-    // CLAIM: xRec read in cell NestS5_TblTemp_range_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FB changes the view of xRec with SetRange; table with TableType Temporary; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3378,7 +3378,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS5_TblTemp_key_V1()
-    // CLAIM: xRec read in cell NestS5_TblTemp_key_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FB changes the view of xRec with SetCurrentKey with Ascending(false); table with TableType Temporary; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3398,7 +3398,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS5_TblTemp_key_V2()
-    // CLAIM: xRec read in cell NestS5_TblTemp_key_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FB changes the view of xRec with SetCurrentKey with Ascending(false); table with TableType Temporary; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3418,7 +3418,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS5_TblTemp_mark_V1()
-    // CLAIM: xRec read in cell NestS5_TblTemp_mark_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FB changes the view of xRec with Mark with MarkedOnly; table with TableType Temporary; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3438,7 +3438,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS5_TblTemp_mark_V2()
-    // CLAIM: xRec read in cell NestS5_TblTemp_mark_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FB changes the view of xRec with Mark with MarkedOnly; table with TableType Temporary; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3458,7 +3458,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS5_TblTemp_reset_V1()
-    // CLAIM: xRec read in cell NestS5_TblTemp_reset_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FB changes the view of xRec with Reset; table with TableType Temporary; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3478,7 +3478,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS5_TblTemp_reset_V2()
-    // CLAIM: xRec read in cell NestS5_TblTemp_reset_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FB changes the view of xRec with Reset; table with TableType Temporary; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3498,7 +3498,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS6_TblTemp_range_V1()
-    // CLAIM: xRec read in cell NestS6_TblTemp_range_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FC changes the view of xRec with SetRange; table with TableType Temporary; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3518,7 +3518,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS6_TblTemp_range_V2()
-    // CLAIM: xRec read in cell NestS6_TblTemp_range_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FC changes the view of xRec with SetRange; table with TableType Temporary; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3538,7 +3538,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS6_TblTemp_key_V1()
-    // CLAIM: xRec read in cell NestS6_TblTemp_key_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FC changes the view of xRec with SetCurrentKey with Ascending(false); table with TableType Temporary; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3558,7 +3558,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS6_TblTemp_key_V2()
-    // CLAIM: xRec read in cell NestS6_TblTemp_key_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FC changes the view of xRec with SetCurrentKey with Ascending(false); table with TableType Temporary; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3578,7 +3578,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS6_TblTemp_mark_V1()
-    // CLAIM: xRec read in cell NestS6_TblTemp_mark_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FC changes the view of xRec with Mark with MarkedOnly; table with TableType Temporary; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3598,7 +3598,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS6_TblTemp_mark_V2()
-    // CLAIM: xRec read in cell NestS6_TblTemp_mark_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FC changes the view of xRec with Mark with MarkedOnly; table with TableType Temporary; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3618,7 +3618,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS6_TblTemp_reset_V1()
-    // CLAIM: xRec read in cell NestS6_TblTemp_reset_V1: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FC changes the view of xRec with Reset; table with TableType Temporary; start view SetRange(Val): the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin
@@ -3638,7 +3638,7 @@ codeunit 96015 "XN Tests"
 
     [Test]
     procedure NestS6_TblTemp_reset_V2()
-    // CLAIM: xRec read in cell NestS6_TblTemp_reset_V2: the file header describes the cells.
+    // CLAIM: nested Validate (A validates B validates C); the OnBefore subscriber of FC changes the view of xRec with Reset; table with TableType Temporary; start view key Val descending, marked only: the view and values every reader of the whole chain sees in xRec and Rec
     var
         R: Record "XN TRow";
     begin

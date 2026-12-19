@@ -6,7 +6,7 @@
 //  OnBefore and OnAfter subscribers that call a table procedure reading xRec. Validate with a new value on the stored table, a temporary variable and a temporary table; start views SetRange(Val) and
 //  SetCurrentKey+Ascending(false)+Mark+MarkedOnly. Each reader logs view and values (Integer, DateTime and Duration in XML format) of xRec and Rec.
 // Result (measured, identical on 27.5, 28.5 and 29.0): see the Expect lines.
-// Not measured: the two extensions in two apps, other field types, a third extension.
+// Not measured: the two extensions in two apps, other field types, a third extension, extension-added fields (every cell uses a base field), Validate of an extension trigger field from a page, extension order inside one app (the extensions E1, E2, E3 differ in object id, name and file order together).
 // BC versions: 27, 28, 29
 
 codeunit 96813 "XU Log"
@@ -507,7 +507,7 @@ codeunit 96836 "XU Tests"
 
     [Test]
     procedure ExtFI_Stored_V1()
-    // CLAIM: xRec read in cell ExtFI_Stored_V1: the file header describes the cells.
+    // CLAIM: two extensions with validate triggers on a Integer field; stored table; start view SetRange(Val): both extension triggers and both subscribers get the one xRec, old values in xRec and new ones in Rec
     var
         R: Record "XU Row";
     begin
@@ -525,7 +525,7 @@ codeunit 96836 "XU Tests"
 
     [Test]
     procedure ExtFI_Stored_V2()
-    // CLAIM: xRec read in cell ExtFI_Stored_V2: the file header describes the cells.
+    // CLAIM: two extensions with validate triggers on a Integer field; stored table; start view key Val descending, marked only: both extension triggers and both subscribers get the one xRec, old values in xRec and new ones in Rec
     var
         R: Record "XU Row";
     begin
@@ -550,7 +550,7 @@ codeunit 96836 "XU Tests"
 
     [Test]
     procedure ExtFD_Stored_V1()
-    // CLAIM: xRec read in cell ExtFD_Stored_V1: the file header describes the cells.
+    // CLAIM: two extensions with validate triggers on a DateTime field; stored table; start view SetRange(Val): both extension triggers and both subscribers get the one xRec, old values in xRec and new ones in Rec
     var
         R: Record "XU Row";
     begin
@@ -568,7 +568,7 @@ codeunit 96836 "XU Tests"
 
     [Test]
     procedure ExtFD_Stored_V2()
-    // CLAIM: xRec read in cell ExtFD_Stored_V2: the file header describes the cells.
+    // CLAIM: two extensions with validate triggers on a DateTime field; stored table; start view key Val descending, marked only: both extension triggers and both subscribers get the one xRec, old values in xRec and new ones in Rec
     var
         R: Record "XU Row";
     begin
@@ -593,7 +593,7 @@ codeunit 96836 "XU Tests"
 
     [Test]
     procedure ExtFU_Stored_V1()
-    // CLAIM: xRec read in cell ExtFU_Stored_V1: the file header describes the cells.
+    // CLAIM: two extensions with validate triggers on a Duration field; stored table; start view SetRange(Val): both extension triggers and both subscribers get the one xRec, old values in xRec and new ones in Rec
     var
         R: Record "XU Row";
     begin
@@ -611,7 +611,7 @@ codeunit 96836 "XU Tests"
 
     [Test]
     procedure ExtFU_Stored_V2()
-    // CLAIM: xRec read in cell ExtFU_Stored_V2: the file header describes the cells.
+    // CLAIM: two extensions with validate triggers on a Duration field; stored table; start view key Val descending, marked only: both extension triggers and both subscribers get the one xRec, old values in xRec and new ones in Rec
     var
         R: Record "XU Row";
     begin
@@ -636,7 +636,7 @@ codeunit 96836 "XU Tests"
 
     [Test]
     procedure ExtFI_Temp_V1()
-    // CLAIM: xRec read in cell ExtFI_Temp_V1: the file header describes the cells.
+    // CLAIM: two extensions with validate triggers on a Integer field; temporary variable of the stored table; start view SetRange(Val): both extension triggers and both subscribers get the one xRec, old values in xRec and new ones in Rec
     var
         R: Record "XU Row" temporary;
     begin
@@ -654,7 +654,7 @@ codeunit 96836 "XU Tests"
 
     [Test]
     procedure ExtFI_Temp_V2()
-    // CLAIM: xRec read in cell ExtFI_Temp_V2: the file header describes the cells.
+    // CLAIM: two extensions with validate triggers on a Integer field; temporary variable of the stored table; start view key Val descending, marked only: both extension triggers and both subscribers get the one xRec, old values in xRec and new ones in Rec
     var
         R: Record "XU Row" temporary;
     begin
@@ -675,7 +675,7 @@ codeunit 96836 "XU Tests"
 
     [Test]
     procedure ExtFD_Temp_V1()
-    // CLAIM: xRec read in cell ExtFD_Temp_V1: the file header describes the cells.
+    // CLAIM: two extensions with validate triggers on a DateTime field; temporary variable of the stored table; start view SetRange(Val): both extension triggers and both subscribers get the one xRec, old values in xRec and new ones in Rec
     var
         R: Record "XU Row" temporary;
     begin
@@ -693,7 +693,7 @@ codeunit 96836 "XU Tests"
 
     [Test]
     procedure ExtFD_Temp_V2()
-    // CLAIM: xRec read in cell ExtFD_Temp_V2: the file header describes the cells.
+    // CLAIM: two extensions with validate triggers on a DateTime field; temporary variable of the stored table; start view key Val descending, marked only: both extension triggers and both subscribers get the one xRec, old values in xRec and new ones in Rec
     var
         R: Record "XU Row" temporary;
     begin
@@ -714,7 +714,7 @@ codeunit 96836 "XU Tests"
 
     [Test]
     procedure ExtFU_Temp_V1()
-    // CLAIM: xRec read in cell ExtFU_Temp_V1: the file header describes the cells.
+    // CLAIM: two extensions with validate triggers on a Duration field; temporary variable of the stored table; start view SetRange(Val): both extension triggers and both subscribers get the one xRec, old values in xRec and new ones in Rec
     var
         R: Record "XU Row" temporary;
     begin
@@ -732,7 +732,7 @@ codeunit 96836 "XU Tests"
 
     [Test]
     procedure ExtFU_Temp_V2()
-    // CLAIM: xRec read in cell ExtFU_Temp_V2: the file header describes the cells.
+    // CLAIM: two extensions with validate triggers on a Duration field; temporary variable of the stored table; start view key Val descending, marked only: both extension triggers and both subscribers get the one xRec, old values in xRec and new ones in Rec
     var
         R: Record "XU Row" temporary;
     begin
@@ -753,7 +753,7 @@ codeunit 96836 "XU Tests"
 
     [Test]
     procedure ExtFI_TblTemp_V1()
-    // CLAIM: xRec read in cell ExtFI_TblTemp_V1: the file header describes the cells.
+    // CLAIM: two extensions with validate triggers on a Integer field; table with TableType Temporary; start view SetRange(Val): both extension triggers and both subscribers get the one xRec, old values in xRec and new ones in Rec
     var
         R: Record "XU TRow";
     begin
@@ -771,7 +771,7 @@ codeunit 96836 "XU Tests"
 
     [Test]
     procedure ExtFI_TblTemp_V2()
-    // CLAIM: xRec read in cell ExtFI_TblTemp_V2: the file header describes the cells.
+    // CLAIM: two extensions with validate triggers on a Integer field; table with TableType Temporary; start view key Val descending, marked only: both extension triggers and both subscribers get the one xRec, old values in xRec and new ones in Rec
     var
         R: Record "XU TRow";
     begin
@@ -792,7 +792,7 @@ codeunit 96836 "XU Tests"
 
     [Test]
     procedure ExtFD_TblTemp_V1()
-    // CLAIM: xRec read in cell ExtFD_TblTemp_V1: the file header describes the cells.
+    // CLAIM: two extensions with validate triggers on a DateTime field; table with TableType Temporary; start view SetRange(Val): both extension triggers and both subscribers get the one xRec, old values in xRec and new ones in Rec
     var
         R: Record "XU TRow";
     begin
@@ -810,7 +810,7 @@ codeunit 96836 "XU Tests"
 
     [Test]
     procedure ExtFD_TblTemp_V2()
-    // CLAIM: xRec read in cell ExtFD_TblTemp_V2: the file header describes the cells.
+    // CLAIM: two extensions with validate triggers on a DateTime field; table with TableType Temporary; start view key Val descending, marked only: both extension triggers and both subscribers get the one xRec, old values in xRec and new ones in Rec
     var
         R: Record "XU TRow";
     begin
@@ -831,7 +831,7 @@ codeunit 96836 "XU Tests"
 
     [Test]
     procedure ExtFU_TblTemp_V1()
-    // CLAIM: xRec read in cell ExtFU_TblTemp_V1: the file header describes the cells.
+    // CLAIM: two extensions with validate triggers on a Duration field; table with TableType Temporary; start view SetRange(Val): both extension triggers and both subscribers get the one xRec, old values in xRec and new ones in Rec
     var
         R: Record "XU TRow";
     begin
@@ -849,7 +849,7 @@ codeunit 96836 "XU Tests"
 
     [Test]
     procedure ExtFU_TblTemp_V2()
-    // CLAIM: xRec read in cell ExtFU_TblTemp_V2: the file header describes the cells.
+    // CLAIM: two extensions with validate triggers on a Duration field; table with TableType Temporary; start view key Val descending, marked only: both extension triggers and both subscribers get the one xRec, old values in xRec and new ones in Rec
     var
         R: Record "XU TRow";
     begin

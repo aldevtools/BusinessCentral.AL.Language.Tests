@@ -16,14 +16,14 @@
 //   with RunPageLink (stored page: xRec has the link filter; temporary page: xRec is default and does not carry the link filter), statically
 //   and manually bound subscribers, a record changed before the call.
 //   Exceptions: Validate called from the table's own code (xRec has no field values; view by the base rule); a subscriber with Rec and xRec
-//   by value (stored: both have the default view; temporary: both are empty buffers with the field values); Validate of an Integer
+//   by value (stored: both have the default view; a table with TableType = Temporary: both are empty buffers with the field values; a temporary variable of a stored table: the record counts the rows of the STORED table, see XRecViewValidateFromTableTrigger.al TempStored2 cells); Validate of an Integer
 //   FlowField raises after the events ran (FlowFieldValidation).
 //   Field classes Decimal, Date, Boolean, Option, Enum, Guid, Blob, Media, FlowFilter, with and without a field trigger: xRec before image
 //   and the base rule. A subscriber that changes the view of xRec: temporary record, the change is seen by every later reader of the same
 //   Validate (second subscriber, field trigger, table procedure, After event) and not by Rec; stored record, the change is the change of the
 //   view of Rec too and stays in the caller's variable.
 // Not measured: Rename, Modify(true), a page SubPageLink on a part, a report or query source, Validate of a Decimal FlowField (BC raises an internal
-//   exception), extension fields and extension triggers in another app, two extensions on one field, a base OnValidate with an extension trigger on the same field.
+//   exception), extension fields and extension triggers in another app, extension-added fields, extension order inside one app, a Validate from a page of an extension field.
 // BC versions: 27, 28, 29
 
 enum 91372 "XV Mode"
@@ -1247,7 +1247,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Rec_Stored_V1()
-    // CLAIM: xRec read in cell Rec_Stored_V1: the file header describes the cells.
+    // CLAIM: R.Validate(Name, 'n'); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -1264,7 +1264,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Rec_Stored_V2()
-    // CLAIM: xRec read in cell Rec_Stored_V2: the file header describes the cells.
+    // CLAIM: R.Validate(Name, 'n'); stored table; start view key Val descending, marked only: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -1281,7 +1281,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Rec_Temp_V1()
-    // CLAIM: xRec read in cell Rec_Temp_V1: the file header describes the cells.
+    // CLAIM: R.Validate(Name, 'n'); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -1298,7 +1298,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Rec_Temp_V2()
-    // CLAIM: xRec read in cell Rec_Temp_V2: the file header describes the cells.
+    // CLAIM: R.Validate(Name, 'n'); temporary variable of the stored table; start view key Val descending, marked only: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -1315,7 +1315,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure FRef_Stored_V1()
-    // CLAIM: xRec read in cell FRef_Stored_V1: the file header describes the cells.
+    // CLAIM: FR.Validate('n'); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
         RR: RecordRef;
@@ -1336,7 +1336,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure FRef_Stored_V2()
-    // CLAIM: xRec read in cell FRef_Stored_V2: the file header describes the cells.
+    // CLAIM: FR.Validate('n'); stored table; start view key Val descending, marked only: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
         RR: RecordRef;
@@ -1357,7 +1357,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure FRef_Temp_V1()
-    // CLAIM: xRec read in cell FRef_Temp_V1: the file header describes the cells.
+    // CLAIM: FR.Validate('n'); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
         RR: RecordRef;
@@ -1378,7 +1378,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure FRef_Temp_V2()
-    // CLAIM: xRec read in cell FRef_Temp_V2: the file header describes the cells.
+    // CLAIM: FR.Validate('n'); temporary variable of the stored table; start view key Val descending, marked only: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
         RR: RecordRef;
@@ -1399,7 +1399,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Own_Stored_V1()
-    // CLAIM: xRec read in cell Own_Stored_V1: the file header describes the cells.
+    // CLAIM: R.ValidateOwn(); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -1416,7 +1416,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Own_Stored_V2()
-    // CLAIM: xRec read in cell Own_Stored_V2: the file header describes the cells.
+    // CLAIM: R.ValidateOwn(); stored table; start view key Val descending, marked only: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -1433,7 +1433,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Own_Temp_V1()
-    // CLAIM: xRec read in cell Own_Temp_V1: the file header describes the cells.
+    // CLAIM: R.ValidateOwn(); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -1450,7 +1450,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Own_Temp_V2()
-    // CLAIM: xRec read in cell Own_Temp_V2: the file header describes the cells.
+    // CLAIM: R.ValidateOwn(); temporary variable of the stored table; start view key Val descending, marked only: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -1467,7 +1467,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Nest_Stored_V1()
-    // CLAIM: xRec read in cell Nest_Stored_V1: the file header describes the cells.
+    // CLAIM: R.Validate(Nest, 'x'); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -1484,7 +1484,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Nest_Stored_V2()
-    // CLAIM: xRec read in cell Nest_Stored_V2: the file header describes the cells.
+    // CLAIM: R.Validate(Nest, 'x'); stored table; start view key Val descending, marked only: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -1501,7 +1501,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Nest_Temp_V1()
-    // CLAIM: xRec read in cell Nest_Temp_V1: the file header describes the cells.
+    // CLAIM: R.Validate(Nest, 'x'); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -1518,7 +1518,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Nest_Temp_V2()
-    // CLAIM: xRec read in cell Nest_Temp_V2: the file header describes the cells.
+    // CLAIM: R.Validate(Nest, 'x'); temporary variable of the stored table; start view key Val descending, marked only: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -1535,7 +1535,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Aux_Stored_V1()
-    // CLAIM: xRec read in cell Aux_Stored_V1: the file header describes the cells.
+    // CLAIM: R.Validate(Aux, 'n'); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -1552,7 +1552,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Aux_Stored_V2()
-    // CLAIM: xRec read in cell Aux_Stored_V2: the file header describes the cells.
+    // CLAIM: R.Validate(Aux, 'n'); stored table; start view key Val descending, marked only: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -1569,7 +1569,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Aux_Temp_V1()
-    // CLAIM: xRec read in cell Aux_Temp_V1: the file header describes the cells.
+    // CLAIM: R.Validate(Aux, 'n'); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -1586,7 +1586,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Aux_Temp_V2()
-    // CLAIM: xRec read in cell Aux_Temp_V2: the file header describes the cells.
+    // CLAIM: R.Validate(Aux, 'n'); temporary variable of the stored table; start view key Val descending, marked only: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -1603,7 +1603,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Man_Stored_V1()
-    // CLAIM: xRec read in cell Man_Stored_V1: the file header describes the cells.
+    // CLAIM: R.Validate(NameM, 'n'); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
         Man: Codeunit "XV Subs Man";
@@ -1623,7 +1623,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Man_Stored_V2()
-    // CLAIM: xRec read in cell Man_Stored_V2: the file header describes the cells.
+    // CLAIM: R.Validate(NameM, 'n'); stored table; start view key Val descending, marked only: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
         Man: Codeunit "XV Subs Man";
@@ -1643,7 +1643,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Man_Temp_V1()
-    // CLAIM: xRec read in cell Man_Temp_V1: the file header describes the cells.
+    // CLAIM: R.Validate(NameM, 'n'); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
         Man: Codeunit "XV Subs Man";
@@ -1663,7 +1663,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Man_Temp_V2()
-    // CLAIM: xRec read in cell Man_Temp_V2: the file header describes the cells.
+    // CLAIM: R.Validate(NameM, 'n'); temporary variable of the stored table; start view key Val descending, marked only: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
         Man: Codeunit "XV Subs Man";
@@ -1683,7 +1683,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure ByVal_Stored_V1()
-    // CLAIM: xRec read in cell ByVal_Stored_V1: the file header describes the cells.
+    // CLAIM: R.Validate(NameV, 'n'); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -1700,7 +1700,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure ByVal_Stored_V2()
-    // CLAIM: xRec read in cell ByVal_Stored_V2: the file header describes the cells.
+    // CLAIM: R.Validate(NameV, 'n'); stored table; start view key Val descending, marked only: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -1717,7 +1717,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure AuxOwn_Stored_V1()
-    // CLAIM: xRec read in cell AuxOwn_Stored_V1: the file header describes the cells.
+    // CLAIM: R.ValidateOwnAux(); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -1734,7 +1734,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure AuxOwn_Temp_V1()
-    // CLAIM: xRec read in cell AuxOwn_Temp_V1: the file header describes the cells.
+    // CLAIM: R.ValidateOwnAux(); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -1751,7 +1751,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure NestAux_Stored_V1()
-    // CLAIM: xRec read in cell NestAux_Stored_V1: the file header describes the cells.
+    // CLAIM: R.Validate(NestA, 'x'); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -1768,7 +1768,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure NestAux_Temp_V1()
-    // CLAIM: xRec read in cell NestAux_Temp_V1: the file header describes the cells.
+    // CLAIM: R.Validate(NestA, 'x'); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -1785,7 +1785,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure FRefAux_Stored_V1()
-    // CLAIM: xRec read in cell FRefAux_Stored_V1: the file header describes the cells.
+    // CLAIM: FR.Validate('n'); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
         RR: RecordRef;
@@ -1806,7 +1806,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure FRefAux_Temp_V1()
-    // CLAIM: xRec read in cell FRefAux_Temp_V1: the file header describes the cells.
+    // CLAIM: FR.Validate('n'); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
         RR: RecordRef;
@@ -1827,7 +1827,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure FRefByVal_Stored_V1()
-    // CLAIM: xRec read in cell FRefByVal_Stored_V1: the file header describes the cells.
+    // CLAIM: FR.Validate('n'); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
         RR: RecordRef;
@@ -1848,7 +1848,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure PreName_Stored_V1()
-    // CLAIM: xRec read in cell PreName_Stored_V1: the file header describes the cells.
+    // CLAIM: R.Validate(Name, 'n'); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -1866,7 +1866,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure PreVal_Stored_V1()
-    // CLAIM: xRec read in cell PreVal_Stored_V1: the file header describes the cells.
+    // CLAIM: R.Validate(Name, 'n'); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -1884,7 +1884,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure PreNameAux_Stored_V1()
-    // CLAIM: xRec read in cell PreNameAux_Stored_V1: the file header describes the cells.
+    // CLAIM: R.Validate(Aux, 'n'); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -1902,7 +1902,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure PreNameMan_Stored_V2()
-    // CLAIM: xRec read in cell PreNameMan_Stored_V2: the file header describes the cells.
+    // CLAIM: R.Validate(NameM, 'n'); stored table; start view key Val descending, marked only: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
         Man: Codeunit "XV Subs Man";
@@ -1923,7 +1923,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure PreName_Temp_V1()
-    // CLAIM: xRec read in cell PreName_Temp_V1: the file header describes the cells.
+    // CLAIM: R.Validate(Name, 'n'); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -1941,7 +1941,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure PreVal_Temp_V1()
-    // CLAIM: xRec read in cell PreVal_Temp_V1: the file header describes the cells.
+    // CLAIM: R.Validate(Name, 'n'); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -1959,7 +1959,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure PreNameAux_Temp_V1()
-    // CLAIM: xRec read in cell PreNameAux_Temp_V1: the file header describes the cells.
+    // CLAIM: R.Validate(Aux, 'n'); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -1977,7 +1977,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure PreNameMan_Temp_V2()
-    // CLAIM: xRec read in cell PreNameMan_Temp_V2: the file header describes the cells.
+    // CLAIM: R.Validate(NameM, 'n'); temporary variable of the stored table; start view key Val descending, marked only: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
         Man: Codeunit "XV Subs Man";
@@ -1998,7 +1998,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Rec_Stored_NoView()
-    // CLAIM: xRec read in cell Rec_Stored_NoView: the file header describes the cells.
+    // CLAIM: R.Validate(Name, 'n'); stored table; no start view call: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -2014,7 +2014,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Rec_Temp_NoView()
-    // CLAIM: xRec read in cell Rec_Temp_NoView: the file header describes the cells.
+    // CLAIM: R.Validate(Name, 'n'); temporary variable of the stored table; no start view call: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -2030,7 +2030,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure TRow_Rec_V1()
-    // CLAIM: xRec read in cell TRow_Rec_V1: the file header describes the cells.
+    // CLAIM: R.Validate(Name, 'n'); table with TableType Temporary; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV TRow";
     begin
@@ -2047,7 +2047,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure TRow_Own_V1()
-    // CLAIM: xRec read in cell TRow_Own_V1: the file header describes the cells.
+    // CLAIM: R.ValidateOwn(); table with TableType Temporary; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV TRow";
     begin
@@ -2064,7 +2064,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure TRow_FRef_V1()
-    // CLAIM: xRec read in cell TRow_FRef_V1: the file header describes the cells.
+    // CLAIM: FR.Validate('n'); table with TableType Temporary; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV TRow";
         RR: RecordRef;
@@ -2085,7 +2085,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure TRow_Trg_V1()
-    // CLAIM: xRec read in cell TRow_Trg_V1: the file header describes the cells.
+    // CLAIM: R.Validate(Trg, 'n'); table with TableType Temporary; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV TRow";
     begin
@@ -2102,7 +2102,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure TRow_Rec_V2()
-    // CLAIM: xRec read in cell TRow_Rec_V2: the file header describes the cells.
+    // CLAIM: R.Validate(Name, 'n'); table with TableType Temporary; start view key Val descending, marked only: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV TRow";
     begin
@@ -2119,7 +2119,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure TRow_Own_V2()
-    // CLAIM: xRec read in cell TRow_Own_V2: the file header describes the cells.
+    // CLAIM: R.ValidateOwn(); table with TableType Temporary; start view key Val descending, marked only: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV TRow";
     begin
@@ -2136,7 +2136,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure TRow_FRef_V2()
-    // CLAIM: xRec read in cell TRow_FRef_V2: the file header describes the cells.
+    // CLAIM: FR.Validate('n'); table with TableType Temporary; start view key Val descending, marked only: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV TRow";
         RR: RecordRef;
@@ -2157,7 +2157,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure TRow_Trg_V2()
-    // CLAIM: xRec read in cell TRow_Trg_V2: the file header describes the cells.
+    // CLAIM: R.Validate(Trg, 'n'); table with TableType Temporary; start view key Val descending, marked only: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV TRow";
     begin
@@ -2174,7 +2174,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure TRow_Rec_NoView()
-    // CLAIM: xRec read in cell TRow_Rec_NoView: the file header describes the cells.
+    // CLAIM: R.Validate(Name, 'n'); table with TableType Temporary; no start view call: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV TRow";
     begin
@@ -2190,7 +2190,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Trg_Stored_V1()
-    // CLAIM: xRec read in cell Trg_Stored_V1: the file header describes the cells.
+    // CLAIM: R.Validate(Trg, 'n'); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -2207,7 +2207,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Trg_Stored_V2()
-    // CLAIM: xRec read in cell Trg_Stored_V2: the file header describes the cells.
+    // CLAIM: R.Validate(Trg, 'n'); stored table; start view key Val descending, marked only: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -2224,7 +2224,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Trg_Temp_V1()
-    // CLAIM: xRec read in cell Trg_Temp_V1: the file header describes the cells.
+    // CLAIM: R.Validate(Trg, 'n'); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -2241,7 +2241,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Trg_Temp_V2()
-    // CLAIM: xRec read in cell Trg_Temp_V2: the file header describes the cells.
+    // CLAIM: R.Validate(Trg, 'n'); temporary variable of the stored table; start view key Val descending, marked only: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -2258,7 +2258,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Page_Edit_Write()
-    // CLAIM: xRec read in cell Page_Edit_Write: the file header describes the cells.
+    // CLAIM: P.Name.SetValue('n'); TestPage "XV Edit"; no start view call: the view and values each reader sees in xRec and Rec
     var
         P: TestPage "XV Edit";
         Row: Record "XV Row";
@@ -2274,7 +2274,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Page_Edit_WriteAux()
-    // CLAIM: xRec read in cell Page_Edit_WriteAux: the file header describes the cells.
+    // CLAIM: P.Aux.SetValue('n'); TestPage "XV Edit"; no start view call: the view and values each reader sees in xRec and Rec
     var
         P: TestPage "XV Edit";
         Row: Record "XV Row";
@@ -2290,7 +2290,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Page_Edit_Action()
-    // CLAIM: xRec read in cell Page_Edit_Action: the file header describes the cells.
+    // CLAIM: P.DoValidate.Invoke(); TestPage "XV Edit"; no start view call: the view and values each reader sees in xRec and Rec
     var
         P: TestPage "XV Edit";
         Row: Record "XV Row";
@@ -2306,7 +2306,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Page_Edit_ActionAux()
-    // CLAIM: xRec read in cell Page_Edit_ActionAux: the file header describes the cells.
+    // CLAIM: P.DoValidateAux.Invoke(); TestPage "XV Edit"; no start view call: the view and values each reader sees in xRec and Rec
     var
         P: TestPage "XV Edit";
         Row: Record "XV Row";
@@ -2322,7 +2322,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Page_Edit_WriteTrg()
-    // CLAIM: xRec read in cell Page_Edit_WriteTrg: the file header describes the cells.
+    // CLAIM: P.Trg.SetValue('n'); TestPage "XV Edit"; no start view call: the view and values each reader sees in xRec and Rec
     var
         P: TestPage "XV Edit";
         Row: Record "XV Row";
@@ -2338,7 +2338,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Page_EditTmp_Write()
-    // CLAIM: xRec read in cell Page_EditTmp_Write: the file header describes the cells.
+    // CLAIM: P.Name.SetValue('n'); TestPage "XV Edit Tmp"; no start view call: the view and values each reader sees in xRec and Rec
     var
         P: TestPage "XV Edit Tmp";
         Row: Record "XV Row";
@@ -2354,7 +2354,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Page_EditTmp_WriteAux()
-    // CLAIM: xRec read in cell Page_EditTmp_WriteAux: the file header describes the cells.
+    // CLAIM: P.Aux.SetValue('n'); TestPage "XV Edit Tmp"; no start view call: the view and values each reader sees in xRec and Rec
     var
         P: TestPage "XV Edit Tmp";
         Row: Record "XV Row";
@@ -2370,7 +2370,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Page_EditTmp_Action()
-    // CLAIM: xRec read in cell Page_EditTmp_Action: the file header describes the cells.
+    // CLAIM: P.DoValidate.Invoke(); TestPage "XV Edit Tmp"; no start view call: the view and values each reader sees in xRec and Rec
     var
         P: TestPage "XV Edit Tmp";
         Row: Record "XV Row";
@@ -2386,7 +2386,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Page_EditTmp_ActionAux()
-    // CLAIM: xRec read in cell Page_EditTmp_ActionAux: the file header describes the cells.
+    // CLAIM: P.DoValidateAux.Invoke(); TestPage "XV Edit Tmp"; no start view call: the view and values each reader sees in xRec and Rec
     var
         P: TestPage "XV Edit Tmp";
         Row: Record "XV Row";
@@ -2402,7 +2402,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Page_EditTmp_WriteTrg()
-    // CLAIM: xRec read in cell Page_EditTmp_WriteTrg: the file header describes the cells.
+    // CLAIM: P.Trg.SetValue('n'); TestPage "XV Edit Tmp"; no start view call: the view and values each reader sees in xRec and Rec
     var
         P: TestPage "XV Edit Tmp";
         Row: Record "XV Row";
@@ -2418,7 +2418,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Page_EditPlain_Write()
-    // CLAIM: xRec read in cell Page_EditPlain_Write: the file header describes the cells.
+    // CLAIM: P.Name.SetValue('n'); TestPage "XV Edit Plain"; no start view call: the view and values each reader sees in xRec and Rec
     var
         P: TestPage "XV Edit Plain";
         Row: Record "XV Row";
@@ -2434,7 +2434,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Page_EditPlain_WriteAux()
-    // CLAIM: xRec read in cell Page_EditPlain_WriteAux: the file header describes the cells.
+    // CLAIM: P.Aux.SetValue('n'); TestPage "XV Edit Plain"; no start view call: the view and values each reader sees in xRec and Rec
     var
         P: TestPage "XV Edit Plain";
         Row: Record "XV Row";
@@ -2450,7 +2450,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Page_EditPlain_Action()
-    // CLAIM: xRec read in cell Page_EditPlain_Action: the file header describes the cells.
+    // CLAIM: P.DoValidate.Invoke(); TestPage "XV Edit Plain"; no start view call: the view and values each reader sees in xRec and Rec
     var
         P: TestPage "XV Edit Plain";
         Row: Record "XV Row";
@@ -2466,7 +2466,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Page_EditPlain_ActionAux()
-    // CLAIM: xRec read in cell Page_EditPlain_ActionAux: the file header describes the cells.
+    // CLAIM: P.DoValidateAux.Invoke(); TestPage "XV Edit Plain"; no start view call: the view and values each reader sees in xRec and Rec
     var
         P: TestPage "XV Edit Plain";
         Row: Record "XV Row";
@@ -2482,7 +2482,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Page_EditPlain_WriteTrg()
-    // CLAIM: xRec read in cell Page_EditPlain_WriteTrg: the file header describes the cells.
+    // CLAIM: P.Trg.SetValue('n'); TestPage "XV Edit Plain"; no start view call: the view and values each reader sees in xRec and Rec
     var
         P: TestPage "XV Edit Plain";
         Row: Record "XV Row";
@@ -2498,7 +2498,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Page_Edit_Man()
-    // CLAIM: xRec read in cell Page_Edit_Man: the file header describes the cells.
+    // CLAIM: P.NameM.SetValue('n'); TestPage "XV Edit"; no start view call: the view and values each reader sees in xRec and Rec
     var
         P: TestPage "XV Edit";
         Row: Record "XV Row";
@@ -2518,7 +2518,7 @@ codeunit 91387 "XV Tests"
     [Test]
     [HandlerFunctions('HLinkWrite')]
     procedure Page_Link_Write()
-    // CLAIM: xRec read in cell Page_Link_Write: the file header describes the cells.
+    // CLAIM: P.OpenLink.Invoke(); TestPage "XV Parent"; no start view call: the view and values each reader sees in xRec and Rec
     var
         P: TestPage "XV Parent";
         Row: Record "XV Row";
@@ -2542,7 +2542,7 @@ codeunit 91387 "XV Tests"
     [Test]
     [HandlerFunctions('HLinkWriteAux')]
     procedure Page_Link_WriteAux()
-    // CLAIM: xRec read in cell Page_Link_WriteAux: the file header describes the cells.
+    // CLAIM: P.OpenLink.Invoke(); TestPage "XV Parent"; no start view call: the view and values each reader sees in xRec and Rec
     var
         P: TestPage "XV Parent";
         Row: Record "XV Row";
@@ -2566,7 +2566,7 @@ codeunit 91387 "XV Tests"
     [Test]
     [HandlerFunctions('HLinkAction')]
     procedure Page_Link_Action()
-    // CLAIM: xRec read in cell Page_Link_Action: the file header describes the cells.
+    // CLAIM: P.OpenLink.Invoke(); TestPage "XV Parent"; no start view call: the view and values each reader sees in xRec and Rec
     var
         P: TestPage "XV Parent";
         Row: Record "XV Row";
@@ -2590,7 +2590,7 @@ codeunit 91387 "XV Tests"
     [Test]
     [HandlerFunctions('HLinkTmpWrite')]
     procedure Page_LinkTmp_Write()
-    // CLAIM: xRec read in cell Page_LinkTmp_Write: the file header describes the cells.
+    // CLAIM: P.OpenLinkTmp.Invoke(); TestPage "XV Parent"; no start view call: the view and values each reader sees in xRec and Rec
     var
         P: TestPage "XV Parent";
         Row: Record "XV Row";
@@ -2614,7 +2614,7 @@ codeunit 91387 "XV Tests"
     [Test]
     [HandlerFunctions('HLinkTmpWriteAux')]
     procedure Page_LinkTmp_WriteAux()
-    // CLAIM: xRec read in cell Page_LinkTmp_WriteAux: the file header describes the cells.
+    // CLAIM: P.OpenLinkTmp.Invoke(); TestPage "XV Parent"; no start view call: the view and values each reader sees in xRec and Rec
     var
         P: TestPage "XV Parent";
         Row: Record "XV Row";
@@ -2638,7 +2638,7 @@ codeunit 91387 "XV Tests"
     [Test]
     [HandlerFunctions('HLinkTmpAction')]
     procedure Page_LinkTmp_Action()
-    // CLAIM: xRec read in cell Page_LinkTmp_Action: the file header describes the cells.
+    // CLAIM: P.OpenLinkTmp.Invoke(); TestPage "XV Parent"; no start view call: the view and values each reader sees in xRec and Rec
     var
         P: TestPage "XV Parent";
         Row: Record "XV Row";
@@ -2662,7 +2662,7 @@ codeunit 91387 "XV Tests"
     [Test]
     [HandlerFunctions('HLinkViewWrite')]
     procedure Page_LinkView_Write()
-    // CLAIM: xRec read in cell Page_LinkView_Write: the file header describes the cells.
+    // CLAIM: P.OpenLinkView.Invoke(); TestPage "XV Parent"; no start view call: the view and values each reader sees in xRec and Rec
     var
         P: TestPage "XV Parent";
         Row: Record "XV Row";
@@ -2686,7 +2686,7 @@ codeunit 91387 "XV Tests"
     [Test]
     [HandlerFunctions('HLinkViewWriteAux')]
     procedure Page_LinkView_WriteAux()
-    // CLAIM: xRec read in cell Page_LinkView_WriteAux: the file header describes the cells.
+    // CLAIM: P.OpenLinkView.Invoke(); TestPage "XV Parent"; no start view call: the view and values each reader sees in xRec and Rec
     var
         P: TestPage "XV Parent";
         Row: Record "XV Row";
@@ -2710,7 +2710,7 @@ codeunit 91387 "XV Tests"
     [Test]
     [HandlerFunctions('HLinkViewAction')]
     procedure Page_LinkView_Action()
-    // CLAIM: xRec read in cell Page_LinkView_Action: the file header describes the cells.
+    // CLAIM: P.OpenLinkView.Invoke(); TestPage "XV Parent"; no start view call: the view and values each reader sees in xRec and Rec
     var
         P: TestPage "XV Parent";
         Row: Record "XV Row";
@@ -2734,7 +2734,7 @@ codeunit 91387 "XV Tests"
     [Test]
     [HandlerFunctions('HLinkViewTmpWrite')]
     procedure Page_LinkViewTmp_Write()
-    // CLAIM: xRec read in cell Page_LinkViewTmp_Write: the file header describes the cells.
+    // CLAIM: P.OpenLinkViewTmp.Invoke(); TestPage "XV Parent"; no start view call: the view and values each reader sees in xRec and Rec
     var
         P: TestPage "XV Parent";
         Row: Record "XV Row";
@@ -2758,7 +2758,7 @@ codeunit 91387 "XV Tests"
     [Test]
     [HandlerFunctions('HLinkViewTmpWriteAux')]
     procedure Page_LinkViewTmp_WriteAux()
-    // CLAIM: xRec read in cell Page_LinkViewTmp_WriteAux: the file header describes the cells.
+    // CLAIM: P.OpenLinkViewTmp.Invoke(); TestPage "XV Parent"; no start view call: the view and values each reader sees in xRec and Rec
     var
         P: TestPage "XV Parent";
         Row: Record "XV Row";
@@ -2782,7 +2782,7 @@ codeunit 91387 "XV Tests"
     [Test]
     [HandlerFunctions('HLinkViewTmpAction')]
     procedure Page_LinkViewTmp_Action()
-    // CLAIM: xRec read in cell Page_LinkViewTmp_Action: the file header describes the cells.
+    // CLAIM: P.OpenLinkViewTmp.Invoke(); TestPage "XV Parent"; no start view call: the view and values each reader sees in xRec and Rec
     var
         P: TestPage "XV Parent";
         Row: Record "XV Row";
@@ -2805,7 +2805,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Num_Stored()
-    // CLAIM: xRec read in cell Num_Stored: the file header describes the cells.
+    // CLAIM: R.Validate(Num, 2.5); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -2823,7 +2823,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Num_Temp()
-    // CLAIM: xRec read in cell Num_Temp: the file header describes the cells.
+    // CLAIM: R.Validate(Num, 2.5); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -2841,7 +2841,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure NumT_Stored()
-    // CLAIM: xRec read in cell NumT_Stored: the file header describes the cells.
+    // CLAIM: R.Validate(NumT, 2.5); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -2859,7 +2859,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure NumT_Temp()
-    // CLAIM: xRec read in cell NumT_Temp: the file header describes the cells.
+    // CLAIM: R.Validate(NumT, 2.5); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -2877,7 +2877,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Dt_Stored()
-    // CLAIM: xRec read in cell Dt_Stored: the file header describes the cells.
+    // CLAIM: R.Validate(Dt, 20260202D); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -2895,7 +2895,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Dt_Temp()
-    // CLAIM: xRec read in cell Dt_Temp: the file header describes the cells.
+    // CLAIM: R.Validate(Dt, 20260202D); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -2913,7 +2913,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure DtT_Stored()
-    // CLAIM: xRec read in cell DtT_Stored: the file header describes the cells.
+    // CLAIM: R.Validate(DtT, 20260202D); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -2931,7 +2931,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure DtT_Temp()
-    // CLAIM: xRec read in cell DtT_Temp: the file header describes the cells.
+    // CLAIM: R.Validate(DtT, 20260202D); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -2949,7 +2949,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Flag_Stored()
-    // CLAIM: xRec read in cell Flag_Stored: the file header describes the cells.
+    // CLAIM: R.Validate(Flag, true); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -2967,7 +2967,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Flag_Temp()
-    // CLAIM: xRec read in cell Flag_Temp: the file header describes the cells.
+    // CLAIM: R.Validate(Flag, true); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -2985,7 +2985,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure FlagT_Stored()
-    // CLAIM: xRec read in cell FlagT_Stored: the file header describes the cells.
+    // CLAIM: R.Validate(FlagT, true); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3003,7 +3003,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure FlagT_Temp()
-    // CLAIM: xRec read in cell FlagT_Temp: the file header describes the cells.
+    // CLAIM: R.Validate(FlagT, true); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -3021,7 +3021,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Opt_Stored()
-    // CLAIM: xRec read in cell Opt_Stored: the file header describes the cells.
+    // CLAIM: R.Validate(Opt, R.Opt::B); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3039,7 +3039,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Opt_Temp()
-    // CLAIM: xRec read in cell Opt_Temp: the file header describes the cells.
+    // CLAIM: R.Validate(Opt, R.Opt::B); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -3057,7 +3057,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure OptT_Stored()
-    // CLAIM: xRec read in cell OptT_Stored: the file header describes the cells.
+    // CLAIM: R.Validate(OptT, R.OptT::B); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3075,7 +3075,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure OptT_Temp()
-    // CLAIM: xRec read in cell OptT_Temp: the file header describes the cells.
+    // CLAIM: R.Validate(OptT, R.OptT::B); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -3093,7 +3093,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure En_Stored()
-    // CLAIM: xRec read in cell En_Stored: the file header describes the cells.
+    // CLAIM: R.Validate(En, "XV Mode"::B); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3111,7 +3111,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure En_Temp()
-    // CLAIM: xRec read in cell En_Temp: the file header describes the cells.
+    // CLAIM: R.Validate(En, "XV Mode"::B); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -3129,7 +3129,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure EnT_Stored()
-    // CLAIM: xRec read in cell EnT_Stored: the file header describes the cells.
+    // CLAIM: R.Validate(EnT, "XV Mode"::B); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3147,7 +3147,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure EnT_Temp()
-    // CLAIM: xRec read in cell EnT_Temp: the file header describes the cells.
+    // CLAIM: R.Validate(EnT, "XV Mode"::B); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -3165,7 +3165,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Gid_Stored()
-    // CLAIM: xRec read in cell Gid_Stored: the file header describes the cells.
+    // CLAIM: R.Validate(Gid, G); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
         G: Guid;
@@ -3185,7 +3185,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Gid_Temp()
-    // CLAIM: xRec read in cell Gid_Temp: the file header describes the cells.
+    // CLAIM: R.Validate(Gid, G); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
         G: Guid;
@@ -3205,7 +3205,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure GidT_Stored()
-    // CLAIM: xRec read in cell GidT_Stored: the file header describes the cells.
+    // CLAIM: R.Validate(GidT, G); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
         G: Guid;
@@ -3225,7 +3225,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure GidT_Temp()
-    // CLAIM: xRec read in cell GidT_Temp: the file header describes the cells.
+    // CLAIM: R.Validate(GidT, G); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
         G: Guid;
@@ -3245,7 +3245,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Bl_Stored()
-    // CLAIM: xRec read in cell Bl_Stored: the file header describes the cells.
+    // CLAIM: R.Validate(Bl); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3263,7 +3263,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Bl_Temp()
-    // CLAIM: xRec read in cell Bl_Temp: the file header describes the cells.
+    // CLAIM: R.Validate(Bl); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -3281,7 +3281,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure BlT_Stored()
-    // CLAIM: xRec read in cell BlT_Stored: the file header describes the cells.
+    // CLAIM: R.Validate(BlT); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3299,7 +3299,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure BlT_Temp()
-    // CLAIM: xRec read in cell BlT_Temp: the file header describes the cells.
+    // CLAIM: R.Validate(BlT); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -3317,7 +3317,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Md_Stored()
-    // CLAIM: xRec read in cell Md_Stored: the file header describes the cells.
+    // CLAIM: R.Validate(Md); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3335,7 +3335,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Md_Temp()
-    // CLAIM: xRec read in cell Md_Temp: the file header describes the cells.
+    // CLAIM: R.Validate(Md); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -3353,7 +3353,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure MdT_Stored()
-    // CLAIM: xRec read in cell MdT_Stored: the file header describes the cells.
+    // CLAIM: R.Validate(MdT); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3371,7 +3371,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure MdT_Temp()
-    // CLAIM: xRec read in cell MdT_Temp: the file header describes the cells.
+    // CLAIM: R.Validate(MdT); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -3389,7 +3389,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure FF_Stored()
-    // CLAIM: xRec read in cell FF_Stored: the file header describes the cells.
+    // CLAIM: R.Validate(FF, 'x'); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3407,7 +3407,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure FF_Temp()
-    // CLAIM: xRec read in cell FF_Temp: the file header describes the cells.
+    // CLAIM: R.Validate(FF, 'x'); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -3425,7 +3425,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure FFT_Stored()
-    // CLAIM: xRec read in cell FFT_Stored: the file header describes the cells.
+    // CLAIM: R.Validate(FFT, 'x'); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3443,7 +3443,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure FFT_Temp()
-    // CLAIM: xRec read in cell FFT_Temp: the file header describes the cells.
+    // CLAIM: R.Validate(FFT, 'x'); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -3461,7 +3461,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Cnt_Stored()
-    // CLAIM: xRec read in cell Cnt_Stored: the file header describes the cells.
+    // CLAIM: R.Validate(Cnt, 5); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3480,7 +3480,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Cnt_Temp()
-    // CLAIM: xRec read in cell Cnt_Temp: the file header describes the cells.
+    // CLAIM: R.Validate(Cnt, 5); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -3499,7 +3499,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure CntT_Stored()
-    // CLAIM: xRec read in cell CntT_Stored: the file header describes the cells.
+    // CLAIM: R.Validate(CntT, 5); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3518,7 +3518,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure CntT_Temp()
-    // CLAIM: xRec read in cell CntT_Temp: the file header describes the cells.
+    // CLAIM: R.Validate(CntT, 5); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -3537,7 +3537,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure CntOne_Stored()
-    // CLAIM: xRec read in cell CntOne_Stored: the file header describes the cells.
+    // CLAIM: R.Validate(Cnt); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3556,7 +3556,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure CntOne_Temp()
-    // CLAIM: xRec read in cell CntOne_Temp: the file header describes the cells.
+    // CLAIM: R.Validate(Cnt); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -3575,7 +3575,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure CntTOne_Stored()
-    // CLAIM: xRec read in cell CntTOne_Stored: the file header describes the cells.
+    // CLAIM: R.Validate(CntT); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3594,7 +3594,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure CntTOne_Temp()
-    // CLAIM: xRec read in cell CntTOne_Temp: the file header describes the cells.
+    // CLAIM: R.Validate(CntT); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -3613,7 +3613,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure NumOne_Stored()
-    // CLAIM: xRec read in cell NumOne_Stored: the file header describes the cells.
+    // CLAIM: R.Validate(Num); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3631,7 +3631,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure NumOne_Temp()
-    // CLAIM: xRec read in cell NumOne_Temp: the file header describes the cells.
+    // CLAIM: R.Validate(Num); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -3649,7 +3649,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure NameOne_Stored()
-    // CLAIM: xRec read in cell NameOne_Stored: the file header describes the cells.
+    // CLAIM: R.Validate(Name); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3667,7 +3667,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure NameOne_Temp()
-    // CLAIM: xRec read in cell NameOne_Temp: the file header describes the cells.
+    // CLAIM: R.Validate(Name); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -3685,7 +3685,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Stored_None_B_range()
-    // CLAIM: xRec read in cell Chg_Stored_None_B_range: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('range', ''); stored table; no start view call: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3702,7 +3702,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Stored_None_B_key()
-    // CLAIM: xRec read in cell Chg_Stored_None_B_key: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('key', ''); stored table; no start view call: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3719,7 +3719,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Stored_None_B_mark()
-    // CLAIM: xRec read in cell Chg_Stored_None_B_mark: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('mark', ''); stored table; no start view call: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3736,7 +3736,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Stored_None_A_range()
-    // CLAIM: xRec read in cell Chg_Stored_None_A_range: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('', 'range'); stored table; no start view call: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3753,7 +3753,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Stored_None_A_key()
-    // CLAIM: xRec read in cell Chg_Stored_None_A_key: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('', 'key'); stored table; no start view call: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3770,7 +3770,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Stored_None_A_mark()
-    // CLAIM: xRec read in cell Chg_Stored_None_A_mark: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('', 'mark'); stored table; no start view call: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3787,7 +3787,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Stored_None_BA_rangekey()
-    // CLAIM: xRec read in cell Chg_Stored_None_BA_rangekey: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('range', 'key'); stored table; no start view call: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3804,7 +3804,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Stored_V1_B_range()
-    // CLAIM: xRec read in cell Chg_Stored_V1_B_range: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('range', ''); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3822,7 +3822,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Stored_V1_B_key()
-    // CLAIM: xRec read in cell Chg_Stored_V1_B_key: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('key', ''); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3840,7 +3840,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Stored_V1_B_mark()
-    // CLAIM: xRec read in cell Chg_Stored_V1_B_mark: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('mark', ''); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3858,7 +3858,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Stored_V1_A_range()
-    // CLAIM: xRec read in cell Chg_Stored_V1_A_range: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('', 'range'); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3876,7 +3876,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Stored_V1_A_key()
-    // CLAIM: xRec read in cell Chg_Stored_V1_A_key: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('', 'key'); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3894,7 +3894,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Stored_V1_A_mark()
-    // CLAIM: xRec read in cell Chg_Stored_V1_A_mark: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('', 'mark'); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3912,7 +3912,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Stored_V1_B_reset()
-    // CLAIM: xRec read in cell Chg_Stored_V1_B_reset: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('reset', ''); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3930,7 +3930,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Stored_V1_A_reset()
-    // CLAIM: xRec read in cell Chg_Stored_V1_A_reset: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('', 'reset'); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3948,7 +3948,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Stored_V1_BA_rangekey()
-    // CLAIM: xRec read in cell Chg_Stored_V1_BA_rangekey: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('range', 'key'); stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row";
     begin
@@ -3966,7 +3966,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Temp_None_B_range()
-    // CLAIM: xRec read in cell Chg_Temp_None_B_range: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('range', ''); temporary variable of the stored table; no start view call: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -3983,7 +3983,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Temp_None_B_key()
-    // CLAIM: xRec read in cell Chg_Temp_None_B_key: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('key', ''); temporary variable of the stored table; no start view call: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -4000,7 +4000,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Temp_None_B_mark()
-    // CLAIM: xRec read in cell Chg_Temp_None_B_mark: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('mark', ''); temporary variable of the stored table; no start view call: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -4017,7 +4017,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Temp_None_A_range()
-    // CLAIM: xRec read in cell Chg_Temp_None_A_range: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('', 'range'); temporary variable of the stored table; no start view call: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -4034,7 +4034,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Temp_None_A_key()
-    // CLAIM: xRec read in cell Chg_Temp_None_A_key: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('', 'key'); temporary variable of the stored table; no start view call: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -4051,7 +4051,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Temp_None_A_mark()
-    // CLAIM: xRec read in cell Chg_Temp_None_A_mark: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('', 'mark'); temporary variable of the stored table; no start view call: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -4068,7 +4068,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Temp_None_BA_rangekey()
-    // CLAIM: xRec read in cell Chg_Temp_None_BA_rangekey: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('range', 'key'); temporary variable of the stored table; no start view call: the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -4085,7 +4085,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Temp_V1_B_range()
-    // CLAIM: xRec read in cell Chg_Temp_V1_B_range: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('range', ''); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -4103,7 +4103,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Temp_V1_B_key()
-    // CLAIM: xRec read in cell Chg_Temp_V1_B_key: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('key', ''); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -4121,7 +4121,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Temp_V1_B_mark()
-    // CLAIM: xRec read in cell Chg_Temp_V1_B_mark: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('mark', ''); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -4139,7 +4139,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Temp_V1_A_range()
-    // CLAIM: xRec read in cell Chg_Temp_V1_A_range: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('', 'range'); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -4157,7 +4157,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Temp_V1_A_key()
-    // CLAIM: xRec read in cell Chg_Temp_V1_A_key: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('', 'key'); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -4175,7 +4175,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Temp_V1_A_mark()
-    // CLAIM: xRec read in cell Chg_Temp_V1_A_mark: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('', 'mark'); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -4193,7 +4193,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Temp_V1_B_reset()
-    // CLAIM: xRec read in cell Chg_Temp_V1_B_reset: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('reset', ''); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -4211,7 +4211,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Temp_V1_A_reset()
-    // CLAIM: xRec read in cell Chg_Temp_V1_A_reset: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('', 'reset'); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin
@@ -4229,7 +4229,7 @@ codeunit 91387 "XV Tests"
 
     [Test]
     procedure Chg_Temp_V1_BA_rangekey()
-    // CLAIM: xRec read in cell Chg_Temp_V1_BA_rangekey: the file header describes the cells.
+    // CLAIM: R.Validate(Chg, 'n') with Log.SetModes('range', 'key'); temporary variable of the stored table; start view SetRange(Val): the view and values each reader sees in xRec and Rec
     var
         R: Record "XV Row" temporary;
     begin

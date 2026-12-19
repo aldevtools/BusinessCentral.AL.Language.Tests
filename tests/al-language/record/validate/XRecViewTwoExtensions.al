@@ -10,7 +10,7 @@
 //  reader of one Validate (every extension trigger, the base trigger, the subscribers, the table procedure) gets the one xRec: stored: the view of the record variable; temporary variable and temporary
 //  table: the default view (no filter, primary key, ascending, no marks, all rows) while Rec keeps its view. A view change made by one reader is seen by every later reader of the same Validate;
 //  on a stored record Rec shares it, on a temporary record Rec keeps its own view.
-// Not measured: a second app with its own table extension, extension order across apps, other field types (see XRecViewTwoExtensionsFieldTypes.al).
+// Not measured: a second app with its own table extension, extension order across apps, other field types (see XRecViewTwoExtensionsFieldTypes.al), extension-added fields (every cell uses a base field), Validate of an extension trigger field from a page, extension order inside one app (the extensions E1, E2, E3 differ in object id, name and file order together).
 // BC versions: 27, 28, 29
 
 codeunit 95007 "XE Log"
@@ -1338,7 +1338,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Stored_F1_1()
-    // CLAIM: xRec read in cell Ext_Stored_F1_1: the file header describes the cells.
+    // CLAIM: Validate of F1 with the extension validate triggers of that field; stored table; start view SetRange(Val): every reader gets the one xRec, same view and values
     var
         R: Record "XE Row";
     begin
@@ -1357,7 +1357,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Stored_F1_2()
-    // CLAIM: xRec read in cell Ext_Stored_F1_2: the file header describes the cells.
+    // CLAIM: Validate of F1 with the extension validate triggers of that field; stored table; start view key Val descending, marked only: every reader gets the one xRec, same view and values
     var
         R: Record "XE Row";
     begin
@@ -1376,7 +1376,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Stored_F2_1()
-    // CLAIM: xRec read in cell Ext_Stored_F2_1: the file header describes the cells.
+    // CLAIM: Validate of F2 with the extension validate triggers of that field; stored table; start view SetRange(Val): every reader gets the one xRec, same view and values
     var
         R: Record "XE Row";
     begin
@@ -1395,7 +1395,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Stored_F2_2()
-    // CLAIM: xRec read in cell Ext_Stored_F2_2: the file header describes the cells.
+    // CLAIM: Validate of F2 with the extension validate triggers of that field; stored table; start view key Val descending, marked only: every reader gets the one xRec, same view and values
     var
         R: Record "XE Row";
     begin
@@ -1414,7 +1414,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Stored_F3_1()
-    // CLAIM: xRec read in cell Ext_Stored_F3_1: the file header describes the cells.
+    // CLAIM: Validate of F3 with the extension validate triggers of that field; stored table; start view SetRange(Val): every reader gets the one xRec, same view and values
     var
         R: Record "XE Row";
     begin
@@ -1433,7 +1433,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Stored_F3_2()
-    // CLAIM: xRec read in cell Ext_Stored_F3_2: the file header describes the cells.
+    // CLAIM: Validate of F3 with the extension validate triggers of that field; stored table; start view key Val descending, marked only: every reader gets the one xRec, same view and values
     var
         R: Record "XE Row";
     begin
@@ -1452,7 +1452,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Stored_F4_1()
-    // CLAIM: xRec read in cell Ext_Stored_F4_1: the file header describes the cells.
+    // CLAIM: Validate of F4 with the extension validate triggers of that field; stored table; start view SetRange(Val): every reader gets the one xRec, same view and values
     var
         R: Record "XE Row";
     begin
@@ -1471,7 +1471,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Stored_F4_2()
-    // CLAIM: xRec read in cell Ext_Stored_F4_2: the file header describes the cells.
+    // CLAIM: Validate of F4 with the extension validate triggers of that field; stored table; start view key Val descending, marked only: every reader gets the one xRec, same view and values
     var
         R: Record "XE Row";
     begin
@@ -1490,7 +1490,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Stored_F5_1()
-    // CLAIM: xRec read in cell Ext_Stored_F5_1: the file header describes the cells.
+    // CLAIM: Validate of F5 with the extension validate triggers of that field; stored table; start view SetRange(Val): every reader gets the one xRec, same view and values
     var
         R: Record "XE Row";
     begin
@@ -1509,7 +1509,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Stored_F5_2()
-    // CLAIM: xRec read in cell Ext_Stored_F5_2: the file header describes the cells.
+    // CLAIM: Validate of F5 with the extension validate triggers of that field; stored table; start view key Val descending, marked only: every reader gets the one xRec, same view and values
     var
         R: Record "XE Row";
     begin
@@ -1528,7 +1528,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Stored_F6_1()
-    // CLAIM: xRec read in cell Ext_Stored_F6_1: the file header describes the cells.
+    // CLAIM: Validate of F6 with the extension validate triggers of that field; stored table; start view SetRange(Val): every reader gets the one xRec, same view and values
     var
         R: Record "XE Row";
     begin
@@ -1547,7 +1547,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Stored_F6_2()
-    // CLAIM: xRec read in cell Ext_Stored_F6_2: the file header describes the cells.
+    // CLAIM: Validate of F6 with the extension validate triggers of that field; stored table; start view key Val descending, marked only: every reader gets the one xRec, same view and values
     var
         R: Record "XE Row";
     begin
@@ -1566,7 +1566,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Stored_F7_1()
-    // CLAIM: xRec read in cell Ext_Stored_F7_1: the file header describes the cells.
+    // CLAIM: Validate of F7 with the extension validate triggers of that field; stored table; start view SetRange(Val): every reader gets the one xRec, same view and values
     var
         R: Record "XE Row";
     begin
@@ -1586,7 +1586,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Stored_F7_2()
-    // CLAIM: xRec read in cell Ext_Stored_F7_2: the file header describes the cells.
+    // CLAIM: Validate of F7 with the extension validate triggers of that field; stored table; start view key Val descending, marked only: every reader gets the one xRec, same view and values
     var
         R: Record "XE Row";
     begin
@@ -1606,7 +1606,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Stored_F8_1()
-    // CLAIM: xRec read in cell Ext_Stored_F8_1: the file header describes the cells.
+    // CLAIM: Validate of F8 with the extension validate triggers of that field; stored table; start view SetRange(Val): every reader gets the one xRec, same view and values
     var
         R: Record "XE Row";
     begin
@@ -1625,7 +1625,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Stored_F8_2()
-    // CLAIM: xRec read in cell Ext_Stored_F8_2: the file header describes the cells.
+    // CLAIM: Validate of F8 with the extension validate triggers of that field; stored table; start view key Val descending, marked only: every reader gets the one xRec, same view and values
     var
         R: Record "XE Row";
     begin
@@ -1644,7 +1644,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Stored_F9_1()
-    // CLAIM: xRec read in cell Ext_Stored_F9_1: the file header describes the cells.
+    // CLAIM: Validate of F9 with the extension validate triggers of that field; stored table; start view SetRange(Val): every reader gets the one xRec, same view and values
     var
         R: Record "XE Row";
     begin
@@ -1663,7 +1663,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Stored_F9_2()
-    // CLAIM: xRec read in cell Ext_Stored_F9_2: the file header describes the cells.
+    // CLAIM: Validate of F9 with the extension validate triggers of that field; stored table; start view key Val descending, marked only: every reader gets the one xRec, same view and values
     var
         R: Record "XE Row";
     begin
@@ -1683,7 +1683,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Stored_F10_1()
-    // CLAIM: xRec read in cell Ext_Stored_F10_1: the file header describes the cells.
+    // CLAIM: Validate of F10 with the extension validate triggers of that field; stored table; start view SetRange(Val): every reader gets the one xRec, same view and values
     var
         R: Record "XE Row";
     begin
@@ -1702,7 +1702,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Stored_F10_2()
-    // CLAIM: xRec read in cell Ext_Stored_F10_2: the file header describes the cells.
+    // CLAIM: Validate of F10 with the extension validate triggers of that field; stored table; start view key Val descending, marked only: every reader gets the one xRec, same view and values
     var
         R: Record "XE Row";
     begin
@@ -1721,7 +1721,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Temp_F1_1()
-    // CLAIM: xRec read in cell Ext_Temp_F1_1: the file header describes the cells.
+    // CLAIM: Validate of F1 with the extension validate triggers of that field; temporary variable of the stored table; start view SetRange(Val): every reader gets the one xRec, same view and values
     var
         R: Record "XE Row" temporary;
     begin
@@ -1740,7 +1740,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Temp_F1_2()
-    // CLAIM: xRec read in cell Ext_Temp_F1_2: the file header describes the cells.
+    // CLAIM: Validate of F1 with the extension validate triggers of that field; temporary variable of the stored table; start view key Val descending, marked only: every reader gets the one xRec, same view and values
     var
         R: Record "XE Row" temporary;
     begin
@@ -1759,7 +1759,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Temp_F2_1()
-    // CLAIM: xRec read in cell Ext_Temp_F2_1: the file header describes the cells.
+    // CLAIM: Validate of F2 with the extension validate triggers of that field; temporary variable of the stored table; start view SetRange(Val): every reader gets the one xRec, same view and values
     var
         R: Record "XE Row" temporary;
     begin
@@ -1778,7 +1778,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Temp_F2_2()
-    // CLAIM: xRec read in cell Ext_Temp_F2_2: the file header describes the cells.
+    // CLAIM: Validate of F2 with the extension validate triggers of that field; temporary variable of the stored table; start view key Val descending, marked only: every reader gets the one xRec, same view and values
     var
         R: Record "XE Row" temporary;
     begin
@@ -1797,7 +1797,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Temp_F3_1()
-    // CLAIM: xRec read in cell Ext_Temp_F3_1: the file header describes the cells.
+    // CLAIM: Validate of F3 with the extension validate triggers of that field; temporary variable of the stored table; start view SetRange(Val): every reader gets the one xRec, same view and values
     var
         R: Record "XE Row" temporary;
     begin
@@ -1816,7 +1816,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Temp_F3_2()
-    // CLAIM: xRec read in cell Ext_Temp_F3_2: the file header describes the cells.
+    // CLAIM: Validate of F3 with the extension validate triggers of that field; temporary variable of the stored table; start view key Val descending, marked only: every reader gets the one xRec, same view and values
     var
         R: Record "XE Row" temporary;
     begin
@@ -1835,7 +1835,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Temp_F4_1()
-    // CLAIM: xRec read in cell Ext_Temp_F4_1: the file header describes the cells.
+    // CLAIM: Validate of F4 with the extension validate triggers of that field; temporary variable of the stored table; start view SetRange(Val): every reader gets the one xRec, same view and values
     var
         R: Record "XE Row" temporary;
     begin
@@ -1854,7 +1854,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Temp_F4_2()
-    // CLAIM: xRec read in cell Ext_Temp_F4_2: the file header describes the cells.
+    // CLAIM: Validate of F4 with the extension validate triggers of that field; temporary variable of the stored table; start view key Val descending, marked only: every reader gets the one xRec, same view and values
     var
         R: Record "XE Row" temporary;
     begin
@@ -1873,7 +1873,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Temp_F5_1()
-    // CLAIM: xRec read in cell Ext_Temp_F5_1: the file header describes the cells.
+    // CLAIM: Validate of F5 with the extension validate triggers of that field; temporary variable of the stored table; start view SetRange(Val): every reader gets the one xRec, same view and values
     var
         R: Record "XE Row" temporary;
     begin
@@ -1892,7 +1892,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Temp_F5_2()
-    // CLAIM: xRec read in cell Ext_Temp_F5_2: the file header describes the cells.
+    // CLAIM: Validate of F5 with the extension validate triggers of that field; temporary variable of the stored table; start view key Val descending, marked only: every reader gets the one xRec, same view and values
     var
         R: Record "XE Row" temporary;
     begin
@@ -1911,7 +1911,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Temp_F6_1()
-    // CLAIM: xRec read in cell Ext_Temp_F6_1: the file header describes the cells.
+    // CLAIM: Validate of F6 with the extension validate triggers of that field; temporary variable of the stored table; start view SetRange(Val): every reader gets the one xRec, same view and values
     var
         R: Record "XE Row" temporary;
     begin
@@ -1930,7 +1930,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Temp_F6_2()
-    // CLAIM: xRec read in cell Ext_Temp_F6_2: the file header describes the cells.
+    // CLAIM: Validate of F6 with the extension validate triggers of that field; temporary variable of the stored table; start view key Val descending, marked only: every reader gets the one xRec, same view and values
     var
         R: Record "XE Row" temporary;
     begin
@@ -1949,7 +1949,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Temp_F7_1()
-    // CLAIM: xRec read in cell Ext_Temp_F7_1: the file header describes the cells.
+    // CLAIM: Validate of F7 with the extension validate triggers of that field; temporary variable of the stored table; start view SetRange(Val): every reader gets the one xRec, same view and values
     var
         R: Record "XE Row" temporary;
     begin
@@ -1968,7 +1968,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Temp_F7_2()
-    // CLAIM: xRec read in cell Ext_Temp_F7_2: the file header describes the cells.
+    // CLAIM: Validate of F7 with the extension validate triggers of that field; temporary variable of the stored table; start view key Val descending, marked only: every reader gets the one xRec, same view and values
     var
         R: Record "XE Row" temporary;
     begin
@@ -1988,7 +1988,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Temp_F8_1()
-    // CLAIM: xRec read in cell Ext_Temp_F8_1: the file header describes the cells.
+    // CLAIM: Validate of F8 with the extension validate triggers of that field; temporary variable of the stored table; start view SetRange(Val): every reader gets the one xRec, same view and values
     var
         R: Record "XE Row" temporary;
     begin
@@ -2007,7 +2007,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Temp_F8_2()
-    // CLAIM: xRec read in cell Ext_Temp_F8_2: the file header describes the cells.
+    // CLAIM: Validate of F8 with the extension validate triggers of that field; temporary variable of the stored table; start view key Val descending, marked only: every reader gets the one xRec, same view and values
     var
         R: Record "XE Row" temporary;
     begin
@@ -2026,7 +2026,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Temp_F9_1()
-    // CLAIM: xRec read in cell Ext_Temp_F9_1: the file header describes the cells.
+    // CLAIM: Validate of F9 with the extension validate triggers of that field; temporary variable of the stored table; start view SetRange(Val): every reader gets the one xRec, same view and values
     var
         R: Record "XE Row" temporary;
     begin
@@ -2045,7 +2045,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Temp_F9_2()
-    // CLAIM: xRec read in cell Ext_Temp_F9_2: the file header describes the cells.
+    // CLAIM: Validate of F9 with the extension validate triggers of that field; temporary variable of the stored table; start view key Val descending, marked only: every reader gets the one xRec, same view and values
     var
         R: Record "XE Row" temporary;
     begin
@@ -2064,7 +2064,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Temp_F10_1()
-    // CLAIM: xRec read in cell Ext_Temp_F10_1: the file header describes the cells.
+    // CLAIM: Validate of F10 with the extension validate triggers of that field; temporary variable of the stored table; start view SetRange(Val): every reader gets the one xRec, same view and values
     var
         R: Record "XE Row" temporary;
     begin
@@ -2083,7 +2083,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_Temp_F10_2()
-    // CLAIM: xRec read in cell Ext_Temp_F10_2: the file header describes the cells.
+    // CLAIM: Validate of F10 with the extension validate triggers of that field; temporary variable of the stored table; start view key Val descending, marked only: every reader gets the one xRec, same view and values
     var
         R: Record "XE Row" temporary;
     begin
@@ -2102,7 +2102,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_TblTemp_F1_1()
-    // CLAIM: xRec read in cell Ext_TblTemp_F1_1: the file header describes the cells.
+    // CLAIM: Validate of F1 with the extension validate triggers of that field; table with TableType Temporary; start view SetRange(Val): every reader gets the one xRec, same view and values
     var
         R: Record "XE TRow";
     begin
@@ -2121,7 +2121,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_TblTemp_F1_2()
-    // CLAIM: xRec read in cell Ext_TblTemp_F1_2: the file header describes the cells.
+    // CLAIM: Validate of F1 with the extension validate triggers of that field; table with TableType Temporary; start view key Val descending, marked only: every reader gets the one xRec, same view and values
     var
         R: Record "XE TRow";
     begin
@@ -2140,7 +2140,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_TblTemp_F2_1()
-    // CLAIM: xRec read in cell Ext_TblTemp_F2_1: the file header describes the cells.
+    // CLAIM: Validate of F2 with the extension validate triggers of that field; table with TableType Temporary; start view SetRange(Val): every reader gets the one xRec, same view and values
     var
         R: Record "XE TRow";
     begin
@@ -2159,7 +2159,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_TblTemp_F2_2()
-    // CLAIM: xRec read in cell Ext_TblTemp_F2_2: the file header describes the cells.
+    // CLAIM: Validate of F2 with the extension validate triggers of that field; table with TableType Temporary; start view key Val descending, marked only: every reader gets the one xRec, same view and values
     var
         R: Record "XE TRow";
     begin
@@ -2178,7 +2178,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_TblTemp_F3_1()
-    // CLAIM: xRec read in cell Ext_TblTemp_F3_1: the file header describes the cells.
+    // CLAIM: Validate of F3 with the extension validate triggers of that field; table with TableType Temporary; start view SetRange(Val): every reader gets the one xRec, same view and values
     var
         R: Record "XE TRow";
     begin
@@ -2197,7 +2197,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_TblTemp_F3_2()
-    // CLAIM: xRec read in cell Ext_TblTemp_F3_2: the file header describes the cells.
+    // CLAIM: Validate of F3 with the extension validate triggers of that field; table with TableType Temporary; start view key Val descending, marked only: every reader gets the one xRec, same view and values
     var
         R: Record "XE TRow";
     begin
@@ -2216,7 +2216,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_TblTemp_F4_1()
-    // CLAIM: xRec read in cell Ext_TblTemp_F4_1: the file header describes the cells.
+    // CLAIM: Validate of F4 with the extension validate triggers of that field; table with TableType Temporary; start view SetRange(Val): every reader gets the one xRec, same view and values
     var
         R: Record "XE TRow";
     begin
@@ -2235,7 +2235,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_TblTemp_F4_2()
-    // CLAIM: xRec read in cell Ext_TblTemp_F4_2: the file header describes the cells.
+    // CLAIM: Validate of F4 with the extension validate triggers of that field; table with TableType Temporary; start view key Val descending, marked only: every reader gets the one xRec, same view and values
     var
         R: Record "XE TRow";
     begin
@@ -2254,7 +2254,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_TblTemp_F5_1()
-    // CLAIM: xRec read in cell Ext_TblTemp_F5_1: the file header describes the cells.
+    // CLAIM: Validate of F5 with the extension validate triggers of that field; table with TableType Temporary; start view SetRange(Val): every reader gets the one xRec, same view and values
     var
         R: Record "XE TRow";
     begin
@@ -2273,7 +2273,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_TblTemp_F5_2()
-    // CLAIM: xRec read in cell Ext_TblTemp_F5_2: the file header describes the cells.
+    // CLAIM: Validate of F5 with the extension validate triggers of that field; table with TableType Temporary; start view key Val descending, marked only: every reader gets the one xRec, same view and values
     var
         R: Record "XE TRow";
     begin
@@ -2292,7 +2292,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_TblTemp_F6_1()
-    // CLAIM: xRec read in cell Ext_TblTemp_F6_1: the file header describes the cells.
+    // CLAIM: Validate of F6 with the extension validate triggers of that field; table with TableType Temporary; start view SetRange(Val): every reader gets the one xRec, same view and values
     var
         R: Record "XE TRow";
     begin
@@ -2311,7 +2311,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_TblTemp_F6_2()
-    // CLAIM: xRec read in cell Ext_TblTemp_F6_2: the file header describes the cells.
+    // CLAIM: Validate of F6 with the extension validate triggers of that field; table with TableType Temporary; start view key Val descending, marked only: every reader gets the one xRec, same view and values
     var
         R: Record "XE TRow";
     begin
@@ -2330,7 +2330,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_TblTemp_F7_1()
-    // CLAIM: xRec read in cell Ext_TblTemp_F7_1: the file header describes the cells.
+    // CLAIM: Validate of F7 with the extension validate triggers of that field; table with TableType Temporary; start view SetRange(Val): every reader gets the one xRec, same view and values
     var
         R: Record "XE TRow";
     begin
@@ -2349,7 +2349,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_TblTemp_F7_2()
-    // CLAIM: xRec read in cell Ext_TblTemp_F7_2: the file header describes the cells.
+    // CLAIM: Validate of F7 with the extension validate triggers of that field; table with TableType Temporary; start view key Val descending, marked only: every reader gets the one xRec, same view and values
     var
         R: Record "XE TRow";
     begin
@@ -2369,7 +2369,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_TblTemp_F8_1()
-    // CLAIM: xRec read in cell Ext_TblTemp_F8_1: the file header describes the cells.
+    // CLAIM: Validate of F8 with the extension validate triggers of that field; table with TableType Temporary; start view SetRange(Val): every reader gets the one xRec, same view and values
     var
         R: Record "XE TRow";
     begin
@@ -2388,7 +2388,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_TblTemp_F8_2()
-    // CLAIM: xRec read in cell Ext_TblTemp_F8_2: the file header describes the cells.
+    // CLAIM: Validate of F8 with the extension validate triggers of that field; table with TableType Temporary; start view key Val descending, marked only: every reader gets the one xRec, same view and values
     var
         R: Record "XE TRow";
     begin
@@ -2407,7 +2407,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_TblTemp_F9_1()
-    // CLAIM: xRec read in cell Ext_TblTemp_F9_1: the file header describes the cells.
+    // CLAIM: Validate of F9 with the extension validate triggers of that field; table with TableType Temporary; start view SetRange(Val): every reader gets the one xRec, same view and values
     var
         R: Record "XE TRow";
     begin
@@ -2426,7 +2426,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_TblTemp_F9_2()
-    // CLAIM: xRec read in cell Ext_TblTemp_F9_2: the file header describes the cells.
+    // CLAIM: Validate of F9 with the extension validate triggers of that field; table with TableType Temporary; start view key Val descending, marked only: every reader gets the one xRec, same view and values
     var
         R: Record "XE TRow";
     begin
@@ -2445,7 +2445,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_TblTemp_F10_1()
-    // CLAIM: xRec read in cell Ext_TblTemp_F10_1: the file header describes the cells.
+    // CLAIM: Validate of F10 with the extension validate triggers of that field; table with TableType Temporary; start view SetRange(Val): every reader gets the one xRec, same view and values
     var
         R: Record "XE TRow";
     begin
@@ -2464,7 +2464,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Ext_TblTemp_F10_2()
-    // CLAIM: xRec read in cell Ext_TblTemp_F10_2: the file header describes the cells.
+    // CLAIM: Validate of F10 with the extension validate triggers of that field; table with TableType Temporary; start view key Val descending, marked only: every reader gets the one xRec, same view and values
     var
         R: Record "XE TRow";
     begin
@@ -2483,7 +2483,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Chgnone_Stored_C1_1()
-    // CLAIM: xRec read in cell Chgnone_Stored_C1_1: the file header describes the cells.
+    // CLAIM: Validate of C1, no reader changes the view of xRec; stored table; start view SetRange(Val): control for the Chg cells
     var
         R: Record "XE Row";
     begin
@@ -2503,7 +2503,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Chgnone_Stored_C1_2()
-    // CLAIM: xRec read in cell Chgnone_Stored_C1_2: the file header describes the cells.
+    // CLAIM: Validate of C1, no reader changes the view of xRec; stored table; start view key Val descending, marked only: control for the Chg cells
     var
         R: Record "XE Row";
     begin
@@ -2523,7 +2523,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgBrange_Stored_C1_1()
-    // CLAIM: xRec read in cell ChgBrange_Stored_C1_1: the file header describes the cells.
+    // CLAIM: the extension E1 OnBeforeValidate trigger changes the view of xRec with SetRange; stored table; start view SetRange(Val): which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row";
     begin
@@ -2543,7 +2543,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgBrange_Stored_C1_2()
-    // CLAIM: xRec read in cell ChgBrange_Stored_C1_2: the file header describes the cells.
+    // CLAIM: the extension E1 OnBeforeValidate trigger changes the view of xRec with SetRange; stored table; start view key Val descending, marked only: which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row";
     begin
@@ -2568,7 +2568,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgBreset_Stored_C1_1()
-    // CLAIM: xRec read in cell ChgBreset_Stored_C1_1: the file header describes the cells.
+    // CLAIM: the extension E1 OnBeforeValidate trigger changes the view of xRec with Reset; stored table; start view SetRange(Val): which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row";
     begin
@@ -2588,7 +2588,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgBreset_Stored_C1_2()
-    // CLAIM: xRec read in cell ChgBreset_Stored_C1_2: the file header describes the cells.
+    // CLAIM: the extension E1 OnBeforeValidate trigger changes the view of xRec with Reset; stored table; start view key Val descending, marked only: which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row";
     begin
@@ -2608,7 +2608,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgBkey_Stored_C1_1()
-    // CLAIM: xRec read in cell ChgBkey_Stored_C1_1: the file header describes the cells.
+    // CLAIM: the extension E1 OnBeforeValidate trigger changes the view of xRec with SetCurrentKey with Ascending(false); stored table; start view SetRange(Val): which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row";
     begin
@@ -2628,7 +2628,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgBkey_Stored_C1_2()
-    // CLAIM: xRec read in cell ChgBkey_Stored_C1_2: the file header describes the cells.
+    // CLAIM: the extension E1 OnBeforeValidate trigger changes the view of xRec with SetCurrentKey with Ascending(false); stored table; start view key Val descending, marked only: which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row";
     begin
@@ -2648,7 +2648,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgBmark_Stored_C1_1()
-    // CLAIM: xRec read in cell ChgBmark_Stored_C1_1: the file header describes the cells.
+    // CLAIM: the extension E1 OnBeforeValidate trigger changes the view of xRec with Mark with MarkedOnly; stored table; start view SetRange(Val): which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row";
     begin
@@ -2673,7 +2673,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgBmark_Stored_C1_2()
-    // CLAIM: xRec read in cell ChgBmark_Stored_C1_2: the file header describes the cells.
+    // CLAIM: the extension E1 OnBeforeValidate trigger changes the view of xRec with Mark with MarkedOnly; stored table; start view key Val descending, marked only: which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row";
     begin
@@ -2693,7 +2693,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgArange_Stored_C1_1()
-    // CLAIM: xRec read in cell ChgArange_Stored_C1_1: the file header describes the cells.
+    // CLAIM: the extension E1 OnAfterValidate trigger changes the view of xRec with SetRange; stored table; start view SetRange(Val): which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row";
     begin
@@ -2713,7 +2713,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgArange_Stored_C1_2()
-    // CLAIM: xRec read in cell ChgArange_Stored_C1_2: the file header describes the cells.
+    // CLAIM: the extension E1 OnAfterValidate trigger changes the view of xRec with SetRange; stored table; start view key Val descending, marked only: which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row";
     begin
@@ -2733,7 +2733,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgAreset_Stored_C1_1()
-    // CLAIM: xRec read in cell ChgAreset_Stored_C1_1: the file header describes the cells.
+    // CLAIM: the extension E1 OnAfterValidate trigger changes the view of xRec with Reset; stored table; start view SetRange(Val): which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row";
     begin
@@ -2753,7 +2753,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgAreset_Stored_C1_2()
-    // CLAIM: xRec read in cell ChgAreset_Stored_C1_2: the file header describes the cells.
+    // CLAIM: the extension E1 OnAfterValidate trigger changes the view of xRec with Reset; stored table; start view key Val descending, marked only: which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row";
     begin
@@ -2773,7 +2773,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgAkey_Stored_C1_1()
-    // CLAIM: xRec read in cell ChgAkey_Stored_C1_1: the file header describes the cells.
+    // CLAIM: the extension E1 OnAfterValidate trigger changes the view of xRec with SetCurrentKey with Ascending(false); stored table; start view SetRange(Val): which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row";
     begin
@@ -2793,7 +2793,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgAkey_Stored_C1_2()
-    // CLAIM: xRec read in cell ChgAkey_Stored_C1_2: the file header describes the cells.
+    // CLAIM: the extension E1 OnAfterValidate trigger changes the view of xRec with SetCurrentKey with Ascending(false); stored table; start view key Val descending, marked only: which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row";
     begin
@@ -2813,7 +2813,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgAmark_Stored_C1_1()
-    // CLAIM: xRec read in cell ChgAmark_Stored_C1_1: the file header describes the cells.
+    // CLAIM: the extension E1 OnAfterValidate trigger changes the view of xRec with Mark with MarkedOnly; stored table; start view SetRange(Val): which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row";
     begin
@@ -2833,7 +2833,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgAmark_Stored_C1_2()
-    // CLAIM: xRec read in cell ChgAmark_Stored_C1_2: the file header describes the cells.
+    // CLAIM: the extension E1 OnAfterValidate trigger changes the view of xRec with Mark with MarkedOnly; stored table; start view key Val descending, marked only: which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row";
     begin
@@ -2853,7 +2853,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Chgnone_Temp_C1_1()
-    // CLAIM: xRec read in cell Chgnone_Temp_C1_1: the file header describes the cells.
+    // CLAIM: Validate of C1, no reader changes the view of xRec; temporary variable of the stored table; start view SetRange(Val): control for the Chg cells
     var
         R: Record "XE Row" temporary;
     begin
@@ -2873,7 +2873,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Chgnone_Temp_C1_2()
-    // CLAIM: xRec read in cell Chgnone_Temp_C1_2: the file header describes the cells.
+    // CLAIM: Validate of C1, no reader changes the view of xRec; temporary variable of the stored table; start view key Val descending, marked only: control for the Chg cells
     var
         R: Record "XE Row" temporary;
     begin
@@ -2893,7 +2893,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgBrange_Temp_C1_1()
-    // CLAIM: xRec read in cell ChgBrange_Temp_C1_1: the file header describes the cells.
+    // CLAIM: the extension E1 OnBeforeValidate trigger changes the view of xRec with SetRange; temporary variable of the stored table; start view SetRange(Val): which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row" temporary;
     begin
@@ -2913,7 +2913,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgBrange_Temp_C1_2()
-    // CLAIM: xRec read in cell ChgBrange_Temp_C1_2: the file header describes the cells.
+    // CLAIM: the extension E1 OnBeforeValidate trigger changes the view of xRec with SetRange; temporary variable of the stored table; start view key Val descending, marked only: which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row" temporary;
     begin
@@ -2933,7 +2933,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgBreset_Temp_C1_1()
-    // CLAIM: xRec read in cell ChgBreset_Temp_C1_1: the file header describes the cells.
+    // CLAIM: the extension E1 OnBeforeValidate trigger changes the view of xRec with Reset; temporary variable of the stored table; start view SetRange(Val): which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row" temporary;
     begin
@@ -2953,7 +2953,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgBreset_Temp_C1_2()
-    // CLAIM: xRec read in cell ChgBreset_Temp_C1_2: the file header describes the cells.
+    // CLAIM: the extension E1 OnBeforeValidate trigger changes the view of xRec with Reset; temporary variable of the stored table; start view key Val descending, marked only: which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row" temporary;
     begin
@@ -2973,7 +2973,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgBkey_Temp_C1_1()
-    // CLAIM: xRec read in cell ChgBkey_Temp_C1_1: the file header describes the cells.
+    // CLAIM: the extension E1 OnBeforeValidate trigger changes the view of xRec with SetCurrentKey with Ascending(false); temporary variable of the stored table; start view SetRange(Val): which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row" temporary;
     begin
@@ -2993,7 +2993,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgBkey_Temp_C1_2()
-    // CLAIM: xRec read in cell ChgBkey_Temp_C1_2: the file header describes the cells.
+    // CLAIM: the extension E1 OnBeforeValidate trigger changes the view of xRec with SetCurrentKey with Ascending(false); temporary variable of the stored table; start view key Val descending, marked only: which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row" temporary;
     begin
@@ -3013,7 +3013,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgBmark_Temp_C1_1()
-    // CLAIM: xRec read in cell ChgBmark_Temp_C1_1: the file header describes the cells.
+    // CLAIM: the extension E1 OnBeforeValidate trigger changes the view of xRec with Mark with MarkedOnly; temporary variable of the stored table; start view SetRange(Val): which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row" temporary;
     begin
@@ -3033,7 +3033,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgBmark_Temp_C1_2()
-    // CLAIM: xRec read in cell ChgBmark_Temp_C1_2: the file header describes the cells.
+    // CLAIM: the extension E1 OnBeforeValidate trigger changes the view of xRec with Mark with MarkedOnly; temporary variable of the stored table; start view key Val descending, marked only: which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row" temporary;
     begin
@@ -3053,7 +3053,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgArange_Temp_C1_1()
-    // CLAIM: xRec read in cell ChgArange_Temp_C1_1: the file header describes the cells.
+    // CLAIM: the extension E1 OnAfterValidate trigger changes the view of xRec with SetRange; temporary variable of the stored table; start view SetRange(Val): which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row" temporary;
     begin
@@ -3073,7 +3073,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgArange_Temp_C1_2()
-    // CLAIM: xRec read in cell ChgArange_Temp_C1_2: the file header describes the cells.
+    // CLAIM: the extension E1 OnAfterValidate trigger changes the view of xRec with SetRange; temporary variable of the stored table; start view key Val descending, marked only: which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row" temporary;
     begin
@@ -3093,7 +3093,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgAreset_Temp_C1_1()
-    // CLAIM: xRec read in cell ChgAreset_Temp_C1_1: the file header describes the cells.
+    // CLAIM: the extension E1 OnAfterValidate trigger changes the view of xRec with Reset; temporary variable of the stored table; start view SetRange(Val): which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row" temporary;
     begin
@@ -3113,7 +3113,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgAreset_Temp_C1_2()
-    // CLAIM: xRec read in cell ChgAreset_Temp_C1_2: the file header describes the cells.
+    // CLAIM: the extension E1 OnAfterValidate trigger changes the view of xRec with Reset; temporary variable of the stored table; start view key Val descending, marked only: which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row" temporary;
     begin
@@ -3133,7 +3133,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgAkey_Temp_C1_1()
-    // CLAIM: xRec read in cell ChgAkey_Temp_C1_1: the file header describes the cells.
+    // CLAIM: the extension E1 OnAfterValidate trigger changes the view of xRec with SetCurrentKey with Ascending(false); temporary variable of the stored table; start view SetRange(Val): which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row" temporary;
     begin
@@ -3153,7 +3153,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgAkey_Temp_C1_2()
-    // CLAIM: xRec read in cell ChgAkey_Temp_C1_2: the file header describes the cells.
+    // CLAIM: the extension E1 OnAfterValidate trigger changes the view of xRec with SetCurrentKey with Ascending(false); temporary variable of the stored table; start view key Val descending, marked only: which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row" temporary;
     begin
@@ -3173,7 +3173,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgAmark_Temp_C1_1()
-    // CLAIM: xRec read in cell ChgAmark_Temp_C1_1: the file header describes the cells.
+    // CLAIM: the extension E1 OnAfterValidate trigger changes the view of xRec with Mark with MarkedOnly; temporary variable of the stored table; start view SetRange(Val): which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row" temporary;
     begin
@@ -3193,7 +3193,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgAmark_Temp_C1_2()
-    // CLAIM: xRec read in cell ChgAmark_Temp_C1_2: the file header describes the cells.
+    // CLAIM: the extension E1 OnAfterValidate trigger changes the view of xRec with Mark with MarkedOnly; temporary variable of the stored table; start view key Val descending, marked only: which later readers of the same Validate see it, and Rec
     var
         R: Record "XE Row" temporary;
     begin
@@ -3213,7 +3213,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Chgnone_TblTemp_C1_1()
-    // CLAIM: xRec read in cell Chgnone_TblTemp_C1_1: the file header describes the cells.
+    // CLAIM: Validate of C1, no reader changes the view of xRec; table with TableType Temporary; start view SetRange(Val): control for the Chg cells
     var
         R: Record "XE TRow";
     begin
@@ -3233,7 +3233,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure Chgnone_TblTemp_C1_2()
-    // CLAIM: xRec read in cell Chgnone_TblTemp_C1_2: the file header describes the cells.
+    // CLAIM: Validate of C1, no reader changes the view of xRec; table with TableType Temporary; start view key Val descending, marked only: control for the Chg cells
     var
         R: Record "XE TRow";
     begin
@@ -3253,7 +3253,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgBrange_TblTemp_C1_1()
-    // CLAIM: xRec read in cell ChgBrange_TblTemp_C1_1: the file header describes the cells.
+    // CLAIM: the extension E1 OnBeforeValidate trigger changes the view of xRec with SetRange; table with TableType Temporary; start view SetRange(Val): which later readers of the same Validate see it, and Rec
     var
         R: Record "XE TRow";
     begin
@@ -3273,7 +3273,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgBrange_TblTemp_C1_2()
-    // CLAIM: xRec read in cell ChgBrange_TblTemp_C1_2: the file header describes the cells.
+    // CLAIM: the extension E1 OnBeforeValidate trigger changes the view of xRec with SetRange; table with TableType Temporary; start view key Val descending, marked only: which later readers of the same Validate see it, and Rec
     var
         R: Record "XE TRow";
     begin
@@ -3293,7 +3293,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgBreset_TblTemp_C1_1()
-    // CLAIM: xRec read in cell ChgBreset_TblTemp_C1_1: the file header describes the cells.
+    // CLAIM: the extension E1 OnBeforeValidate trigger changes the view of xRec with Reset; table with TableType Temporary; start view SetRange(Val): which later readers of the same Validate see it, and Rec
     var
         R: Record "XE TRow";
     begin
@@ -3313,7 +3313,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgBreset_TblTemp_C1_2()
-    // CLAIM: xRec read in cell ChgBreset_TblTemp_C1_2: the file header describes the cells.
+    // CLAIM: the extension E1 OnBeforeValidate trigger changes the view of xRec with Reset; table with TableType Temporary; start view key Val descending, marked only: which later readers of the same Validate see it, and Rec
     var
         R: Record "XE TRow";
     begin
@@ -3333,7 +3333,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgBkey_TblTemp_C1_1()
-    // CLAIM: xRec read in cell ChgBkey_TblTemp_C1_1: the file header describes the cells.
+    // CLAIM: the extension E1 OnBeforeValidate trigger changes the view of xRec with SetCurrentKey with Ascending(false); table with TableType Temporary; start view SetRange(Val): which later readers of the same Validate see it, and Rec
     var
         R: Record "XE TRow";
     begin
@@ -3353,7 +3353,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgBkey_TblTemp_C1_2()
-    // CLAIM: xRec read in cell ChgBkey_TblTemp_C1_2: the file header describes the cells.
+    // CLAIM: the extension E1 OnBeforeValidate trigger changes the view of xRec with SetCurrentKey with Ascending(false); table with TableType Temporary; start view key Val descending, marked only: which later readers of the same Validate see it, and Rec
     var
         R: Record "XE TRow";
     begin
@@ -3373,7 +3373,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgBmark_TblTemp_C1_1()
-    // CLAIM: xRec read in cell ChgBmark_TblTemp_C1_1: the file header describes the cells.
+    // CLAIM: the extension E1 OnBeforeValidate trigger changes the view of xRec with Mark with MarkedOnly; table with TableType Temporary; start view SetRange(Val): which later readers of the same Validate see it, and Rec
     var
         R: Record "XE TRow";
     begin
@@ -3393,7 +3393,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgBmark_TblTemp_C1_2()
-    // CLAIM: xRec read in cell ChgBmark_TblTemp_C1_2: the file header describes the cells.
+    // CLAIM: the extension E1 OnBeforeValidate trigger changes the view of xRec with Mark with MarkedOnly; table with TableType Temporary; start view key Val descending, marked only: which later readers of the same Validate see it, and Rec
     var
         R: Record "XE TRow";
     begin
@@ -3413,7 +3413,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgArange_TblTemp_C1_1()
-    // CLAIM: xRec read in cell ChgArange_TblTemp_C1_1: the file header describes the cells.
+    // CLAIM: the extension E1 OnAfterValidate trigger changes the view of xRec with SetRange; table with TableType Temporary; start view SetRange(Val): which later readers of the same Validate see it, and Rec
     var
         R: Record "XE TRow";
     begin
@@ -3433,7 +3433,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgArange_TblTemp_C1_2()
-    // CLAIM: xRec read in cell ChgArange_TblTemp_C1_2: the file header describes the cells.
+    // CLAIM: the extension E1 OnAfterValidate trigger changes the view of xRec with SetRange; table with TableType Temporary; start view key Val descending, marked only: which later readers of the same Validate see it, and Rec
     var
         R: Record "XE TRow";
     begin
@@ -3453,7 +3453,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgAreset_TblTemp_C1_1()
-    // CLAIM: xRec read in cell ChgAreset_TblTemp_C1_1: the file header describes the cells.
+    // CLAIM: the extension E1 OnAfterValidate trigger changes the view of xRec with Reset; table with TableType Temporary; start view SetRange(Val): which later readers of the same Validate see it, and Rec
     var
         R: Record "XE TRow";
     begin
@@ -3473,7 +3473,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgAreset_TblTemp_C1_2()
-    // CLAIM: xRec read in cell ChgAreset_TblTemp_C1_2: the file header describes the cells.
+    // CLAIM: the extension E1 OnAfterValidate trigger changes the view of xRec with Reset; table with TableType Temporary; start view key Val descending, marked only: which later readers of the same Validate see it, and Rec
     var
         R: Record "XE TRow";
     begin
@@ -3493,7 +3493,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgAkey_TblTemp_C1_1()
-    // CLAIM: xRec read in cell ChgAkey_TblTemp_C1_1: the file header describes the cells.
+    // CLAIM: the extension E1 OnAfterValidate trigger changes the view of xRec with SetCurrentKey with Ascending(false); table with TableType Temporary; start view SetRange(Val): which later readers of the same Validate see it, and Rec
     var
         R: Record "XE TRow";
     begin
@@ -3513,7 +3513,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgAkey_TblTemp_C1_2()
-    // CLAIM: xRec read in cell ChgAkey_TblTemp_C1_2: the file header describes the cells.
+    // CLAIM: the extension E1 OnAfterValidate trigger changes the view of xRec with SetCurrentKey with Ascending(false); table with TableType Temporary; start view key Val descending, marked only: which later readers of the same Validate see it, and Rec
     var
         R: Record "XE TRow";
     begin
@@ -3533,7 +3533,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgAmark_TblTemp_C1_1()
-    // CLAIM: xRec read in cell ChgAmark_TblTemp_C1_1: the file header describes the cells.
+    // CLAIM: the extension E1 OnAfterValidate trigger changes the view of xRec with Mark with MarkedOnly; table with TableType Temporary; start view SetRange(Val): which later readers of the same Validate see it, and Rec
     var
         R: Record "XE TRow";
     begin
@@ -3553,7 +3553,7 @@ codeunit 95017 "XE Tests"
 
     [Test]
     procedure ChgAmark_TblTemp_C1_2()
-    // CLAIM: xRec read in cell ChgAmark_TblTemp_C1_2: the file header describes the cells.
+    // CLAIM: the extension E1 OnAfterValidate trigger changes the view of xRec with Mark with MarkedOnly; table with TableType Temporary; start view key Val descending, marked only: which later readers of the same Validate see it, and Rec
     var
         R: Record "XE TRow";
     begin

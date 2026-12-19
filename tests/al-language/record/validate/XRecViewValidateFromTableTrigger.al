@@ -5,8 +5,10 @@
 // Probe (al-runner issue 6924, runner PR 10963): the table trigger calls Validate(Name, ...); the OnBefore and OnAfter subscribers of Name take Rec and xRec by var (V) and by value (W); each logs view and
 //  values of xRec and Rec and calls a table procedure that reads xRec (VX, WX). Insert (new row), Modify, Rename and Delete, on a stored table, a temporary variable and a temporary table, with the start views
 //  none, SetRange(Val) and SetCurrentKey+Ascending(false)+Mark+MarkedOnly (marked only). Records A, B, C stored or in the temporary table.
-// Result (measured, identical on 27.5, 28.5 and 29.0): see the Expect lines.
-// Not measured: Validate called from OnInsert of a table extension, other fields, a record that is not the one the trigger runs for.
+// Result (measured, identical on 27.5, 28.5 and 29.0): see the Expect lines. A subscriber that takes Rec and xRec by value gets a record with the default view; its Count is the stored table
+//  for a stored record, the rows of the STORED table for a temporary variable of a stored table (TrgXxx_TempStored2_*: 2 stored rows, 3 buffer rows: by-value Count 2, by-var Count 3; the older Temp cells empty
+//  the stored table first and show 0) and 0 for a table with TableType = Temporary.
+// Not measured: Validate called from OnInsert of a table extension, other fields, a record that is not the one the trigger runs for, a temporary variable whose stored table has rows under a filter.
 // BC versions: 27, 28, 29
 
 codeunit 96808 "XT Log"
@@ -293,6 +295,16 @@ codeunit 96812 "XT Tests"
         Stored.DeleteAll();
     end;
 
+    local procedure SeedStoredTwo()
+    var
+        Stored: Record "XT Row";
+    begin
+        // The stored table holds 2 rows (S1, S2), the temporary variable 3 (A, B, C): the by-value Count tells which one it counts.
+        Stored.DeleteAll();
+        AddRow(Stored, 'S1', 'a');
+        AddRow(Stored, 'S2', 'b');
+    end;
+
     local procedure SeedRow(var R: Record "XT Row")
     begin
         R.Reset();
@@ -333,7 +345,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgIns_Stored_V0()
-    // CLAIM: xRec read in cell TrgIns_Stored_V0: the file header describes the cells.
+    // CLAIM: Validate called from the table OnInsert trigger; stored table; no start view: the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT Row";
     begin
@@ -351,7 +363,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgIns_Stored_V1()
-    // CLAIM: xRec read in cell TrgIns_Stored_V1: the file header describes the cells.
+    // CLAIM: Validate called from the table OnInsert trigger; stored table; start view SetRange(Val): the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT Row";
     begin
@@ -370,7 +382,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgIns_Stored_V2()
-    // CLAIM: xRec read in cell TrgIns_Stored_V2: the file header describes the cells.
+    // CLAIM: Validate called from the table OnInsert trigger; stored table; start view key Val descending, marked only: the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT Row";
     begin
@@ -392,7 +404,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgMod_Stored_V0()
-    // CLAIM: xRec read in cell TrgMod_Stored_V0: the file header describes the cells.
+    // CLAIM: Validate called from the table OnModify trigger; stored table; no start view: the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT Row";
     begin
@@ -409,7 +421,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgMod_Stored_V1()
-    // CLAIM: xRec read in cell TrgMod_Stored_V1: the file header describes the cells.
+    // CLAIM: Validate called from the table OnModify trigger; stored table; start view SetRange(Val): the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT Row";
     begin
@@ -427,7 +439,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgMod_Stored_V2()
-    // CLAIM: xRec read in cell TrgMod_Stored_V2: the file header describes the cells.
+    // CLAIM: Validate called from the table OnModify trigger; stored table; start view key Val descending, marked only: the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT Row";
     begin
@@ -448,7 +460,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgRen_Stored_V0()
-    // CLAIM: xRec read in cell TrgRen_Stored_V0: the file header describes the cells.
+    // CLAIM: Validate called from the table OnRename trigger; stored table; no start view: the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT Row";
     begin
@@ -464,7 +476,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgRen_Stored_V1()
-    // CLAIM: xRec read in cell TrgRen_Stored_V1: the file header describes the cells.
+    // CLAIM: Validate called from the table OnRename trigger; stored table; start view SetRange(Val): the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT Row";
     begin
@@ -481,7 +493,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgRen_Stored_V2()
-    // CLAIM: xRec read in cell TrgRen_Stored_V2: the file header describes the cells.
+    // CLAIM: Validate called from the table OnRename trigger; stored table; start view key Val descending, marked only: the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT Row";
     begin
@@ -501,7 +513,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgDel_Stored_V0()
-    // CLAIM: xRec read in cell TrgDel_Stored_V0: the file header describes the cells.
+    // CLAIM: Validate called from the table OnDelete trigger; stored table; no start view: the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT Row";
     begin
@@ -517,7 +529,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgDel_Stored_V1()
-    // CLAIM: xRec read in cell TrgDel_Stored_V1: the file header describes the cells.
+    // CLAIM: Validate called from the table OnDelete trigger; stored table; start view SetRange(Val): the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT Row";
     begin
@@ -534,7 +546,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgDel_Stored_V2()
-    // CLAIM: xRec read in cell TrgDel_Stored_V2: the file header describes the cells.
+    // CLAIM: Validate called from the table OnDelete trigger; stored table; start view key Val descending, marked only: the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT Row";
     begin
@@ -554,7 +566,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgIns_Temp_V0()
-    // CLAIM: xRec read in cell TrgIns_Temp_V0: the file header describes the cells.
+    // CLAIM: Validate called from the table OnInsert trigger; temporary variable of the stored table; no start view: the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT Row" temporary;
     begin
@@ -573,7 +585,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgIns_Temp_V1()
-    // CLAIM: xRec read in cell TrgIns_Temp_V1: the file header describes the cells.
+    // CLAIM: Validate called from the table OnInsert trigger; temporary variable of the stored table; start view SetRange(Val): the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT Row" temporary;
     begin
@@ -593,7 +605,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgIns_Temp_V2()
-    // CLAIM: xRec read in cell TrgIns_Temp_V2: the file header describes the cells.
+    // CLAIM: Validate called from the table OnInsert trigger; temporary variable of the stored table; start view key Val descending, marked only: the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT Row" temporary;
     begin
@@ -616,7 +628,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgMod_Temp_V0()
-    // CLAIM: xRec read in cell TrgMod_Temp_V0: the file header describes the cells.
+    // CLAIM: Validate called from the table OnModify trigger; temporary variable of the stored table; no start view: the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT Row" temporary;
     begin
@@ -634,7 +646,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgMod_Temp_V1()
-    // CLAIM: xRec read in cell TrgMod_Temp_V1: the file header describes the cells.
+    // CLAIM: Validate called from the table OnModify trigger; temporary variable of the stored table; start view SetRange(Val): the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT Row" temporary;
     begin
@@ -653,7 +665,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgMod_Temp_V2()
-    // CLAIM: xRec read in cell TrgMod_Temp_V2: the file header describes the cells.
+    // CLAIM: Validate called from the table OnModify trigger; temporary variable of the stored table; start view key Val descending, marked only: the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT Row" temporary;
     begin
@@ -675,7 +687,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgRen_Temp_V0()
-    // CLAIM: xRec read in cell TrgRen_Temp_V0: the file header describes the cells.
+    // CLAIM: Validate called from the table OnRename trigger; temporary variable of the stored table; no start view: the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT Row" temporary;
     begin
@@ -692,7 +704,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgRen_Temp_V1()
-    // CLAIM: xRec read in cell TrgRen_Temp_V1: the file header describes the cells.
+    // CLAIM: Validate called from the table OnRename trigger; temporary variable of the stored table; start view SetRange(Val): the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT Row" temporary;
     begin
@@ -710,7 +722,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgRen_Temp_V2()
-    // CLAIM: xRec read in cell TrgRen_Temp_V2: the file header describes the cells.
+    // CLAIM: Validate called from the table OnRename trigger; temporary variable of the stored table; start view key Val descending, marked only: the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT Row" temporary;
     begin
@@ -731,7 +743,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgDel_Temp_V0()
-    // CLAIM: xRec read in cell TrgDel_Temp_V0: the file header describes the cells.
+    // CLAIM: Validate called from the table OnDelete trigger; temporary variable of the stored table; no start view: the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT Row" temporary;
     begin
@@ -748,7 +760,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgDel_Temp_V1()
-    // CLAIM: xRec read in cell TrgDel_Temp_V1: the file header describes the cells.
+    // CLAIM: Validate called from the table OnDelete trigger; temporary variable of the stored table; start view SetRange(Val): the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT Row" temporary;
     begin
@@ -766,7 +778,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgDel_Temp_V2()
-    // CLAIM: xRec read in cell TrgDel_Temp_V2: the file header describes the cells.
+    // CLAIM: Validate called from the table OnDelete trigger; temporary variable of the stored table; start view key Val descending, marked only: the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT Row" temporary;
     begin
@@ -787,7 +799,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgIns_TblTemp_V0()
-    // CLAIM: xRec read in cell TrgIns_TblTemp_V0: the file header describes the cells.
+    // CLAIM: Validate called from the table OnInsert trigger; table with TableType Temporary; no start view: the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT TRow";
     begin
@@ -805,7 +817,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgIns_TblTemp_V1()
-    // CLAIM: xRec read in cell TrgIns_TblTemp_V1: the file header describes the cells.
+    // CLAIM: Validate called from the table OnInsert trigger; table with TableType Temporary; start view SetRange(Val): the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT TRow";
     begin
@@ -824,7 +836,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgIns_TblTemp_V2()
-    // CLAIM: xRec read in cell TrgIns_TblTemp_V2: the file header describes the cells.
+    // CLAIM: Validate called from the table OnInsert trigger; table with TableType Temporary; start view key Val descending, marked only: the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT TRow";
     begin
@@ -846,7 +858,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgMod_TblTemp_V0()
-    // CLAIM: xRec read in cell TrgMod_TblTemp_V0: the file header describes the cells.
+    // CLAIM: Validate called from the table OnModify trigger; table with TableType Temporary; no start view: the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT TRow";
     begin
@@ -863,7 +875,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgMod_TblTemp_V1()
-    // CLAIM: xRec read in cell TrgMod_TblTemp_V1: the file header describes the cells.
+    // CLAIM: Validate called from the table OnModify trigger; table with TableType Temporary; start view SetRange(Val): the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT TRow";
     begin
@@ -881,7 +893,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgMod_TblTemp_V2()
-    // CLAIM: xRec read in cell TrgMod_TblTemp_V2: the file header describes the cells.
+    // CLAIM: Validate called from the table OnModify trigger; table with TableType Temporary; start view key Val descending, marked only: the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT TRow";
     begin
@@ -902,7 +914,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgRen_TblTemp_V0()
-    // CLAIM: xRec read in cell TrgRen_TblTemp_V0: the file header describes the cells.
+    // CLAIM: Validate called from the table OnRename trigger; table with TableType Temporary; no start view: the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT TRow";
     begin
@@ -918,7 +930,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgRen_TblTemp_V1()
-    // CLAIM: xRec read in cell TrgRen_TblTemp_V1: the file header describes the cells.
+    // CLAIM: Validate called from the table OnRename trigger; table with TableType Temporary; start view SetRange(Val): the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT TRow";
     begin
@@ -935,7 +947,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgRen_TblTemp_V2()
-    // CLAIM: xRec read in cell TrgRen_TblTemp_V2: the file header describes the cells.
+    // CLAIM: Validate called from the table OnRename trigger; table with TableType Temporary; start view key Val descending, marked only: the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT TRow";
     begin
@@ -955,7 +967,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgDel_TblTemp_V0()
-    // CLAIM: xRec read in cell TrgDel_TblTemp_V0: the file header describes the cells.
+    // CLAIM: Validate called from the table OnDelete trigger; table with TableType Temporary; no start view: the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT TRow";
     begin
@@ -971,7 +983,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgDel_TblTemp_V1()
-    // CLAIM: xRec read in cell TrgDel_TblTemp_V1: the file header describes the cells.
+    // CLAIM: Validate called from the table OnDelete trigger; table with TableType Temporary; start view SetRange(Val): the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT TRow";
     begin
@@ -988,7 +1000,7 @@ codeunit 96812 "XT Tests"
 
     [Test]
     procedure TrgDel_TblTemp_V2()
-    // CLAIM: xRec read in cell TrgDel_TblTemp_V2: the file header describes the cells.
+    // CLAIM: Validate called from the table OnDelete trigger; table with TableType Temporary; start view key Val descending, marked only: the by-var and the by-value subscribers and the table procedures they call see in xRec and Rec
     var
         R: Record "XT TRow";
     begin
@@ -1002,6 +1014,239 @@ codeunit 96812 "XT Tests"
         ObserveLog(Log.Take());
         Observer.Observe('after', R.Snap());
         Observer.Expect('log1', 'D pre []Code|YNN|3|A/A/x | [Marked: Yes]Val|NYN|1|A/A/x ## BW []Code|YNN|0|A/A/x | []Code|YNN|0|A/A/vD ## BWX []Code|YNN|0|// | []Code|YNN|0|A/A/vD ## BV []Code|YNN|3|A/A/x | [Marked: Yes]Val|NYN|1|A/A/vD ## BVX []Code|YNN|3|A/A/x | [Marked: Yes]Val|NYN|1|A/A/vD ## T []Code|YNN|3|A/A/x | [Marked: Yes]Val|NYN|1|A/A/vD ## TX []Code|YNN|3|A/A/x | [Marked: Yes]Val|NYN|1|A/A/vD ## AW []Code|YNN|0|A/A/x | []Code|YNN|0|A/A/vD ## AWX []Code|YNN|0|// | []Code|YNN|0|A/A/vD ## AV []Code|YNN|3|A/A/x | [Marked: Yes]Val|NYN|1|A/A/vD ## AVX []Code|YNN|3|A/A/x | [Marked: Yes]Val|NYN|1|A/A/vD ## D post []Code|YNN|3|A/A/x | [Marked: Yes]Val|NYN|1|A/A/vD');
+        Observer.Expect('after', '[Marked: Yes]Val|NYN|1|A/A/vD');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TrgIns_TempStored2_V0()
+    // CLAIM: temporary variable, 2 stored rows and 3 buffer rows: by-value Count shows which rows it counts
+    var
+        R: Record "XT Row" temporary;
+    begin
+        SeedStoredTwo();
+        SeedRow(R);
+        R.Init();
+        R."Code" := 'N';
+        R.Val := 'a';
+        R.Insert(true);
+        ObserveLog(Log.Take());
+        Observer.Observe('after', R.Snap());
+        Observer.Expect('log1', 'I pre []Code|YNN|3|N/A/ | []Code|YNN|3|N/A/ ## BW []Code|YNN|2|N/A/ | []Code|YNN|2|N/A/vI ## BWX []Code|YNN|2|// | []Code|YNN|2|N/A/vI ## BV []Code|YNN|3|N/A/ | []Code|YNN|3|N/A/vI ## BVX []Code|YNN|3|N/A/ | []Code|YNN|3|N/A/vI ## T []Code|YNN|3|N/A/ | []Code|YNN|3|N/A/vI ## TX []Code|YNN|3|N/A/ | []Code|YNN|3|N/A/vI ## AW []Code|YNN|2|N/A/ | []Code|YNN|2|N/A/vI ## AWX []Code|YNN|2|// | []Code|YNN|2|N/A/vI ## AV []Code|YNN|3|N/A/ | []Code|YNN|3|N/A/vI ## AVX []Code|YNN|3|N/A/ | []Code|YNN|3|N/A/vI ## I post []Code|YNN|3|N/A/ | []Code|YNN|3|N/A/vI');
+        Observer.Expect('after', '[]Code|YNN|4|N/A/vI');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TrgIns_TempStored2_V1()
+    // CLAIM: temporary variable, 2 stored rows and 3 buffer rows: by-value Count shows which rows it counts
+    var
+        R: Record "XT Row" temporary;
+    begin
+        SeedStoredTwo();
+        SeedRow(R);
+        R.SetRange(Val, 'a');
+        R.Init();
+        R."Code" := 'N';
+        R.Val := 'a';
+        R.Insert(true);
+        ObserveLog(Log.Take());
+        Observer.Observe('after', R.Snap());
+        Observer.Expect('log1', 'I pre []Code|YNN|3|N/A/ | [Val: A]Code|YNN|2|N/A/ ## BW []Code|YNN|2|N/A/ | []Code|YNN|2|N/A/vI ## BWX []Code|YNN|2|// | []Code|YNN|2|N/A/vI ## BV []Code|YNN|3|N/A/ | [Val: A]Code|YNN|2|N/A/vI ## BVX []Code|YNN|3|N/A/ | [Val: A]Code|YNN|2|N/A/vI ## T []Code|YNN|3|N/A/ | [Val: A]Code|YNN|2|N/A/vI ## TX []Code|YNN|3|N/A/ | [Val: A]Code|YNN|2|N/A/vI ## AW []Code|YNN|2|N/A/ | []Code|YNN|2|N/A/vI ## AWX []Code|YNN|2|// | []Code|YNN|2|N/A/vI ## AV []Code|YNN|3|N/A/ | [Val: A]Code|YNN|2|N/A/vI ## AVX []Code|YNN|3|N/A/ | [Val: A]Code|YNN|2|N/A/vI ## I post []Code|YNN|3|N/A/ | [Val: A]Code|YNN|2|N/A/vI');
+        Observer.Expect('after', '[Val: A]Code|YNN|3|N/A/vI');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TrgIns_TempStored2_V2()
+    // CLAIM: temporary variable, 2 stored rows and 3 buffer rows: by-value Count shows which rows it counts
+    var
+        R: Record "XT Row" temporary;
+    begin
+        SeedStoredTwo();
+        SeedRow(R);
+        R.SetCurrentKey(Val);
+        R.Ascending(false);
+        R.Mark(true);
+        R.MarkedOnly(true);
+        R.Init();
+        R."Code" := 'N';
+        R.Val := 'a';
+        R.Insert(true);
+        ObserveLog(Log.Take());
+        Observer.Observe('after', R.Snap());
+        Observer.Expect('log1', 'I pre []Code|YNN|3|N/A/ | [Marked: Yes]Val|NYN|1|N/A/ ## BW []Code|YNN|2|N/A/ | []Code|YNN|2|N/A/vI ## BWX []Code|YNN|2|// | []Code|YNN|2|N/A/vI ## BV []Code|YNN|3|N/A/ | [Marked: Yes]Val|NYN|1|N/A/vI ## BVX []Code|YNN|3|N/A/ | [Marked: Yes]Val|NYN|1|N/A/vI ## T []Code|YNN|3|N/A/ | [Marked: Yes]Val|NYN|1|N/A/vI ## TX []Code|YNN|3|N/A/ | [Marked: Yes]Val|NYN|1|N/A/vI ## AW []Code|YNN|2|N/A/ | []Code|YNN|2|N/A/vI ## AWX []Code|YNN|2|// | []Code|YNN|2|N/A/vI ## AV []Code|YNN|3|N/A/ | [Marked: Yes]Val|NYN|1|N/A/vI ## AVX []Code|YNN|3|N/A/ | [Marked: Yes]Val|NYN|1|N/A/vI ## I post []Code|YNN|3|N/A/ | [Marked: Yes]Val|NYN|1|N/A/vI');
+        Observer.Expect('after', '[Marked: Yes]Val|NYN|1|N/A/vI');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TrgMod_TempStored2_V0()
+    // CLAIM: temporary variable, 2 stored rows and 3 buffer rows: by-value Count shows which rows it counts
+    var
+        R: Record "XT Row" temporary;
+    begin
+        SeedStoredTwo();
+        SeedRow(R);
+        R.Get('A');
+        R.Name := 'n';
+        R.Modify(true);
+        ObserveLog(Log.Take());
+        Observer.Observe('after', R.Snap());
+        Observer.Expect('log1', 'M pre []Code|YNN|3|A/A/n | []Code|YNN|3|A/A/n ## BW []Code|YNN|2|A/A/n | []Code|YNN|2|A/A/vM ## BWX []Code|YNN|2|// | []Code|YNN|2|A/A/vM ## BV []Code|YNN|3|A/A/n | []Code|YNN|3|A/A/vM ## BVX []Code|YNN|3|A/A/n | []Code|YNN|3|A/A/vM ## T []Code|YNN|3|A/A/n | []Code|YNN|3|A/A/vM ## TX []Code|YNN|3|A/A/n | []Code|YNN|3|A/A/vM ## AW []Code|YNN|2|A/A/n | []Code|YNN|2|A/A/vM ## AWX []Code|YNN|2|// | []Code|YNN|2|A/A/vM ## AV []Code|YNN|3|A/A/n | []Code|YNN|3|A/A/vM ## AVX []Code|YNN|3|A/A/n | []Code|YNN|3|A/A/vM ## M post []Code|YNN|3|A/A/n | []Code|YNN|3|A/A/vM');
+        Observer.Expect('after', '[]Code|YNN|3|A/A/vM');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TrgMod_TempStored2_V1()
+    // CLAIM: temporary variable, 2 stored rows and 3 buffer rows: by-value Count shows which rows it counts
+    var
+        R: Record "XT Row" temporary;
+    begin
+        SeedStoredTwo();
+        SeedRow(R);
+        R.SetRange(Val, 'a');
+        R.Get('A');
+        R.Name := 'n';
+        R.Modify(true);
+        ObserveLog(Log.Take());
+        Observer.Observe('after', R.Snap());
+        Observer.Expect('log1', 'M pre []Code|YNN|3|A/A/n | [Val: A]Code|YNN|2|A/A/n ## BW []Code|YNN|2|A/A/n | []Code|YNN|2|A/A/vM ## BWX []Code|YNN|2|// | []Code|YNN|2|A/A/vM ## BV []Code|YNN|3|A/A/n | [Val: A]Code|YNN|2|A/A/vM ## BVX []Code|YNN|3|A/A/n | [Val: A]Code|YNN|2|A/A/vM ## T []Code|YNN|3|A/A/n | [Val: A]Code|YNN|2|A/A/vM ## TX []Code|YNN|3|A/A/n | [Val: A]Code|YNN|2|A/A/vM ## AW []Code|YNN|2|A/A/n | []Code|YNN|2|A/A/vM ## AWX []Code|YNN|2|// | []Code|YNN|2|A/A/vM ## AV []Code|YNN|3|A/A/n | [Val: A]Code|YNN|2|A/A/vM ## AVX []Code|YNN|3|A/A/n | [Val: A]Code|YNN|2|A/A/vM ## M post []Code|YNN|3|A/A/n | [Val: A]Code|YNN|2|A/A/vM');
+        Observer.Expect('after', '[Val: A]Code|YNN|2|A/A/vM');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TrgMod_TempStored2_V2()
+    // CLAIM: temporary variable, 2 stored rows and 3 buffer rows: by-value Count shows which rows it counts
+    var
+        R: Record "XT Row" temporary;
+    begin
+        SeedStoredTwo();
+        SeedRow(R);
+        R.SetCurrentKey(Val);
+        R.Ascending(false);
+        R.Mark(true);
+        R.MarkedOnly(true);
+        R.Get('A');
+        R.Name := 'n';
+        R.Modify(true);
+        ObserveLog(Log.Take());
+        Observer.Observe('after', R.Snap());
+        Observer.Expect('log1', 'M pre []Code|YNN|3|A/A/n | [Marked: Yes]Val|NYN|1|A/A/n ## BW []Code|YNN|2|A/A/n | []Code|YNN|2|A/A/vM ## BWX []Code|YNN|2|// | []Code|YNN|2|A/A/vM ## BV []Code|YNN|3|A/A/n | [Marked: Yes]Val|NYN|1|A/A/vM ## BVX []Code|YNN|3|A/A/n | [Marked: Yes]Val|NYN|1|A/A/vM ## T []Code|YNN|3|A/A/n | [Marked: Yes]Val|NYN|1|A/A/vM ## TX []Code|YNN|3|A/A/n | [Marked: Yes]Val|NYN|1|A/A/vM ## AW []Code|YNN|2|A/A/n | []Code|YNN|2|A/A/vM ## AWX []Code|YNN|2|// | []Code|YNN|2|A/A/vM ## AV []Code|YNN|3|A/A/n | [Marked: Yes]Val|NYN|1|A/A/vM ## AVX []Code|YNN|3|A/A/n | [Marked: Yes]Val|NYN|1|A/A/vM ## M post []Code|YNN|3|A/A/n | [Marked: Yes]Val|NYN|1|A/A/vM');
+        Observer.Expect('after', '[Marked: Yes]Val|NYN|1|A/A/vM');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TrgRen_TempStored2_V0()
+    // CLAIM: temporary variable, 2 stored rows and 3 buffer rows: by-value Count shows which rows it counts
+    var
+        R: Record "XT Row" temporary;
+    begin
+        SeedStoredTwo();
+        SeedRow(R);
+        R.Get('A');
+        R.Rename('Z');
+        ObserveLog(Log.Take());
+        Observer.Observe('after', R.Snap());
+        Observer.Expect('log1', 'R pre []Code|YNN|3|A/A/x | []Code|YNN|3|Z/A/x ## BW []Code|YNN|2|A/A/x | []Code|YNN|2|Z/A/vR ## BWX []Code|YNN|2|// | []Code|YNN|2|Z/A/vR ## BV []Code|YNN|3|A/A/x | []Code|YNN|3|Z/A/vR ## BVX []Code|YNN|3|A/A/x | []Code|YNN|3|Z/A/vR ## T []Code|YNN|3|A/A/x | []Code|YNN|3|Z/A/vR ## TX []Code|YNN|3|A/A/x | []Code|YNN|3|Z/A/vR ## AW []Code|YNN|2|A/A/x | []Code|YNN|2|Z/A/vR ## AWX []Code|YNN|2|// | []Code|YNN|2|Z/A/vR ## AV []Code|YNN|3|A/A/x | []Code|YNN|3|Z/A/vR ## AVX []Code|YNN|3|A/A/x | []Code|YNN|3|Z/A/vR ## R post []Code|YNN|3|A/A/x | []Code|YNN|3|Z/A/vR');
+        Observer.Expect('after', '[]Code|YNN|3|Z/A/vR');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TrgRen_TempStored2_V1()
+    // CLAIM: temporary variable, 2 stored rows and 3 buffer rows: by-value Count shows which rows it counts
+    var
+        R: Record "XT Row" temporary;
+    begin
+        SeedStoredTwo();
+        SeedRow(R);
+        R.SetRange(Val, 'a');
+        R.Get('A');
+        R.Rename('Z');
+        ObserveLog(Log.Take());
+        Observer.Observe('after', R.Snap());
+        Observer.Expect('log1', 'R pre []Code|YNN|3|A/A/x | [Val: A]Code|YNN|2|Z/A/x ## BW []Code|YNN|2|A/A/x | []Code|YNN|2|Z/A/vR ## BWX []Code|YNN|2|// | []Code|YNN|2|Z/A/vR ## BV []Code|YNN|3|A/A/x | [Val: A]Code|YNN|2|Z/A/vR ## BVX []Code|YNN|3|A/A/x | [Val: A]Code|YNN|2|Z/A/vR ## T []Code|YNN|3|A/A/x | [Val: A]Code|YNN|2|Z/A/vR ## TX []Code|YNN|3|A/A/x | [Val: A]Code|YNN|2|Z/A/vR ## AW []Code|YNN|2|A/A/x | []Code|YNN|2|Z/A/vR ## AWX []Code|YNN|2|// | []Code|YNN|2|Z/A/vR ## AV []Code|YNN|3|A/A/x | [Val: A]Code|YNN|2|Z/A/vR ## AVX []Code|YNN|3|A/A/x | [Val: A]Code|YNN|2|Z/A/vR ## R post []Code|YNN|3|A/A/x | [Val: A]Code|YNN|2|Z/A/vR');
+        Observer.Expect('after', '[Val: A]Code|YNN|2|Z/A/vR');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TrgRen_TempStored2_V2()
+    // CLAIM: temporary variable, 2 stored rows and 3 buffer rows: by-value Count shows which rows it counts
+    var
+        R: Record "XT Row" temporary;
+    begin
+        SeedStoredTwo();
+        SeedRow(R);
+        R.SetCurrentKey(Val);
+        R.Ascending(false);
+        R.Mark(true);
+        R.MarkedOnly(true);
+        R.Get('A');
+        R.Rename('Z');
+        ObserveLog(Log.Take());
+        Observer.Observe('after', R.Snap());
+        Observer.Expect('log1', 'R pre []Code|YNN|3|A/A/x | [Marked: Yes]Val|NYN|1|Z/A/x ## BW []Code|YNN|2|A/A/x | []Code|YNN|2|Z/A/vR ## BWX []Code|YNN|2|// | []Code|YNN|2|Z/A/vR ## BV []Code|YNN|3|A/A/x | [Marked: Yes]Val|NYN|1|Z/A/vR ## BVX []Code|YNN|3|A/A/x | [Marked: Yes]Val|NYN|1|Z/A/vR ## T []Code|YNN|3|A/A/x | [Marked: Yes]Val|NYN|1|Z/A/vR ## TX []Code|YNN|3|A/A/x | [Marked: Yes]Val|NYN|1|Z/A/vR ## AW []Code|YNN|2|A/A/x | []Code|YNN|2|Z/A/vR ## AWX []Code|YNN|2|// | []Code|YNN|2|Z/A/vR ## AV []Code|YNN|3|A/A/x | [Marked: Yes]Val|NYN|1|Z/A/vR ## AVX []Code|YNN|3|A/A/x | [Marked: Yes]Val|NYN|1|Z/A/vR ## R post []Code|YNN|3|A/A/x | [Marked: Yes]Val|NYN|1|Z/A/vR');
+        Observer.Expect('after', '[Marked: Yes]Val|NYN|1|Z/A/vR');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TrgDel_TempStored2_V0()
+    // CLAIM: temporary variable, 2 stored rows and 3 buffer rows: by-value Count shows which rows it counts
+    var
+        R: Record "XT Row" temporary;
+    begin
+        SeedStoredTwo();
+        SeedRow(R);
+        R.Get('A');
+        R.Delete(true);
+        ObserveLog(Log.Take());
+        Observer.Observe('after', R.Snap());
+        Observer.Expect('log1', 'D pre []Code|YNN|3|A/A/x | []Code|YNN|3|A/A/x ## BW []Code|YNN|2|A/A/x | []Code|YNN|2|A/A/vD ## BWX []Code|YNN|2|// | []Code|YNN|2|A/A/vD ## BV []Code|YNN|3|A/A/x | []Code|YNN|3|A/A/vD ## BVX []Code|YNN|3|A/A/x | []Code|YNN|3|A/A/vD ## T []Code|YNN|3|A/A/x | []Code|YNN|3|A/A/vD ## TX []Code|YNN|3|A/A/x | []Code|YNN|3|A/A/vD ## AW []Code|YNN|2|A/A/x | []Code|YNN|2|A/A/vD ## AWX []Code|YNN|2|// | []Code|YNN|2|A/A/vD ## AV []Code|YNN|3|A/A/x | []Code|YNN|3|A/A/vD ## AVX []Code|YNN|3|A/A/x | []Code|YNN|3|A/A/vD ## D post []Code|YNN|3|A/A/x | []Code|YNN|3|A/A/vD');
+        Observer.Expect('after', '[]Code|YNN|2|A/A/vD');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TrgDel_TempStored2_V1()
+    // CLAIM: temporary variable, 2 stored rows and 3 buffer rows: by-value Count shows which rows it counts
+    var
+        R: Record "XT Row" temporary;
+    begin
+        SeedStoredTwo();
+        SeedRow(R);
+        R.SetRange(Val, 'a');
+        R.Get('A');
+        R.Delete(true);
+        ObserveLog(Log.Take());
+        Observer.Observe('after', R.Snap());
+        Observer.Expect('log1', 'D pre []Code|YNN|3|A/A/x | [Val: A]Code|YNN|2|A/A/x ## BW []Code|YNN|2|A/A/x | []Code|YNN|2|A/A/vD ## BWX []Code|YNN|2|// | []Code|YNN|2|A/A/vD ## BV []Code|YNN|3|A/A/x | [Val: A]Code|YNN|2|A/A/vD ## BVX []Code|YNN|3|A/A/x | [Val: A]Code|YNN|2|A/A/vD ## T []Code|YNN|3|A/A/x | [Val: A]Code|YNN|2|A/A/vD ## TX []Code|YNN|3|A/A/x | [Val: A]Code|YNN|2|A/A/vD ## AW []Code|YNN|2|A/A/x | []Code|YNN|2|A/A/vD ## AWX []Code|YNN|2|// | []Code|YNN|2|A/A/vD ## AV []Code|YNN|3|A/A/x | [Val: A]Code|YNN|2|A/A/vD ## AVX []Code|YNN|3|A/A/x | [Val: A]Code|YNN|2|A/A/vD ## D post []Code|YNN|3|A/A/x | [Val: A]Code|YNN|2|A/A/vD');
+        Observer.Expect('after', '[Val: A]Code|YNN|1|A/A/vD');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TrgDel_TempStored2_V2()
+    // CLAIM: temporary variable, 2 stored rows and 3 buffer rows: by-value Count shows which rows it counts
+    var
+        R: Record "XT Row" temporary;
+    begin
+        SeedStoredTwo();
+        SeedRow(R);
+        R.SetCurrentKey(Val);
+        R.Ascending(false);
+        R.Mark(true);
+        R.MarkedOnly(true);
+        R.Get('A');
+        R.Delete(true);
+        ObserveLog(Log.Take());
+        Observer.Observe('after', R.Snap());
+        Observer.Expect('log1', 'D pre []Code|YNN|3|A/A/x | [Marked: Yes]Val|NYN|1|A/A/x ## BW []Code|YNN|2|A/A/x | []Code|YNN|2|A/A/vD ## BWX []Code|YNN|2|// | []Code|YNN|2|A/A/vD ## BV []Code|YNN|3|A/A/x | [Marked: Yes]Val|NYN|1|A/A/vD ## BVX []Code|YNN|3|A/A/x | [Marked: Yes]Val|NYN|1|A/A/vD ## T []Code|YNN|3|A/A/x | [Marked: Yes]Val|NYN|1|A/A/vD ## TX []Code|YNN|3|A/A/x | [Marked: Yes]Val|NYN|1|A/A/vD ## AW []Code|YNN|2|A/A/x | []Code|YNN|2|A/A/vD ## AWX []Code|YNN|2|// | []Code|YNN|2|A/A/vD ## AV []Code|YNN|3|A/A/x | [Marked: Yes]Val|NYN|1|A/A/vD ## AVX []Code|YNN|3|A/A/x | [Marked: Yes]Val|NYN|1|A/A/vD ## D post []Code|YNN|3|A/A/x | [Marked: Yes]Val|NYN|1|A/A/vD');
         Observer.Expect('after', '[Marked: Yes]Val|NYN|1|A/A/vD');
         Observer.Verify();
     end;
