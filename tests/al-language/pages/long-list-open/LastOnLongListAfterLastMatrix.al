@@ -15,6 +15,7 @@
 //   The log of a GoToKey to a deleted key (tests ..._LDelNGkN and ..._LDel7Gk7, 8 tests) is asserted per version: BC 27.5 and 29.0 equal, BC 28.5 shorter
 //   (stable over 4 runs; for example 173 entries on 27.5 and 29.0, 148 on 28.5 for 25 rows on the page without a function column), so the expectation is keyed on BC 28.
 // Not measured: row counts above 41, filtered or descending views, steps after the GoToKey step.
+// CLAIM: After Last(), GoToKey and GoToRecord read rows 1 to 5 whatever call came between; a second Last() reads nothing after Last, Next, Editable or a failed FindFirstField and only the last row after Previous, First or GoToKey; a table write between changes none of this.
 // BC versions: 27, 28, 29
 
 table 53640 "LAL Row"

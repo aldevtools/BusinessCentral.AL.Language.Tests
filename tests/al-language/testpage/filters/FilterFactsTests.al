@@ -45,6 +45,7 @@
 // Not measured: Option and Boolean fields, Card pages, shown parts (other probes), other cultures or captions per language, enums with
 //   extension values, SourceTableView, other keys, descending order, operators beyond those listed.
 // local object: the page shapes (type, source, host triggers) are what the tests check; every id 85612-85659 is outside the ranges of the other probes.
+// CLAIM: TestPage.Filter.SetFilter on the Enum field of a List or Worksheet page keeps only atoms that are a caption or an operator form, returns without error, reads the page again and lands on the first matching row (nine rules below, the same on 27.5, 28.5 and 29.0).
 // BC versions: 27.5, 28.5, 29.0
 codeunit 85615 "FFC Tests"
 {

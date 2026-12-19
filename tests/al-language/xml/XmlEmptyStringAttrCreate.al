@@ -10,6 +10,7 @@
 // 2. XmlElement.Create(Name, Node, ...) takes the node as content, not as a namespace, for an XmlText, XmlElement, XmlComment, XmlCData, XmlProcessingInstruction or
 //    XmlAttribute variable, and for an XmlNode variable that holds an element. After it, nothing, an empty string, a text, an XmlElement or an XmlText follow (also two texts).
 //    A text after an XmlText variable is appended to that node: the variable holds the longer text afterwards, and the element holds that one node.
+// CLAIM: AddFirst and AddAfterSelf of an attribute next to empty strings raise NavNCLArgumentException as a statement, answer false with the return value used and add nothing; XmlElement.Create(Name, Node, ...) takes the node as content.
 // BC versions: 27, 28, 29
 //
 // Cell: <state>.<operation> for the attribute cells, <node kind>.<third argument> for the Create cells. A value is <result>|<child count>|<child node types

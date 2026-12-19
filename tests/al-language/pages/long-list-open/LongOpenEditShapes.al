@@ -4,6 +4,7 @@
 // Fixtures used: Probe Observer (codeunit 69160); own objects as listed
 // Probe (al-runtime-rs issue 6924 / PR 10984 review round 1): Last() after OpenView / OpenEdit / lookup variable. Log: R OnAfterGetRecord, C OnAfterGetCurrRecord, F/X function column, E extension row trigger, F(..)/N(..) find triggers.
 // Result (27.5, 28.5 and 29.0, identical): all three give the known walk with no C0 (blank line); 20, 21, 41 rows.
+// CLAIM: OpenEdit with InsertAllowed false, OpenEdit with Editable false and a lookup variable with Editable(false) give the known walk after Last() with no C0 (blank line) at 20, 21 and 41 rows.
 // BC versions: 27, 28, 29
 
 codeunit 85566 "LOF Edit Log"

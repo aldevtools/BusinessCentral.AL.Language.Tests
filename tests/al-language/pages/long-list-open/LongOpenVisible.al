@@ -4,6 +4,7 @@
 // Fixtures used: Probe Observer (codeunit 69160); own objects as listed
 // Probe (al-runtime-rs issue 6924 / PR 10984 review round 1): Last() after OpenView / OpenEdit / lookup variable. Log: R OnAfterGetRecord, C OnAfterGetCurrRecord, F/X function column, E extension row trigger, F(..)/N(..) find triggers.
 // Result (27.5, 28.5 and 29.0, identical): a column with static Visible = false is never called; a column with Visible = variable (false, true, or changing per row) is called like a visible one. Reading Visible() of a control with static Visible = false raises TestFieldNotFound ("The field with ID = n is not found on the page."), on a page and on an extension control; a control with Visible = variable is found: a false variable reads No, a true variable reads Yes, a per-row variable read No on both rows of a 3-row list (tests VisibleRead_*).
+// CLAIM: A column with static Visible = false is never called, a column with Visible = variable is called like a visible one, and Visible() of a control with static Visible = false raises TestFieldNotFound.
 // BC versions: 27, 28, 29
 
 codeunit 85571 "LOF Vis Log"

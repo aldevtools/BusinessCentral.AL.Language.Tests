@@ -4,6 +4,7 @@
 // Fixtures used: Probe Observer (codeunit 69160); own objects as listed
 // Probe (al-runtime-rs issue 6924 / PR 10984 review round 1): Last() after OpenView / OpenEdit / lookup variable. Log: R OnAfterGetRecord, C OnAfterGetCurrRecord, F/X function column, E extension row trigger, F(..)/N(..) find triggers.
 // Result (27.5, 28.5 and 29.0, identical): after an outside write the TestPage shows the old column and field value of the current row and runs nothing; a row read later (Next, Previous, GoToKey, walk) shows the new value. Same on OpenView, OpenEdit, lookup variable and extension column.
+// CLAIM: After an outside write the TestPage shows the old column and field value of the current row and runs nothing; a row read later (Next, Previous, GoToKey, walk) shows the new value.
 // BC versions: 27, 28, 29
 
 codeunit 85583 "LOF Chg Log"
