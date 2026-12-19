@@ -1,0 +1,25 @@
+{
+  "id": "a7e4b2d1-5c3f-4a68-9d10-3b6f8e2c7a90",
+  "name": "Probe Order Log",
+  "publisher": "Log Probe Publisher",
+  "version": "1.0.0.0",
+  "brief": "Order-rule fixture O: holds the log table of the order-rule probe and its writer.",
+  "description": "Fixture of the order-rule probe of the Company Triggers subscribers of several apps in one install session (tests/al-language/install-upgrade/IeOrderRuleTests.al, al-runner issue 10774). The app id, name and publisher are fixed on purpose: they decide the candidate orders of the probe (CONTRIBUTING.md, \"Multi-app fixtures\"). Do not change them.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "dependencies": [],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 74494,
+      "to": 74495
+    }
+  ],
+  "features": [],
+  "runtime": "18.0",
+  "target": "Cloud"
+}

@@ -1,0 +1,32 @@
+{
+  "id": "4a2b3c20-4e5f-4d10-9a1b-000000000004",
+  "name": "Probe Order Charlie",
+  "publisher": "Banana Probe Publisher",
+  "version": "1.0.0.0",
+  "brief": "Order-rule fixture W: one Company Triggers subscriber that logs into fixture O's table.",
+  "description": "Fixture of the order-rule probe of the Company Triggers subscribers of several apps in one install session (tests/al-language/install-upgrade/IeOrderRuleTests.al, al-runner issue 10774). The app id, name and publisher are fixed on purpose: they decide the candidate orders of the probe (CONTRIBUTING.md, \"Multi-app fixtures\"). Do not change them.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "a7e4b2d1-5c3f-4a68-9d10-3b6f8e2c7a90",
+      "name": "Probe Order Log",
+      "publisher": "Log Probe Publisher",
+      "version": "1.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 74490,
+      "to": 74490
+    }
+  ],
+  "features": [],
+  "runtime": "18.0",
+  "target": "Cloud"
+}
