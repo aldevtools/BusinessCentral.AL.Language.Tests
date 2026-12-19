@@ -11,7 +11,7 @@
 // Facts: a TestPage (or Page.Run / Page.RunModal with a handler) opens a page; the trail records which page triggers run and in what order,
 //   and each call after the open records its result or error text.
 // singleinstance-shared-on-purpose: the page triggers and the test share one log; every test resets it with Start() first and no test reads what another left
-page 55709 "BRY Part"
+page 55050 "BRY Part"
 {
     PageType = ListPart;
     SourceTable = "BRY Det";
@@ -51,7 +51,7 @@ page 55709 "BRY Part"
     end;
 }
 
-page 55710 "BRY C0"
+page 55051 "BRY C0"
 {
     PageType = Card;
     SourceTable = "BRY Row";
@@ -155,7 +155,7 @@ page 55710 "BRY C0"
         PVar: Text[20];
 }
 
-page 55712 "BRY W0"
+page 55053 "BRY W0"
 {
     PageType = Worksheet;
     SourceTable = "BRY Row";
@@ -259,7 +259,7 @@ page 55712 "BRY W0"
         PVar: Text[20];
 }
 
-page 55714 "BRY W0G"
+page 55055 "BRY W0G"
 {
     PageType = Worksheet;
     SourceTable = "BRY Row";
@@ -366,7 +366,7 @@ page 55714 "BRY W0G"
         PVar: Text[20];
 }
 
-page 55716 "BRY X0"
+page 55057 "BRY X0"
 {
     PageType = ListPlus;
     SourceTable = "BRY Row";
@@ -473,7 +473,7 @@ page 55716 "BRY X0"
         PVar: Text[20];
 }
 
-page 55718 "BRY X0R"
+page 55059 "BRY X0R"
 {
     PageType = ListPlus;
     SourceTable = "BRY Row";
@@ -577,7 +577,7 @@ page 55718 "BRY X0R"
         PVar: Text[20];
 }
 
-page 55720 "BRY L0"
+page 55061 "BRY L0"
 {
     PageType = List;
     SourceTable = "BRY Row";
@@ -681,7 +681,7 @@ page 55720 "BRY L0"
         PVar: Text[20];
 }
 
-page 55722 "BRY L_NI_T"
+page 55063 "BRY L_NI_T"
 {
     PageType = List;
     SourceTable = "BRY Row";
@@ -786,7 +786,7 @@ page 55722 "BRY L_NI_T"
         PVar: Text[20];
 }
 
-page 55724 "BRY L_NI_F"
+page 55065 "BRY L_NI_F"
 {
     PageType = List;
     SourceTable = "BRY Row";
@@ -892,7 +892,7 @@ page 55724 "BRY L_NI_F"
         PVar: Text[20];
 }
 
-page 55726 "BRY W_NI_T"
+page 55067 "BRY W_NI_T"
 {
     PageType = Worksheet;
     SourceTable = "BRY Row";
@@ -997,7 +997,7 @@ page 55726 "BRY W_NI_T"
         PVar: Text[20];
 }
 
-page 55728 "BRY W_NI_F"
+page 55069 "BRY W_NI_F"
 {
     PageType = Worksheet;
     SourceTable = "BRY Row";
@@ -1103,7 +1103,7 @@ page 55728 "BRY W_NI_F"
         PVar: Text[20];
 }
 
-page 55730 "BRY W_Den"
+page 55071 "BRY W_Den"
 {
     PageType = Worksheet;
     SourceTable = "BRY Row";
@@ -1208,7 +1208,7 @@ page 55730 "BRY W_Den"
         PVar: Text[20];
 }
 
-page 55732 "BRY L_Den"
+page 55073 "BRY L_Den"
 {
     PageType = List;
     SourceTable = "BRY Row";
@@ -1313,7 +1313,7 @@ page 55732 "BRY L_Den"
         PVar: Text[20];
 }
 
-page 55734 "BRY C_Part"
+page 55075 "BRY C_Part"
 {
     PageType = Card;
     SourceTable = "BRY Row";
@@ -1421,7 +1421,7 @@ page 55734 "BRY C_Part"
         PVar: Text[20];
 }
 
-page 55736 "BRY W_DenPart"
+page 55077 "BRY W_DenPart"
 {
     PageType = Worksheet;
     SourceTable = "BRY Row";
@@ -1530,7 +1530,7 @@ page 55736 "BRY W_DenPart"
         PVar: Text[20];
 }
 
-page 55738 "BRY L_NIPart"
+page 55079 "BRY L_NIPart"
 {
     PageType = List;
     SourceTable = "BRY Row";
@@ -1639,7 +1639,7 @@ page 55738 "BRY L_NIPart"
         PVar: Text[20];
 }
 
-page 55740 "BRY W_Part"
+page 55081 "BRY W_Part"
 {
     PageType = Worksheet;
     SourceTable = "BRY Row";
@@ -1747,7 +1747,7 @@ page 55740 "BRY W_Part"
         PVar: Text[20];
 }
 
-page 55742 "BRY C_PgEd"
+page 55083 "BRY C_PgEd"
 {
     PageType = Card;
     SourceTable = "BRY Row";
@@ -1852,7 +1852,7 @@ page 55742 "BRY C_PgEd"
         PVar: Text[20];
 }
 
-page 55744 "BRY C_Find"
+page 55085 "BRY C_Find"
 {
     PageType = Card;
     SourceTable = "BRY Row";
@@ -1964,7 +1964,7 @@ page 55744 "BRY C_Find"
         PVar: Text[20];
 }
 
-page 55746 "BRY L_Find"
+page 55087 "BRY L_Find"
 {
     PageType = List;
     SourceTable = "BRY Row";
@@ -2076,7 +2076,7 @@ page 55746 "BRY L_Find"
         PVar: Text[20];
 }
 
-page 55748 "BRY W_Find"
+page 55089 "BRY W_Find"
 {
     PageType = Worksheet;
     SourceTable = "BRY Row";
@@ -2188,7 +2188,7 @@ page 55748 "BRY W_Find"
         PVar: Text[20];
 }
 
-page 55750 "BRY X_Find"
+page 55091 "BRY X_Find"
 {
     PageType = ListPlus;
     SourceTable = "BRY Row";

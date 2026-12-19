@@ -11,7 +11,7 @@
 // Facts: a TestPage (or Page.Run / Page.RunModal with a handler) opens a page; the trail records which page triggers run and in what order,
 //   and each call after the open records its result or error text.
 // singleinstance-shared-on-purpose: the page triggers and the test share one log; every test resets it with Start() first and no test reads what another left
-codeunit 55715 "BRY T W0G"
+codeunit 55056 "BRY T W0G"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -313,31 +313,88 @@ codeunit 55715 "BRY T W0G"
 
     [Test]
     procedure W0G_OpenEdit_EmptyView_ErrorText_ReadVarEditableVarEditableIdEditableNameSetVarReadVarEditableVar()
-    // CLAIM: A Worksheet page (W0G), opened with TestPage.OpenEdit over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord calls Error with a text, then Value of the page-variable control, then Editable of the page-variable control, then Editable of the Id control, then Editable of the Name control, then SetValue on the page-variable control, then Value of the page-variable control, then Editable of the page-variable control: this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
+    // CLAIM: A Worksheet page (W0G), opened with TestPage.OpenEdit over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord calls Error with a text, then Value of the page-variable control, then Editable of the page-variable control, then Editable of the Id control, then Editable of the Name control, then SetValue on the page-variable control, then Value of the page-variable control, then Editable of the page-variable control: BC ran these page triggers and steps, in order: Init;Open;New(0|);|;<PVAL>;<PED>;<EDID>;<EDNAME>;<PSET>;<PVAL>;<PED>;<close>;QClose(0|);Close(0|); (rows and call results follow in the Expect lines).
     begin
         Initialize(0, true, 1, 'PVAL,PED,EDID,EDNAME,PSET,PVAL,PED');
         OpenAndRun('Edit');
         Dump();
-        Observer.Finish();
+        Observer.Expect('trail', 'Init;Open;New(0|);|;<PVAL>;<PED>;<EDID>;<EDNAME>;<PSET>;<PVAL>;<PED>;<close>;QClose(0|);Close(0|);');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', 'Dialog:TargetInvocation');
+        Observer.Expect('o.id', '');
+        Observer.Expect('o.name', '');
+        Observer.Expect('o.edId', 'No');
+        Observer.Expect('1PVAL', '');
+        Observer.Expect('1PVAL.id', '');
+        Observer.Expect('1PVAL.name', '');
+        Observer.Expect('2PED', 'Yes');
+        Observer.Expect('2PED.id', '');
+        Observer.Expect('2PED.name', '');
+        Observer.Expect('3EDID', 'No');
+        Observer.Expect('3EDID.id', '');
+        Observer.Expect('3EDID.name', '');
+        Observer.Expect('4EDNAME', 'No');
+        Observer.Expect('4EDNAME.id', '');
+        Observer.Expect('4EDNAME.name', '');
+        Observer.Expect('5PSET', 'ok');
+        Observer.Expect('5PSET.id', '');
+        Observer.Expect('5PSET.name', '');
+        Observer.Expect('6PVAL', 'pv');
+        Observer.Expect('6PVAL.id', '');
+        Observer.Expect('6PVAL.name', '');
+        Observer.Expect('7PED', 'Yes');
+        Observer.Expect('7PED.id', '');
+        Observer.Expect('7PED.name', '');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('end.last', 'BRY new raised');
+        Observer.Expect('end.code', 'Dialog:TargetInvocation');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     procedure W0G_OpenEdit_EmptyView_ErrorText_SetName()
-    // CLAIM: A Worksheet page (W0G), opened with TestPage.OpenEdit over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord calls Error with a text, then SetValue on the Name control: this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
+    // CLAIM: A Worksheet page (W0G), opened with TestPage.OpenEdit over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord calls Error with a text, then SetValue on the Name control: BC ran these page triggers and steps, in order: Init;Open;New(0|);|;<SETNAME>;<close>;QClose(0|);Close(0|); (rows and call results follow in the Expect lines).
     begin
         Initialize(0, true, 1, 'SETNAME');
         OpenAndRun('Edit');
         Dump();
-        Observer.Finish();
+        Observer.Expect('trail', 'Init;Open;New(0|);|;<SETNAME>;<close>;QClose(0|);Close(0|);');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', 'Dialog:TargetInvocation');
+        Observer.Expect('o.id', '');
+        Observer.Expect('o.name', '');
+        Observer.Expect('o.edId', 'No');
+        Observer.Expect('1SETNAME', 'ERR:The row does not exist on the TestPage.');
+        Observer.Expect('1SETNAME.id', '');
+        Observer.Expect('1SETNAME.name', '');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('end.last', 'The row does not exist on the TestPage.');
+        Observer.Expect('end.code', 'TestRowNotFound');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     procedure W0G_OpenEdit_EmptyView_ErrorText_SetId()
-    // CLAIM: A Worksheet page (W0G), opened with TestPage.OpenEdit over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord calls Error with a text, then SetValue on the Id control: this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
+    // CLAIM: A Worksheet page (W0G), opened with TestPage.OpenEdit over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord calls Error with a text, then SetValue on the Id control: BC ran these page triggers and steps, in order: Init;Open;New(0|);|;<SETID>;<close>;QClose(0|);Close(0|); (rows and call results follow in the Expect lines).
     begin
         Initialize(0, true, 1, 'SETID');
         OpenAndRun('Edit');
         Dump();
-        Observer.Finish();
+        Observer.Expect('trail', 'Init;Open;New(0|);|;<SETID>;<close>;QClose(0|);Close(0|);');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', 'Dialog:TargetInvocation');
+        Observer.Expect('o.id', '');
+        Observer.Expect('o.name', '');
+        Observer.Expect('o.edId', 'No');
+        Observer.Expect('1SETID', 'ERR:The row does not exist on the TestPage.');
+        Observer.Expect('1SETID.id', '');
+        Observer.Expect('1SETID.name', '');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('end.last', 'The row does not exist on the TestPage.');
+        Observer.Expect('end.code', 'TestRowNotFound');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 }

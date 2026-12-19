@@ -11,7 +11,7 @@
 // Facts: a TestPage (or Page.Run / Page.RunModal with a handler) opens a page; the trail records which page triggers run and in what order,
 //   and each call after the open records its result or error text.
 // singleinstance-shared-on-purpose: the page triggers and the test share one log; every test resets it with Start() first and no test reads what another left
-codeunit 55725 "BRY T LNIF"
+codeunit 55066 "BRY T LNIF"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -313,41 +313,93 @@ codeunit 55725 "BRY T LNIF"
 
     [Test]
     procedure LNIF_OpenEdit_EmptyView_Quiet_First()
-    // CLAIM: A List page (L_NI_F), opened with TestPage.OpenEdit over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord only logs, then First(): this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
+    // CLAIM: A List page (L_NI_F), opened with TestPage.OpenEdit over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord only logs, then First(): BC ran these page triggers and steps, in order: Init;Open;New(0|);AGCR(0|);|;<F>;<close>;QClose(0|);Close(0|); (rows and call results follow in the Expect lines).
     begin
         Initialize(0, true, 0, 'F');
         OpenAndRun('Edit');
         Dump();
-        Observer.Finish();
+        Observer.Expect('trail', 'Init;Open;New(0|);AGCR(0|);|;<F>;<close>;QClose(0|);Close(0|);');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', '');
+        Observer.Expect('o.id', '');
+        Observer.Expect('o.name', '');
+        Observer.Expect('o.edId', 'No');
+        Observer.Expect('1F', 'No');
+        Observer.Expect('1F.id', '');
+        Observer.Expect('1F.name', '');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('end.last', '');
+        Observer.Expect('end.code', '');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     procedure LNIF_OpenEdit_EmptyView_ErrorText_First()
-    // CLAIM: A List page (L_NI_F), opened with TestPage.OpenEdit over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord calls Error with a text, then First(): this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
+    // CLAIM: A List page (L_NI_F), opened with TestPage.OpenEdit over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord calls Error with a text, then First(): BC ran these page triggers and steps, in order: Init;Open;New(0|);|;<F>;<close>;QClose(0|);Close(0|); (rows and call results follow in the Expect lines).
     begin
         Initialize(0, true, 1, 'F');
         OpenAndRun('Edit');
         Dump();
-        Observer.Finish();
+        Observer.Expect('trail', 'Init;Open;New(0|);|;<F>;<close>;QClose(0|);Close(0|);');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', 'Dialog:TargetInvocation');
+        Observer.Expect('o.id', '');
+        Observer.Expect('o.name', '');
+        Observer.Expect('o.edId', 'No');
+        Observer.Expect('1F', 'No');
+        Observer.Expect('1F.id', '');
+        Observer.Expect('1F.name', '');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('end.last', 'BRY new raised');
+        Observer.Expect('end.code', 'Dialog:TargetInvocation');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     procedure LNIF_OpenView_EmptyView_Quiet_First()
-    // CLAIM: A List page (L_NI_F), opened with TestPage.OpenView over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord only logs, then First(): this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
+    // CLAIM: A List page (L_NI_F), opened with TestPage.OpenView over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord only logs, then First(): BC ran these page triggers and steps, in order: Init;Open;|;<F>;<close>;QClose(0|);Close(0|); (rows and call results follow in the Expect lines).
     begin
         Initialize(0, true, 0, 'F');
         OpenAndRun('View');
         Dump();
-        Observer.Finish();
+        Observer.Expect('trail', 'Init;Open;|;<F>;<close>;QClose(0|);Close(0|);');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', '');
+        Observer.Expect('o.id', '');
+        Observer.Expect('o.name', '');
+        Observer.Expect('o.edId', 'No');
+        Observer.Expect('1F', 'No');
+        Observer.Expect('1F.id', '');
+        Observer.Expect('1F.name', '');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('end.last', '');
+        Observer.Expect('end.code', '');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     procedure LNIF_OpenView_EmptyView_ErrorText_First()
-    // CLAIM: A List page (L_NI_F), opened with TestPage.OpenView over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord calls Error with a text, then First(): this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
+    // CLAIM: A List page (L_NI_F), opened with TestPage.OpenView over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord calls Error with a text, then First(): BC ran these page triggers and steps, in order: Init;Open;|;<F>;<close>;QClose(0|);Close(0|); (rows and call results follow in the Expect lines).
     begin
         Initialize(0, true, 1, 'F');
         OpenAndRun('View');
         Dump();
-        Observer.Finish();
+        Observer.Expect('trail', 'Init;Open;|;<F>;<close>;QClose(0|);Close(0|);');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', '');
+        Observer.Expect('o.id', '');
+        Observer.Expect('o.name', '');
+        Observer.Expect('o.edId', 'No');
+        Observer.Expect('1F', 'No');
+        Observer.Expect('1F.id', '');
+        Observer.Expect('1F.name', '');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('end.last', '');
+        Observer.Expect('end.code', '');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 }

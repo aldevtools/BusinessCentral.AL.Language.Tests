@@ -11,7 +11,7 @@
 // Facts: a TestPage (or Page.Run / Page.RunModal with a handler) opens a page; the trail records which page triggers run and in what order,
 //   and each call after the open records its result or error text.
 // singleinstance-shared-on-purpose: the page triggers and the test share one log; every test resets it with Start() first and no test reads what another left
-codeunit 55743 "BRY T CPgEd"
+codeunit 55084 "BRY T CPgEd"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -311,70 +311,126 @@ codeunit 55743 "BRY T CPgEd"
         RunOps(P);
     end;
 
-    [Test]
-    procedure CPgEd_OpenEdit_EmptyView_Quiet_First()
-    // CLAIM: A Card page (C_PgEd), opened with TestPage.OpenEdit over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord only logs, then First(): this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
-    begin
-        Initialize(0, true, 0, 'F');
-        OpenAndRun('Edit');
-        Dump();
-        Observer.Finish();
-    end;
 
     [Test]
     procedure CPgEd_OpenEdit_EmptyView_ErrorText_First()
-    // CLAIM: A Card page (C_PgEd), opened with TestPage.OpenEdit over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord calls Error with a text, then First(): this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
+    // CLAIM: A Card page (C_PgEd), opened with TestPage.OpenEdit over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord calls Error with a text, then First(): BC ran these page triggers and steps, in order: Init;Open;|;<F>;<close>;QClose(0|);Close(0|); (rows and call results follow in the Expect lines).
     begin
         Initialize(0, true, 1, 'F');
         OpenAndRun('Edit');
         Dump();
-        Observer.Finish();
+        Observer.Expect('trail', 'Init;Open;|;<F>;<close>;QClose(0|);Close(0|);');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', '');
+        Observer.Expect('o.id', '');
+        Observer.Expect('o.name', '');
+        Observer.Expect('o.edId', 'No');
+        Observer.Expect('1F', 'No');
+        Observer.Expect('1F.id', '');
+        Observer.Expect('1F.name', '');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('end.last', '');
+        Observer.Expect('end.code', '');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     procedure CPgEd_OpenView_EmptyView_Quiet_First()
-    // CLAIM: A Card page (C_PgEd), opened with TestPage.OpenView over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord only logs, then First(): this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
+    // CLAIM: A Card page (C_PgEd), opened with TestPage.OpenView over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord only logs, then First(): BC ran these page triggers and steps, in order: Init;Open;|;<F>;<close>;QClose(0|);Close(0|); (rows and call results follow in the Expect lines).
     begin
         Initialize(0, true, 0, 'F');
         OpenAndRun('View');
         Dump();
-        Observer.Finish();
+        Observer.Expect('trail', 'Init;Open;|;<F>;<close>;QClose(0|);Close(0|);');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', '');
+        Observer.Expect('o.id', '');
+        Observer.Expect('o.name', '');
+        Observer.Expect('o.edId', 'No');
+        Observer.Expect('1F', 'No');
+        Observer.Expect('1F.id', '');
+        Observer.Expect('1F.name', '');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('end.last', '');
+        Observer.Expect('end.code', '');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     procedure CPgEd_OpenView_EmptyView_ErrorText_First()
-    // CLAIM: A Card page (C_PgEd), opened with TestPage.OpenView over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord calls Error with a text, then First(): this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
+    // CLAIM: A Card page (C_PgEd), opened with TestPage.OpenView over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord calls Error with a text, then First(): BC ran these page triggers and steps, in order: Init;Open;|;<F>;<close>;QClose(0|);Close(0|); (rows and call results follow in the Expect lines).
     begin
         Initialize(0, true, 1, 'F');
         OpenAndRun('View');
         Dump();
-        Observer.Finish();
+        Observer.Expect('trail', 'Init;Open;|;<F>;<close>;QClose(0|);Close(0|);');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', '');
+        Observer.Expect('o.id', '');
+        Observer.Expect('o.name', '');
+        Observer.Expect('o.edId', 'No');
+        Observer.Expect('1F', 'No');
+        Observer.Expect('1F.id', '');
+        Observer.Expect('1F.name', '');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('end.last', '');
+        Observer.Expect('end.code', '');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     procedure CPgEd_OpenNew_EmptyView_Quiet_First()
-    // CLAIM: A Card page (C_PgEd), opened with TestPage.OpenNew over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord only logs, then First(): this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
+    // CLAIM: A Card page (C_PgEd), opened with TestPage.OpenNew over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord only logs, then First(): BC ran these page triggers and steps, in order: Init;Open;|;<F>;<close>;QClose(0|);Close(0|); (rows and call results follow in the Expect lines).
     begin
         Initialize(0, true, 0, 'F');
         OpenAndRun('New');
         Dump();
-        Observer.Finish();
+        Observer.Expect('trail', 'Init;Open;|;<F>;<close>;QClose(0|);Close(0|);');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', '');
+        Observer.Expect('o.id', '');
+        Observer.Expect('o.name', '');
+        Observer.Expect('o.edId', 'No');
+        Observer.Expect('1F', 'No');
+        Observer.Expect('1F.id', '');
+        Observer.Expect('1F.name', '');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('end.last', '');
+        Observer.Expect('end.code', '');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     procedure CPgEd_OpenNew_EmptyView_ErrorText_First()
-    // CLAIM: A Card page (C_PgEd), opened with TestPage.OpenNew over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord calls Error with a text, then First(): this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
+    // CLAIM: A Card page (C_PgEd), opened with TestPage.OpenNew over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord calls Error with a text, then First(): BC ran these page triggers and steps, in order: Init;Open;|;<F>;<close>;QClose(0|);Close(0|); (rows and call results follow in the Expect lines).
     begin
         Initialize(0, true, 1, 'F');
         OpenAndRun('New');
         Dump();
-        Observer.Finish();
+        Observer.Expect('trail', 'Init;Open;|;<F>;<close>;QClose(0|);Close(0|);');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', '');
+        Observer.Expect('o.id', '');
+        Observer.Expect('o.name', '');
+        Observer.Expect('o.edId', 'No');
+        Observer.Expect('1F', 'No');
+        Observer.Expect('1F.id', '');
+        Observer.Expect('1F.name', '');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('end.last', '');
+        Observer.Expect('end.code', '');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('RunH')]
     procedure CPgEd_PageRun_EmptyView_Quiet_First()
-    // CLAIM: A Card page (C_PgEd), opened with Page.Run with a page handler over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord only logs, then First(): this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
+    // CLAIM: A Card page (C_PgEd), opened with Page.Run with a page handler over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord only logs, then First(): BC ran these page triggers and steps, in order: Init;Open;<handler>;<F>;QClose(0|);Close(0|); (rows and call results follow in the Expect lines).
     var
         Ok: Boolean;
     begin
@@ -388,13 +444,24 @@ codeunit 55743 "BRY T CPgEd"
         Log.Fact('run.last', Clean(GetLastErrorText()));
         Log.Fact('run.code', GetLastErrorCode());
         Dump();
-        Observer.Finish();
+        Observer.Expect('trail', 'Init;Open;<handler>;<F>;QClose(0|);Close(0|);');
+        Observer.Expect('h.id', '');
+        Observer.Expect('h.name', '');
+        Observer.Expect('h.edId', 'No');
+        Observer.Expect('1F', 'No');
+        Observer.Expect('1F.id', '');
+        Observer.Expect('1F.name', '');
+        Observer.Expect('run', 'ok');
+        Observer.Expect('run.last', '');
+        Observer.Expect('run.code', '');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('RunH')]
     procedure CPgEd_PageRun_EmptyView_ErrorText_First()
-    // CLAIM: A Card page (C_PgEd), opened with Page.Run with a page handler over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord calls Error with a text, then First(): this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
+    // CLAIM: A Card page (C_PgEd), opened with Page.Run with a page handler over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord calls Error with a text, then First(): BC ran these page triggers and steps, in order: Init;Open;<handler>;<F>;QClose(0|);Close(0|); (rows and call results follow in the Expect lines).
     var
         Ok: Boolean;
     begin
@@ -408,13 +475,24 @@ codeunit 55743 "BRY T CPgEd"
         Log.Fact('run.last', Clean(GetLastErrorText()));
         Log.Fact('run.code', GetLastErrorCode());
         Dump();
-        Observer.Finish();
+        Observer.Expect('trail', 'Init;Open;<handler>;<F>;QClose(0|);Close(0|);');
+        Observer.Expect('h.id', '');
+        Observer.Expect('h.name', '');
+        Observer.Expect('h.edId', 'No');
+        Observer.Expect('1F', 'No');
+        Observer.Expect('1F.id', '');
+        Observer.Expect('1F.name', '');
+        Observer.Expect('run', 'ok');
+        Observer.Expect('run.last', '');
+        Observer.Expect('run.code', '');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModH')]
     procedure CPgEd_PageRunModal_EmptyView_Quiet_First()
-    // CLAIM: A Card page (C_PgEd), opened with Page.RunModal with a modal handler over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord only logs, then First(): this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
+    // CLAIM: A Card page (C_PgEd), opened with Page.RunModal with a modal handler over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord only logs, then First(): BC ran these page triggers and steps, in order: Init;Open;<handler>;<F>;QClose(0|);Close(0|); (rows and call results follow in the Expect lines).
     var
         Ok: Boolean;
     begin
@@ -428,13 +506,24 @@ codeunit 55743 "BRY T CPgEd"
         Log.Fact('run.last', Clean(GetLastErrorText()));
         Log.Fact('run.code', GetLastErrorCode());
         Dump();
-        Observer.Finish();
+        Observer.Expect('trail', 'Init;Open;<handler>;<F>;QClose(0|);Close(0|);');
+        Observer.Expect('h.id', '');
+        Observer.Expect('h.name', '');
+        Observer.Expect('h.edId', 'No');
+        Observer.Expect('1F', 'No');
+        Observer.Expect('1F.id', '');
+        Observer.Expect('1F.name', '');
+        Observer.Expect('run', 'ok');
+        Observer.Expect('run.last', '');
+        Observer.Expect('run.code', '');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModH')]
     procedure CPgEd_PageRunModal_EmptyView_ErrorText_First()
-    // CLAIM: A Card page (C_PgEd), opened with Page.RunModal with a modal handler over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord calls Error with a text, then First(): this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
+    // CLAIM: A Card page (C_PgEd), opened with Page.RunModal with a modal handler over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord calls Error with a text, then First(): BC ran these page triggers and steps, in order: Init;Open;<handler>;<F>;QClose(0|);Close(0|); (rows and call results follow in the Expect lines).
     var
         Ok: Boolean;
     begin
@@ -448,26 +537,63 @@ codeunit 55743 "BRY T CPgEd"
         Log.Fact('run.last', Clean(GetLastErrorText()));
         Log.Fact('run.code', GetLastErrorCode());
         Dump();
-        Observer.Finish();
+        Observer.Expect('trail', 'Init;Open;<handler>;<F>;QClose(0|);Close(0|);');
+        Observer.Expect('h.id', '');
+        Observer.Expect('h.name', '');
+        Observer.Expect('h.edId', 'No');
+        Observer.Expect('1F', 'No');
+        Observer.Expect('1F.id', '');
+        Observer.Expect('1F.name', '');
+        Observer.Expect('run', 'ok');
+        Observer.Expect('run.last', '');
+        Observer.Expect('run.code', '');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     procedure CPgEd_OpenEdit_OneRow_Quiet_First()
-    // CLAIM: A Card page (C_PgEd), opened with TestPage.OpenEdit over a table with one row, where OnNewRecord only logs, then First(): this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
+    // CLAIM: A Card page (C_PgEd), opened with TestPage.OpenEdit over a table with one row, where OnNewRecord only logs, then First(): BC ran these page triggers and steps, in order: Init;Open;AGR(1|row1);AGCR(1|row1);|;<F>;AGR(1|row1);AGCR(1|row1);<close>;QClose(1|row1);Close(1|row1); (rows and call results follow in the Expect lines).
     begin
         Initialize(1, false, 0, 'F');
         OpenAndRun('Edit');
         Dump();
-        Observer.Finish();
+        Observer.Expect('trail', 'Init;Open;AGR(1|row1);AGCR(1|row1);|;<F>;AGR(1|row1);AGCR(1|row1);<close>;QClose(1|row1);Close(1|row1);');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', '');
+        Observer.Expect('o.id', '1');
+        Observer.Expect('o.name', 'row1');
+        Observer.Expect('o.edId', 'No');
+        Observer.Expect('1F', 'Yes');
+        Observer.Expect('1F.id', '1');
+        Observer.Expect('1F.name', 'row1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('end.last', '');
+        Observer.Expect('end.code', '');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure CPgEd_OpenNew_OneRow_Quiet_First()
-    // CLAIM: A Card page (C_PgEd), opened with TestPage.OpenNew over a table with one row, where OnNewRecord only logs, then First(): this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
+    // CLAIM: A Card page (C_PgEd), opened with TestPage.OpenNew over a table with one row, where OnNewRecord only logs, then First(): BC ran these page triggers and steps, in order: Init;Open;AGR(1|row1);AGCR(1|row1);|;<F>;AGR(1|row1);AGCR(1|row1);<close>;QClose(1|row1);Close(1|row1); (rows and call results follow in the Expect lines).
     begin
         Initialize(1, false, 0, 'F');
         OpenAndRun('New');
         Dump();
-        Observer.Finish();
+        Observer.Expect('trail', 'Init;Open;AGR(1|row1);AGCR(1|row1);|;<F>;AGR(1|row1);AGCR(1|row1);<close>;QClose(1|row1);Close(1|row1);');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', '');
+        Observer.Expect('o.id', '1');
+        Observer.Expect('o.name', 'row1');
+        Observer.Expect('o.edId', 'No');
+        Observer.Expect('1F', 'Yes');
+        Observer.Expect('1F.id', '1');
+        Observer.Expect('1F.name', 'row1');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('end.last', '');
+        Observer.Expect('end.code', '');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 }

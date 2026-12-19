@@ -11,7 +11,7 @@
 // Facts: a TestPage (or Page.Run / Page.RunModal with a handler) opens a page; the trail records which page triggers run and in what order,
 //   and each call after the open records its result or error text.
 // singleinstance-shared-on-purpose: the page triggers and the test share one log; every test resets it with Start() first and no test reads what another left
-codeunit 55739 "BRY T LNIPart"
+codeunit 55080 "BRY T LNIPart"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -313,28 +313,54 @@ codeunit 55739 "BRY T LNIPart"
 
     [Test]
     procedure LNIPart_OpenEdit_EmptyView_Quiet_First()
-    // CLAIM: A List page (L_NIPart), opened with TestPage.OpenEdit over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord only logs, then First(): this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
+    // CLAIM: A List page (L_NIPart), opened with TestPage.OpenEdit over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord only logs, then First(): BC ran these page triggers and steps, in order: Init;Open;POpen;New(0|);AGCR(0|);PNew;PAGCR;PNew;PAGCR;PNew;PAGCR;|;<F>;<close>;QClose(0|);Close(0|); (rows and call results follow in the Expect lines).
     begin
         Initialize(0, true, 0, 'F');
         OpenAndRun('Edit');
         Dump();
-        Observer.Finish();
+        Observer.Expect('trail', 'Init;Open;POpen;New(0|);AGCR(0|);PNew;PAGCR;PNew;PAGCR;PNew;PAGCR;|;<F>;<close>;QClose(0|);Close(0|);');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', '');
+        Observer.Expect('o.id', '');
+        Observer.Expect('o.name', '');
+        Observer.Expect('o.edId', 'Yes');
+        Observer.Expect('1F', 'No');
+        Observer.Expect('1F.id', '');
+        Observer.Expect('1F.name', '');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('end.last', '');
+        Observer.Expect('end.code', '');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     procedure LNIPart_OpenEdit_EmptyView_ErrorText_First()
-    // CLAIM: A List page (L_NIPart), opened with TestPage.OpenEdit over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord calls Error with a text, then First(): this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
+    // CLAIM: A List page (L_NIPart), opened with TestPage.OpenEdit over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord calls Error with a text, then First(): BC ran these page triggers and steps, in order: Init;Open;POpen;New(0|);PNew;PAGCR;PNew;PAGCR;|;<F>;<close>;QClose(0|);Close(0|); (rows and call results follow in the Expect lines).
     begin
         Initialize(0, true, 1, 'F');
         OpenAndRun('Edit');
         Dump();
-        Observer.Finish();
+        Observer.Expect('trail', 'Init;Open;POpen;New(0|);PNew;PAGCR;PNew;PAGCR;|;<F>;<close>;QClose(0|);Close(0|);');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', 'Dialog:TargetInvocation');
+        Observer.Expect('o.id', '');
+        Observer.Expect('o.name', '');
+        Observer.Expect('o.edId', 'No');
+        Observer.Expect('1F', 'No');
+        Observer.Expect('1F.id', '');
+        Observer.Expect('1F.name', '');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('end.last', 'BRY new raised');
+        Observer.Expect('end.code', 'Dialog:TargetInvocation');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModH')]
     procedure LNIPart_PageRunModal_EmptyView_Quiet_First()
-    // CLAIM: A List page (L_NIPart), opened with Page.RunModal with a modal handler over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord only logs, then First(): this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
+    // CLAIM: A List page (L_NIPart), opened with Page.RunModal with a modal handler over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord only logs, then First(): BC ran these page triggers and steps, in order: Init;Open;POpen;New(0|);AGCR(0|);PNew;PAGCR;PNew;PAGCR;PNew;PAGCR;<handler>;<F>;QClose(0|);Close(0|); (rows and call results follow in the Expect lines).
     var
         Ok: Boolean;
     begin
@@ -348,13 +374,24 @@ codeunit 55739 "BRY T LNIPart"
         Log.Fact('run.last', Clean(GetLastErrorText()));
         Log.Fact('run.code', GetLastErrorCode());
         Dump();
-        Observer.Finish();
+        Observer.Expect('trail', 'Init;Open;POpen;New(0|);AGCR(0|);PNew;PAGCR;PNew;PAGCR;PNew;PAGCR;<handler>;<F>;QClose(0|);Close(0|);');
+        Observer.Expect('h.id', '');
+        Observer.Expect('h.name', '');
+        Observer.Expect('h.edId', 'Yes');
+        Observer.Expect('1F', 'No');
+        Observer.Expect('1F.id', '');
+        Observer.Expect('1F.name', '');
+        Observer.Expect('run', 'ok');
+        Observer.Expect('run.last', '');
+        Observer.Expect('run.code', '');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModH')]
     procedure LNIPart_PageRunModal_EmptyView_ErrorText_First()
-    // CLAIM: A List page (L_NIPart), opened with Page.RunModal with a modal handler over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord calls Error with a text, then First(): this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
+    // CLAIM: A List page (L_NIPart), opened with Page.RunModal with a modal handler over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord calls Error with a text, then First(): BC ran these page triggers and steps, in order: Init;Open;POpen;New(0|);<handler>;<F>;QClose(0|);Close(0|); (rows and call results follow in the Expect lines).
     var
         Ok: Boolean;
     begin
@@ -368,6 +405,17 @@ codeunit 55739 "BRY T LNIPart"
         Log.Fact('run.last', Clean(GetLastErrorText()));
         Log.Fact('run.code', GetLastErrorCode());
         Dump();
-        Observer.Finish();
+        Observer.Expect('trail', 'Init;Open;POpen;New(0|);<handler>;<F>;QClose(0|);Close(0|);');
+        Observer.Expect('h.id', '');
+        Observer.Expect('h.name', '');
+        Observer.Expect('h.edId', 'No');
+        Observer.Expect('1F', 'No');
+        Observer.Expect('1F.id', '');
+        Observer.Expect('1F.name', '');
+        Observer.Expect('run', 'ok');
+        Observer.Expect('run.last', 'BRY new raised');
+        Observer.Expect('run.code', 'Dialog:TargetInvocation');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 }

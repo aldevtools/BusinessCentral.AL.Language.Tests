@@ -11,7 +11,7 @@
 // Facts: a TestPage (or Page.Run / Page.RunModal with a handler) opens a page; the trail records which page triggers run and in what order,
 //   and each call after the open records its result or error text.
 // singleinstance-shared-on-purpose: the page triggers and the test share one log; every test resets it with Start() first and no test reads what another left
-table 55706 "BRY Row"
+table 55047 "BRY Row"
 {
     fields
     {
@@ -24,7 +24,7 @@ table 55706 "BRY Row"
     }
 }
 
-table 55707 "BRY Det"
+table 55048 "BRY Det"
 {
     fields
     {
@@ -36,7 +36,7 @@ table 55707 "BRY Det"
     }
 }
 
-codeunit 55708 "BRY Log"
+codeunit 55049 "BRY Log"
 {
     SingleInstance = true;
 

@@ -11,7 +11,7 @@
 // Facts: a TestPage (or Page.Run / Page.RunModal with a handler) opens a page; the trail records which page triggers run and in what order,
 //   and each call after the open records its result or error text.
 // singleinstance-shared-on-purpose: the page triggers and the test share one log; every test resets it with Start() first and no test reads what another left
-codeunit 55745 "BRY T CFind"
+codeunit 55086 "BRY T CFind"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -314,7 +314,7 @@ codeunit 55745 "BRY T CFind"
     [Test]
     [HandlerFunctions('RunH')]
     procedure CFind_PageRun_EmptyView_Quiet_First()
-    // CLAIM: A Card page (C_Find), opened with Page.Run with a page handler over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord only logs, then First(): this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
+    // CLAIM: A Card page (C_Find), opened with Page.Run with a page handler over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord only logs, then First(): BC ran these page triggers and steps, in order: Init;Open;Find;New(0|);AGCR(0|);<handler>;<F>;Find;New(0|);AGCR(0|);QClose(0|);Close(0|); (rows and call results follow in the Expect lines).
     var
         Ok: Boolean;
     begin
@@ -328,13 +328,24 @@ codeunit 55745 "BRY T CFind"
         Log.Fact('run.last', Clean(GetLastErrorText()));
         Log.Fact('run.code', GetLastErrorCode());
         Dump();
-        Observer.Finish();
+        Observer.Expect('trail', 'Init;Open;Find;New(0|);AGCR(0|);<handler>;<F>;Find;New(0|);AGCR(0|);QClose(0|);Close(0|);');
+        Observer.Expect('h.id', '');
+        Observer.Expect('h.name', '');
+        Observer.Expect('h.edId', 'No');
+        Observer.Expect('1F', 'No');
+        Observer.Expect('1F.id', '');
+        Observer.Expect('1F.name', '');
+        Observer.Expect('run', 'ok');
+        Observer.Expect('run.last', '');
+        Observer.Expect('run.code', '');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ModH')]
     procedure CFind_PageRunModal_EmptyView_Quiet_First()
-    // CLAIM: A Card page (C_Find), opened with Page.RunModal with a modal handler over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord only logs, then First(): this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
+    // CLAIM: A Card page (C_Find), opened with Page.RunModal with a modal handler over an empty table whose view OnOpenPage filters to Id 100..200, where OnNewRecord only logs, then First(): BC ran these page triggers and steps, in order: Init;Open;Find;Find;New(0|);AGCR(0|);<handler>;<F>;Find;New(0|);AGCR(0|);QClose(0|);Close(0|); (rows and call results follow in the Expect lines).
     var
         Ok: Boolean;
     begin
@@ -348,6 +359,17 @@ codeunit 55745 "BRY T CFind"
         Log.Fact('run.last', Clean(GetLastErrorText()));
         Log.Fact('run.code', GetLastErrorCode());
         Dump();
-        Observer.Finish();
+        Observer.Expect('trail', 'Init;Open;Find;Find;New(0|);AGCR(0|);<handler>;<F>;Find;New(0|);AGCR(0|);QClose(0|);Close(0|);');
+        Observer.Expect('h.id', '');
+        Observer.Expect('h.name', '');
+        Observer.Expect('h.edId', 'No');
+        Observer.Expect('1F', 'No');
+        Observer.Expect('1F.id', '');
+        Observer.Expect('1F.name', '');
+        Observer.Expect('run', 'ok');
+        Observer.Expect('run.last', '');
+        Observer.Expect('run.code', '');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
     end;
 }

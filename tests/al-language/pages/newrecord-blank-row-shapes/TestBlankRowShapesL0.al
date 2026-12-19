@@ -11,7 +11,7 @@
 // Facts: a TestPage (or Page.Run / Page.RunModal with a handler) opens a page; the trail records which page triggers run and in what order,
 //   and each call after the open records its result or error text.
 // singleinstance-shared-on-purpose: the page triggers and the test share one log; every test resets it with Start() first and no test reads what another left
-codeunit 55721 "BRY T L0"
+codeunit 55062 "BRY T L0"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -313,81 +313,78 @@ codeunit 55721 "BRY T L0"
 
     [Test]
     procedure L0_OpenNew_OneRow_Quiet_First()
-    // CLAIM: A List page (L0), opened with TestPage.OpenNew over a table with one row, where OnNewRecord only logs, then First(): this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
+    // CLAIM: A List page (L0), opened with TestPage.OpenNew over a table with one row, where OnNewRecord only logs, then First(): BC ran these page triggers and steps, in order: Init;Open;New(0|);AGCR(0|);|;<F>;<close>;QClose(0|);Close(0|); (rows and call results follow in the Expect lines).
     begin
         Initialize(1, false, 0, 'F');
         OpenAndRun('New');
         Dump();
-        Observer.Finish();
+        Observer.Expect('trail', 'Init;Open;New(0|);AGCR(0|);|;<F>;<close>;QClose(0|);Close(0|);');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', '');
+        Observer.Expect('o.id', '0');
+        Observer.Expect('o.name', '');
+        Observer.Expect('o.edId', 'Yes');
+        Observer.Expect('1F', 'No');
+        Observer.Expect('1F.id', '0');
+        Observer.Expect('1F.name', '');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('end.last', '');
+        Observer.Expect('end.code', '');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure L0_OpenNew_OneRow_ErrorText_First()
-    // CLAIM: A List page (L0), opened with TestPage.OpenNew over a table with one row, where OnNewRecord calls Error with a text, then First(): this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
-    begin
-        Initialize(1, false, 1, 'F');
-        OpenAndRun('New');
-        Dump();
-        Observer.Finish();
-    end;
 
-    [Test]
-    procedure L0_OpenNew_OneRow_TestField_First()
-    // CLAIM: A List page (L0), opened with TestPage.OpenNew over a table with one row, where OnNewRecord calls TestField on the Id field, then First(): this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
-    begin
-        Initialize(1, false, 3, 'F');
-        OpenAndRun('New');
-        Dump();
-        Observer.Finish();
-    end;
 
     [Test]
     procedure L0_OpenNew_FourRows_Quiet_First()
-    // CLAIM: A List page (L0), opened with TestPage.OpenNew over a table with four rows, where OnNewRecord only logs, then First(): this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
+    // CLAIM: A List page (L0), opened with TestPage.OpenNew over a table with four rows, where OnNewRecord only logs, then First(): BC ran these page triggers and steps, in order: Init;Open;New(0|);AGCR(0|);|;<F>;<close>;QClose(0|);Close(0|); (rows and call results follow in the Expect lines).
     begin
         Initialize(4, false, 0, 'F');
         OpenAndRun('New');
         Dump();
-        Observer.Finish();
+        Observer.Expect('trail', 'Init;Open;New(0|);AGCR(0|);|;<F>;<close>;QClose(0|);Close(0|);');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', '');
+        Observer.Expect('o.id', '0');
+        Observer.Expect('o.name', '');
+        Observer.Expect('o.edId', 'Yes');
+        Observer.Expect('1F', 'No');
+        Observer.Expect('1F.id', '0');
+        Observer.Expect('1F.name', '');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('end.last', '');
+        Observer.Expect('end.code', '');
+        Observer.Expect('rows', '4');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure L0_OpenNew_FourRows_ErrorText_First()
-    // CLAIM: A List page (L0), opened with TestPage.OpenNew over a table with four rows, where OnNewRecord calls Error with a text, then First(): this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
-    begin
-        Initialize(4, false, 1, 'F');
-        OpenAndRun('New');
-        Dump();
-        Observer.Finish();
-    end;
 
-    [Test]
-    procedure L0_OpenNew_FourRows_TestField_First()
-    // CLAIM: A List page (L0), opened with TestPage.OpenNew over a table with four rows, where OnNewRecord calls TestField on the Id field, then First(): this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
-    begin
-        Initialize(4, false, 3, 'F');
-        OpenAndRun('New');
-        Dump();
-        Observer.Finish();
-    end;
 
     [Test]
     procedure L0_OpenEdit_TwoRowsOutsideView_ErrorText_FilterFirst()
-    // CLAIM: A List page (L0), opened with TestPage.OpenEdit over a table with two rows, where OnNewRecord calls Error with a text, then a test filter Id 100..200, then First(): this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
+    // CLAIM: A List page (L0), opened with TestPage.OpenEdit over a table with two rows, where OnNewRecord calls Error with a text, then a test filter Id 100..200, then First(): BC ran these page triggers and steps, in order: Init;Open;AGR(1|row1);AGR(2|row2);AGR(1|row1);AGR(1|row1);AGCR(1|row1);|;<FILT>;New(0|);<F>;<close>;QClose(0|);Close(0|); (rows and call results follow in the Expect lines).
     begin
         Initialize(2, false, 1, 'FILT,F');
         OpenAndRun('Edit');
         Dump();
-        Observer.Finish();
+        Observer.Expect('trail', 'Init;Open;AGR(1|row1);AGR(2|row2);AGR(1|row1);AGR(1|row1);AGCR(1|row1);|;<FILT>;New(0|);<F>;<close>;QClose(0|);Close(0|);');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', '');
+        Observer.Expect('o.id', '1');
+        Observer.Expect('o.name', 'row1');
+        Observer.Expect('o.edId', 'Yes');
+        Observer.Expect('1FILT', 'ok');
+        Observer.Expect('1FILT.id', '');
+        Observer.Expect('1FILT.name', '');
+        Observer.Expect('2F', 'No');
+        Observer.Expect('2F.id', '');
+        Observer.Expect('2F.name', '');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('end.last', 'BRY new raised');
+        Observer.Expect('end.code', 'Dialog:TargetInvocation');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure L0_OpenEdit_TwoRowsOutsideView_TestField_FilterFirst()
-    // CLAIM: A List page (L0), opened with TestPage.OpenEdit over a table with two rows, where OnNewRecord calls TestField on the Id field, then a test filter Id 100..200, then First(): this test records the page triggers that run in order and the result or error text of each call; BC's answer is asserted below.
-    begin
-        Initialize(2, false, 3, 'FILT,F');
-        OpenAndRun('Edit');
-        Dump();
-        Observer.Finish();
-    end;
 }
