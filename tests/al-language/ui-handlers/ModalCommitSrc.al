@@ -1,12 +1,15 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-runmodal-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own objects 52530-52535 (names LT MD ...)
-// Probe: al-runner issue 6924, runner PR 10934 review round 3. A ModalPageHandler raises an error, the host page (with a source table; Card with two
+// local object: a host page with a source table and two parts whose close triggers run Commit, and a trace of the triggers, are the subject; no shared fixture has them.
+// Probe: al-runner issue 6924. A ModalPageHandler raises an error, the host page (with a source table; Card with two
 //   ListParts A and B) closes, and one close trigger runs Commit. Commit locations: PageQ, PartAQ, PartBQ (OnQueryClosePage of the page,
 //   of part A, of part B), PageC, PartAC, PartBC (OnClosePage of the same), None (no Commit). Write: a row PRE is inserted before the
 //   RunModal without a Commit, and the trigger inserts a row CW before its Commit; NoWrite: no row is written. Forms: P.RunModal() (VarPlain), Act := Page.RunModal(Id) (StaticAct), P.LookupMode(true) with Act := P.RunModal() (VarLookupAct).
 //   Configurations: every close allowed (AllAllow), only the page refuses (PageRefuses), part A refuses (PartARefuses), part B refuses
 //   (PartBRefuses). After the asserterror the test reads the rows PRE and CW and the row count.
+// Trace marks: H = the ModalPageHandler ran and raised, A = the page action ran and raised; they come first in every trace, so a refused
+//   close that shows FormCloseNotAllowed also shows that the handler (and the action) ran before the close triggers.
 // Area: Commit in OnQueryClosePage and OnClosePage of a page and of a part when a modal page closes after a handler error.
 // Result: measured on 27.5, 28.5 and 29.0 (the assertions are the same on all three). A Commit in a close trigger is accepted in every
 //   location, form, configuration and host. It changes neither the error (Handler failure with code Dialog when the close is allowed,
@@ -176,7 +179,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK|BC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:OK|BC|AC|PageC');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -204,7 +207,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel|BC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel|BC|AC|PageC');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -231,7 +234,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel|BC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel|BC|AC|PageC');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -258,7 +261,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:OK');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -286,7 +289,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -313,7 +316,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -340,7 +343,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -368,7 +371,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -395,7 +398,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -422,7 +425,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -450,7 +453,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -477,7 +480,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -506,7 +509,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK|BC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:OK|BC|AC|PageC');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -536,7 +539,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel|BC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel|BC|AC|PageC');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -565,7 +568,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel|BC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel|BC|AC|PageC');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -594,7 +597,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:OK');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -624,7 +627,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -653,7 +656,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -682,7 +685,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -712,7 +715,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -741,7 +744,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -770,7 +773,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -800,7 +803,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -829,7 +832,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -856,7 +859,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK|Committed@PageQ|BC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:OK|Committed@PageQ|BC|AC|PageC');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -884,7 +887,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel|Committed@PageQ|BC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel|Committed@PageQ|BC|AC|PageC');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -911,7 +914,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel|Committed@PageQ|BC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel|Committed@PageQ|BC|AC|PageC');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -938,7 +941,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK|Committed@PageQ');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:OK|Committed@PageQ');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -966,7 +969,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel|Committed@PageQ');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel|Committed@PageQ');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -993,7 +996,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel|Committed@PageQ');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel|Committed@PageQ');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -1020,7 +1023,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -1048,7 +1051,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -1075,7 +1078,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -1102,7 +1105,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -1130,7 +1133,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -1157,7 +1160,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -1186,7 +1189,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK|Committed@PageQ|BC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:OK|Committed@PageQ|BC|AC|PageC');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -1216,7 +1219,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel|Committed@PageQ|BC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel|Committed@PageQ|BC|AC|PageC');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -1245,7 +1248,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel|Committed@PageQ|BC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel|Committed@PageQ|BC|AC|PageC');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -1274,7 +1277,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK|Committed@PageQ');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:OK|Committed@PageQ');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -1304,7 +1307,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel|Committed@PageQ');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel|Committed@PageQ');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -1333,7 +1336,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel|Committed@PageQ');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel|Committed@PageQ');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -1362,7 +1365,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -1392,7 +1395,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -1421,7 +1424,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -1450,7 +1453,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -1480,7 +1483,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -1509,7 +1512,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -1536,7 +1539,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Committed@PartAQ|Page:OK|BC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Committed@PartAQ|Page:OK|BC|AC|PageC');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -1564,7 +1567,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Committed@PartAQ|Page:LookupCancel|BC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Committed@PartAQ|Page:LookupCancel|BC|AC|PageC');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -1591,7 +1594,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Committed@PartAQ|Page:LookupCancel|BC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Committed@PartAQ|Page:LookupCancel|BC|AC|PageC');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -1618,7 +1621,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Committed@PartAQ|Page:OK');
+        Observer.Expect('trace', 'H|B:None|A:None|Committed@PartAQ|Page:OK');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -1646,7 +1649,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Committed@PartAQ|Page:LookupCancel');
+        Observer.Expect('trace', 'H|B:None|A:None|Committed@PartAQ|Page:LookupCancel');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -1673,7 +1676,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Committed@PartAQ|Page:LookupCancel');
+        Observer.Expect('trace', 'H|B:None|A:None|Committed@PartAQ|Page:LookupCancel');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -1700,7 +1703,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Committed@PartAQ');
+        Observer.Expect('trace', 'H|B:None|A:None|Committed@PartAQ');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -1728,7 +1731,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Committed@PartAQ');
+        Observer.Expect('trace', 'H|B:None|A:None|Committed@PartAQ');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -1755,7 +1758,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Committed@PartAQ');
+        Observer.Expect('trace', 'H|B:None|A:None|Committed@PartAQ');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -1782,7 +1785,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -1810,7 +1813,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -1837,7 +1840,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -1866,7 +1869,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Committed@PartAQ|Page:OK|BC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Committed@PartAQ|Page:OK|BC|AC|PageC');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -1896,7 +1899,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Committed@PartAQ|Page:LookupCancel|BC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Committed@PartAQ|Page:LookupCancel|BC|AC|PageC');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -1925,7 +1928,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Committed@PartAQ|Page:LookupCancel|BC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Committed@PartAQ|Page:LookupCancel|BC|AC|PageC');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -1954,7 +1957,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Committed@PartAQ|Page:OK');
+        Observer.Expect('trace', 'H|B:None|A:None|Committed@PartAQ|Page:OK');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -1984,7 +1987,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Committed@PartAQ|Page:LookupCancel');
+        Observer.Expect('trace', 'H|B:None|A:None|Committed@PartAQ|Page:LookupCancel');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -2013,7 +2016,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Committed@PartAQ|Page:LookupCancel');
+        Observer.Expect('trace', 'H|B:None|A:None|Committed@PartAQ|Page:LookupCancel');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -2042,7 +2045,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Committed@PartAQ');
+        Observer.Expect('trace', 'H|B:None|A:None|Committed@PartAQ');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -2072,7 +2075,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Committed@PartAQ');
+        Observer.Expect('trace', 'H|B:None|A:None|Committed@PartAQ');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -2101,7 +2104,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Committed@PartAQ');
+        Observer.Expect('trace', 'H|B:None|A:None|Committed@PartAQ');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -2130,7 +2133,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -2160,7 +2163,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -2189,7 +2192,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -2216,7 +2219,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|Committed@PartBQ|A:None|Page:OK|BC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|Committed@PartBQ|A:None|Page:OK|BC|AC|PageC');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -2244,7 +2247,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|Committed@PartBQ|A:None|Page:LookupCancel|BC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|Committed@PartBQ|A:None|Page:LookupCancel|BC|AC|PageC');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -2271,7 +2274,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|Committed@PartBQ|A:None|Page:LookupCancel|BC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|Committed@PartBQ|A:None|Page:LookupCancel|BC|AC|PageC');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -2298,7 +2301,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|Committed@PartBQ|A:None|Page:OK');
+        Observer.Expect('trace', 'H|B:None|Committed@PartBQ|A:None|Page:OK');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -2326,7 +2329,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|Committed@PartBQ|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|B:None|Committed@PartBQ|A:None|Page:LookupCancel');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -2353,7 +2356,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|Committed@PartBQ|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|B:None|Committed@PartBQ|A:None|Page:LookupCancel');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -2380,7 +2383,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|Committed@PartBQ|A:None');
+        Observer.Expect('trace', 'H|B:None|Committed@PartBQ|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -2408,7 +2411,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|Committed@PartBQ|A:None');
+        Observer.Expect('trace', 'H|B:None|Committed@PartBQ|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -2435,7 +2438,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|Committed@PartBQ|A:None');
+        Observer.Expect('trace', 'H|B:None|Committed@PartBQ|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -2462,7 +2465,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|Committed@PartBQ');
+        Observer.Expect('trace', 'H|B:None|Committed@PartBQ');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -2490,7 +2493,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|Committed@PartBQ');
+        Observer.Expect('trace', 'H|B:None|Committed@PartBQ');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -2517,7 +2520,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|Committed@PartBQ');
+        Observer.Expect('trace', 'H|B:None|Committed@PartBQ');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -2546,7 +2549,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|Committed@PartBQ|A:None|Page:OK|BC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|Committed@PartBQ|A:None|Page:OK|BC|AC|PageC');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -2576,7 +2579,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|Committed@PartBQ|A:None|Page:LookupCancel|BC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|Committed@PartBQ|A:None|Page:LookupCancel|BC|AC|PageC');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -2605,7 +2608,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|Committed@PartBQ|A:None|Page:LookupCancel|BC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|Committed@PartBQ|A:None|Page:LookupCancel|BC|AC|PageC');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -2634,7 +2637,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|Committed@PartBQ|A:None|Page:OK');
+        Observer.Expect('trace', 'H|B:None|Committed@PartBQ|A:None|Page:OK');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -2664,7 +2667,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|Committed@PartBQ|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|B:None|Committed@PartBQ|A:None|Page:LookupCancel');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -2693,7 +2696,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|Committed@PartBQ|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|B:None|Committed@PartBQ|A:None|Page:LookupCancel');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -2722,7 +2725,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|Committed@PartBQ|A:None');
+        Observer.Expect('trace', 'H|B:None|Committed@PartBQ|A:None');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -2752,7 +2755,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|Committed@PartBQ|A:None');
+        Observer.Expect('trace', 'H|B:None|Committed@PartBQ|A:None');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -2781,7 +2784,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|Committed@PartBQ|A:None');
+        Observer.Expect('trace', 'H|B:None|Committed@PartBQ|A:None');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -2810,7 +2813,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|Committed@PartBQ');
+        Observer.Expect('trace', 'H|B:None|Committed@PartBQ');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -2840,7 +2843,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|Committed@PartBQ');
+        Observer.Expect('trace', 'H|B:None|Committed@PartBQ');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -2869,7 +2872,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|Committed@PartBQ');
+        Observer.Expect('trace', 'H|B:None|Committed@PartBQ');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -2896,7 +2899,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK|BC|AC|PageC|Committed@PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:OK|BC|AC|PageC|Committed@PageC');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -2924,7 +2927,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel|BC|AC|PageC|Committed@PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel|BC|AC|PageC|Committed@PageC');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -2951,7 +2954,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel|BC|AC|PageC|Committed@PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel|BC|AC|PageC|Committed@PageC');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -2978,7 +2981,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:OK');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -3006,7 +3009,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -3033,7 +3036,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -3060,7 +3063,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -3088,7 +3091,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -3115,7 +3118,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -3142,7 +3145,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -3170,7 +3173,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -3197,7 +3200,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -3226,7 +3229,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK|BC|AC|PageC|Committed@PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:OK|BC|AC|PageC|Committed@PageC');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -3256,7 +3259,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel|BC|AC|PageC|Committed@PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel|BC|AC|PageC|Committed@PageC');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -3285,7 +3288,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel|BC|AC|PageC|Committed@PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel|BC|AC|PageC|Committed@PageC');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -3314,7 +3317,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:OK');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -3344,7 +3347,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -3373,7 +3376,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -3402,7 +3405,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -3432,7 +3435,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -3461,7 +3464,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -3490,7 +3493,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -3520,7 +3523,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -3549,7 +3552,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -3576,7 +3579,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK|BC|AC|Committed@PartAC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:OK|BC|AC|Committed@PartAC|PageC');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -3604,7 +3607,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel|BC|AC|Committed@PartAC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel|BC|AC|Committed@PartAC|PageC');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -3631,7 +3634,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel|BC|AC|Committed@PartAC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel|BC|AC|Committed@PartAC|PageC');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -3658,7 +3661,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:OK');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -3686,7 +3689,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -3713,7 +3716,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -3740,7 +3743,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -3768,7 +3771,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -3795,7 +3798,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -3822,7 +3825,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -3850,7 +3853,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -3877,7 +3880,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -3906,7 +3909,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK|BC|AC|Committed@PartAC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:OK|BC|AC|Committed@PartAC|PageC');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -3936,7 +3939,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel|BC|AC|Committed@PartAC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel|BC|AC|Committed@PartAC|PageC');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -3965,7 +3968,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel|BC|AC|Committed@PartAC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel|BC|AC|Committed@PartAC|PageC');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -3994,7 +3997,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:OK');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -4024,7 +4027,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -4053,7 +4056,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -4082,7 +4085,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -4112,7 +4115,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -4141,7 +4144,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -4170,7 +4173,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -4200,7 +4203,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -4229,7 +4232,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -4256,7 +4259,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK|BC|Committed@PartBC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:OK|BC|Committed@PartBC|AC|PageC');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -4284,7 +4287,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel|BC|Committed@PartBC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel|BC|Committed@PartBC|AC|PageC');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -4311,7 +4314,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel|BC|Committed@PartBC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel|BC|Committed@PartBC|AC|PageC');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -4338,7 +4341,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:OK');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -4366,7 +4369,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -4393,7 +4396,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -4420,7 +4423,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -4448,7 +4451,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -4475,7 +4478,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -4502,7 +4505,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -4530,7 +4533,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -4557,7 +4560,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -4586,7 +4589,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK|BC|Committed@PartBC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:OK|BC|Committed@PartBC|AC|PageC');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -4616,7 +4619,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel|BC|Committed@PartBC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel|BC|Committed@PartBC|AC|PageC');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -4645,7 +4648,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel|BC|Committed@PartBC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel|BC|Committed@PartBC|AC|PageC');
         Observer.Expect('pre row', 'Yes');
         Observer.Expect('commit row', 'Yes');
         Observer.Expect('count', '2');
@@ -4674,7 +4677,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:OK');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -4704,7 +4707,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -4733,7 +4736,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -4762,7 +4765,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -4792,7 +4795,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -4821,7 +4824,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -4850,7 +4853,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -4880,7 +4883,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -4909,7 +4912,7 @@ codeunit 52535 "LT MD HostSrc Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Expect('pre row', 'No');
         Observer.Expect('commit row', 'No');
         Observer.Expect('count', '0');
@@ -4919,6 +4922,7 @@ codeunit 52535 "LT MD HostSrc Tests"
     [ModalPageHandler]
     procedure HErr(var Modal: TestPage "LT MD HostSrc")
     begin
+        T.Mark('H');
         Error('Handler failure');
     end;
 

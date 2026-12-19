@@ -1,7 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-runmodal-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own objects 59902-59906 and test codeunit 59906 (names LT MF ...)
-// Probe: al-runner issue 6924, runner PR 10934 review round 2. ModalCloseErrorOrigin.al found that a refused modal close raises
+// local object: a worksheet page with a refusing part, an action that raises, and a trace of the close triggers are the subject; no shared fixture has them.
+// Probe: al-runner issue 6924. ModalCloseErrorOrigin.al found that a refused modal close raises
 //   FormCloseNotAllowed when the asserterror statement itself holds the RunModal call, else the handler's (or the action's) error stays. This
 //   file measures the statement forms: begin..end with one and with several statements (RunModal first, middle, last, after an assignment),
 //   if with = <> and reversed operands, a comparison with a variable, else branch, nested if, RunModal in the then or the else branch,
@@ -11,14 +12,16 @@
 //   holds the RunModal), and the asserterror with those forms inside a local procedure. Each form with a handler error and a close refused,
 //   an action error and a close refused, and a handler error and the close allowed. Trace: Part / Page with the CloseAction each got; Then,
 //   Else, Loop, S1..S3 mark statements of the form; AfterAssert marks the code after an asserterror inside a procedure.
+// Trace marks: H = the ModalPageHandler ran and raised, A = the page action ran and raised; they come first in every trace, so a refused
+//   close that shows FormCloseNotAllowed also shows that the handler (and the action) ran before the close triggers.
 // Area: error of RunModal after the modal page raised an error, by statement form.
-// Result: measured on 27.5, 28.5 and 29.0 (identical). Close refused: the part answers false, the page is not asked (trace Part:None), and
+// Result: measured on 27.5, 28.5 and 29.0 (identical). Close refused: the part answers false, the page is not asked (trace H|Part:None), and
 //   the error is FormCloseNotAllowed ("The page cannot be closed at this time.") in every form that holds the RunModal call in the method
 //   that has the asserterror, whatever the statement: plain, begin..end (any position, any number of statements), if with any operator,
 //   operand order, else branch or nesting, RunModal in the then or the else branch, assigned or compared result, case, not, a procedure
 //   argument, in Format, in a loop, and the static form Page.RunModal(Id); in the test method and in a local procedure alike. The
 //   same RunModal one frame below (a local procedure called under the asserterror, also exit() of the result) leaves the handler error
-//   (code Dialog) or the action error (TestWrapped:Dialog). The close allowed: always the handler or action error, trace Part:None|Page:OK.
+//   (code Dialog) or the action error (TestWrapped:Dialog). The close allowed: always the handler or action error, trace H|Part:None|Page:OK.
 //   Static form: when the close is allowed and the result of Page.RunModal(Id) is used (assigned, compared, an argument) the page got
 //   the close action LookupCancel instead of OK (StaticAssign, StaticIf, StaticProcArg, BelowStaticAssign: Herr_Allowed); Page.RunModal(Id)
 //   as a statement, in begin..end or with a record argument got OK.
@@ -92,7 +95,7 @@ page 59905 "LT MF Wksht"
     PageType = Worksheet;
     SourceTable = "LT MF Row";
     layout { area(Content) { part(Lines0; "LT MF Part") { ApplicationArea = All; } } }
-    actions { area(Processing) { action(RaiseErr) { ApplicationArea = All; trigger OnAction() begin Error('Page failure'); end; } } }
+    actions { area(Processing) { action(RaiseErr) { ApplicationArea = All; trigger OnAction() var T: Codeunit "LT MF Trace"; begin T.Mark('A'); Error('Page failure'); end; } } }
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     var
@@ -110,7 +113,7 @@ codeunit 59906 "LT MF Statement Tests"
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure Plain_Herr_Refused()
+    procedure Page_RunModal_Plain_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -132,13 +135,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure Plain_Aerr_Refused()
+    procedure Page_RunModal_Plain_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -160,13 +163,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure Plain_Herr_Allowed()
+    procedure Page_RunModal_Plain_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -188,13 +191,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure BeginEndOne_Herr_Refused()
+    procedure Page_RunModal_BeginEndOne_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -218,13 +221,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure BeginEndOne_Aerr_Refused()
+    procedure Page_RunModal_BeginEndOne_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -248,13 +251,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure BeginEndOne_Herr_Allowed()
+    procedure Page_RunModal_BeginEndOne_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -278,13 +281,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure BeginEndFirst_Herr_Refused()
+    procedure Page_RunModal_BeginEndFirst_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -309,13 +312,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure BeginEndFirst_Aerr_Refused()
+    procedure Page_RunModal_BeginEndFirst_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -340,13 +343,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure BeginEndFirst_Herr_Allowed()
+    procedure Page_RunModal_BeginEndFirst_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -371,13 +374,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure BeginEndLast_Herr_Refused()
+    procedure Page_RunModal_BeginEndLast_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -402,13 +405,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'S1|Part:None');
+        Observer.Expect('trace', 'S1|H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure BeginEndLast_Aerr_Refused()
+    procedure Page_RunModal_BeginEndLast_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -433,13 +436,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'S1|Part:None');
+        Observer.Expect('trace', 'S1|H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure BeginEndLast_Herr_Allowed()
+    procedure Page_RunModal_BeginEndLast_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -464,13 +467,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'S1|Part:None|Page:OK');
+        Observer.Expect('trace', 'S1|H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure BeginEndMiddle_Herr_Refused()
+    procedure Page_RunModal_BeginEndMiddle_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -496,13 +499,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'S1|Part:None');
+        Observer.Expect('trace', 'S1|H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure BeginEndMiddle_Aerr_Refused()
+    procedure Page_RunModal_BeginEndMiddle_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -528,13 +531,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'S1|Part:None');
+        Observer.Expect('trace', 'S1|H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure BeginEndMiddle_Herr_Allowed()
+    procedure Page_RunModal_BeginEndMiddle_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -560,13 +563,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'S1|Part:None|Page:OK');
+        Observer.Expect('trace', 'S1|H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure BeginEndAssignFirst_Herr_Refused()
+    procedure Page_RunModal_BeginEndAssignFirst_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -591,13 +594,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure BeginEndAssignFirst_Aerr_Refused()
+    procedure Page_RunModal_BeginEndAssignFirst_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -622,13 +625,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure BeginEndAssignFirst_Herr_Allowed()
+    procedure Page_RunModal_BeginEndAssignFirst_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -653,13 +656,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure BeginEndAssignResult_Herr_Refused()
+    procedure Page_RunModal_BeginEndAssignResult_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -684,13 +687,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure BeginEndAssignResult_Aerr_Refused()
+    procedure Page_RunModal_BeginEndAssignResult_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -715,13 +718,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure BeginEndAssignResult_Herr_Allowed()
+    procedure Page_RunModal_BeginEndAssignResult_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -746,13 +749,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure AssignAct_Herr_Refused()
+    procedure Page_RunModal_AssignAct_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -774,13 +777,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure AssignAct_Aerr_Refused()
+    procedure Page_RunModal_AssignAct_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -802,13 +805,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure AssignAct_Herr_Allowed()
+    procedure Page_RunModal_AssignAct_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -830,13 +833,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure AssignCompare_Herr_Refused()
+    procedure Page_RunModal_AssignCompare_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -858,13 +861,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure AssignCompare_Aerr_Refused()
+    procedure Page_RunModal_AssignCompare_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -886,13 +889,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure AssignCompare_Herr_Allowed()
+    procedure Page_RunModal_AssignCompare_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -914,13 +917,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure IfEq_Herr_Refused()
+    procedure Page_RunModal_IfEq_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -943,13 +946,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure IfEq_Aerr_Refused()
+    procedure Page_RunModal_IfEq_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -972,13 +975,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure IfEq_Herr_Allowed()
+    procedure Page_RunModal_IfEq_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1001,13 +1004,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure IfNe_Herr_Refused()
+    procedure Page_RunModal_IfNe_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1030,13 +1033,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure IfNe_Aerr_Refused()
+    procedure Page_RunModal_IfNe_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1059,13 +1062,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure IfNe_Herr_Allowed()
+    procedure Page_RunModal_IfNe_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1088,13 +1091,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure IfReversed_Herr_Refused()
+    procedure Page_RunModal_IfReversed_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1117,13 +1120,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure IfReversed_Aerr_Refused()
+    procedure Page_RunModal_IfReversed_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1146,13 +1149,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure IfReversed_Herr_Allowed()
+    procedure Page_RunModal_IfReversed_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1175,13 +1178,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure IfVar_Herr_Refused()
+    procedure Page_RunModal_IfVar_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1204,13 +1207,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure IfVar_Aerr_Refused()
+    procedure Page_RunModal_IfVar_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1233,13 +1236,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure IfVar_Herr_Allowed()
+    procedure Page_RunModal_IfVar_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1262,13 +1265,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure IfElse_Herr_Refused()
+    procedure Page_RunModal_IfElse_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1293,13 +1296,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure IfElse_Aerr_Refused()
+    procedure Page_RunModal_IfElse_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1324,13 +1327,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure IfElse_Herr_Allowed()
+    procedure Page_RunModal_IfElse_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1355,13 +1358,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure IfNested_Herr_Refused()
+    procedure Page_RunModal_IfNested_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1385,13 +1388,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure IfNested_Aerr_Refused()
+    procedure Page_RunModal_IfNested_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1415,13 +1418,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure IfNested_Herr_Allowed()
+    procedure Page_RunModal_IfNested_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1445,13 +1448,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure IfThenCall_Herr_Refused()
+    procedure Page_RunModal_IfThenCall_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1474,13 +1477,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure IfThenCall_Aerr_Refused()
+    procedure Page_RunModal_IfThenCall_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1503,13 +1506,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure IfThenCall_Herr_Allowed()
+    procedure Page_RunModal_IfThenCall_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1532,13 +1535,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure IfElseCall_Herr_Refused()
+    procedure Page_RunModal_IfElseCall_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1563,13 +1566,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure IfElseCall_Aerr_Refused()
+    procedure Page_RunModal_IfElseCall_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1594,13 +1597,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure IfElseCall_Herr_Allowed()
+    procedure Page_RunModal_IfElseCall_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1625,13 +1628,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure IfThenBlock_Herr_Refused()
+    procedure Page_RunModal_IfThenBlock_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1656,13 +1659,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Then|Part:None');
+        Observer.Expect('trace', 'Then|H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure IfThenBlock_Aerr_Refused()
+    procedure Page_RunModal_IfThenBlock_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1687,13 +1690,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Then|Part:None');
+        Observer.Expect('trace', 'Then|H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure IfThenBlock_Herr_Allowed()
+    procedure Page_RunModal_IfThenBlock_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1718,13 +1721,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Then|Part:None|Page:OK');
+        Observer.Expect('trace', 'Then|H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure Not_Herr_Refused()
+    procedure Page_RunModal_Not_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1747,13 +1750,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure Not_Aerr_Refused()
+    procedure Page_RunModal_Not_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1776,13 +1779,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure Not_Herr_Allowed()
+    procedure Page_RunModal_Not_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1805,13 +1808,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure Case_Herr_Refused()
+    procedure Page_RunModal_Case_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1838,13 +1841,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure Case_Aerr_Refused()
+    procedure Page_RunModal_Case_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1871,13 +1874,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure Case_Herr_Allowed()
+    procedure Page_RunModal_Case_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1904,13 +1907,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure CaseBranchCall_Herr_Refused()
+    procedure Page_RunModal_CaseBranchCall_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1935,13 +1938,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure CaseBranchCall_Aerr_Refused()
+    procedure Page_RunModal_CaseBranchCall_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1966,13 +1969,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure CaseBranchCall_Herr_Allowed()
+    procedure Page_RunModal_CaseBranchCall_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -1997,13 +2000,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure ProcArg_Herr_Refused()
+    procedure Page_RunModal_ProcArg_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2025,13 +2028,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure ProcArg_Aerr_Refused()
+    procedure Page_RunModal_ProcArg_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2053,13 +2056,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure ProcArg_Herr_Allowed()
+    procedure Page_RunModal_ProcArg_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2081,13 +2084,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure ProcArgSecond_Herr_Refused()
+    procedure Page_RunModal_ProcArgSecond_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2109,13 +2112,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure ProcArgSecond_Aerr_Refused()
+    procedure Page_RunModal_ProcArgSecond_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2137,13 +2140,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure ProcArgSecond_Herr_Allowed()
+    procedure Page_RunModal_ProcArgSecond_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2165,13 +2168,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure CallBeforeInCondition_Herr_Refused()
+    procedure Page_RunModal_CallBeforeInCondition_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2193,13 +2196,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure CallBeforeInCondition_Aerr_Refused()
+    procedure Page_RunModal_CallBeforeInCondition_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2221,13 +2224,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure CallBeforeInCondition_Herr_Allowed()
+    procedure Page_RunModal_CallBeforeInCondition_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2249,13 +2252,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure FormatArg_Herr_Refused()
+    procedure Page_RunModal_FormatArg_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2277,13 +2280,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure FormatArg_Aerr_Refused()
+    procedure Page_RunModal_FormatArg_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2305,13 +2308,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure FormatArg_Herr_Allowed()
+    procedure Page_RunModal_FormatArg_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2333,13 +2336,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure While_Herr_Refused()
+    procedure Page_RunModal_While_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2362,13 +2365,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure While_Aerr_Refused()
+    procedure Page_RunModal_While_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2391,13 +2394,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure While_Herr_Allowed()
+    procedure Page_RunModal_While_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2420,13 +2423,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure Repeat_Herr_Refused()
+    procedure Page_RunModal_Repeat_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2450,13 +2453,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Loop|Part:None');
+        Observer.Expect('trace', 'Loop|H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure Repeat_Aerr_Refused()
+    procedure Page_RunModal_Repeat_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2480,13 +2483,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Loop|Part:None');
+        Observer.Expect('trace', 'Loop|H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure Repeat_Herr_Allowed()
+    procedure Page_RunModal_Repeat_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2510,13 +2513,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Loop|Part:None|Page:OK');
+        Observer.Expect('trace', 'Loop|H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure ForBody_Herr_Refused()
+    procedure Page_RunModal_ForBody_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2539,13 +2542,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure ForBody_Aerr_Refused()
+    procedure Page_RunModal_ForBody_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2568,13 +2571,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure ForBody_Herr_Allowed()
+    procedure Page_RunModal_ForBody_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2597,13 +2600,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure StaticPlain_Herr_Refused()
+    procedure Page_RunModal_StaticPlain_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2625,13 +2628,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure StaticPlain_Aerr_Refused()
+    procedure Page_RunModal_StaticPlain_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2653,13 +2656,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure StaticPlain_Herr_Allowed()
+    procedure Page_RunModal_StaticPlain_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2681,13 +2684,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure StaticBeginEnd_Herr_Refused()
+    procedure Page_RunModal_StaticBeginEnd_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2711,13 +2714,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure StaticBeginEnd_Aerr_Refused()
+    procedure Page_RunModal_StaticBeginEnd_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2741,13 +2744,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure StaticBeginEnd_Herr_Allowed()
+    procedure Page_RunModal_StaticBeginEnd_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2771,13 +2774,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure StaticAssign_Herr_Refused()
+    procedure Page_RunModal_StaticAssign_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2799,13 +2802,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure StaticAssign_Aerr_Refused()
+    procedure Page_RunModal_StaticAssign_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2827,13 +2830,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure StaticAssign_Herr_Allowed()
+    procedure Page_RunModal_StaticAssign_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2855,13 +2858,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|Part:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure StaticIf_Herr_Refused()
+    procedure Page_RunModal_StaticIf_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2884,13 +2887,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure StaticIf_Aerr_Refused()
+    procedure Page_RunModal_StaticIf_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2913,13 +2916,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure StaticIf_Herr_Allowed()
+    procedure Page_RunModal_StaticIf_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2942,13 +2945,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|Part:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure StaticWithRecord_Herr_Refused()
+    procedure Page_RunModal_StaticWithRecord_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2970,13 +2973,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure StaticWithRecord_Aerr_Refused()
+    procedure Page_RunModal_StaticWithRecord_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -2998,13 +3001,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure StaticWithRecord_Herr_Allowed()
+    procedure Page_RunModal_StaticWithRecord_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3026,13 +3029,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure StaticProcArg_Herr_Refused()
+    procedure Page_RunModal_StaticProcArg_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3054,13 +3057,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure StaticProcArg_Aerr_Refused()
+    procedure Page_RunModal_StaticProcArg_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3082,13 +3085,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure StaticProcArg_Herr_Allowed()
+    procedure Page_RunModal_StaticProcArg_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3110,13 +3113,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|Part:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure BelowStatic_Herr_Refused()
+    procedure Page_RunModal_BelowStatic_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3138,13 +3141,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure BelowStatic_Aerr_Refused()
+    procedure Page_RunModal_BelowStatic_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3166,13 +3169,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure BelowStatic_Herr_Allowed()
+    procedure Page_RunModal_BelowStatic_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3194,13 +3197,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure BelowStaticAssign_Herr_Refused()
+    procedure Page_RunModal_BelowStaticAssign_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3222,13 +3225,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure BelowStaticAssign_Aerr_Refused()
+    procedure Page_RunModal_BelowStaticAssign_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3250,13 +3253,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure BelowStaticAssign_Herr_Allowed()
+    procedure Page_RunModal_BelowStaticAssign_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3278,13 +3281,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|Part:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure BelowBeginEnd_Herr_Refused()
+    procedure Page_RunModal_BelowBeginEnd_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3306,13 +3309,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure BelowBeginEnd_Aerr_Refused()
+    procedure Page_RunModal_BelowBeginEnd_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3334,13 +3337,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure BelowBeginEnd_Herr_Allowed()
+    procedure Page_RunModal_BelowBeginEnd_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3362,13 +3365,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure BelowIf_Herr_Refused()
+    procedure Page_RunModal_BelowIf_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3390,13 +3393,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure BelowIf_Aerr_Refused()
+    procedure Page_RunModal_BelowIf_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3418,13 +3421,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure BelowIf_Herr_Allowed()
+    procedure Page_RunModal_BelowIf_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3446,13 +3449,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure BelowAssignCompare_Herr_Refused()
+    procedure Page_RunModal_BelowAssignCompare_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3474,13 +3477,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure BelowAssignCompare_Aerr_Refused()
+    procedure Page_RunModal_BelowAssignCompare_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3502,13 +3505,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure BelowAssignCompare_Herr_Allowed()
+    procedure Page_RunModal_BelowAssignCompare_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3530,13 +3533,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure BelowProcArg_Herr_Refused()
+    procedure Page_RunModal_BelowProcArg_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3558,13 +3561,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure BelowProcArg_Aerr_Refused()
+    procedure Page_RunModal_BelowProcArg_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3586,13 +3589,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure BelowProcArg_Herr_Allowed()
+    procedure Page_RunModal_BelowProcArg_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3614,13 +3617,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure BelowExit_Herr_Refused()
+    procedure Page_RunModal_BelowExit_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3642,13 +3645,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure BelowExit_Aerr_Refused()
+    procedure Page_RunModal_BelowExit_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3670,13 +3673,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure BelowExit_Herr_Allowed()
+    procedure Page_RunModal_BelowExit_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3698,13 +3701,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure BelowExitIf_Herr_Refused()
+    procedure Page_RunModal_BelowExitIf_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3727,13 +3730,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure BelowExitIf_Aerr_Refused()
+    procedure Page_RunModal_BelowExitIf_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3756,13 +3759,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure BelowExitIf_Herr_Allowed()
+    procedure Page_RunModal_BelowExitIf_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3785,13 +3788,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure InProcBeginEnd_Herr_Refused()
+    procedure Page_RunModal_InProcBeginEnd_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3813,13 +3816,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None|AfterAssert');
+        Observer.Expect('trace', 'H|Part:None|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure InProcBeginEnd_Aerr_Refused()
+    procedure Page_RunModal_InProcBeginEnd_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3841,13 +3844,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None|AfterAssert');
+        Observer.Expect('trace', 'H|A|Part:None|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure InProcBeginEnd_Herr_Allowed()
+    procedure Page_RunModal_InProcBeginEnd_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3869,13 +3872,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK|AfterAssert');
+        Observer.Expect('trace', 'H|Part:None|Page:OK|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure InProcIf_Herr_Refused()
+    procedure Page_RunModal_InProcIf_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3897,13 +3900,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None|AfterAssert');
+        Observer.Expect('trace', 'H|Part:None|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure InProcIf_Aerr_Refused()
+    procedure Page_RunModal_InProcIf_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3925,13 +3928,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None|AfterAssert');
+        Observer.Expect('trace', 'H|A|Part:None|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure InProcIf_Herr_Allowed()
+    procedure Page_RunModal_InProcIf_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3953,13 +3956,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK|AfterAssert');
+        Observer.Expect('trace', 'H|Part:None|Page:OK|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure InProcAssignCompare_Herr_Refused()
+    procedure Page_RunModal_InProcAssignCompare_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -3981,13 +3984,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None|AfterAssert');
+        Observer.Expect('trace', 'H|Part:None|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure InProcAssignCompare_Aerr_Refused()
+    procedure Page_RunModal_InProcAssignCompare_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -4009,13 +4012,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None|AfterAssert');
+        Observer.Expect('trace', 'H|A|Part:None|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure InProcAssignCompare_Herr_Allowed()
+    procedure Page_RunModal_InProcAssignCompare_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -4037,13 +4040,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK|AfterAssert');
+        Observer.Expect('trace', 'H|Part:None|Page:OK|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure InProcCase_Herr_Refused()
+    procedure Page_RunModal_InProcCase_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -4065,13 +4068,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None|AfterAssert');
+        Observer.Expect('trace', 'H|Part:None|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure InProcCase_Aerr_Refused()
+    procedure Page_RunModal_InProcCase_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -4093,13 +4096,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None|AfterAssert');
+        Observer.Expect('trace', 'H|A|Part:None|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure InProcCase_Herr_Allowed()
+    procedure Page_RunModal_InProcCase_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -4121,13 +4124,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK|AfterAssert');
+        Observer.Expect('trace', 'H|Part:None|Page:OK|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure InProcProcArg_Herr_Refused()
+    procedure Page_RunModal_InProcProcArg_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -4149,13 +4152,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None|AfterAssert');
+        Observer.Expect('trace', 'H|Part:None|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure InProcProcArg_Aerr_Refused()
+    procedure Page_RunModal_InProcProcArg_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -4177,13 +4180,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None|AfterAssert');
+        Observer.Expect('trace', 'H|A|Part:None|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure InProcProcArg_Herr_Allowed()
+    procedure Page_RunModal_InProcProcArg_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -4205,13 +4208,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK|AfterAssert');
+        Observer.Expect('trace', 'H|Part:None|Page:OK|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure InProcStatic_Herr_Refused()
+    procedure Page_RunModal_InProcStatic_HandlerError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -4233,13 +4236,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None|AfterAssert');
+        Observer.Expect('trace', 'H|Part:None|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure InProcStatic_Aerr_Refused()
+    procedure Page_RunModal_InProcStatic_ActionError_CloseRefused()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -4261,13 +4264,13 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None|AfterAssert');
+        Observer.Expect('trace', 'H|A|Part:None|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure InProcStatic_Herr_Allowed()
+    procedure Page_RunModal_InProcStatic_HandlerError_CloseAllowed()
     var
         Row: Record "LT MF Row";
         Observer: Codeunit "Probe Observer";
@@ -4289,7 +4292,7 @@ codeunit 59906 "LT MF Statement Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK|AfterAssert');
+        Observer.Expect('trace', 'H|Part:None|Page:OK|AfterAssert');
         Observer.Verify();
     end;
 
@@ -4422,12 +4425,14 @@ codeunit 59906 "LT MF Statement Tests"
     [ModalPageHandler]
     procedure HErr(var Modal: TestPage "LT MF Wksht")
     begin
+        T.Mark('H');
         Error('Handler failure');
     end;
 
     [ModalPageHandler]
     procedure HAct(var Modal: TestPage "LT MF Wksht")
     begin
+        T.Mark('H');
         Modal.RaiseErr.Invoke();
     end;
 

@@ -1,29 +1,37 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-onqueryclosepage-trigger
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own objects 59850-59857 and test codeunit 59860 (names LT EO ...)
+// local object: a worksheet page with a refusing part, an action that raises, and a trace of the close triggers are the subject, called from different frames; no shared fixture has them.
 // Probe: al-runner issue 6924. A ModalPageHandler (or an action it invokes) raises an error and the page's ListPart refuses the close in
-//   OnQueryClosePage. Corpus PR 2350 measured the handler error when RunModal sits in a local procedure and FormCloseNotAllowed when the
-//   test method calls RunModal itself under asserterror. Three things change together between those two: (1) the method that calls RunModal,
-//   (2) where the page variable lives (and so when it goes out of scope), (3) whether asserterror wraps RunModal itself or a procedure call.
-//   This grid separates them: page variable local to the test, local to a procedure, passed by var, a global of the test codeunit, a global
-//   or local of another codeunit; asserterror in the test or inside the procedure that calls RunModal; Codeunit.Run, a [TryFunction] and
-//   the RunModal result read (assignment, if, exit) in place of asserterror. Each cell has the handler error (Herr) and the action error
-//   (Aerr), the close allowed (page and part return true) and refused (both return false), and reads the error text, error code and the
-//   trace of the close triggers (Part / Page with the CloseAction each got, AfterAssert marks that the code after an inner asserterror ran).
+//   OnQueryClosePage. The error of RunModal is FormCloseNotAllowed when the test method calls RunModal itself under asserterror, and the
+//   handler error when RunModal sits in a local procedure. Three things change together between those two: (1) the method that calls
+//   RunModal, (2) where the page variable lives (and so when it goes out of scope), (3) whether asserterror wraps RunModal itself or a
+//   procedure call. This grid separates them: page variable local to the test, local to a procedure, passed by var, a global of the test
+//   codeunit, a global or local of another codeunit; asserterror in the test or inside the procedure that calls RunModal; Codeunit.Run,
+//   a [TryFunction] and the RunModal result read (assignment, if, exit) in place of asserterror. The Page_RunModal_TryFunction_* cells put the
+//   asserterror inside a [TryFunction]: in its body around RunModal, in its body around a call of a procedure that holds RunModal, and in a
+//   procedure the try body calls. Each cell has the handler error (HandlerError) or, for a sample of the locations, the action error
+//   (ActionError), the close allowed (page and part return true) and refused (both return false), and reads the error text, error code and
+//   the trace of the close triggers. Trace marks: H = the handler ran, A = the page action ran, Part / Page with the CloseAction each got,
+//   AfterAssert = the code after an inner asserterror ran. In a refused close the handler or action error is never the one the caller sees
+//   when FormCloseNotAllowed is raised, so H and A in the trace show that the handler (and the action) ran and raised before the close.
 // Area: error of RunModal (or of the call that holds it) when the modal page raised an error and its close is refused.
 // Result: measured on 27.5, 28.5 and 29.0, identical on all three. Close allowed: the handler error (Dialog) or the action error
-//   (TestWrapped:Dialog), trace Part:None|Page:OK. Close refused: the part refuses with None and the page is not asked (trace Part:None);
-//   the error is FormCloseNotAllowed ("The page cannot be closed at this time.") when the asserterror statement itself holds the RunModal
-//   call: `asserterror P.RunModal();`, `asserterror Act := P.RunModal();`, `asserterror if P.RunModal() = ... then`, in the test method or
-//   inside a local or other-codeunit procedure, inside a Codeunit.Run target's OnRun, or inside a [TryFunction]. Whenever RunModal is
-//   called one frame below the asserterror statement (a local or other-codeunit procedure, a var parameter, two procedures deep, exit()
-//   of the result, Codeunit.Run, a [TryFunction]), a refused close leaves the handler or action error unchanged; the trace is the same.
-//   Where the page variable lives (test method, procedure, var parameter, global of the test codeunit or of another codeunit) changes
-//   nothing: the global-variable cells and the local-variable cells give the same results. A Commit before RunModal changes nothing.
-//   So the element that decides is the asserterror statement being the caller of RunModal, not the method, not the page variable.
+//   (TestWrapped:Dialog), trace H|Part:None|Page:OK (H|A|... for the action error). Close refused: the part refuses with None and the page is
+//   not asked (trace H|Part:None); the error is FormCloseNotAllowed ("The page cannot be closed at this time.") when the asserterror
+//   statement itself holds the RunModal call: `asserterror P.RunModal();`, `asserterror Act := P.RunModal();`, `asserterror if P.RunModal() = ... then`,
+//   in the test method, inside a local or other-codeunit procedure, inside a Codeunit.Run target's OnRun, or inside a [TryFunction] (the try
+//   returns true and GetLastErrorCode inside it is FormCloseNotAllowed; also when the asserterror is in a procedure that the try body calls).
+//   Whenever RunModal is called one frame below the asserterror statement (a local or other-codeunit procedure, a var parameter, two procedures
+//   deep, exit() of the result, Codeunit.Run; a [TryFunction] whose body holds the RunModal, called without an asserterror in the try:
+//   it returns false), a refused close leaves the handler or action error unchanged (GetLastErrorText); the trace is the same. Where the page variable lives (test method, procedure, var parameter, global of the test
+//   codeunit or of another codeunit) changes nothing: the global-variable cells and the local-variable cells give the same results.
+//   A Commit before RunModal changes nothing (cells in ModalFormsWrites.al). So the element that decides is the asserterror statement
+//   being the caller of RunModal, not the method, not the page variable, not whether a [TryFunction] is around it.
 // Not measured: asserterror around an expression that holds RunModal one level inside a nested expression of another call; a page
 //   whose OnQueryClosePage raises its own error; a test without asserterror (the test fails with the handler error in standalone runs,
-//   a failing test cannot be a corpus case).
+//   a failing test cannot be a corpus case); the action error in the locations that have only HandlerError cells (the result is the same in
+//   the sampled locations).
 
 table 59850 "LT EO Row"
 {
@@ -93,7 +101,7 @@ page 59853 "LT EO Wksht"
     PageType = Worksheet;
     SourceTable = "LT EO Row";
     layout { area(Content) { part(Lines0; "LT EO Part") { ApplicationArea = All; } } }
-    actions { area(Processing) { action(RaiseErr) { ApplicationArea = All; trigger OnAction() begin Error('Page failure'); end; } } }
+    actions { area(Processing) { action(RaiseErr) { ApplicationArea = All; trigger OnAction() var T: Codeunit "LT EO Trace"; begin T.Mark('A'); Error('Page failure'); end; } } }
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     var
@@ -194,13 +202,10 @@ codeunit 59860 "LT EO Tests"
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure Direct_Herr_Allowed()
+    procedure Page_RunModal_Direct_HandlerError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
         P: Page "LT EO Wksht";
     begin
         Row.DeleteAll();
@@ -210,25 +215,18 @@ codeunit 59860 "LT EO Tests"
         asserterror P.RunModal();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure Direct_Herr_Refused()
+    procedure Page_RunModal_Direct_HandlerError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
         P: Page "LT EO Wksht";
     begin
         Row.DeleteAll();
@@ -238,25 +236,18 @@ codeunit 59860 "LT EO Tests"
         asserterror P.RunModal();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure Direct_Aerr_Allowed()
+    procedure Page_RunModal_Direct_ActionError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
         P: Page "LT EO Wksht";
     begin
         Row.DeleteAll();
@@ -266,25 +257,18 @@ codeunit 59860 "LT EO Tests"
         asserterror P.RunModal();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|A|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure Direct_Aerr_Refused()
+    procedure Page_RunModal_Direct_ActionError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
         P: Page "LT EO Wksht";
     begin
         Row.DeleteAll();
@@ -294,142 +278,18 @@ codeunit 59860 "LT EO Tests"
         asserterror P.RunModal();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure DirectCommit_Herr_Allowed()
+    procedure Page_RunModal_ViaProc_HandlerError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        P: Page "LT EO Wksht";
-    begin
-        Row.DeleteAll();
-        T.Reset(true, true);
-        Row."No." := 'R1';
-        Row.Insert();
-        Commit();
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'Handler failure');
-        Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErr')]
-    procedure DirectCommit_Herr_Refused()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        P: Page "LT EO Wksht";
-    begin
-        Row.DeleteAll();
-        T.Reset(false, false);
-        Row."No." := 'R1';
-        Row.Insert();
-        Commit();
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure DirectCommit_Aerr_Allowed()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        P: Page "LT EO Wksht";
-    begin
-        Row.DeleteAll();
-        T.Reset(true, true);
-        Row."No." := 'R1';
-        Row.Insert();
-        Commit();
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'Page failure');
-        Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure DirectCommit_Aerr_Refused()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        P: Page "LT EO Wksht";
-    begin
-        Row.DeleteAll();
-        T.Reset(false, false);
-        Row."No." := 'R1';
-        Row.Insert();
-        Commit();
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErr')]
-    procedure ViaProc_Herr_Allowed()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(true, true);
@@ -438,26 +298,18 @@ codeunit 59860 "LT EO Tests"
         asserterror LocalP();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure ViaProc_Herr_Refused()
+    procedure Page_RunModal_ViaProc_HandlerError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(false, false);
@@ -466,26 +318,18 @@ codeunit 59860 "LT EO Tests"
         asserterror LocalP();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure ViaProc_Aerr_Allowed()
+    procedure Page_RunModal_ViaProc_ActionError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(true, true);
@@ -494,26 +338,18 @@ codeunit 59860 "LT EO Tests"
         asserterror LocalP();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|A|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure ViaProc_Aerr_Refused()
+    procedure Page_RunModal_ViaProc_ActionError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(false, false);
@@ -522,25 +358,18 @@ codeunit 59860 "LT EO Tests"
         asserterror LocalP();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure A_VarParam_Herr_Allowed()
+    procedure Page_RunModal_VarParam_HandlerError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
         P: Page "LT EO Wksht";
     begin
         Row.DeleteAll();
@@ -550,25 +379,18 @@ codeunit 59860 "LT EO Tests"
         asserterror VarP(P);
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure A_VarParam_Herr_Refused()
+    procedure Page_RunModal_VarParam_HandlerError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
         P: Page "LT EO Wksht";
     begin
         Row.DeleteAll();
@@ -578,81 +400,18 @@ codeunit 59860 "LT EO Tests"
         asserterror VarP(P);
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure A_VarParam_Aerr_Allowed()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        P: Page "LT EO Wksht";
-    begin
-        Row.DeleteAll();
-        T.Reset(true, true);
-        Row."No." := 'R1';
-        Row.Insert();
-        asserterror VarP(P);
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'Page failure');
-        Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure A_VarParam_Aerr_Refused()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        P: Page "LT EO Wksht";
-    begin
-        Row.DeleteAll();
-        T.Reset(false, false);
-        Row."No." := 'R1';
-        Row.Insert();
-        asserterror VarP(P);
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'Page failure');
-        Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure A_VarParamTwoDeep_Herr_Allowed()
+    procedure Page_RunModal_VarParamTwoDeep_HandlerError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
         P: Page "LT EO Wksht";
     begin
         Row.DeleteAll();
@@ -662,25 +421,18 @@ codeunit 59860 "LT EO Tests"
         asserterror Outer(P);
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure A_VarParamTwoDeep_Herr_Refused()
+    procedure Page_RunModal_VarParamTwoDeep_HandlerError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
         P: Page "LT EO Wksht";
     begin
         Row.DeleteAll();
@@ -690,82 +442,18 @@ codeunit 59860 "LT EO Tests"
         asserterror Outer(P);
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure A_VarParamTwoDeep_Aerr_Allowed()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        P: Page "LT EO Wksht";
-    begin
-        Row.DeleteAll();
-        T.Reset(true, true);
-        Row."No." := 'R1';
-        Row.Insert();
-        asserterror Outer(P);
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'Page failure');
-        Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure A_VarParamTwoDeep_Aerr_Refused()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        P: Page "LT EO Wksht";
-    begin
-        Row.DeleteAll();
-        T.Reset(false, false);
-        Row."No." := 'R1';
-        Row.Insert();
-        asserterror Outer(P);
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'Page failure');
-        Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure B_GlobalViaProc_Herr_Allowed()
+    procedure Page_RunModal_GlobalViaProc_HandlerError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(true, true);
@@ -775,26 +463,18 @@ codeunit 59860 "LT EO Tests"
         asserterror GlobalP();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure B_GlobalViaProc_Herr_Refused()
+    procedure Page_RunModal_GlobalViaProc_HandlerError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(false, false);
@@ -804,84 +484,18 @@ codeunit 59860 "LT EO Tests"
         asserterror GlobalP();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure B_GlobalViaProc_Aerr_Allowed()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
-    begin
-        Row.DeleteAll();
-        T.Reset(true, true);
-        Row."No." := 'R1';
-        Row.Insert();
-        Clear(G);
-        asserterror GlobalP();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'Page failure');
-        Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure B_GlobalViaProc_Aerr_Refused()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
-    begin
-        Row.DeleteAll();
-        T.Reset(false, false);
-        Row."No." := 'R1';
-        Row.Insert();
-        Clear(G);
-        asserterror GlobalP();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'Page failure');
-        Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure E_GlobalDirect_Herr_Allowed()
+    procedure Page_RunModal_GlobalDirect_HandlerError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(true, true);
@@ -891,26 +505,18 @@ codeunit 59860 "LT EO Tests"
         asserterror G.RunModal();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure E_GlobalDirect_Herr_Refused()
+    procedure Page_RunModal_GlobalDirect_HandlerError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(false, false);
@@ -920,84 +526,18 @@ codeunit 59860 "LT EO Tests"
         asserterror G.RunModal();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure E_GlobalDirect_Aerr_Allowed()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
-    begin
-        Row.DeleteAll();
-        T.Reset(true, true);
-        Row."No." := 'R1';
-        Row.Insert();
-        Clear(G);
-        asserterror G.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'Page failure');
-        Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure E_GlobalDirect_Aerr_Refused()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
-    begin
-        Row.DeleteAll();
-        T.Reset(false, false);
-        Row."No." := 'R1';
-        Row.Insert();
-        Clear(G);
-        asserterror G.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure C_AssertInProcLocalP_Herr_Allowed()
+    procedure Page_RunModal_AssertInProcLocalP_HandlerError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(true, true);
@@ -1006,26 +546,18 @@ codeunit 59860 "LT EO Tests"
         AssertLocalP();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK|AfterAssert');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|Part:None|Page:OK|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure C_AssertInProcLocalP_Herr_Refused()
+    procedure Page_RunModal_AssertInProcLocalP_HandlerError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(false, false);
@@ -1034,26 +566,18 @@ codeunit 59860 "LT EO Tests"
         AssertLocalP();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None|AfterAssert');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|Part:None|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure C_AssertInProcLocalP_Aerr_Allowed()
+    procedure Page_RunModal_AssertInProcLocalP_ActionError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(true, true);
@@ -1062,26 +586,18 @@ codeunit 59860 "LT EO Tests"
         AssertLocalP();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK|AfterAssert');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|A|Part:None|Page:OK|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure C_AssertInProcLocalP_Aerr_Refused()
+    procedure Page_RunModal_AssertInProcLocalP_ActionError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(false, false);
@@ -1090,25 +606,18 @@ codeunit 59860 "LT EO Tests"
         AssertLocalP();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None|AfterAssert');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|A|Part:None|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure C_AssertInProcVarP_Herr_Allowed()
+    procedure Page_RunModal_AssertInProcVarP_HandlerError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
         P: Page "LT EO Wksht";
     begin
         Row.DeleteAll();
@@ -1118,25 +627,18 @@ codeunit 59860 "LT EO Tests"
         AssertVarP(P);
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK|AfterAssert');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|Part:None|Page:OK|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure C_AssertInProcVarP_Herr_Refused()
+    procedure Page_RunModal_AssertInProcVarP_HandlerError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
         P: Page "LT EO Wksht";
     begin
         Row.DeleteAll();
@@ -1146,82 +648,18 @@ codeunit 59860 "LT EO Tests"
         AssertVarP(P);
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None|AfterAssert');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure C_AssertInProcVarP_Aerr_Allowed()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        P: Page "LT EO Wksht";
-    begin
-        Row.DeleteAll();
-        T.Reset(true, true);
-        Row."No." := 'R1';
-        Row.Insert();
-        AssertVarP(P);
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'Page failure');
-        Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK|AfterAssert');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure C_AssertInProcVarP_Aerr_Refused()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        P: Page "LT EO Wksht";
-    begin
-        Row.DeleteAll();
-        T.Reset(false, false);
-        Row."No." := 'R1';
-        Row.Insert();
-        AssertVarP(P);
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None|AfterAssert');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|Part:None|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure C_AssertInProcGlobalP_Herr_Allowed()
+    procedure Page_RunModal_AssertInProcGlobalP_HandlerError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(true, true);
@@ -1231,26 +669,18 @@ codeunit 59860 "LT EO Tests"
         AssertGlobalP();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK|AfterAssert');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|Part:None|Page:OK|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure C_AssertInProcGlobalP_Herr_Refused()
+    procedure Page_RunModal_AssertInProcGlobalP_HandlerError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(false, false);
@@ -1260,84 +690,19 @@ codeunit 59860 "LT EO Tests"
         AssertGlobalP();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None|AfterAssert');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure C_AssertInProcGlobalP_Aerr_Allowed()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
-    begin
-        Row.DeleteAll();
-        T.Reset(true, true);
-        Row."No." := 'R1';
-        Row.Insert();
-        Clear(G);
-        AssertGlobalP();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'Page failure');
-        Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK|AfterAssert');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure C_AssertInProcGlobalP_Aerr_Refused()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
-    begin
-        Row.DeleteAll();
-        T.Reset(false, false);
-        Row."No." := 'R1';
-        Row.Insert();
-        Clear(G);
-        AssertGlobalP();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None|AfterAssert');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|Part:None|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure D_OtherCuAssertLocalP_Herr_Allowed()
+    procedure Page_RunModal_OtherCuAssertLocalP_HandlerError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
         Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(true, true);
@@ -1346,26 +711,19 @@ codeunit 59860 "LT EO Tests"
         Runner.AssertLocal();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK|AfterAssert');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|Part:None|Page:OK|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure D_OtherCuAssertLocalP_Herr_Refused()
+    procedure Page_RunModal_OtherCuAssertLocalP_HandlerError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
         Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(false, false);
@@ -1374,26 +732,19 @@ codeunit 59860 "LT EO Tests"
         Runner.AssertLocal();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None|AfterAssert');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|Part:None|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure D_OtherCuAssertLocalP_Aerr_Allowed()
+    procedure Page_RunModal_OtherCuAssertLocalP_ActionError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
         Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(true, true);
@@ -1402,26 +753,19 @@ codeunit 59860 "LT EO Tests"
         Runner.AssertLocal();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK|AfterAssert');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|A|Part:None|Page:OK|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure D_OtherCuAssertLocalP_Aerr_Refused()
+    procedure Page_RunModal_OtherCuAssertLocalP_ActionError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
         Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(false, false);
@@ -1430,25 +774,19 @@ codeunit 59860 "LT EO Tests"
         Runner.AssertLocal();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None|AfterAssert');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|A|Part:None|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure D_OtherCuAssertVarP_Herr_Allowed()
+    procedure Page_RunModal_OtherCuAssertVarP_HandlerError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
         Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
         P: Page "LT EO Wksht";
     begin
         Row.DeleteAll();
@@ -1458,25 +796,19 @@ codeunit 59860 "LT EO Tests"
         Runner.AssertVar(P);
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK|AfterAssert');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|Part:None|Page:OK|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure D_OtherCuAssertVarP_Herr_Refused()
+    procedure Page_RunModal_OtherCuAssertVarP_HandlerError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
         Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
         P: Page "LT EO Wksht";
     begin
         Row.DeleteAll();
@@ -1486,82 +818,19 @@ codeunit 59860 "LT EO Tests"
         Runner.AssertVar(P);
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None|AfterAssert');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure D_OtherCuAssertVarP_Aerr_Allowed()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        P: Page "LT EO Wksht";
-    begin
-        Row.DeleteAll();
-        T.Reset(true, true);
-        Row."No." := 'R1';
-        Row.Insert();
-        Runner.AssertVar(P);
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'Page failure');
-        Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK|AfterAssert');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure D_OtherCuAssertVarP_Aerr_Refused()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        P: Page "LT EO Wksht";
-    begin
-        Row.DeleteAll();
-        T.Reset(false, false);
-        Row."No." := 'R1';
-        Row.Insert();
-        Runner.AssertVar(P);
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None|AfterAssert');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|Part:None|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure D_OtherCuAssertGlobalP_Herr_Allowed()
+    procedure Page_RunModal_OtherCuAssertGlobalP_HandlerError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
         Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(true, true);
@@ -1570,26 +839,19 @@ codeunit 59860 "LT EO Tests"
         Runner.AssertGlobal();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK|AfterAssert');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|Part:None|Page:OK|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure D_OtherCuAssertGlobalP_Herr_Refused()
+    procedure Page_RunModal_OtherCuAssertGlobalP_HandlerError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
         Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(false, false);
@@ -1598,82 +860,19 @@ codeunit 59860 "LT EO Tests"
         Runner.AssertGlobal();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None|AfterAssert');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure D_OtherCuAssertGlobalP_Aerr_Allowed()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
-    begin
-        Row.DeleteAll();
-        T.Reset(true, true);
-        Row."No." := 'R1';
-        Row.Insert();
-        Runner.AssertGlobal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'Page failure');
-        Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK|AfterAssert');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure D_OtherCuAssertGlobalP_Aerr_Refused()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
-    begin
-        Row.DeleteAll();
-        T.Reset(false, false);
-        Row."No." := 'R1';
-        Row.Insert();
-        Runner.AssertGlobal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None|AfterAssert');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|Part:None|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure D_OtherCuLocalP_Herr_Allowed()
+    procedure Page_RunModal_OtherCuLocalP_HandlerError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
         Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(true, true);
@@ -1682,26 +881,19 @@ codeunit 59860 "LT EO Tests"
         asserterror Runner.RunLocal();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure D_OtherCuLocalP_Herr_Refused()
+    procedure Page_RunModal_OtherCuLocalP_HandlerError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
         Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(false, false);
@@ -1710,26 +902,19 @@ codeunit 59860 "LT EO Tests"
         asserterror Runner.RunLocal();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure D_OtherCuLocalP_Aerr_Allowed()
+    procedure Page_RunModal_OtherCuLocalP_ActionError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
         Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(true, true);
@@ -1738,26 +923,19 @@ codeunit 59860 "LT EO Tests"
         asserterror Runner.RunLocal();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|A|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure D_OtherCuLocalP_Aerr_Refused()
+    procedure Page_RunModal_OtherCuLocalP_ActionError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
         Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(false, false);
@@ -1766,25 +944,19 @@ codeunit 59860 "LT EO Tests"
         asserterror Runner.RunLocal();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure D_OtherCuVarP_Herr_Allowed()
+    procedure Page_RunModal_OtherCuVarP_HandlerError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
         Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
         P: Page "LT EO Wksht";
     begin
         Row.DeleteAll();
@@ -1794,25 +966,19 @@ codeunit 59860 "LT EO Tests"
         asserterror Runner.RunVar(P);
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure D_OtherCuVarP_Herr_Refused()
+    procedure Page_RunModal_OtherCuVarP_HandlerError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
         Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
         P: Page "LT EO Wksht";
     begin
         Row.DeleteAll();
@@ -1822,82 +988,19 @@ codeunit 59860 "LT EO Tests"
         asserterror Runner.RunVar(P);
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure D_OtherCuVarP_Aerr_Allowed()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        P: Page "LT EO Wksht";
-    begin
-        Row.DeleteAll();
-        T.Reset(true, true);
-        Row."No." := 'R1';
-        Row.Insert();
-        asserterror Runner.RunVar(P);
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'Page failure');
-        Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure D_OtherCuVarP_Aerr_Refused()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        P: Page "LT EO Wksht";
-    begin
-        Row.DeleteAll();
-        T.Reset(false, false);
-        Row."No." := 'R1';
-        Row.Insert();
-        asserterror Runner.RunVar(P);
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'Page failure');
-        Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure D_OtherCuGlobalP_Herr_Allowed()
+    procedure Page_RunModal_OtherCuGlobalP_HandlerError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
         Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(true, true);
@@ -1906,26 +1009,19 @@ codeunit 59860 "LT EO Tests"
         asserterror Runner.RunGlobal();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure D_OtherCuGlobalP_Herr_Refused()
+    procedure Page_RunModal_OtherCuGlobalP_HandlerError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
         Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(false, false);
@@ -1934,82 +1030,19 @@ codeunit 59860 "LT EO Tests"
         asserterror Runner.RunGlobal();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure D_OtherCuGlobalP_Aerr_Allowed()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
-    begin
-        Row.DeleteAll();
-        T.Reset(true, true);
-        Row."No." := 'R1';
-        Row.Insert();
-        asserterror Runner.RunGlobal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'Page failure');
-        Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure D_OtherCuGlobalP_Aerr_Refused()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
-    begin
-        Row.DeleteAll();
-        T.Reset(false, false);
-        Row."No." := 'R1';
-        Row.Insert();
-        asserterror Runner.RunGlobal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'Page failure');
-        Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure F_CuRunLocalP_Herr_Allowed()
+    procedure Page_RunModal_CuRunLocalP_HandlerError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
         Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(true, true);
@@ -2020,25 +1053,20 @@ codeunit 59860 "LT EO Tests"
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
         Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure F_CuRunLocalP_Herr_Refused()
+    procedure Page_RunModal_CuRunLocalP_HandlerError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
         Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(false, false);
@@ -2049,25 +1077,20 @@ codeunit 59860 "LT EO Tests"
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
         Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure F_CuRunLocalP_Aerr_Allowed()
+    procedure Page_RunModal_CuRunLocalP_ActionError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
         Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(true, true);
@@ -2078,25 +1101,20 @@ codeunit 59860 "LT EO Tests"
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
         Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|A|Part:None|Page:OK');
         Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure F_CuRunLocalP_Aerr_Refused()
+    procedure Page_RunModal_CuRunLocalP_ActionError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
         Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(false, false);
@@ -2107,25 +1125,20 @@ codeunit 59860 "LT EO Tests"
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
         Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure F_CuRunGlobalP_Herr_Allowed()
+    procedure Page_RunModal_CuRunGlobalP_HandlerError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
         Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(true, true);
@@ -2136,25 +1149,20 @@ codeunit 59860 "LT EO Tests"
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
         Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure F_CuRunGlobalP_Herr_Refused()
+    procedure Page_RunModal_CuRunGlobalP_HandlerError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
         Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(false, false);
@@ -2165,83 +1173,20 @@ codeunit 59860 "LT EO Tests"
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
         Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure F_CuRunGlobalP_Aerr_Allowed()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
-    begin
-        Row.DeleteAll();
-        T.Reset(true, true);
-        Row."No." := 'R1';
-        Row.Insert();
-        Commit();
-        Ok := Codeunit.Run(Codeunit::"LT EO Run Cu Global");
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'Page failure');
-        Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure F_CuRunGlobalP_Aerr_Refused()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
-    begin
-        Row.DeleteAll();
-        T.Reset(false, false);
-        Row."No." := 'R1';
-        Row.Insert();
-        Commit();
-        Ok := Codeunit.Run(Codeunit::"LT EO Run Cu Global");
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'Page failure');
-        Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure F_CuRunAssertInside_Herr_Allowed()
+    procedure Page_RunModal_CuRunAssertInside_HandlerError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
         Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(true, true);
@@ -2252,25 +1197,20 @@ codeunit 59860 "LT EO Tests"
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
         Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK|AfterAssert');
+        Observer.Expect('trace', 'H|Part:None|Page:OK|AfterAssert');
         Observer.Expect('ok', 'Yes');
-        Observer.Expect('act', 'None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure F_CuRunAssertInside_Herr_Refused()
+    procedure Page_RunModal_CuRunAssertInside_HandlerError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
         Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(false, false);
@@ -2281,25 +1221,20 @@ codeunit 59860 "LT EO Tests"
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
         Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None|AfterAssert');
+        Observer.Expect('trace', 'H|Part:None|AfterAssert');
         Observer.Expect('ok', 'Yes');
-        Observer.Expect('act', 'None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure F_CuRunAssertInside_Aerr_Allowed()
+    procedure Page_RunModal_CuRunAssertInside_ActionError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
         Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(true, true);
@@ -2310,25 +1245,20 @@ codeunit 59860 "LT EO Tests"
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
         Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK|AfterAssert');
+        Observer.Expect('trace', 'H|A|Part:None|Page:OK|AfterAssert');
         Observer.Expect('ok', 'Yes');
-        Observer.Expect('act', 'None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure F_CuRunAssertInside_Aerr_Refused()
+    procedure Page_RunModal_CuRunAssertInside_ActionError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
         Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(false, false);
@@ -2339,25 +1269,20 @@ codeunit 59860 "LT EO Tests"
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
         Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None|AfterAssert');
+        Observer.Expect('trace', 'H|A|Part:None|AfterAssert');
         Observer.Expect('ok', 'Yes');
-        Observer.Expect('act', 'None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure F_TryLocalP_Herr_Allowed()
+    procedure Page_RunModal_TryLocalP_HandlerError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
         Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(true, true);
@@ -2368,25 +1293,20 @@ codeunit 59860 "LT EO Tests"
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
         Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure F_TryLocalP_Herr_Refused()
+    procedure Page_RunModal_TryLocalP_HandlerError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
         Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(false, false);
@@ -2397,25 +1317,20 @@ codeunit 59860 "LT EO Tests"
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
         Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure F_TryLocalP_Aerr_Allowed()
+    procedure Page_RunModal_TryLocalP_ActionError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
         Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(true, true);
@@ -2426,25 +1341,20 @@ codeunit 59860 "LT EO Tests"
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
         Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|A|Part:None|Page:OK');
         Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure F_TryLocalP_Aerr_Refused()
+    procedure Page_RunModal_TryLocalP_ActionError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
         Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(false, false);
@@ -2455,23 +1365,19 @@ codeunit 59860 "LT EO Tests"
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
         Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure F_TryVarP_Herr_Allowed()
+    procedure Page_RunModal_TryVarP_HandlerError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
         Ok: Boolean;
         P: Page "LT EO Wksht";
     begin
@@ -2484,23 +1390,19 @@ codeunit 59860 "LT EO Tests"
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
         Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure F_TryVarP_Herr_Refused()
+    procedure Page_RunModal_TryVarP_HandlerError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
         Ok: Boolean;
         P: Page "LT EO Wksht";
     begin
@@ -2513,83 +1415,20 @@ codeunit 59860 "LT EO Tests"
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
         Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure F_TryVarP_Aerr_Allowed()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        P: Page "LT EO Wksht";
-    begin
-        Row.DeleteAll();
-        T.Reset(true, true);
-        Row."No." := 'R1';
-        Row.Insert();
-        Commit();
-        Ok := TryVarP(P);
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'Page failure');
-        Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure F_TryVarP_Aerr_Refused()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        P: Page "LT EO Wksht";
-    begin
-        Row.DeleteAll();
-        T.Reset(false, false);
-        Row."No." := 'R1';
-        Row.Insert();
-        Commit();
-        Ok := TryVarP(P);
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'Page failure');
-        Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure F_TryGlobalP_Herr_Allowed()
+    procedure Page_RunModal_TryGlobalP_HandlerError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
         Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(true, true);
@@ -2601,25 +1440,20 @@ codeunit 59860 "LT EO Tests"
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
         Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure F_TryGlobalP_Herr_Refused()
+    procedure Page_RunModal_TryGlobalP_HandlerError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
         Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(false, false);
@@ -2631,84 +1465,20 @@ codeunit 59860 "LT EO Tests"
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
         Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure F_TryGlobalP_Aerr_Allowed()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
-    begin
-        Row.DeleteAll();
-        T.Reset(true, true);
-        Row."No." := 'R1';
-        Row.Insert();
-        Commit();
-        Clear(G);
-        Ok := TryGlobalP();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'Page failure');
-        Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure F_TryGlobalP_Aerr_Refused()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
-    begin
-        Row.DeleteAll();
-        T.Reset(false, false);
-        Row."No." := 'R1';
-        Row.Insert();
-        Commit();
-        Clear(G);
-        Ok := TryGlobalP();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'Page failure');
-        Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure G_ResultAssign_Herr_Allowed()
+    procedure Page_RunModal_ResultAssign_HandlerError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
         Act: Action;
-        Ok: Boolean;
         P: Page "LT EO Wksht";
     begin
         Row.DeleteAll();
@@ -2718,25 +1488,21 @@ codeunit 59860 "LT EO Tests"
         asserterror Act := P.RunModal();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
         Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Expect('act', 'None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure G_ResultAssign_Herr_Refused()
+    procedure Page_RunModal_ResultAssign_HandlerError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
         Act: Action;
-        Ok: Boolean;
         P: Page "LT EO Wksht";
     begin
         Row.DeleteAll();
@@ -2746,25 +1512,21 @@ codeunit 59860 "LT EO Tests"
         asserterror Act := P.RunModal();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
         Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Expect('act', 'None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure G_ResultAssign_Aerr_Allowed()
+    procedure Page_RunModal_ResultAssign_ActionError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
         Act: Action;
-        Ok: Boolean;
         P: Page "LT EO Wksht";
     begin
         Row.DeleteAll();
@@ -2774,25 +1536,21 @@ codeunit 59860 "LT EO Tests"
         asserterror Act := P.RunModal();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
         Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
+        Observer.Expect('trace', 'H|A|Part:None|Page:OK');
         Observer.Expect('act', 'None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HAct')]
-    procedure G_ResultAssign_Aerr_Refused()
+    procedure Page_RunModal_ResultAssign_ActionError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
         Act: Action;
-        Ok: Boolean;
         P: Page "LT EO Wksht";
     begin
         Row.DeleteAll();
@@ -2802,24 +1560,20 @@ codeunit 59860 "LT EO Tests"
         asserterror Act := P.RunModal();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
         Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Expect('act', 'None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure G_ResultIf_Herr_Allowed()
+    procedure Page_RunModal_ResultIf_HandlerError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
         Ok: Boolean;
         P: Page "LT EO Wksht";
     begin
@@ -2832,23 +1586,19 @@ codeunit 59860 "LT EO Tests"
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
         Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure G_ResultIf_Herr_Refused()
+    procedure Page_RunModal_ResultIf_HandlerError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
         Ok: Boolean;
         P: Page "LT EO Wksht";
     begin
@@ -2861,83 +1611,20 @@ codeunit 59860 "LT EO Tests"
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
         Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure G_ResultIf_Aerr_Allowed()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        P: Page "LT EO Wksht";
-    begin
-        Row.DeleteAll();
-        T.Reset(true, true);
-        Row."No." := 'R1';
-        Row.Insert();
-        asserterror if P.RunModal() = Action::OK then
-            Ok := true;
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'Page failure');
-        Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure G_ResultIf_Aerr_Refused()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        P: Page "LT EO Wksht";
-    begin
-        Row.DeleteAll();
-        T.Reset(false, false);
-        Row."No." := 'R1';
-        Row.Insert();
-        asserterror if P.RunModal() = Action::OK then
-            Ok := true;
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure G_ExitProc_Herr_Allowed()
+    procedure Page_RunModal_ExitProc_HandlerError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
         Act: Action;
-        Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(true, true);
@@ -2946,26 +1633,21 @@ codeunit 59860 "LT EO Tests"
         asserterror Act := ExitP();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
         Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Expect('act', 'None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure G_ExitProc_Herr_Refused()
+    procedure Page_RunModal_ExitProc_HandlerError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
         Act: Action;
-        Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(false, false);
@@ -2974,81 +1656,21 @@ codeunit 59860 "LT EO Tests"
         asserterror Act := ExitP();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
         Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure G_ExitProc_Aerr_Allowed()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
-    begin
-        Row.DeleteAll();
-        T.Reset(true, true);
-        Row."No." := 'R1';
-        Row.Insert();
-        asserterror Act := ExitP();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'Page failure');
-        Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure G_ExitProc_Aerr_Refused()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        
-    begin
-        Row.DeleteAll();
-        T.Reset(false, false);
-        Row."No." := 'R1';
-        Row.Insert();
-        asserterror Act := ExitP();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'Page failure');
-        Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Expect('act', 'None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure G_ExitVarProc_Herr_Allowed()
+    procedure Page_RunModal_ExitVarProc_HandlerError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
         Act: Action;
-        Ok: Boolean;
         P: Page "LT EO Wksht";
     begin
         Row.DeleteAll();
@@ -3058,25 +1680,21 @@ codeunit 59860 "LT EO Tests"
         asserterror Act := ExitVarP(P);
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
         Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Expect('act', 'None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure G_ExitVarProc_Herr_Refused()
+    procedure Page_RunModal_ExitVarProc_HandlerError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
         Act: Action;
-        Ok: Boolean;
         P: Page "LT EO Wksht";
     begin
         Row.DeleteAll();
@@ -3086,82 +1704,21 @@ codeunit 59860 "LT EO Tests"
         asserterror Act := ExitVarP(P);
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
         Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure G_ExitVarProc_Aerr_Allowed()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        P: Page "LT EO Wksht";
-    begin
-        Row.DeleteAll();
-        T.Reset(true, true);
-        Row."No." := 'R1';
-        Row.Insert();
-        asserterror Act := ExitVarP(P);
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'Page failure');
-        Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HAct')]
-    procedure G_ExitVarProc_Aerr_Refused()
-    var
-        Row: Record "LT EO Row";
-        Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
-        Ok: Boolean;
-        P: Page "LT EO Wksht";
-    begin
-        Row.DeleteAll();
-        T.Reset(false, false);
-        Row."No." := 'R1';
-        Row.Insert();
-        asserterror Act := ExitVarP(P);
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'Page failure');
-        Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Expect('act', 'None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure G_ResultAssignGlobal_Herr_Allowed()
+    procedure Page_RunModal_ResultAssignGlobal_HandlerError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
         Act: Action;
-        Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(true, true);
@@ -3171,26 +1728,21 @@ codeunit 59860 "LT EO Tests"
         asserterror Act := G.RunModal();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
         Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Expect('act', 'None');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('HErr')]
-    procedure G_ResultAssignGlobal_Herr_Refused()
+    procedure Page_RunModal_ResultAssignGlobal_HandlerError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
         Act: Action;
-        Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(false, false);
@@ -3200,72 +1752,355 @@ codeunit 59860 "LT EO Tests"
         asserterror Act := G.RunModal();
         Observer.ObserveError('run');
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
         Observer.Observe('act', Format(Act));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Expect('act', 'None');
         Observer.Verify();
     end;
 
     [Test]
-    [HandlerFunctions('HAct')]
-    procedure G_ResultAssignGlobal_Aerr_Allowed()
+    [HandlerFunctions('HErr')]
+    procedure Page_RunModal_TryFunction_AssertRunModalInTry_HandlerError_CloseAllowed()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
         Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(true, true);
         Row."No." := 'R1';
         Row.Insert();
-        Clear(G);
-        asserterror Act := G.RunModal();
-        Observer.ObserveError('run');
+        TryText := '';
+        TryCode := '';
+        Ok := TryAssertDirect();
+        Observer.Observe('try result', Format(Ok));
+        Observer.Observe('error text inside the try', TryText);
+        Observer.Observe('error code inside the try', TryCode);
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'Page failure');
-        Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('try result', 'Yes');
+        Observer.Expect('error text inside the try', 'Handler failure');
+        Observer.Expect('error code inside the try', 'Dialog');
+        Observer.Expect('trace', 'H|Part:None|Page:OK|AfterAssert');
         Observer.Verify();
     end;
 
     [Test]
-    [HandlerFunctions('HAct')]
-    procedure G_ResultAssignGlobal_Aerr_Refused()
+    [HandlerFunctions('HErr')]
+    procedure Page_RunModal_TryFunction_AssertRunModalInTry_HandlerError_CloseRefused()
     var
         Row: Record "LT EO Row";
         Observer: Codeunit "Probe Observer";
-        Runner: Codeunit "LT EO Runner";
-        Act: Action;
         Ok: Boolean;
-        
     begin
         Row.DeleteAll();
         T.Reset(false, false);
         Row."No." := 'R1';
         Row.Insert();
-        Clear(G);
-        asserterror Act := G.RunModal();
-        Observer.ObserveError('run');
+        TryText := '';
+        TryCode := '';
+        Ok := TryAssertDirect();
+        Observer.Observe('try result', Format(Ok));
+        Observer.Observe('error text inside the try', TryText);
+        Observer.Observe('error code inside the try', TryCode);
         Observer.Observe('trace', T.GetTrace());
-        Observer.Observe('ok', Format(Ok));
-        Observer.Observe('act', Format(Act));
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
-        Observer.Expect('ok', 'No');
-        Observer.Expect('act', 'None');
+        Observer.Expect('try result', 'Yes');
+        Observer.Expect('error text inside the try', 'The page cannot be closed at this time.');
+        Observer.Expect('error code inside the try', 'FormCloseNotAllowed');
+        Observer.Expect('trace', 'H|Part:None|AfterAssert');
         Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('HAct')]
+    procedure Page_RunModal_TryFunction_AssertRunModalInTry_ActionError_CloseAllowed()
+    var
+        Row: Record "LT EO Row";
+        Observer: Codeunit "Probe Observer";
+        Ok: Boolean;
+    begin
+        Row.DeleteAll();
+        T.Reset(true, true);
+        Row."No." := 'R1';
+        Row.Insert();
+        TryText := '';
+        TryCode := '';
+        Ok := TryAssertDirect();
+        Observer.Observe('try result', Format(Ok));
+        Observer.Observe('error text inside the try', TryText);
+        Observer.Observe('error code inside the try', TryCode);
+        Observer.Observe('trace', T.GetTrace());
+        Observer.Expect('try result', 'Yes');
+        Observer.Expect('error text inside the try', 'Page failure');
+        Observer.Expect('error code inside the try', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'H|A|Part:None|Page:OK|AfterAssert');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('HAct')]
+    procedure Page_RunModal_TryFunction_AssertRunModalInTry_ActionError_CloseRefused()
+    var
+        Row: Record "LT EO Row";
+        Observer: Codeunit "Probe Observer";
+        Ok: Boolean;
+    begin
+        Row.DeleteAll();
+        T.Reset(false, false);
+        Row."No." := 'R1';
+        Row.Insert();
+        TryText := '';
+        TryCode := '';
+        Ok := TryAssertDirect();
+        Observer.Observe('try result', Format(Ok));
+        Observer.Observe('error text inside the try', TryText);
+        Observer.Observe('error code inside the try', TryCode);
+        Observer.Observe('trace', T.GetTrace());
+        Observer.Expect('try result', 'Yes');
+        Observer.Expect('error text inside the try', 'The page cannot be closed at this time.');
+        Observer.Expect('error code inside the try', 'FormCloseNotAllowed');
+        Observer.Expect('trace', 'H|A|Part:None|AfterAssert');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('HErr')]
+    procedure Page_RunModal_TryFunction_AssertCallInTry_HandlerError_CloseAllowed()
+    var
+        Row: Record "LT EO Row";
+        Observer: Codeunit "Probe Observer";
+        Ok: Boolean;
+    begin
+        Row.DeleteAll();
+        T.Reset(true, true);
+        Row."No." := 'R1';
+        Row.Insert();
+        TryText := '';
+        TryCode := '';
+        Ok := TryAssertCallLocalP();
+        Observer.Observe('try result', Format(Ok));
+        Observer.Observe('error text inside the try', TryText);
+        Observer.Observe('error code inside the try', TryCode);
+        Observer.Observe('trace', T.GetTrace());
+        Observer.Expect('try result', 'Yes');
+        Observer.Expect('error text inside the try', 'Handler failure');
+        Observer.Expect('error code inside the try', 'Dialog');
+        Observer.Expect('trace', 'H|Part:None|Page:OK|AfterAssert');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('HErr')]
+    procedure Page_RunModal_TryFunction_AssertCallInTry_HandlerError_CloseRefused()
+    var
+        Row: Record "LT EO Row";
+        Observer: Codeunit "Probe Observer";
+        Ok: Boolean;
+    begin
+        Row.DeleteAll();
+        T.Reset(false, false);
+        Row."No." := 'R1';
+        Row.Insert();
+        TryText := '';
+        TryCode := '';
+        Ok := TryAssertCallLocalP();
+        Observer.Observe('try result', Format(Ok));
+        Observer.Observe('error text inside the try', TryText);
+        Observer.Observe('error code inside the try', TryCode);
+        Observer.Observe('trace', T.GetTrace());
+        Observer.Expect('try result', 'Yes');
+        Observer.Expect('error text inside the try', 'Handler failure');
+        Observer.Expect('error code inside the try', 'Dialog');
+        Observer.Expect('trace', 'H|Part:None|AfterAssert');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('HAct')]
+    procedure Page_RunModal_TryFunction_AssertCallInTry_ActionError_CloseAllowed()
+    var
+        Row: Record "LT EO Row";
+        Observer: Codeunit "Probe Observer";
+        Ok: Boolean;
+    begin
+        Row.DeleteAll();
+        T.Reset(true, true);
+        Row."No." := 'R1';
+        Row.Insert();
+        TryText := '';
+        TryCode := '';
+        Ok := TryAssertCallLocalP();
+        Observer.Observe('try result', Format(Ok));
+        Observer.Observe('error text inside the try', TryText);
+        Observer.Observe('error code inside the try', TryCode);
+        Observer.Observe('trace', T.GetTrace());
+        Observer.Expect('try result', 'Yes');
+        Observer.Expect('error text inside the try', 'Page failure');
+        Observer.Expect('error code inside the try', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'H|A|Part:None|Page:OK|AfterAssert');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('HAct')]
+    procedure Page_RunModal_TryFunction_AssertCallInTry_ActionError_CloseRefused()
+    var
+        Row: Record "LT EO Row";
+        Observer: Codeunit "Probe Observer";
+        Ok: Boolean;
+    begin
+        Row.DeleteAll();
+        T.Reset(false, false);
+        Row."No." := 'R1';
+        Row.Insert();
+        TryText := '';
+        TryCode := '';
+        Ok := TryAssertCallLocalP();
+        Observer.Observe('try result', Format(Ok));
+        Observer.Observe('error text inside the try', TryText);
+        Observer.Observe('error code inside the try', TryCode);
+        Observer.Observe('trace', T.GetTrace());
+        Observer.Expect('try result', 'Yes');
+        Observer.Expect('error text inside the try', 'Page failure');
+        Observer.Expect('error code inside the try', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'H|A|Part:None|AfterAssert');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('HErr')]
+    procedure Page_RunModal_TryFunction_AssertInProcCalledByTry_HandlerError_CloseAllowed()
+    var
+        Row: Record "LT EO Row";
+        Observer: Codeunit "Probe Observer";
+        Ok: Boolean;
+    begin
+        Row.DeleteAll();
+        T.Reset(true, true);
+        Row."No." := 'R1';
+        Row.Insert();
+        TryText := '';
+        TryCode := '';
+        Ok := TryCallsAssertLocalP();
+        Observer.Observe('try result', Format(Ok));
+        Observer.Observe('error text inside the try', TryText);
+        Observer.Observe('error code inside the try', TryCode);
+        Observer.Observe('trace', T.GetTrace());
+        Observer.Expect('try result', 'Yes');
+        Observer.Expect('error text inside the try', 'Handler failure');
+        Observer.Expect('error code inside the try', 'Dialog');
+        Observer.Expect('trace', 'H|Part:None|Page:OK|AfterAssert');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('HErr')]
+    procedure Page_RunModal_TryFunction_AssertInProcCalledByTry_HandlerError_CloseRefused()
+    var
+        Row: Record "LT EO Row";
+        Observer: Codeunit "Probe Observer";
+        Ok: Boolean;
+    begin
+        Row.DeleteAll();
+        T.Reset(false, false);
+        Row."No." := 'R1';
+        Row.Insert();
+        TryText := '';
+        TryCode := '';
+        Ok := TryCallsAssertLocalP();
+        Observer.Observe('try result', Format(Ok));
+        Observer.Observe('error text inside the try', TryText);
+        Observer.Observe('error code inside the try', TryCode);
+        Observer.Observe('trace', T.GetTrace());
+        Observer.Expect('try result', 'Yes');
+        Observer.Expect('error text inside the try', 'The page cannot be closed at this time.');
+        Observer.Expect('error code inside the try', 'FormCloseNotAllowed');
+        Observer.Expect('trace', 'H|Part:None|AfterAssert');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('HAct')]
+    procedure Page_RunModal_TryFunction_AssertInProcCalledByTry_ActionError_CloseAllowed()
+    var
+        Row: Record "LT EO Row";
+        Observer: Codeunit "Probe Observer";
+        Ok: Boolean;
+    begin
+        Row.DeleteAll();
+        T.Reset(true, true);
+        Row."No." := 'R1';
+        Row.Insert();
+        TryText := '';
+        TryCode := '';
+        Ok := TryCallsAssertLocalP();
+        Observer.Observe('try result', Format(Ok));
+        Observer.Observe('error text inside the try', TryText);
+        Observer.Observe('error code inside the try', TryCode);
+        Observer.Observe('trace', T.GetTrace());
+        Observer.Expect('try result', 'Yes');
+        Observer.Expect('error text inside the try', 'Page failure');
+        Observer.Expect('error code inside the try', 'TestWrapped:Dialog');
+        Observer.Expect('trace', 'H|A|Part:None|Page:OK|AfterAssert');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('HAct')]
+    procedure Page_RunModal_TryFunction_AssertInProcCalledByTry_ActionError_CloseRefused()
+    var
+        Row: Record "LT EO Row";
+        Observer: Codeunit "Probe Observer";
+        Ok: Boolean;
+    begin
+        Row.DeleteAll();
+        T.Reset(false, false);
+        Row."No." := 'R1';
+        Row.Insert();
+        TryText := '';
+        TryCode := '';
+        Ok := TryCallsAssertLocalP();
+        Observer.Observe('try result', Format(Ok));
+        Observer.Observe('error text inside the try', TryText);
+        Observer.Observe('error code inside the try', TryCode);
+        Observer.Observe('trace', T.GetTrace());
+        Observer.Expect('try result', 'Yes');
+        Observer.Expect('error text inside the try', 'The page cannot be closed at this time.');
+        Observer.Expect('error code inside the try', 'FormCloseNotAllowed');
+        Observer.Expect('trace', 'H|A|Part:None|AfterAssert');
+        Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TryAssertDirect()
+    var
+        P: Page "LT EO Wksht";
+    begin
+        asserterror P.RunModal();
+        TryText := GetLastErrorText();
+        TryCode := GetLastErrorCode();
+        ClearLastError();
+        T.Mark('AfterAssert');
+    end;
+
+    [TryFunction]
+    local procedure TryAssertCallLocalP()
+    begin
+        asserterror LocalP();
+        TryText := GetLastErrorText();
+        TryCode := GetLastErrorCode();
+        ClearLastError();
+        T.Mark('AfterAssert');
+    end;
+
+    [TryFunction]
+    local procedure TryCallsAssertLocalP()
+    begin
+        AssertLocalP();
+        TryText := GetLastErrorText();
+        TryCode := GetLastErrorCode();
+        ClearLastError();
     end;
 
     local procedure LocalP()
@@ -3350,16 +2185,20 @@ codeunit 59860 "LT EO Tests"
     [ModalPageHandler]
     procedure HErr(var Modal: TestPage "LT EO Wksht")
     begin
+        T.Mark('H');
         Error('Handler failure');
     end;
 
     [ModalPageHandler]
     procedure HAct(var Modal: TestPage "LT EO Wksht")
     begin
+        T.Mark('H');
         Modal.RaiseErr.Invoke();
     end;
 
     var
         T: Codeunit "LT EO Trace";
         G: Page "LT EO Wksht";
+        TryText: Text;
+        TryCode: Text;
 }

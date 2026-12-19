@@ -1,16 +1,19 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-runmodal-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own objects 59946-59950 and test codeunit 59950 (names LT MF W ...)
-// Probe: al-runner issue 6924, runner PR 10934 review round 2. The error of RunModal and the close trace when the handler, the page action
+// local object: a worksheet page with a refusing part, actions that write and raise, and a trace of the close triggers are the subject; no shared fixture has them.
+// Probe: al-runner issue 6924. The error of RunModal and the close trace when the handler, the page action
 //   or the close trigger of a part writes a row. A handler that inserts a row and then raises (HerrWrite) or with a Commit in between
 //   (HerrWriteCommit); an action that inserts and raises (AerrWrite, AerrWriteCommit), the handler invoking it; a part whose OnQueryClosePage
 //   inserts a row (CloseWrites); the handlers that write nothing (HerrN, AerrN) as the neighbor. A row inserted before the RunModal without
 //   a Commit (PreNoCommit), with a Commit (PreCommit), none (NoPre). Close refused and allowed, direct under the asserterror and one frame
 //   below (Proc). Observed after the asserterror: whether the rows PRE, H1 (handler), A1 (action), CL (close trigger) exist, and the count.
+// Trace marks: H = the ModalPageHandler ran and raised, A = the page action ran and raised; they come first in every trace, so a refused
+//   close that shows FormCloseNotAllowed also shows that the handler (and the action) ran before the close triggers.
 // Area: error of RunModal after a handler error when a write happened in the transaction.
 // Result: measured on 27.5, 28.5 and 29.0 (identical). A write changes neither the error (text, code) nor the close trace in any cell:
 //   the same as the neighbor without writes (refused: FormCloseNotAllowed direct, the handler or action error one frame below; allowed: the
-//   handler or action error; trace Part:None or Part:None|Page:OK). The asserterror rolls back every uncommitted write of the test:
+//   handler or action error; trace H|Part:None or H|Part:None|Page:OK). The asserterror rolls back every uncommitted write of the test:
 //   PRE (without Commit), H1, A1 and CL do not exist afterwards; PRE with a Commit before the RunModal stays, and so do H1 and A1 when the
 //   handler or the action committed before it raised (HerrWriteCommit, AerrWriteCommit: count 1).
 // Not measured: a Commit in a close trigger.
@@ -99,17 +102,19 @@ page 59949 "LT MF W Wksht"
     {
         area(Processing)
         {
-            action(RaiseErr) { ApplicationArea = All; trigger OnAction() begin Error('Page failure'); end; }
+            action(RaiseErr) { ApplicationArea = All; trigger OnAction() var T: Codeunit "LT MF W Trace"; begin T.Mark('A'); Error('Page failure'); end; }
             action(WriteCommitErr)
             {
                 ApplicationArea = All;
                 trigger OnAction()
                 var
+                    T: Codeunit "LT MF W Trace";
                     R: Record "LT MF W Row";
                 begin
                     R."No." := 'A1';
                     R.Insert();
                     Commit();
+                    T.Mark('A');
                     Error('Page failure');
                 end;
             }
@@ -118,10 +123,12 @@ page 59949 "LT MF W Wksht"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
+                    T: Codeunit "LT MF W Trace";
                     R: Record "LT MF W Row";
                 begin
                     R."No." := 'A1';
                     R.Insert();
+                    T.Mark('A');
                     Error('Page failure');
                 end;
             }
@@ -163,7 +170,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -193,7 +200,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -225,7 +232,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -257,7 +264,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -290,7 +297,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Expect('pre', 'Yes');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -323,7 +330,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Expect('pre', 'Yes');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -353,7 +360,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -383,7 +390,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -415,7 +422,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -447,7 +454,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -480,7 +487,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Expect('pre', 'Yes');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -513,7 +520,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Expect('pre', 'Yes');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -543,7 +550,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -573,7 +580,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -605,7 +612,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -637,7 +644,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -670,7 +677,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Expect('pre', 'Yes');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -703,7 +710,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Expect('pre', 'Yes');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -733,7 +740,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -763,7 +770,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -795,7 +802,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -827,7 +834,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -860,7 +867,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Expect('pre', 'Yes');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -893,7 +900,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Expect('pre', 'Yes');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -923,7 +930,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -953,7 +960,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -985,7 +992,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -1017,7 +1024,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -1050,7 +1057,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Expect('pre', 'Yes');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -1083,7 +1090,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Expect('pre', 'Yes');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -1113,7 +1120,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|A|Part:None|Page:OK');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -1143,7 +1150,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|A|Part:None|Page:OK');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -1175,7 +1182,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|A|Part:None|Page:OK');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -1207,7 +1214,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|A|Part:None|Page:OK');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -1240,7 +1247,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|A|Part:None|Page:OK');
         Observer.Expect('pre', 'Yes');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -1273,7 +1280,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|A|Part:None|Page:OK');
         Observer.Expect('pre', 'Yes');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -1303,7 +1310,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -1333,7 +1340,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -1365,7 +1372,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -1397,7 +1404,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -1430,7 +1437,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Expect('pre', 'Yes');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -1463,7 +1470,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Expect('pre', 'Yes');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -1493,7 +1500,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|A|Part:None|Page:OK');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -1523,7 +1530,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|A|Part:None|Page:OK');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -1555,7 +1562,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|A|Part:None|Page:OK');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -1587,7 +1594,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|A|Part:None|Page:OK');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -1620,7 +1627,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|A|Part:None|Page:OK');
         Observer.Expect('pre', 'Yes');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -1653,7 +1660,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|A|Part:None|Page:OK');
         Observer.Expect('pre', 'Yes');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -1683,7 +1690,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'Yes');
         Observer.Expect('action row', 'No');
@@ -1713,7 +1720,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'Yes');
         Observer.Expect('action row', 'No');
@@ -1743,7 +1750,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'Yes');
         Observer.Expect('action row', 'No');
@@ -1773,7 +1780,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'Yes');
         Observer.Expect('action row', 'No');
@@ -1803,7 +1810,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'Yes');
@@ -1833,7 +1840,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|A|Part:None');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'Yes');
@@ -1863,7 +1870,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|A|Part:None|Page:OK');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'Yes');
@@ -1893,7 +1900,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Page failure');
         Observer.Expect('run|code', 'TestWrapped:Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|A|Part:None|Page:OK');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'Yes');
@@ -1923,7 +1930,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -1953,7 +1960,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None');
+        Observer.Expect('trace', 'H|Part:None');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -1983,7 +1990,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -2013,7 +2020,7 @@ codeunit 59950 "LT MF Writes Tests"
         Observer.Observe('count', Format(Row.Count()));
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Part:None|Page:OK');
+        Observer.Expect('trace', 'H|Part:None|Page:OK');
         Observer.Expect('pre', 'No');
         Observer.Expect('handler row', 'No');
         Observer.Expect('action row', 'No');
@@ -2032,6 +2039,7 @@ codeunit 59950 "LT MF Writes Tests"
     [ModalPageHandler]
     procedure HErr(var Modal: TestPage "LT MF W Wksht")
     begin
+        T.Mark('H');
         Error('Handler failure');
     end;
 
@@ -2040,6 +2048,7 @@ codeunit 59950 "LT MF Writes Tests"
     var
         R: Record "LT MF W Row";
     begin
+        T.Mark('H');
         R."No." := 'H1';
         R.Insert();
         Error('Handler failure');
@@ -2050,6 +2059,7 @@ codeunit 59950 "LT MF Writes Tests"
     var
         R: Record "LT MF W Row";
     begin
+        T.Mark('H');
         R."No." := 'H1';
         R.Insert();
         Commit();
@@ -2059,18 +2069,21 @@ codeunit 59950 "LT MF Writes Tests"
     [ModalPageHandler]
     procedure HActCommit(var Modal: TestPage "LT MF W Wksht")
     begin
+        T.Mark('H');
         Modal.WriteCommitErr.Invoke();
     end;
 
     [ModalPageHandler]
     procedure HAct(var Modal: TestPage "LT MF W Wksht")
     begin
+        T.Mark('H');
         Modal.RaiseErr.Invoke();
     end;
 
     [ModalPageHandler]
     procedure HActWrite(var Modal: TestPage "LT MF W Wksht")
     begin
+        T.Mark('H');
         Modal.WriteErr.Invoke();
     end;
 

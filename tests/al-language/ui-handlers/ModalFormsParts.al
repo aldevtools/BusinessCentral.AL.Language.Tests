@@ -1,15 +1,20 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-runmodal-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own objects 59910-59929 and test codeunit 59929 (names LT MF P ...)
-// Probe: al-runner issue 6924, runner PR 10934 review round 2. A ModalPageHandler raises an error and the host page has parts that declare
+// local object: host pages with two and three parts that declare OnQueryClosePage, and a trace of the order, are the subject; no shared fixture has them.
+// Probe: al-runner issue 6924. A ModalPageHandler raises an error and the host page has parts that declare
 //   OnQueryClosePage. Which parts are asked, in which order, and which error RunModal raises, for a host without a source table with 2 and 3
 //   parts (parts with a source table: ListPart, A B C; parts without: CardPart, X Y Z; every mix and order, host names SS, NN, SN, NS, SSS, NNN,
 //   SNS, NSN, SSN, NNS: S = part with source table, N = part without, in declared order), and a host with a source table with 2 parts (RecSS).
 //   Configurations: every close allowed, every close refused, only the page refuses, one part refuses (each position), parts 1 and 3 refuse.
-//   Direct: asserterror P.RunModal() in the test; Proc: the RunModal in a local procedure called under the asserterror.
+//   Direct: asserterror P.RunModal() in the test; Proc: the RunModal in a local procedure called under the asserterror. The Direct cells of the
+//   hosts SS NN SN NS SSS NNN SNS NSN and RecSS are the VarPlain cells of ModalLookupParts.al and ModalLookupPartsSrc.al; only the hosts SSN
+//   and NNS have Direct cells here.
+// Trace marks: H = the ModalPageHandler ran and raised, A = the page action ran and raised; they come first in every trace, so a refused
+//   close that shows FormCloseNotAllowed also shows that the handler (and the action) ran before the close triggers.
 // Area: order of the close triggers of the parts and error of RunModal after a handler error.
 // Result: measured on 27.5, 28.5 and 29.0 (identical). The parts are asked with None, the last declared part first, and the walk stops at
-//   the first part that answers false (trace e.g. C:None|B:None|A:None, or C:None alone); the page is asked with OK only when every part
+//   the first part that answers false (trace e.g. H|C:None|B:None|A:None, or H|C:None alone); the page is asked with OK only when every part
 //   answered true (Page:OK is the last entry). The page refusing alone gives all parts and then Page:OK. A refused close is FormCloseNotAllowed
 //   under a direct asserterror and the handler error (Dialog) when the RunModal is one frame below. The same for hosts with and without a
 //   source table, parts with and without a source table, in any mix and order, 2 and 3 parts.
@@ -317,23 +322,6 @@ codeunit 59929 "LT MF Parts Tests"
 
     [Test]
     [HandlerFunctions('HErrSS')]
-    procedure SS_AllAllow_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host SS";
-    begin
-        T.Reset('Page,A,B');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'Handler failure');
-        Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrSS')]
     procedure SS_AllAllow_Proc()
     var
         Observer: Codeunit "Probe Observer";
@@ -345,24 +333,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrSS')]
-    procedure SS_AllRefuse_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host SS";
-    begin
-        T.Reset('');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -379,41 +350,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrSS')]
-    procedure SS_PageRefuses_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host SS";
-    begin
-        T.Reset('A,B');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrSS')]
-    procedure SS_Part1Refuses_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host SS";
-    begin
-        T.Reset('Page,B');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -430,24 +367,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrSS')]
-    procedure SS_Part2Refuses_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host SS";
-    begin
-        T.Reset('Page,A');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Verify();
     end;
 
@@ -464,24 +384,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrNN')]
-    procedure NN_AllAllow_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host NN";
-    begin
-        T.Reset('Page,X,Y');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'Handler failure');
-        Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Y:None|X:None|Page:OK');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -498,24 +401,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Y:None|X:None|Page:OK');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrNN')]
-    procedure NN_AllRefuse_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host NN";
-    begin
-        T.Reset('');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None|X:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -532,41 +418,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Y:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrNN')]
-    procedure NN_PageRefuses_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host NN";
-    begin
-        T.Reset('X,Y');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|X:None|Page:OK');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrNN')]
-    procedure NN_Part1Refuses_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host NN";
-    begin
-        T.Reset('Page,Y');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|X:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -583,24 +435,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Y:None|X:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrNN')]
-    procedure NN_Part2Refuses_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host NN";
-    begin
-        T.Reset('Page,X');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None|X:None');
         Observer.Verify();
     end;
 
@@ -617,24 +452,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Y:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrSN')]
-    procedure SN_AllAllow_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host SN";
-    begin
-        T.Reset('Page,A,X');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'Handler failure');
-        Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'X:None|A:None|Page:OK');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -651,24 +469,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'X:None|A:None|Page:OK');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrSN')]
-    procedure SN_AllRefuse_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host SN";
-    begin
-        T.Reset('');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None');
+        Observer.Expect('trace', 'H|X:None|A:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -685,41 +486,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'X:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrSN')]
-    procedure SN_PageRefuses_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host SN";
-    begin
-        T.Reset('A,X');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None|A:None|Page:OK');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrSN')]
-    procedure SN_Part1Refuses_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host SN";
-    begin
-        T.Reset('Page,X');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None|A:None');
+        Observer.Expect('trace', 'H|X:None');
         Observer.Verify();
     end;
 
@@ -736,24 +503,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'X:None|A:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrSN')]
-    procedure SN_Part2Refuses_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host SN";
-    begin
-        T.Reset('Page,A');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None');
+        Observer.Expect('trace', 'H|X:None|A:None');
         Observer.Verify();
     end;
 
@@ -770,24 +520,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'X:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrNS')]
-    procedure NS_AllAllow_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host NS";
-    begin
-        T.Reset('Page,X,A');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'Handler failure');
-        Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'A:None|X:None|Page:OK');
+        Observer.Expect('trace', 'H|X:None');
         Observer.Verify();
     end;
 
@@ -804,24 +537,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'A:None|X:None|Page:OK');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrNS')]
-    procedure NS_AllRefuse_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host NS";
-    begin
-        T.Reset('');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None');
+        Observer.Expect('trace', 'H|A:None|X:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -838,41 +554,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'A:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrNS')]
-    procedure NS_PageRefuses_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host NS";
-    begin
-        T.Reset('X,A');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None|X:None|Page:OK');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrNS')]
-    procedure NS_Part1Refuses_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host NS";
-    begin
-        T.Reset('Page,A');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None|X:None');
+        Observer.Expect('trace', 'H|A:None');
         Observer.Verify();
     end;
 
@@ -889,24 +571,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'A:None|X:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrNS')]
-    procedure NS_Part2Refuses_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host NS";
-    begin
-        T.Reset('Page,X');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None');
+        Observer.Expect('trace', 'H|A:None|X:None');
         Observer.Verify();
     end;
 
@@ -923,24 +588,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'A:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrSSS')]
-    procedure SSS_AllAllow_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host SSS";
-    begin
-        T.Reset('Page,A,B,C');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'Handler failure');
-        Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'C:None|B:None|A:None|Page:OK');
+        Observer.Expect('trace', 'H|A:None');
         Observer.Verify();
     end;
 
@@ -957,24 +605,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'C:None|B:None|A:None|Page:OK');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrSSS')]
-    procedure SSS_AllRefuse_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host SSS";
-    begin
-        T.Reset('');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None');
+        Observer.Expect('trace', 'H|C:None|B:None|A:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -991,41 +622,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'C:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrSSS')]
-    procedure SSS_PageRefuses_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host SSS";
-    begin
-        T.Reset('A,B,C');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None|B:None|A:None|Page:OK');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrSSS')]
-    procedure SSS_Part1Refuses_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host SSS";
-    begin
-        T.Reset('Page,B,C');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None|B:None|A:None');
+        Observer.Expect('trace', 'H|C:None');
         Observer.Verify();
     end;
 
@@ -1042,41 +639,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'C:None|B:None|A:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrSSS')]
-    procedure SSS_Part2Refuses_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host SSS";
-    begin
-        T.Reset('Page,A,C');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None|B:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrSSS')]
-    procedure SSS_Part3Refuses_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host SSS";
-    begin
-        T.Reset('Page,A,B');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None');
+        Observer.Expect('trace', 'H|C:None|B:None|A:None');
         Observer.Verify();
     end;
 
@@ -1093,41 +656,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'C:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrSSS')]
-    procedure SSS_Part1And3Refuse_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host SSS";
-    begin
-        T.Reset('Page,B');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrNNN')]
-    procedure NNN_AllAllow_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host NNN";
-    begin
-        T.Reset('Page,X,Y,Z');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'Handler failure');
-        Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Z:None|Y:None|X:None|Page:OK');
+        Observer.Expect('trace', 'H|C:None');
         Observer.Verify();
     end;
 
@@ -1144,24 +673,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Z:None|Y:None|X:None|Page:OK');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrNNN')]
-    procedure NNN_AllRefuse_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host NNN";
-    begin
-        T.Reset('');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None');
+        Observer.Expect('trace', 'H|Z:None|Y:None|X:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -1178,41 +690,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Z:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrNNN')]
-    procedure NNN_PageRefuses_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host NNN";
-    begin
-        T.Reset('X,Y,Z');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None|Y:None|X:None|Page:OK');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrNNN')]
-    procedure NNN_Part1Refuses_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host NNN";
-    begin
-        T.Reset('Page,Y,Z');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None|Y:None|X:None');
+        Observer.Expect('trace', 'H|Z:None');
         Observer.Verify();
     end;
 
@@ -1229,41 +707,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Z:None|Y:None|X:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrNNN')]
-    procedure NNN_Part2Refuses_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host NNN";
-    begin
-        T.Reset('Page,X,Z');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None|Y:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrNNN')]
-    procedure NNN_Part3Refuses_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host NNN";
-    begin
-        T.Reset('Page,X,Y');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None');
+        Observer.Expect('trace', 'H|Z:None|Y:None|X:None');
         Observer.Verify();
     end;
 
@@ -1280,41 +724,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Z:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrNNN')]
-    procedure NNN_Part1And3Refuse_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host NNN";
-    begin
-        T.Reset('Page,Y');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrSNS')]
-    procedure SNS_AllAllow_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host SNS";
-    begin
-        T.Reset('Page,A,X,B');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'Handler failure');
-        Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|X:None|A:None|Page:OK');
+        Observer.Expect('trace', 'H|Z:None');
         Observer.Verify();
     end;
 
@@ -1331,24 +741,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|X:None|A:None|Page:OK');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrSNS')]
-    procedure SNS_AllRefuse_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host SNS";
-    begin
-        T.Reset('');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None|X:None|A:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -1365,41 +758,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrSNS')]
-    procedure SNS_PageRefuses_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host SNS";
-    begin
-        T.Reset('A,X,B');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|X:None|A:None|Page:OK');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrSNS')]
-    procedure SNS_Part1Refuses_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host SNS";
-    begin
-        T.Reset('Page,X,B');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|X:None|A:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -1416,41 +775,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|X:None|A:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrSNS')]
-    procedure SNS_Part2Refuses_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host SNS";
-    begin
-        T.Reset('Page,A,B');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|X:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrSNS')]
-    procedure SNS_Part3Refuses_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host SNS";
-    begin
-        T.Reset('Page,A,X');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None|X:None|A:None');
         Observer.Verify();
     end;
 
@@ -1467,41 +792,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrSNS')]
-    procedure SNS_Part1And3Refuse_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host SNS";
-    begin
-        T.Reset('Page,X');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrNSN')]
-    procedure NSN_AllAllow_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host NSN";
-    begin
-        T.Reset('Page,X,A,Y');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'Handler failure');
-        Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Y:None|A:None|X:None|Page:OK');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -1518,24 +809,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Y:None|A:None|X:None|Page:OK');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrNSN')]
-    procedure NSN_AllRefuse_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host NSN";
-    begin
-        T.Reset('');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None|A:None|X:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -1552,41 +826,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Y:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrNSN')]
-    procedure NSN_PageRefuses_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host NSN";
-    begin
-        T.Reset('X,A,Y');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|A:None|X:None|Page:OK');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrNSN')]
-    procedure NSN_Part1Refuses_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host NSN";
-    begin
-        T.Reset('Page,A,Y');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|A:None|X:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -1603,41 +843,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Y:None|A:None|X:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrNSN')]
-    procedure NSN_Part2Refuses_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host NSN";
-    begin
-        T.Reset('Page,X,Y');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|A:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrNSN')]
-    procedure NSN_Part3Refuses_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host NSN";
-    begin
-        T.Reset('Page,X,A');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None|A:None|X:None');
         Observer.Verify();
     end;
 
@@ -1654,24 +860,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Y:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrNSN')]
-    procedure NSN_Part1And3Refuse_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host NSN";
-    begin
-        T.Reset('Page,A');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -1688,7 +877,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'X:None|B:None|A:None|Page:OK');
+        Observer.Expect('trace', 'H|X:None|B:None|A:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -1705,7 +894,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'X:None|B:None|A:None|Page:OK');
+        Observer.Expect('trace', 'H|X:None|B:None|A:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -1722,7 +911,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None');
+        Observer.Expect('trace', 'H|X:None');
         Observer.Verify();
     end;
 
@@ -1739,7 +928,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'X:None');
+        Observer.Expect('trace', 'H|X:None');
         Observer.Verify();
     end;
 
@@ -1756,7 +945,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None|B:None|A:None|Page:OK');
+        Observer.Expect('trace', 'H|X:None|B:None|A:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -1773,7 +962,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None|B:None|A:None');
+        Observer.Expect('trace', 'H|X:None|B:None|A:None');
         Observer.Verify();
     end;
 
@@ -1790,7 +979,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'X:None|B:None|A:None');
+        Observer.Expect('trace', 'H|X:None|B:None|A:None');
         Observer.Verify();
     end;
 
@@ -1807,7 +996,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None|B:None');
+        Observer.Expect('trace', 'H|X:None|B:None');
         Observer.Verify();
     end;
 
@@ -1824,7 +1013,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None');
+        Observer.Expect('trace', 'H|X:None');
         Observer.Verify();
     end;
 
@@ -1841,7 +1030,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'X:None');
+        Observer.Expect('trace', 'H|X:None');
         Observer.Verify();
     end;
 
@@ -1858,7 +1047,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None');
+        Observer.Expect('trace', 'H|X:None');
         Observer.Verify();
     end;
 
@@ -1875,7 +1064,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'A:None|Y:None|X:None|Page:OK');
+        Observer.Expect('trace', 'H|A:None|Y:None|X:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -1892,7 +1081,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'A:None|Y:None|X:None|Page:OK');
+        Observer.Expect('trace', 'H|A:None|Y:None|X:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -1909,7 +1098,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None');
+        Observer.Expect('trace', 'H|A:None');
         Observer.Verify();
     end;
 
@@ -1926,7 +1115,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'A:None');
+        Observer.Expect('trace', 'H|A:None');
         Observer.Verify();
     end;
 
@@ -1943,7 +1132,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None|Y:None|X:None|Page:OK');
+        Observer.Expect('trace', 'H|A:None|Y:None|X:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -1960,7 +1149,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None|Y:None|X:None');
+        Observer.Expect('trace', 'H|A:None|Y:None|X:None');
         Observer.Verify();
     end;
 
@@ -1977,7 +1166,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'A:None|Y:None|X:None');
+        Observer.Expect('trace', 'H|A:None|Y:None|X:None');
         Observer.Verify();
     end;
 
@@ -1994,7 +1183,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None|Y:None');
+        Observer.Expect('trace', 'H|A:None|Y:None');
         Observer.Verify();
     end;
 
@@ -2011,7 +1200,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None');
+        Observer.Expect('trace', 'H|A:None');
         Observer.Verify();
     end;
 
@@ -2028,7 +1217,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'A:None');
+        Observer.Expect('trace', 'H|A:None');
         Observer.Verify();
     end;
 
@@ -2045,24 +1234,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrRecSS')]
-    procedure RecSS_AllAllow_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host RecSS";
-    begin
-        T.Reset('Page,A,B');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'Handler failure');
-        Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK');
+        Observer.Expect('trace', 'H|A:None');
         Observer.Verify();
     end;
 
@@ -2079,24 +1251,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrRecSS')]
-    procedure RecSS_AllRefuse_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host RecSS";
-    begin
-        T.Reset('');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -2113,41 +1268,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrRecSS')]
-    procedure RecSS_PageRefuses_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host RecSS";
-    begin
-        T.Reset('A,B');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrRecSS')]
-    procedure RecSS_Part1Refuses_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host RecSS";
-    begin
-        T.Reset('Page,B');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -2164,24 +1285,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('HErrRecSS')]
-    procedure RecSS_Part2Refuses_Direct()
-    var
-        Observer: Codeunit "Probe Observer";
-        P: Page "LT MF P Host RecSS";
-    begin
-        T.Reset('Page,A');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Verify();
     end;
 
@@ -2198,7 +1302,7 @@ codeunit 59929 "LT MF Parts Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -2212,6 +1316,7 @@ codeunit 59929 "LT MF Parts Tests"
     [ModalPageHandler]
     procedure HErrSS(var Modal: TestPage "LT MF P Host SS")
     begin
+        T.Mark('H');
         Error('Handler failure');
     end;
 
@@ -2225,6 +1330,7 @@ codeunit 59929 "LT MF Parts Tests"
     [ModalPageHandler]
     procedure HErrNN(var Modal: TestPage "LT MF P Host NN")
     begin
+        T.Mark('H');
         Error('Handler failure');
     end;
 
@@ -2238,6 +1344,7 @@ codeunit 59929 "LT MF Parts Tests"
     [ModalPageHandler]
     procedure HErrSN(var Modal: TestPage "LT MF P Host SN")
     begin
+        T.Mark('H');
         Error('Handler failure');
     end;
 
@@ -2251,6 +1358,7 @@ codeunit 59929 "LT MF Parts Tests"
     [ModalPageHandler]
     procedure HErrNS(var Modal: TestPage "LT MF P Host NS")
     begin
+        T.Mark('H');
         Error('Handler failure');
     end;
 
@@ -2264,6 +1372,7 @@ codeunit 59929 "LT MF Parts Tests"
     [ModalPageHandler]
     procedure HErrSSS(var Modal: TestPage "LT MF P Host SSS")
     begin
+        T.Mark('H');
         Error('Handler failure');
     end;
 
@@ -2277,6 +1386,7 @@ codeunit 59929 "LT MF Parts Tests"
     [ModalPageHandler]
     procedure HErrNNN(var Modal: TestPage "LT MF P Host NNN")
     begin
+        T.Mark('H');
         Error('Handler failure');
     end;
 
@@ -2290,6 +1400,7 @@ codeunit 59929 "LT MF Parts Tests"
     [ModalPageHandler]
     procedure HErrSNS(var Modal: TestPage "LT MF P Host SNS")
     begin
+        T.Mark('H');
         Error('Handler failure');
     end;
 
@@ -2303,6 +1414,7 @@ codeunit 59929 "LT MF Parts Tests"
     [ModalPageHandler]
     procedure HErrNSN(var Modal: TestPage "LT MF P Host NSN")
     begin
+        T.Mark('H');
         Error('Handler failure');
     end;
 
@@ -2316,6 +1428,7 @@ codeunit 59929 "LT MF Parts Tests"
     [ModalPageHandler]
     procedure HErrSSN(var Modal: TestPage "LT MF P Host SSN")
     begin
+        T.Mark('H');
         Error('Handler failure');
     end;
 
@@ -2329,6 +1442,7 @@ codeunit 59929 "LT MF Parts Tests"
     [ModalPageHandler]
     procedure HErrNNS(var Modal: TestPage "LT MF P Host NNS")
     begin
+        T.Mark('H');
         Error('Handler failure');
     end;
 
@@ -2342,6 +1456,7 @@ codeunit 59929 "LT MF Parts Tests"
     [ModalPageHandler]
     procedure HErrRecSS(var Modal: TestPage "LT MF P Host RecSS")
     begin
+        T.Mark('H');
         Error('Handler failure');
     end;
 

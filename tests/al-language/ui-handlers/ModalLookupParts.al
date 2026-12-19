@@ -1,7 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-runmodal-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own objects 52480-52498 (names LT ML ...)
-// Probe: al-runner issue 6924, runner PR 10934 review round 3. A ModalPageHandler raises an error and the host page has parts that declare
+// local object: host pages (Card) with one to three parts that declare OnQueryClosePage and OnClosePage, and a trace of the order, are the subject; no shared fixture has them.
+// Probe: al-runner issue 6924. A ModalPageHandler raises an error and the host page has parts that declare
 //   OnQueryClosePage and OnClosePage. Which parts are asked in which order, with which close action, and which error the caller sees, for
 //   every form of the call: P.RunModal() (VarPlain), Act := P.RunModal() (VarAct), P.LookupMode(true) then P.RunModal() (VarLookupStmt) or Act := P.RunModal()
 //   (VarLookupAct), the static statement Page.RunModal(Id) (StaticStmt), the static form with its result used Act := Page.RunModal(Id)
@@ -10,18 +11,20 @@
 //   S = ListPart with a source table (A B C), N = CardPart without (X Y Z), in declared order. Configurations: every close allowed
 //   (AllAllow), the first asked trigger refuses (AllRefuse), only the page refuses (PageRefuses), one part refuses (Part1Refuses,
 //   Part2Refuses, Part3Refuses by declared position), parts 1 and 3 refuse (Part1And3Refuse). Every test asserts the error text and code
-//   that the asserterror sees and the order of the triggers. 
+//   that the asserterror sees and the order of the triggers.
+// Trace marks: H = the ModalPageHandler ran and raised, A = the page action ran and raised; they come first in every trace, so a refused
+//   close that shows FormCloseNotAllowed also shows that the handler (and the action) ran before the close triggers.
 // Area: order of the close triggers of the parts, the close action and the error of RunModal after a handler error.
 // Result: measured on 27.5, 28.5 and 29.0 (the assertions are the same on all three). The parts are asked with None, the last declared part
 //   first, and the walk stops at the first part that answers false; the page is asked only when every part answered true. This order
-//   is the same in every form of the call, with and without LookupMode(true), for ListPart and CardPart parts in any mix, for a host with
-//   and without a source table, for Card, Document and Worksheet hosts. Only the close action of the page differs: OK in the forms
+//   is the same in every form of the call, with and without LookupMode(true), for ListPart and CardPart parts in any mix, for Card hosts
+//   without a source table (hosts with a source table: ModalLookupPartsSrc.al). Only the close action of the page differs: OK in the forms
 //   P.RunModal(), Act := P.RunModal() and Page.RunModal(Id) (also with a record) as a statement; LookupCancel when the call is in lookup
 //   mode (P.LookupMode(true), with or without the result) and for the static form with its result used (Act := Page.RunModal(Id), also with
 //   a record). The parts always get None. When nothing refuses, the handler error stays (Handler failure, code Dialog) and the OnClosePage
 //   triggers run after all OnQueryClosePage triggers in the same order (parts last declared first, then the page). A refusal anywhere gives
 //   the error "The page cannot be closed at this time." with code FormCloseNotAllowed and no OnClosePage trigger runs.
-// Not measured: more than 3 parts; part types other than ListPart and CardPart; hosts other than Card, Document and Worksheet; a trigger that
+// Not measured: more than 3 parts; part types other than ListPart and CardPart; hosts without a source table other than Card (a Document or Worksheet host without a source table); a trigger that
 //   raises its own error; the RunModal in a procedure below the asserterror (see ModalFormsStatement.al).
 
 table 52480 "LT ML Row"
@@ -436,7 +439,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'A:None|Page:OK|AC|PageC');
+        Observer.Expect('trace', 'H|A:None|Page:OK|AC|PageC');
         Observer.Verify();
     end;
 
@@ -455,7 +458,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'A:None|Page:OK|AC|PageC');
+        Observer.Expect('trace', 'H|A:None|Page:OK|AC|PageC');
         Observer.Verify();
     end;
 
@@ -475,7 +478,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'A:None|Page:LookupCancel|AC|PageC');
+        Observer.Expect('trace', 'H|A:None|Page:LookupCancel|AC|PageC');
         Observer.Verify();
     end;
 
@@ -495,7 +498,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'A:None|Page:LookupCancel|AC|PageC');
+        Observer.Expect('trace', 'H|A:None|Page:LookupCancel|AC|PageC');
         Observer.Verify();
     end;
 
@@ -514,7 +517,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'A:None|Page:OK|AC|PageC');
+        Observer.Expect('trace', 'H|A:None|Page:OK|AC|PageC');
         Observer.Verify();
     end;
 
@@ -533,7 +536,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'A:None|Page:LookupCancel|AC|PageC');
+        Observer.Expect('trace', 'H|A:None|Page:LookupCancel|AC|PageC');
         Observer.Verify();
     end;
 
@@ -552,7 +555,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None');
+        Observer.Expect('trace', 'H|A:None');
         Observer.Verify();
     end;
 
@@ -571,7 +574,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None');
+        Observer.Expect('trace', 'H|A:None');
         Observer.Verify();
     end;
 
@@ -591,7 +594,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None');
+        Observer.Expect('trace', 'H|A:None');
         Observer.Verify();
     end;
 
@@ -611,7 +614,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None');
+        Observer.Expect('trace', 'H|A:None');
         Observer.Verify();
     end;
 
@@ -630,7 +633,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None');
+        Observer.Expect('trace', 'H|A:None');
         Observer.Verify();
     end;
 
@@ -649,7 +652,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None');
+        Observer.Expect('trace', 'H|A:None');
         Observer.Verify();
     end;
 
@@ -668,7 +671,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None|Page:OK');
+        Observer.Expect('trace', 'H|A:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -687,7 +690,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None|Page:OK');
+        Observer.Expect('trace', 'H|A:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -707,7 +710,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|A:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
@@ -727,7 +730,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|A:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
@@ -746,7 +749,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None|Page:OK');
+        Observer.Expect('trace', 'H|A:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -765,7 +768,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|A:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
@@ -784,7 +787,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None');
+        Observer.Expect('trace', 'H|A:None');
         Observer.Verify();
     end;
 
@@ -803,7 +806,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None');
+        Observer.Expect('trace', 'H|A:None');
         Observer.Verify();
     end;
 
@@ -823,7 +826,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None');
+        Observer.Expect('trace', 'H|A:None');
         Observer.Verify();
     end;
 
@@ -843,7 +846,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None');
+        Observer.Expect('trace', 'H|A:None');
         Observer.Verify();
     end;
 
@@ -862,7 +865,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None');
+        Observer.Expect('trace', 'H|A:None');
         Observer.Verify();
     end;
 
@@ -881,7 +884,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None');
+        Observer.Expect('trace', 'H|A:None');
         Observer.Verify();
     end;
 
@@ -900,7 +903,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'X:None|Page:OK|XC|PageC');
+        Observer.Expect('trace', 'H|X:None|Page:OK|XC|PageC');
         Observer.Verify();
     end;
 
@@ -919,7 +922,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'X:None|Page:OK|XC|PageC');
+        Observer.Expect('trace', 'H|X:None|Page:OK|XC|PageC');
         Observer.Verify();
     end;
 
@@ -939,7 +942,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'X:None|Page:LookupCancel|XC|PageC');
+        Observer.Expect('trace', 'H|X:None|Page:LookupCancel|XC|PageC');
         Observer.Verify();
     end;
 
@@ -959,7 +962,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'X:None|Page:LookupCancel|XC|PageC');
+        Observer.Expect('trace', 'H|X:None|Page:LookupCancel|XC|PageC');
         Observer.Verify();
     end;
 
@@ -978,7 +981,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'X:None|Page:OK|XC|PageC');
+        Observer.Expect('trace', 'H|X:None|Page:OK|XC|PageC');
         Observer.Verify();
     end;
 
@@ -997,7 +1000,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'X:None|Page:LookupCancel|XC|PageC');
+        Observer.Expect('trace', 'H|X:None|Page:LookupCancel|XC|PageC');
         Observer.Verify();
     end;
 
@@ -1016,7 +1019,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None');
+        Observer.Expect('trace', 'H|X:None');
         Observer.Verify();
     end;
 
@@ -1035,7 +1038,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None');
+        Observer.Expect('trace', 'H|X:None');
         Observer.Verify();
     end;
 
@@ -1055,7 +1058,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None');
+        Observer.Expect('trace', 'H|X:None');
         Observer.Verify();
     end;
 
@@ -1075,7 +1078,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None');
+        Observer.Expect('trace', 'H|X:None');
         Observer.Verify();
     end;
 
@@ -1094,7 +1097,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None');
+        Observer.Expect('trace', 'H|X:None');
         Observer.Verify();
     end;
 
@@ -1113,7 +1116,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None');
+        Observer.Expect('trace', 'H|X:None');
         Observer.Verify();
     end;
 
@@ -1132,7 +1135,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None|Page:OK');
+        Observer.Expect('trace', 'H|X:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -1151,7 +1154,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None|Page:OK');
+        Observer.Expect('trace', 'H|X:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -1171,7 +1174,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|X:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
@@ -1191,7 +1194,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|X:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
@@ -1210,7 +1213,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None|Page:OK');
+        Observer.Expect('trace', 'H|X:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -1229,7 +1232,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|X:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
@@ -1248,7 +1251,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None');
+        Observer.Expect('trace', 'H|X:None');
         Observer.Verify();
     end;
 
@@ -1267,7 +1270,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None');
+        Observer.Expect('trace', 'H|X:None');
         Observer.Verify();
     end;
 
@@ -1287,7 +1290,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None');
+        Observer.Expect('trace', 'H|X:None');
         Observer.Verify();
     end;
 
@@ -1307,7 +1310,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None');
+        Observer.Expect('trace', 'H|X:None');
         Observer.Verify();
     end;
 
@@ -1326,7 +1329,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None');
+        Observer.Expect('trace', 'H|X:None');
         Observer.Verify();
     end;
 
@@ -1345,7 +1348,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None');
+        Observer.Expect('trace', 'H|X:None');
         Observer.Verify();
     end;
 
@@ -1364,7 +1367,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK|BC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:OK|BC|AC|PageC');
         Observer.Verify();
     end;
 
@@ -1383,7 +1386,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK|BC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:OK|BC|AC|PageC');
         Observer.Verify();
     end;
 
@@ -1403,7 +1406,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel|BC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel|BC|AC|PageC');
         Observer.Verify();
     end;
 
@@ -1423,7 +1426,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel|BC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel|BC|AC|PageC');
         Observer.Verify();
     end;
 
@@ -1442,7 +1445,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK|BC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:OK|BC|AC|PageC');
         Observer.Verify();
     end;
 
@@ -1461,7 +1464,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel|BC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel|BC|AC|PageC');
         Observer.Verify();
     end;
 
@@ -1480,7 +1483,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -1499,7 +1502,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -1519,7 +1522,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -1539,7 +1542,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -1558,7 +1561,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -1577,7 +1580,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -1596,7 +1599,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -1615,7 +1618,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -1635,7 +1638,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
@@ -1655,7 +1658,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
@@ -1674,7 +1677,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:OK');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -1693,7 +1696,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|B:None|A:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
@@ -1712,7 +1715,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Verify();
     end;
 
@@ -1731,7 +1734,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Verify();
     end;
 
@@ -1751,7 +1754,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Verify();
     end;
 
@@ -1771,7 +1774,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Verify();
     end;
 
@@ -1790,7 +1793,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Verify();
     end;
 
@@ -1809,7 +1812,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|A:None');
+        Observer.Expect('trace', 'H|B:None|A:None');
         Observer.Verify();
     end;
 
@@ -1828,7 +1831,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -1847,7 +1850,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -1867,7 +1870,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -1887,7 +1890,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -1906,7 +1909,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -1925,7 +1928,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -1944,7 +1947,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Y:None|X:None|Page:OK|YC|XC|PageC');
+        Observer.Expect('trace', 'H|Y:None|X:None|Page:OK|YC|XC|PageC');
         Observer.Verify();
     end;
 
@@ -1963,7 +1966,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Y:None|X:None|Page:OK|YC|XC|PageC');
+        Observer.Expect('trace', 'H|Y:None|X:None|Page:OK|YC|XC|PageC');
         Observer.Verify();
     end;
 
@@ -1983,7 +1986,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Y:None|X:None|Page:LookupCancel|YC|XC|PageC');
+        Observer.Expect('trace', 'H|Y:None|X:None|Page:LookupCancel|YC|XC|PageC');
         Observer.Verify();
     end;
 
@@ -2003,7 +2006,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Y:None|X:None|Page:LookupCancel|YC|XC|PageC');
+        Observer.Expect('trace', 'H|Y:None|X:None|Page:LookupCancel|YC|XC|PageC');
         Observer.Verify();
     end;
 
@@ -2022,7 +2025,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Y:None|X:None|Page:OK|YC|XC|PageC');
+        Observer.Expect('trace', 'H|Y:None|X:None|Page:OK|YC|XC|PageC');
         Observer.Verify();
     end;
 
@@ -2041,7 +2044,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Y:None|X:None|Page:LookupCancel|YC|XC|PageC');
+        Observer.Expect('trace', 'H|Y:None|X:None|Page:LookupCancel|YC|XC|PageC');
         Observer.Verify();
     end;
 
@@ -2060,7 +2063,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -2079,7 +2082,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -2099,7 +2102,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -2119,7 +2122,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -2138,7 +2141,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -2157,7 +2160,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -2176,7 +2179,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|X:None|Page:OK');
+        Observer.Expect('trace', 'H|Y:None|X:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -2195,7 +2198,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|X:None|Page:OK');
+        Observer.Expect('trace', 'H|Y:None|X:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -2215,7 +2218,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|X:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|Y:None|X:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
@@ -2235,7 +2238,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|X:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|Y:None|X:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
@@ -2254,7 +2257,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|X:None|Page:OK');
+        Observer.Expect('trace', 'H|Y:None|X:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -2273,7 +2276,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|X:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|Y:None|X:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
@@ -2292,7 +2295,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|X:None');
+        Observer.Expect('trace', 'H|Y:None|X:None');
         Observer.Verify();
     end;
 
@@ -2311,7 +2314,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|X:None');
+        Observer.Expect('trace', 'H|Y:None|X:None');
         Observer.Verify();
     end;
 
@@ -2331,7 +2334,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|X:None');
+        Observer.Expect('trace', 'H|Y:None|X:None');
         Observer.Verify();
     end;
 
@@ -2351,7 +2354,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|X:None');
+        Observer.Expect('trace', 'H|Y:None|X:None');
         Observer.Verify();
     end;
 
@@ -2370,7 +2373,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|X:None');
+        Observer.Expect('trace', 'H|Y:None|X:None');
         Observer.Verify();
     end;
 
@@ -2389,7 +2392,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|X:None');
+        Observer.Expect('trace', 'H|Y:None|X:None');
         Observer.Verify();
     end;
 
@@ -2408,7 +2411,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -2427,7 +2430,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -2447,7 +2450,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -2467,7 +2470,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -2486,7 +2489,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -2505,7 +2508,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -2524,7 +2527,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'X:None|A:None|Page:OK|XC|AC|PageC');
+        Observer.Expect('trace', 'H|X:None|A:None|Page:OK|XC|AC|PageC');
         Observer.Verify();
     end;
 
@@ -2543,7 +2546,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'X:None|A:None|Page:OK|XC|AC|PageC');
+        Observer.Expect('trace', 'H|X:None|A:None|Page:OK|XC|AC|PageC');
         Observer.Verify();
     end;
 
@@ -2563,7 +2566,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'X:None|A:None|Page:LookupCancel|XC|AC|PageC');
+        Observer.Expect('trace', 'H|X:None|A:None|Page:LookupCancel|XC|AC|PageC');
         Observer.Verify();
     end;
 
@@ -2583,7 +2586,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'X:None|A:None|Page:LookupCancel|XC|AC|PageC');
+        Observer.Expect('trace', 'H|X:None|A:None|Page:LookupCancel|XC|AC|PageC');
         Observer.Verify();
     end;
 
@@ -2602,7 +2605,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'X:None|A:None|Page:OK|XC|AC|PageC');
+        Observer.Expect('trace', 'H|X:None|A:None|Page:OK|XC|AC|PageC');
         Observer.Verify();
     end;
 
@@ -2621,7 +2624,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'X:None|A:None|Page:LookupCancel|XC|AC|PageC');
+        Observer.Expect('trace', 'H|X:None|A:None|Page:LookupCancel|XC|AC|PageC');
         Observer.Verify();
     end;
 
@@ -2640,7 +2643,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None');
+        Observer.Expect('trace', 'H|X:None');
         Observer.Verify();
     end;
 
@@ -2659,7 +2662,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None');
+        Observer.Expect('trace', 'H|X:None');
         Observer.Verify();
     end;
 
@@ -2679,7 +2682,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None');
+        Observer.Expect('trace', 'H|X:None');
         Observer.Verify();
     end;
 
@@ -2699,7 +2702,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None');
+        Observer.Expect('trace', 'H|X:None');
         Observer.Verify();
     end;
 
@@ -2718,7 +2721,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None');
+        Observer.Expect('trace', 'H|X:None');
         Observer.Verify();
     end;
 
@@ -2737,7 +2740,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None');
+        Observer.Expect('trace', 'H|X:None');
         Observer.Verify();
     end;
 
@@ -2756,7 +2759,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None|A:None|Page:OK');
+        Observer.Expect('trace', 'H|X:None|A:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -2775,7 +2778,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None|A:None|Page:OK');
+        Observer.Expect('trace', 'H|X:None|A:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -2795,7 +2798,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|X:None|A:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
@@ -2815,7 +2818,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|X:None|A:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
@@ -2834,7 +2837,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None|A:None|Page:OK');
+        Observer.Expect('trace', 'H|X:None|A:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -2853,7 +2856,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|X:None|A:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
@@ -2872,7 +2875,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None|A:None');
+        Observer.Expect('trace', 'H|X:None|A:None');
         Observer.Verify();
     end;
 
@@ -2891,7 +2894,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None|A:None');
+        Observer.Expect('trace', 'H|X:None|A:None');
         Observer.Verify();
     end;
 
@@ -2911,7 +2914,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None|A:None');
+        Observer.Expect('trace', 'H|X:None|A:None');
         Observer.Verify();
     end;
 
@@ -2931,7 +2934,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None|A:None');
+        Observer.Expect('trace', 'H|X:None|A:None');
         Observer.Verify();
     end;
 
@@ -2950,7 +2953,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None|A:None');
+        Observer.Expect('trace', 'H|X:None|A:None');
         Observer.Verify();
     end;
 
@@ -2969,7 +2972,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None|A:None');
+        Observer.Expect('trace', 'H|X:None|A:None');
         Observer.Verify();
     end;
 
@@ -2988,7 +2991,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None');
+        Observer.Expect('trace', 'H|X:None');
         Observer.Verify();
     end;
 
@@ -3007,7 +3010,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None');
+        Observer.Expect('trace', 'H|X:None');
         Observer.Verify();
     end;
 
@@ -3027,7 +3030,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None');
+        Observer.Expect('trace', 'H|X:None');
         Observer.Verify();
     end;
 
@@ -3047,7 +3050,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None');
+        Observer.Expect('trace', 'H|X:None');
         Observer.Verify();
     end;
 
@@ -3066,7 +3069,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None');
+        Observer.Expect('trace', 'H|X:None');
         Observer.Verify();
     end;
 
@@ -3085,7 +3088,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'X:None');
+        Observer.Expect('trace', 'H|X:None');
         Observer.Verify();
     end;
 
@@ -3104,7 +3107,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'A:None|X:None|Page:OK|AC|XC|PageC');
+        Observer.Expect('trace', 'H|A:None|X:None|Page:OK|AC|XC|PageC');
         Observer.Verify();
     end;
 
@@ -3123,7 +3126,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'A:None|X:None|Page:OK|AC|XC|PageC');
+        Observer.Expect('trace', 'H|A:None|X:None|Page:OK|AC|XC|PageC');
         Observer.Verify();
     end;
 
@@ -3143,7 +3146,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'A:None|X:None|Page:LookupCancel|AC|XC|PageC');
+        Observer.Expect('trace', 'H|A:None|X:None|Page:LookupCancel|AC|XC|PageC');
         Observer.Verify();
     end;
 
@@ -3163,7 +3166,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'A:None|X:None|Page:LookupCancel|AC|XC|PageC');
+        Observer.Expect('trace', 'H|A:None|X:None|Page:LookupCancel|AC|XC|PageC');
         Observer.Verify();
     end;
 
@@ -3182,7 +3185,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'A:None|X:None|Page:OK|AC|XC|PageC');
+        Observer.Expect('trace', 'H|A:None|X:None|Page:OK|AC|XC|PageC');
         Observer.Verify();
     end;
 
@@ -3201,7 +3204,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'A:None|X:None|Page:LookupCancel|AC|XC|PageC');
+        Observer.Expect('trace', 'H|A:None|X:None|Page:LookupCancel|AC|XC|PageC');
         Observer.Verify();
     end;
 
@@ -3220,7 +3223,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None');
+        Observer.Expect('trace', 'H|A:None');
         Observer.Verify();
     end;
 
@@ -3239,7 +3242,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None');
+        Observer.Expect('trace', 'H|A:None');
         Observer.Verify();
     end;
 
@@ -3259,7 +3262,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None');
+        Observer.Expect('trace', 'H|A:None');
         Observer.Verify();
     end;
 
@@ -3279,7 +3282,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None');
+        Observer.Expect('trace', 'H|A:None');
         Observer.Verify();
     end;
 
@@ -3298,7 +3301,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None');
+        Observer.Expect('trace', 'H|A:None');
         Observer.Verify();
     end;
 
@@ -3317,7 +3320,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None');
+        Observer.Expect('trace', 'H|A:None');
         Observer.Verify();
     end;
 
@@ -3336,7 +3339,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None|X:None|Page:OK');
+        Observer.Expect('trace', 'H|A:None|X:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -3355,7 +3358,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None|X:None|Page:OK');
+        Observer.Expect('trace', 'H|A:None|X:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -3375,7 +3378,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None|X:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|A:None|X:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
@@ -3395,7 +3398,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None|X:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|A:None|X:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
@@ -3414,7 +3417,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None|X:None|Page:OK');
+        Observer.Expect('trace', 'H|A:None|X:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -3433,7 +3436,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None|X:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|A:None|X:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
@@ -3452,7 +3455,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None|X:None');
+        Observer.Expect('trace', 'H|A:None|X:None');
         Observer.Verify();
     end;
 
@@ -3471,7 +3474,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None|X:None');
+        Observer.Expect('trace', 'H|A:None|X:None');
         Observer.Verify();
     end;
 
@@ -3491,7 +3494,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None|X:None');
+        Observer.Expect('trace', 'H|A:None|X:None');
         Observer.Verify();
     end;
 
@@ -3511,7 +3514,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None|X:None');
+        Observer.Expect('trace', 'H|A:None|X:None');
         Observer.Verify();
     end;
 
@@ -3530,7 +3533,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None|X:None');
+        Observer.Expect('trace', 'H|A:None|X:None');
         Observer.Verify();
     end;
 
@@ -3549,7 +3552,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None|X:None');
+        Observer.Expect('trace', 'H|A:None|X:None');
         Observer.Verify();
     end;
 
@@ -3568,7 +3571,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None');
+        Observer.Expect('trace', 'H|A:None');
         Observer.Verify();
     end;
 
@@ -3587,7 +3590,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None');
+        Observer.Expect('trace', 'H|A:None');
         Observer.Verify();
     end;
 
@@ -3607,7 +3610,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None');
+        Observer.Expect('trace', 'H|A:None');
         Observer.Verify();
     end;
 
@@ -3627,7 +3630,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None');
+        Observer.Expect('trace', 'H|A:None');
         Observer.Verify();
     end;
 
@@ -3646,7 +3649,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None');
+        Observer.Expect('trace', 'H|A:None');
         Observer.Verify();
     end;
 
@@ -3665,7 +3668,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'A:None');
+        Observer.Expect('trace', 'H|A:None');
         Observer.Verify();
     end;
 
@@ -3684,7 +3687,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'C:None|B:None|A:None|Page:OK|CC|BC|AC|PageC');
+        Observer.Expect('trace', 'H|C:None|B:None|A:None|Page:OK|CC|BC|AC|PageC');
         Observer.Verify();
     end;
 
@@ -3703,7 +3706,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'C:None|B:None|A:None|Page:OK|CC|BC|AC|PageC');
+        Observer.Expect('trace', 'H|C:None|B:None|A:None|Page:OK|CC|BC|AC|PageC');
         Observer.Verify();
     end;
 
@@ -3723,7 +3726,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'C:None|B:None|A:None|Page:LookupCancel|CC|BC|AC|PageC');
+        Observer.Expect('trace', 'H|C:None|B:None|A:None|Page:LookupCancel|CC|BC|AC|PageC');
         Observer.Verify();
     end;
 
@@ -3743,7 +3746,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'C:None|B:None|A:None|Page:LookupCancel|CC|BC|AC|PageC');
+        Observer.Expect('trace', 'H|C:None|B:None|A:None|Page:LookupCancel|CC|BC|AC|PageC');
         Observer.Verify();
     end;
 
@@ -3762,7 +3765,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'C:None|B:None|A:None|Page:OK|CC|BC|AC|PageC');
+        Observer.Expect('trace', 'H|C:None|B:None|A:None|Page:OK|CC|BC|AC|PageC');
         Observer.Verify();
     end;
 
@@ -3781,7 +3784,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'C:None|B:None|A:None|Page:LookupCancel|CC|BC|AC|PageC');
+        Observer.Expect('trace', 'H|C:None|B:None|A:None|Page:LookupCancel|CC|BC|AC|PageC');
         Observer.Verify();
     end;
 
@@ -3800,7 +3803,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None');
+        Observer.Expect('trace', 'H|C:None');
         Observer.Verify();
     end;
 
@@ -3819,7 +3822,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None');
+        Observer.Expect('trace', 'H|C:None');
         Observer.Verify();
     end;
 
@@ -3839,7 +3842,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None');
+        Observer.Expect('trace', 'H|C:None');
         Observer.Verify();
     end;
 
@@ -3859,7 +3862,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None');
+        Observer.Expect('trace', 'H|C:None');
         Observer.Verify();
     end;
 
@@ -3878,7 +3881,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None');
+        Observer.Expect('trace', 'H|C:None');
         Observer.Verify();
     end;
 
@@ -3897,7 +3900,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None');
+        Observer.Expect('trace', 'H|C:None');
         Observer.Verify();
     end;
 
@@ -3916,7 +3919,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None|B:None|A:None|Page:OK');
+        Observer.Expect('trace', 'H|C:None|B:None|A:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -3935,7 +3938,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None|B:None|A:None|Page:OK');
+        Observer.Expect('trace', 'H|C:None|B:None|A:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -3955,7 +3958,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None|B:None|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|C:None|B:None|A:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
@@ -3975,7 +3978,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None|B:None|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|C:None|B:None|A:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
@@ -3994,7 +3997,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None|B:None|A:None|Page:OK');
+        Observer.Expect('trace', 'H|C:None|B:None|A:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -4013,7 +4016,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None|B:None|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|C:None|B:None|A:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
@@ -4032,7 +4035,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None|B:None|A:None');
+        Observer.Expect('trace', 'H|C:None|B:None|A:None');
         Observer.Verify();
     end;
 
@@ -4051,7 +4054,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None|B:None|A:None');
+        Observer.Expect('trace', 'H|C:None|B:None|A:None');
         Observer.Verify();
     end;
 
@@ -4071,7 +4074,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None|B:None|A:None');
+        Observer.Expect('trace', 'H|C:None|B:None|A:None');
         Observer.Verify();
     end;
 
@@ -4091,7 +4094,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None|B:None|A:None');
+        Observer.Expect('trace', 'H|C:None|B:None|A:None');
         Observer.Verify();
     end;
 
@@ -4110,7 +4113,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None|B:None|A:None');
+        Observer.Expect('trace', 'H|C:None|B:None|A:None');
         Observer.Verify();
     end;
 
@@ -4129,7 +4132,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None|B:None|A:None');
+        Observer.Expect('trace', 'H|C:None|B:None|A:None');
         Observer.Verify();
     end;
 
@@ -4148,7 +4151,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None|B:None');
+        Observer.Expect('trace', 'H|C:None|B:None');
         Observer.Verify();
     end;
 
@@ -4167,7 +4170,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None|B:None');
+        Observer.Expect('trace', 'H|C:None|B:None');
         Observer.Verify();
     end;
 
@@ -4187,7 +4190,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None|B:None');
+        Observer.Expect('trace', 'H|C:None|B:None');
         Observer.Verify();
     end;
 
@@ -4207,7 +4210,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None|B:None');
+        Observer.Expect('trace', 'H|C:None|B:None');
         Observer.Verify();
     end;
 
@@ -4226,7 +4229,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None|B:None');
+        Observer.Expect('trace', 'H|C:None|B:None');
         Observer.Verify();
     end;
 
@@ -4245,7 +4248,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None|B:None');
+        Observer.Expect('trace', 'H|C:None|B:None');
         Observer.Verify();
     end;
 
@@ -4264,7 +4267,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None');
+        Observer.Expect('trace', 'H|C:None');
         Observer.Verify();
     end;
 
@@ -4283,7 +4286,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None');
+        Observer.Expect('trace', 'H|C:None');
         Observer.Verify();
     end;
 
@@ -4303,7 +4306,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None');
+        Observer.Expect('trace', 'H|C:None');
         Observer.Verify();
     end;
 
@@ -4323,7 +4326,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None');
+        Observer.Expect('trace', 'H|C:None');
         Observer.Verify();
     end;
 
@@ -4342,7 +4345,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None');
+        Observer.Expect('trace', 'H|C:None');
         Observer.Verify();
     end;
 
@@ -4361,7 +4364,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None');
+        Observer.Expect('trace', 'H|C:None');
         Observer.Verify();
     end;
 
@@ -4380,7 +4383,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None');
+        Observer.Expect('trace', 'H|C:None');
         Observer.Verify();
     end;
 
@@ -4399,7 +4402,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None');
+        Observer.Expect('trace', 'H|C:None');
         Observer.Verify();
     end;
 
@@ -4419,7 +4422,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None');
+        Observer.Expect('trace', 'H|C:None');
         Observer.Verify();
     end;
 
@@ -4439,7 +4442,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None');
+        Observer.Expect('trace', 'H|C:None');
         Observer.Verify();
     end;
 
@@ -4458,7 +4461,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None');
+        Observer.Expect('trace', 'H|C:None');
         Observer.Verify();
     end;
 
@@ -4477,7 +4480,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'C:None');
+        Observer.Expect('trace', 'H|C:None');
         Observer.Verify();
     end;
 
@@ -4496,7 +4499,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Z:None|Y:None|X:None|Page:OK|ZC|YC|XC|PageC');
+        Observer.Expect('trace', 'H|Z:None|Y:None|X:None|Page:OK|ZC|YC|XC|PageC');
         Observer.Verify();
     end;
 
@@ -4515,7 +4518,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Z:None|Y:None|X:None|Page:OK|ZC|YC|XC|PageC');
+        Observer.Expect('trace', 'H|Z:None|Y:None|X:None|Page:OK|ZC|YC|XC|PageC');
         Observer.Verify();
     end;
 
@@ -4535,7 +4538,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Z:None|Y:None|X:None|Page:LookupCancel|ZC|YC|XC|PageC');
+        Observer.Expect('trace', 'H|Z:None|Y:None|X:None|Page:LookupCancel|ZC|YC|XC|PageC');
         Observer.Verify();
     end;
 
@@ -4555,7 +4558,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Z:None|Y:None|X:None|Page:LookupCancel|ZC|YC|XC|PageC');
+        Observer.Expect('trace', 'H|Z:None|Y:None|X:None|Page:LookupCancel|ZC|YC|XC|PageC');
         Observer.Verify();
     end;
 
@@ -4574,7 +4577,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Z:None|Y:None|X:None|Page:OK|ZC|YC|XC|PageC');
+        Observer.Expect('trace', 'H|Z:None|Y:None|X:None|Page:OK|ZC|YC|XC|PageC');
         Observer.Verify();
     end;
 
@@ -4593,7 +4596,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Z:None|Y:None|X:None|Page:LookupCancel|ZC|YC|XC|PageC');
+        Observer.Expect('trace', 'H|Z:None|Y:None|X:None|Page:LookupCancel|ZC|YC|XC|PageC');
         Observer.Verify();
     end;
 
@@ -4612,7 +4615,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None');
+        Observer.Expect('trace', 'H|Z:None');
         Observer.Verify();
     end;
 
@@ -4631,7 +4634,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None');
+        Observer.Expect('trace', 'H|Z:None');
         Observer.Verify();
     end;
 
@@ -4651,7 +4654,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None');
+        Observer.Expect('trace', 'H|Z:None');
         Observer.Verify();
     end;
 
@@ -4671,7 +4674,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None');
+        Observer.Expect('trace', 'H|Z:None');
         Observer.Verify();
     end;
 
@@ -4690,7 +4693,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None');
+        Observer.Expect('trace', 'H|Z:None');
         Observer.Verify();
     end;
 
@@ -4709,7 +4712,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None');
+        Observer.Expect('trace', 'H|Z:None');
         Observer.Verify();
     end;
 
@@ -4728,7 +4731,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None|Y:None|X:None|Page:OK');
+        Observer.Expect('trace', 'H|Z:None|Y:None|X:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -4747,7 +4750,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None|Y:None|X:None|Page:OK');
+        Observer.Expect('trace', 'H|Z:None|Y:None|X:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -4767,7 +4770,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None|Y:None|X:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|Z:None|Y:None|X:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
@@ -4787,7 +4790,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None|Y:None|X:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|Z:None|Y:None|X:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
@@ -4806,7 +4809,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None|Y:None|X:None|Page:OK');
+        Observer.Expect('trace', 'H|Z:None|Y:None|X:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -4825,7 +4828,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None|Y:None|X:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|Z:None|Y:None|X:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
@@ -4844,7 +4847,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None|Y:None|X:None');
+        Observer.Expect('trace', 'H|Z:None|Y:None|X:None');
         Observer.Verify();
     end;
 
@@ -4863,7 +4866,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None|Y:None|X:None');
+        Observer.Expect('trace', 'H|Z:None|Y:None|X:None');
         Observer.Verify();
     end;
 
@@ -4883,7 +4886,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None|Y:None|X:None');
+        Observer.Expect('trace', 'H|Z:None|Y:None|X:None');
         Observer.Verify();
     end;
 
@@ -4903,7 +4906,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None|Y:None|X:None');
+        Observer.Expect('trace', 'H|Z:None|Y:None|X:None');
         Observer.Verify();
     end;
 
@@ -4922,7 +4925,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None|Y:None|X:None');
+        Observer.Expect('trace', 'H|Z:None|Y:None|X:None');
         Observer.Verify();
     end;
 
@@ -4941,7 +4944,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None|Y:None|X:None');
+        Observer.Expect('trace', 'H|Z:None|Y:None|X:None');
         Observer.Verify();
     end;
 
@@ -4960,7 +4963,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None|Y:None');
+        Observer.Expect('trace', 'H|Z:None|Y:None');
         Observer.Verify();
     end;
 
@@ -4979,7 +4982,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None|Y:None');
+        Observer.Expect('trace', 'H|Z:None|Y:None');
         Observer.Verify();
     end;
 
@@ -4999,7 +5002,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None|Y:None');
+        Observer.Expect('trace', 'H|Z:None|Y:None');
         Observer.Verify();
     end;
 
@@ -5019,7 +5022,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None|Y:None');
+        Observer.Expect('trace', 'H|Z:None|Y:None');
         Observer.Verify();
     end;
 
@@ -5038,7 +5041,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None|Y:None');
+        Observer.Expect('trace', 'H|Z:None|Y:None');
         Observer.Verify();
     end;
 
@@ -5057,7 +5060,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None|Y:None');
+        Observer.Expect('trace', 'H|Z:None|Y:None');
         Observer.Verify();
     end;
 
@@ -5076,7 +5079,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None');
+        Observer.Expect('trace', 'H|Z:None');
         Observer.Verify();
     end;
 
@@ -5095,7 +5098,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None');
+        Observer.Expect('trace', 'H|Z:None');
         Observer.Verify();
     end;
 
@@ -5115,7 +5118,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None');
+        Observer.Expect('trace', 'H|Z:None');
         Observer.Verify();
     end;
 
@@ -5135,7 +5138,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None');
+        Observer.Expect('trace', 'H|Z:None');
         Observer.Verify();
     end;
 
@@ -5154,7 +5157,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None');
+        Observer.Expect('trace', 'H|Z:None');
         Observer.Verify();
     end;
 
@@ -5173,7 +5176,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None');
+        Observer.Expect('trace', 'H|Z:None');
         Observer.Verify();
     end;
 
@@ -5192,7 +5195,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None');
+        Observer.Expect('trace', 'H|Z:None');
         Observer.Verify();
     end;
 
@@ -5211,7 +5214,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None');
+        Observer.Expect('trace', 'H|Z:None');
         Observer.Verify();
     end;
 
@@ -5231,7 +5234,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None');
+        Observer.Expect('trace', 'H|Z:None');
         Observer.Verify();
     end;
 
@@ -5251,7 +5254,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None');
+        Observer.Expect('trace', 'H|Z:None');
         Observer.Verify();
     end;
 
@@ -5270,7 +5273,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None');
+        Observer.Expect('trace', 'H|Z:None');
         Observer.Verify();
     end;
 
@@ -5289,7 +5292,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Z:None');
+        Observer.Expect('trace', 'H|Z:None');
         Observer.Verify();
     end;
 
@@ -5308,7 +5311,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|X:None|A:None|Page:OK|BC|XC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|X:None|A:None|Page:OK|BC|XC|AC|PageC');
         Observer.Verify();
     end;
 
@@ -5327,7 +5330,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|X:None|A:None|Page:OK|BC|XC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|X:None|A:None|Page:OK|BC|XC|AC|PageC');
         Observer.Verify();
     end;
 
@@ -5347,7 +5350,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|X:None|A:None|Page:LookupCancel|BC|XC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|X:None|A:None|Page:LookupCancel|BC|XC|AC|PageC');
         Observer.Verify();
     end;
 
@@ -5367,7 +5370,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|X:None|A:None|Page:LookupCancel|BC|XC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|X:None|A:None|Page:LookupCancel|BC|XC|AC|PageC');
         Observer.Verify();
     end;
 
@@ -5386,7 +5389,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|X:None|A:None|Page:OK|BC|XC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|X:None|A:None|Page:OK|BC|XC|AC|PageC');
         Observer.Verify();
     end;
 
@@ -5405,7 +5408,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'B:None|X:None|A:None|Page:LookupCancel|BC|XC|AC|PageC');
+        Observer.Expect('trace', 'H|B:None|X:None|A:None|Page:LookupCancel|BC|XC|AC|PageC');
         Observer.Verify();
     end;
 
@@ -5424,7 +5427,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -5443,7 +5446,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -5463,7 +5466,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -5483,7 +5486,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -5502,7 +5505,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -5521,7 +5524,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -5540,7 +5543,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|X:None|A:None|Page:OK');
+        Observer.Expect('trace', 'H|B:None|X:None|A:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -5559,7 +5562,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|X:None|A:None|Page:OK');
+        Observer.Expect('trace', 'H|B:None|X:None|A:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -5579,7 +5582,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|X:None|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|B:None|X:None|A:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
@@ -5599,7 +5602,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|X:None|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|B:None|X:None|A:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
@@ -5618,7 +5621,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|X:None|A:None|Page:OK');
+        Observer.Expect('trace', 'H|B:None|X:None|A:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -5637,7 +5640,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|X:None|A:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|B:None|X:None|A:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
@@ -5656,7 +5659,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|X:None|A:None');
+        Observer.Expect('trace', 'H|B:None|X:None|A:None');
         Observer.Verify();
     end;
 
@@ -5675,7 +5678,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|X:None|A:None');
+        Observer.Expect('trace', 'H|B:None|X:None|A:None');
         Observer.Verify();
     end;
 
@@ -5695,7 +5698,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|X:None|A:None');
+        Observer.Expect('trace', 'H|B:None|X:None|A:None');
         Observer.Verify();
     end;
 
@@ -5715,7 +5718,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|X:None|A:None');
+        Observer.Expect('trace', 'H|B:None|X:None|A:None');
         Observer.Verify();
     end;
 
@@ -5734,7 +5737,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|X:None|A:None');
+        Observer.Expect('trace', 'H|B:None|X:None|A:None');
         Observer.Verify();
     end;
 
@@ -5753,7 +5756,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|X:None|A:None');
+        Observer.Expect('trace', 'H|B:None|X:None|A:None');
         Observer.Verify();
     end;
 
@@ -5772,7 +5775,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|X:None');
+        Observer.Expect('trace', 'H|B:None|X:None');
         Observer.Verify();
     end;
 
@@ -5791,7 +5794,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|X:None');
+        Observer.Expect('trace', 'H|B:None|X:None');
         Observer.Verify();
     end;
 
@@ -5811,7 +5814,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|X:None');
+        Observer.Expect('trace', 'H|B:None|X:None');
         Observer.Verify();
     end;
 
@@ -5831,7 +5834,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|X:None');
+        Observer.Expect('trace', 'H|B:None|X:None');
         Observer.Verify();
     end;
 
@@ -5850,7 +5853,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|X:None');
+        Observer.Expect('trace', 'H|B:None|X:None');
         Observer.Verify();
     end;
 
@@ -5869,7 +5872,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None|X:None');
+        Observer.Expect('trace', 'H|B:None|X:None');
         Observer.Verify();
     end;
 
@@ -5888,7 +5891,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -5907,7 +5910,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -5927,7 +5930,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -5947,7 +5950,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -5966,7 +5969,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -5985,7 +5988,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -6004,7 +6007,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -6023,7 +6026,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -6043,7 +6046,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -6063,7 +6066,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -6082,7 +6085,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -6101,7 +6104,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'B:None');
+        Observer.Expect('trace', 'H|B:None');
         Observer.Verify();
     end;
 
@@ -6120,7 +6123,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Y:None|A:None|X:None|Page:OK|YC|AC|XC|PageC');
+        Observer.Expect('trace', 'H|Y:None|A:None|X:None|Page:OK|YC|AC|XC|PageC');
         Observer.Verify();
     end;
 
@@ -6139,7 +6142,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Y:None|A:None|X:None|Page:OK|YC|AC|XC|PageC');
+        Observer.Expect('trace', 'H|Y:None|A:None|X:None|Page:OK|YC|AC|XC|PageC');
         Observer.Verify();
     end;
 
@@ -6159,7 +6162,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Y:None|A:None|X:None|Page:LookupCancel|YC|AC|XC|PageC');
+        Observer.Expect('trace', 'H|Y:None|A:None|X:None|Page:LookupCancel|YC|AC|XC|PageC');
         Observer.Verify();
     end;
 
@@ -6179,7 +6182,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Y:None|A:None|X:None|Page:LookupCancel|YC|AC|XC|PageC');
+        Observer.Expect('trace', 'H|Y:None|A:None|X:None|Page:LookupCancel|YC|AC|XC|PageC');
         Observer.Verify();
     end;
 
@@ -6198,7 +6201,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Y:None|A:None|X:None|Page:OK|YC|AC|XC|PageC');
+        Observer.Expect('trace', 'H|Y:None|A:None|X:None|Page:OK|YC|AC|XC|PageC');
         Observer.Verify();
     end;
 
@@ -6217,7 +6220,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'Handler failure');
         Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', 'Y:None|A:None|X:None|Page:LookupCancel|YC|AC|XC|PageC');
+        Observer.Expect('trace', 'H|Y:None|A:None|X:None|Page:LookupCancel|YC|AC|XC|PageC');
         Observer.Verify();
     end;
 
@@ -6236,7 +6239,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -6255,7 +6258,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -6275,7 +6278,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -6295,7 +6298,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -6314,7 +6317,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -6333,7 +6336,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -6352,7 +6355,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|A:None|X:None|Page:OK');
+        Observer.Expect('trace', 'H|Y:None|A:None|X:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -6371,7 +6374,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|A:None|X:None|Page:OK');
+        Observer.Expect('trace', 'H|Y:None|A:None|X:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -6391,7 +6394,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|A:None|X:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|Y:None|A:None|X:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
@@ -6411,7 +6414,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|A:None|X:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|Y:None|A:None|X:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
@@ -6430,7 +6433,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|A:None|X:None|Page:OK');
+        Observer.Expect('trace', 'H|Y:None|A:None|X:None|Page:OK');
         Observer.Verify();
     end;
 
@@ -6449,7 +6452,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|A:None|X:None|Page:LookupCancel');
+        Observer.Expect('trace', 'H|Y:None|A:None|X:None|Page:LookupCancel');
         Observer.Verify();
     end;
 
@@ -6468,7 +6471,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|A:None|X:None');
+        Observer.Expect('trace', 'H|Y:None|A:None|X:None');
         Observer.Verify();
     end;
 
@@ -6487,7 +6490,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|A:None|X:None');
+        Observer.Expect('trace', 'H|Y:None|A:None|X:None');
         Observer.Verify();
     end;
 
@@ -6507,7 +6510,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|A:None|X:None');
+        Observer.Expect('trace', 'H|Y:None|A:None|X:None');
         Observer.Verify();
     end;
 
@@ -6527,7 +6530,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|A:None|X:None');
+        Observer.Expect('trace', 'H|Y:None|A:None|X:None');
         Observer.Verify();
     end;
 
@@ -6546,7 +6549,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|A:None|X:None');
+        Observer.Expect('trace', 'H|Y:None|A:None|X:None');
         Observer.Verify();
     end;
 
@@ -6565,7 +6568,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|A:None|X:None');
+        Observer.Expect('trace', 'H|Y:None|A:None|X:None');
         Observer.Verify();
     end;
 
@@ -6584,7 +6587,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|A:None');
+        Observer.Expect('trace', 'H|Y:None|A:None');
         Observer.Verify();
     end;
 
@@ -6603,7 +6606,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|A:None');
+        Observer.Expect('trace', 'H|Y:None|A:None');
         Observer.Verify();
     end;
 
@@ -6623,7 +6626,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|A:None');
+        Observer.Expect('trace', 'H|Y:None|A:None');
         Observer.Verify();
     end;
 
@@ -6643,7 +6646,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|A:None');
+        Observer.Expect('trace', 'H|Y:None|A:None');
         Observer.Verify();
     end;
 
@@ -6662,7 +6665,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|A:None');
+        Observer.Expect('trace', 'H|Y:None|A:None');
         Observer.Verify();
     end;
 
@@ -6681,7 +6684,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None|A:None');
+        Observer.Expect('trace', 'H|Y:None|A:None');
         Observer.Verify();
     end;
 
@@ -6700,7 +6703,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -6719,7 +6722,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -6739,7 +6742,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -6759,7 +6762,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -6778,7 +6781,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -6797,7 +6800,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -6816,7 +6819,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -6835,7 +6838,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -6855,7 +6858,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -6875,7 +6878,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -6894,7 +6897,7 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
@@ -6913,67 +6916,77 @@ codeunit 52498 "LT ML NoSrc Tests"
         Observer.Observe('trace', T.GetTrace());
         Observer.Expect('run|text', 'The page cannot be closed at this time.');
         Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', 'Y:None');
+        Observer.Expect('trace', 'H|Y:None');
         Observer.Verify();
     end;
 
     [ModalPageHandler]
     procedure HErrS1(var Modal: TestPage "LT ML Host S1")
     begin
+        T.Mark('H');
         Error('Handler failure');
     end;
 
     [ModalPageHandler]
     procedure HErrN1(var Modal: TestPage "LT ML Host N1")
     begin
+        T.Mark('H');
         Error('Handler failure');
     end;
 
     [ModalPageHandler]
     procedure HErrSS(var Modal: TestPage "LT ML Host SS")
     begin
+        T.Mark('H');
         Error('Handler failure');
     end;
 
     [ModalPageHandler]
     procedure HErrNN(var Modal: TestPage "LT ML Host NN")
     begin
+        T.Mark('H');
         Error('Handler failure');
     end;
 
     [ModalPageHandler]
     procedure HErrSN(var Modal: TestPage "LT ML Host SN")
     begin
+        T.Mark('H');
         Error('Handler failure');
     end;
 
     [ModalPageHandler]
     procedure HErrNS(var Modal: TestPage "LT ML Host NS")
     begin
+        T.Mark('H');
         Error('Handler failure');
     end;
 
     [ModalPageHandler]
     procedure HErrSSS(var Modal: TestPage "LT ML Host SSS")
     begin
+        T.Mark('H');
         Error('Handler failure');
     end;
 
     [ModalPageHandler]
     procedure HErrNNN(var Modal: TestPage "LT ML Host NNN")
     begin
+        T.Mark('H');
         Error('Handler failure');
     end;
 
     [ModalPageHandler]
     procedure HErrSNS(var Modal: TestPage "LT ML Host SNS")
     begin
+        T.Mark('H');
         Error('Handler failure');
     end;
 
     [ModalPageHandler]
     procedure HErrNSN(var Modal: TestPage "LT ML Host NSN")
     begin
+        T.Mark('H');
         Error('Handler failure');
     end;
 
