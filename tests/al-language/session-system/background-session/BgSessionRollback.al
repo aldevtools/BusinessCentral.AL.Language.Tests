@@ -22,8 +22,10 @@
 //   BR04 inserts row A, Commit, inserts row B, then fails with Error: are A and B there?
 //   BR05 modifies a row the starter committed, then fails with Error: which value does the row hold?
 //   BR06 deletes a row the starter committed, then fails with Error: is the row there?
-// BR01 and BR02 are asserted (BR02 is pinned by RQ_D03; BR01 reads a row its session committed). BR03 to BR06 only observe
-// (Observer.Finish) on BC 28+ until a run records what BC does; on BC 27 every cell asserts the refusal of RQ_D03.
+// All cells are asserted. BR01 and BR02 as predicted (BR02 is pinned by RQ_D03; BR01 reads a row its session committed).
+// BR03 to BR06 assert what BC 28.5 and 29.0 gave, the same on both (the readings are cited in the pull request): a failed
+// session's writes since its last Commit are rolled back (BR03 no row, BR05 the value STARTER, BR06 the row back) and what it
+// committed stays (BR04 A there, B not). On BC 27 every cell asserts the refusal of RQ_D03.
 // Not asked: the starter holding an uncommitted write of its own while the session runs. No corpus test shows a background session
 // running while the test that started it holds an open write transaction (RQ_D03 and "LT SD Isol StartSession" start it with none),
 // and a session that touches the same table could wait on the starter's lock while the starter waits for the session.
@@ -153,11 +155,12 @@ codeunit 67912 "SES BgRollback Tests"
         if StartAndWait('BR03', Observer) then
             Observer.Observe('row', Has('BR03-ROW'));
 #if BC28PLUS
-        Observer.Finish();
+        ExpectStartedAndEnded(Observer);
+        Observer.Expect('row', 'No');
 #else
         ExpectRefused(Observer);
-        Observer.Verify();
 #endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -172,11 +175,13 @@ codeunit 67912 "SES BgRollback Tests"
             Observer.Observe('row_b', Has('BR04-B'));
         end;
 #if BC28PLUS
-        Observer.Finish();
+        ExpectStartedAndEnded(Observer);
+        Observer.Expect('row_a', 'Yes');
+        Observer.Expect('row_b', 'No');
 #else
         ExpectRefused(Observer);
-        Observer.Verify();
 #endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -188,11 +193,12 @@ codeunit 67912 "SES BgRollback Tests"
         if StartAndWait('BR05', Observer) then
             Observer.Observe('value', ValueOf('BR05-ROW'));
 #if BC28PLUS
-        Observer.Finish();
+        ExpectStartedAndEnded(Observer);
+        Observer.Expect('value', 'STARTER');
 #else
         ExpectRefused(Observer);
-        Observer.Verify();
 #endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -204,11 +210,12 @@ codeunit 67912 "SES BgRollback Tests"
         if StartAndWait('BR06', Observer) then
             Observer.Observe('row', Has('BR06-ROW'));
 #if BC28PLUS
-        Observer.Finish();
+        ExpectStartedAndEnded(Observer);
+        Observer.Expect('row', 'Yes');
 #else
         ExpectRefused(Observer);
-        Observer.Verify();
 #endif
+        Observer.Verify();
     end;
 
     // Removes the row and commits, so the session starts with no open write transaction in the starter.
