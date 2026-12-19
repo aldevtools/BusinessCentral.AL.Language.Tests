@@ -20,7 +20,7 @@ codeunit 200180 "LT SO Svc Lib"
     begin
         if R = '' then
             exit('ok|<empty>');
-        exit('ok|' + MaskCompanyName(MaskCompanyId(R)));
+        exit('ok|' + MaskCompanyName(MaskCompanyId(MaskHost(R))));
     end;
 
     // The session company in other spellings, so that no company name is asserted (the exact spelling is masked by the Probe Observer).
@@ -32,6 +32,19 @@ codeunit 200180 "LT SO Svc Lib"
         R := R.Replace(LowerCase(CompanyName()).Replace(' ', '%20'), '<company lower>');
         R := R.Replace(UpperCase(CompanyName()).Replace(' ', '%20'), '<company upper>');
         exit(R);
+    end;
+
+    // Without public base addresses the address starts with the name of the service tier, which differs per container: shown as <host> (the ports stay).
+    local procedure MaskHost(R: Text): Text
+    var
+        EndAt: Integer;
+    begin
+        if not R.StartsWith('http://') then
+            exit(R);
+        EndAt := R.IndexOf(':', 8);
+        if EndAt = 0 then
+            exit(R);
+        exit('http://<host>' + CopyStr(R, EndAt));
     end;
 
     // The Api form with a company carries a company id that differs per container: shown as companies(<guid>) when it is a Guid.
