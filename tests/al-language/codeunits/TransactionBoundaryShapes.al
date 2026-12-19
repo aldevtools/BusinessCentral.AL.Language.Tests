@@ -29,8 +29,16 @@
 //   H6 error and publisher routes: the Error from a helper; from the OnInsert trigger of the post-commit insert; the raise inside
 //      the publisher's OnRun called as "if Publisher.Run() then"; the same with an Error in OnRun after the raise; a direct call of
 //      a publisher procedure that raises and then errors, under asserterror.
-// Only H1a asserts (the pinned base, TransactionEndShapes.al:112-131). Every other cell is OBSERVE (Observer.Finish): the first run
-// is red on purpose and the readings are turned into assertions afterwards.
+// Every cell asserts what BC 27.5, 28.5 and 29.0 gave, the same on all three (the run is cited in the pull request); H1a was predicted
+// by TransactionEndShapes.al:112-131. Readings: the subscriber's writes up to its last Commit stay and the writes after it are rolled
+// back, wherever the Commit runs (H1), whatever the committed write is (insert, Modify, Delete, 1/2/5 rows, a trigger's second-table
+// write) and when the Commit is empty (nothing stays, H2a). A later subscriber sees the committed row and not the rolled-back one; an
+// earlier subscriber's write stays (H3, order "base" first). Nested (H4): an inner subscriber that succeeds or commits keeps its
+// committed row after the outer error; an inner error rolls back only the inner writes, and with an outer that ends cleanly its
+// GetLastErrorText is the inner error. H5: the caller's committed rows are untouched unless the subscriber modified them before its
+// Commit. H6: an error from a helper or an OnInsert trigger gives the same rows; inside "if Publisher.Run() then" the Run returns
+// true, with an Error in OnRun after the raise it returns false; under asserterror after a direct call the subscriber's committed
+// row stays. The error never reaches the caller; the last error is the failing code's text.
 //
 // Part 2, "TxB Session Tests" (AL Runner issue 10993): a background session (Session.StartSession without Timeout) whose run raises.
 // The measured base is session-system/background-session/BgSessionRollback.al (BR03-BR06, BC 28.5, 29.0): a failed session's
@@ -38,13 +46,16 @@
 //   S01-S04 a write, the Commit, the Error in a helper, and all three two helper levels down.
 //   S05-S06 2 and 5 inserts, then Error. S07-S09 the one Commit before, between and after the inserts.
 //   S10-S11 an insert whose OnInsert inserts into the same table, into a second table. S12 a literal Error in OnInsert.
-//   S13-S17 contrasts: two write kinds (insert, Commit, Modify), an Error with a Label text, a duplicate-key Insert (platform error,
-//      raised when the insert is flushed), Modify then Commit, two Commits.
+//   S13-S17 contrasts: two write kinds (insert, Commit, Modify), an Error with a Label text, a duplicate-key Insert of a row the starter
+//      committed (platform error), Modify then Commit, two Commits.
 // Harness and version handling copied from BgSessionRollback.al: StartSession inside a test needs TestIsolation = Disabled. On BC 28 and
 // later the session starts and ends; on BC 27 "Test Runner - Isol. Codeunit" (130450) refuses it with TestStartSessionNotAllowed,
 // pinned by RQ_D03's #else branch (codeunits/run-onrun/RqIsolationModes.al) and asserted as in BgSessionRollback.al:302. On BC 28 and
-// later every S cell is OBSERVE (Observer.Finish), red on purpose on the first run; the harness lines it observes (start_ok,
-// start|text, start|code, session_id_positive, session_ended) are predicted by BgSessionRollback.al:292.
+// later the harness lines are asserted as in BgSessionRollback.al:292 and the rows as BC 28.5 and 29.0 gave them, the same on both
+// (the run is cited in the pull request): the writes up to the session's last Commit stay and the writes after it are rolled back,
+// whatever the error source (literal, helper, Label, OnInsert, duplicate key), wherever the write, Commit or Error runs (helpers, two
+// levels down), for 1, 2 and 5 rows, for trigger writes to the same or a second table, and for Modify as for Insert. A Commit with
+// nothing after it keeps everything (S09); with two Commits both committed parts stay (S17).
 // BC versions: 27.5, 28.5, 29.0
 
 // local object: the rows the isolated subscribers write.
@@ -643,26 +654,58 @@ codeunit 69632 "TxB Event Tests"
 
     [Test]
     procedure H1b_CommitInHelper_RowsAfterTheEvent()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RaiseOneAndObserve('H1B');
+        RaiseOneAndObserve('H1B', Observer);
+        Observer.Expect('returned', 'yes');
+        Observer.Expect('last error', 'txb subscriber fails');
+        Observer.Expect('row 1', 'Yes');
+        Observer.Expect('row 20', 'No');
+        Observer.Expect('count', '1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure H1c_CommitTwoHelpersDown_RowsAfterTheEvent()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RaiseOneAndObserve('H1C');
+        RaiseOneAndObserve('H1C', Observer);
+        Observer.Expect('returned', 'yes');
+        Observer.Expect('last error', 'txb subscriber fails');
+        Observer.Expect('row 1', 'Yes');
+        Observer.Expect('row 20', 'No');
+        Observer.Expect('count', '1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure H1d_CommitThreeHelpersDown_RowsAfterTheEvent()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RaiseOneAndObserve('H1D');
+        RaiseOneAndObserve('H1D', Observer);
+        Observer.Expect('returned', 'yes');
+        Observer.Expect('last error', 'txb subscriber fails');
+        Observer.Expect('row 1', 'Yes');
+        Observer.Expect('row 20', 'No');
+        Observer.Expect('count', '1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure H2a_EmptyCommit_RowsAfterTheEvent()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RaiseOneAndObserve('H2A');
+        RaiseOneAndObserve('H2A', Observer);
+        Observer.Expect('returned', 'yes');
+        Observer.Expect('last error', 'txb subscriber fails');
+        Observer.Expect('row 1', 'No');
+        Observer.Expect('row 20', 'No');
+        Observer.Expect('count', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -678,7 +721,12 @@ codeunit 69632 "TxB Event Tests"
         Observer.Observe('row 50 source', SourceOf(50));
         Observer.Observe('row 20', Has(20));
         Observer.Observe('count', CountRows());
-        Observer.Finish();
+        Observer.Expect('returned', 'yes');
+        Observer.Expect('last error', 'txb subscriber fails');
+        Observer.Expect('row 50 source', 'subscriber');
+        Observer.Expect('row 20', 'No');
+        Observer.Expect('count', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -694,7 +742,12 @@ codeunit 69632 "TxB Event Tests"
         Observer.Observe('row 50', Has(50));
         Observer.Observe('row 20', Has(20));
         Observer.Observe('count', CountRows());
-        Observer.Finish();
+        Observer.Expect('returned', 'yes');
+        Observer.Expect('last error', 'txb subscriber fails');
+        Observer.Expect('row 50', 'No');
+        Observer.Expect('row 20', 'No');
+        Observer.Expect('count', '0');
+        Observer.Verify();
     end;
 
     [Test]
@@ -711,7 +764,13 @@ codeunit 69632 "TxB Event Tests"
         Observer.Observe('row 2', Has(2));
         Observer.Observe('row 20', Has(20));
         Observer.Observe('count', CountRows());
-        Observer.Finish();
+        Observer.Expect('returned', 'yes');
+        Observer.Expect('last error', 'txb subscriber fails');
+        Observer.Expect('row 1', 'Yes');
+        Observer.Expect('row 2', 'Yes');
+        Observer.Expect('row 20', 'No');
+        Observer.Expect('count', '2');
+        Observer.Verify();
     end;
 
     [Test]
@@ -729,115 +788,279 @@ codeunit 69632 "TxB Event Tests"
             Observer.Observe('row ' + Format(i), Has(i));
         Observer.Observe('row 20', Has(20));
         Observer.Observe('count', CountRows());
-        Observer.Finish();
+        Observer.Expect('returned', 'yes');
+        Observer.Expect('last error', 'txb subscriber fails');
+        Observer.Expect('row 1', 'Yes');
+        Observer.Expect('row 2', 'Yes');
+        Observer.Expect('row 3', 'Yes');
+        Observer.Expect('row 4', 'Yes');
+        Observer.Expect('row 5', 'Yes');
+        Observer.Expect('row 20', 'No');
+        Observer.Expect('count', '5');
+        Observer.Verify();
     end;
 
     [Test]
     procedure H2f_TriggerSecondTableBeforeCommit_RowsAfterTheEvent()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RaiseOneAndObserveTrig('H2F', 1);
+        RaiseOneAndObserveTrig('H2F', 1, Observer);
+        Observer.Expect('returned', 'yes');
+        Observer.Expect('last error', 'txb subscriber fails');
+        Observer.Expect('row 1', 'No');
+        Observer.Expect('row 20', 'No');
+        Observer.Expect('trig row 1', 'Yes');
+        Observer.Expect('side row 1', 'Yes');
+        Observer.Expect('count', '0');
+        Observer.Verify();
     end;
 
     [Test]
     procedure H2g_TriggerSecondTableAfterCommit_RowsAfterTheEvent()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RaiseOneAndObserveTrig('H2G', 20);
+        RaiseOneAndObserveTrig('H2G', 20, Observer);
+        Observer.Expect('returned', 'yes');
+        Observer.Expect('last error', 'txb subscriber fails');
+        Observer.Expect('row 1', 'Yes');
+        Observer.Expect('row 20', 'No');
+        Observer.Expect('trig row 20', 'No');
+        Observer.Expect('side row 20', 'No');
+        Observer.Expect('count', '1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure H3a_TwoSubscribers_EarlierWriterSucceeds_RowsAfterTheEvent()
     var
         Publisher: Codeunit "TxB Publisher";
+        Observer: Codeunit "Probe Observer";
     begin
         Initialize();
         Publisher.RaiseTwo('H3A');
-        ObserveSubscribers();
+        ObserveSubscribers(Observer);
+        Observer.Expect('returned', 'yes');
+        Observer.Expect('last error', 'txb subscriber fails');
+        Observer.Expect('order', 'base;writer');
+        Observer.Expect('row 1', 'Yes');
+        Observer.Expect('row 10', 'Yes');
+        Observer.Expect('row 20', 'No');
+        Observer.Expect('count', '2');
+        Observer.Verify();
     end;
 
     [Test]
     procedure H3b_TwoSubscribers_ReaderOfFailedRows_RowsAfterTheEvent()
     var
         Publisher: Codeunit "TxB Publisher";
+        Observer: Codeunit "Probe Observer";
     begin
         Initialize();
         Publisher.RaiseTwo('H3B');
-        ObserveSubscribers();
+        ObserveSubscribers(Observer);
+        Observer.Expect('returned', 'yes');
+        Observer.Expect('last error', 'txb subscriber fails');
+        Observer.Expect('order', 'base;reader(1=Yes,10=No,20=No)');
+        Observer.Expect('row 1', 'Yes');
+        Observer.Expect('row 10', 'No');
+        Observer.Expect('row 20', 'No');
+        Observer.Expect('count', '1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure H3c_ThreeSubscribers_WriterBaseReader_RowsAfterTheEvent()
     var
         Publisher: Codeunit "TxB Publisher";
+        Observer: Codeunit "Probe Observer";
     begin
         Initialize();
         Publisher.RaiseThree('H3C');
-        ObserveSubscribers();
+        ObserveSubscribers(Observer);
+        Observer.Expect('returned', 'yes');
+        Observer.Expect('last error', 'txb subscriber fails');
+        Observer.Expect('order', 'base;writer;reader(1=Yes,10=Yes,20=No)');
+        Observer.Expect('row 1', 'Yes');
+        Observer.Expect('row 10', 'Yes');
+        Observer.Expect('row 20', 'No');
+        Observer.Expect('count', '2');
+        Observer.Verify();
     end;
 
     [Test]
     procedure H4a_NestedInnerSucceeds_RowsAfterTheEvent()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RaiseOneAndObserveNested('H4A');
+        RaiseOneAndObserveNested('H4A', Observer);
+        Observer.Expect('returned', 'yes');
+        Observer.Expect('last error', 'txb subscriber fails');
+        Observer.Expect('order', 'base;inner;outer-after-inner');
+        Observer.Expect('row 1', 'Yes');
+        Observer.Expect('row 3', 'Yes');
+        Observer.Expect('row 4', 'No');
+        Observer.Expect('row 20', 'No');
+        Observer.Expect('count', '2');
+        Observer.Verify();
     end;
 
     [Test]
     procedure H4b_NestedInnerErrorsNoCommit_RowsAfterTheEvent()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RaiseOneAndObserveNested('H4B');
+        RaiseOneAndObserveNested('H4B', Observer);
+        Observer.Expect('returned', 'yes');
+        Observer.Expect('last error', 'txb subscriber fails');
+        Observer.Expect('order', 'base;inner;outer-after-inner');
+        Observer.Expect('row 1', 'Yes');
+        Observer.Expect('row 3', 'No');
+        Observer.Expect('row 4', 'No');
+        Observer.Expect('row 20', 'No');
+        Observer.Expect('count', '1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure H4c_NestedInnerCommitsThenErrors_RowsAfterTheEvent()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RaiseOneAndObserveNested('H4C');
+        RaiseOneAndObserveNested('H4C', Observer);
+        Observer.Expect('returned', 'yes');
+        Observer.Expect('last error', 'txb subscriber fails');
+        Observer.Expect('order', 'base;inner;outer-after-inner');
+        Observer.Expect('row 1', 'Yes');
+        Observer.Expect('row 3', 'Yes');
+        Observer.Expect('row 4', 'No');
+        Observer.Expect('row 20', 'No');
+        Observer.Expect('count', '2');
+        Observer.Verify();
     end;
 
     [Test]
     procedure H4d_NestedInnerErrorsOuterEndsCleanly_RowsAfterTheEvent()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RaiseOneAndObserveNested('H4D');
+        RaiseOneAndObserveNested('H4D', Observer);
+        Observer.Expect('returned', 'yes');
+        Observer.Expect('last error', 'txb inner subscriber fails');
+        Observer.Expect('order', 'base;inner;outer-after-inner');
+        Observer.Expect('row 1', 'Yes');
+        Observer.Expect('row 3', 'No');
+        Observer.Expect('row 4', 'No');
+        Observer.Expect('row 20', 'Yes');
+        Observer.Expect('count', '2');
+        Observer.Verify();
     end;
 
     [Test]
     procedure H5a_CallerCommittedRows_Base_RowsAfterTheEvent()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RaiseSeededAndObserve('BASE');
+        RaiseSeededAndObserve('BASE', Observer);
+        Observer.Expect('returned', 'yes');
+        Observer.Expect('last error', 'txb subscriber fails');
+        Observer.Expect('row 1', 'Yes');
+        Observer.Expect('row 20', 'No');
+        Observer.Expect('row 101 source', 'caller');
+        Observer.Expect('row 102 source', 'caller');
+        Observer.Expect('count', '3');
+        Observer.Verify();
     end;
 
     [Test]
     procedure H5b_CallerCommittedRows_ModifyBeforeCommit_RowsAfterTheEvent()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RaiseSeededAndObserve('H5B');
+        RaiseSeededAndObserve('H5B', Observer);
+        Observer.Expect('returned', 'yes');
+        Observer.Expect('last error', 'txb subscriber fails');
+        Observer.Expect('row 1', 'No');
+        Observer.Expect('row 20', 'No');
+        Observer.Expect('row 101 source', 'subscriber');
+        Observer.Expect('row 102 source', 'caller');
+        Observer.Expect('count', '2');
+        Observer.Verify();
     end;
 
     [Test]
     procedure H5c_CallerCommittedRows_ModifyAfterCommit_RowsAfterTheEvent()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RaiseSeededAndObserve('H5C');
+        RaiseSeededAndObserve('H5C', Observer);
+        Observer.Expect('returned', 'yes');
+        Observer.Expect('last error', 'txb subscriber fails');
+        Observer.Expect('row 1', 'Yes');
+        Observer.Expect('row 20', 'No');
+        Observer.Expect('row 101 source', 'caller');
+        Observer.Expect('row 102 source', 'caller');
+        Observer.Expect('count', '3');
+        Observer.Verify();
     end;
 
     [Test]
     procedure H6a_ErrorFromHelper_RowsAfterTheEvent()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RaiseOneAndObserve('H6A');
+        RaiseOneAndObserve('H6A', Observer);
+        Observer.Expect('returned', 'yes');
+        Observer.Expect('last error', 'txb subscriber fails');
+        Observer.Expect('row 1', 'Yes');
+        Observer.Expect('row 20', 'No');
+        Observer.Expect('count', '1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure H6b_ErrorFromOnInsertAfterCommit_RowsAfterTheEvent()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RaiseOneAndObserveTrig('H6B', 20);
+        RaiseOneAndObserveTrig('H6B', 20, Observer);
+        Observer.Expect('returned', 'yes');
+        Observer.Expect('last error', 'txb trigger refuses the insert');
+        Observer.Expect('row 1', 'Yes');
+        Observer.Expect('row 20', 'No');
+        Observer.Expect('trig row 20', 'No');
+        Observer.Expect('side row 20', 'No');
+        Observer.Expect('count', '1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure H6c_RaiseInsideUsedCodeunitRun_RowsAfterTheRun()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RunAndObserve(false);
+        RunAndObserve(false, Observer);
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('last error', 'txb subscriber fails');
+        Observer.Expect('row 1', 'Yes');
+        Observer.Expect('row 20', 'No');
+        Observer.Expect('count', '1');
+        Observer.Verify();
     end;
 
     [Test]
     procedure H6d_RaiseInsideUsedCodeunitRun_OuterError_RowsAfterTheRun()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        RunAndObserve(true);
+        RunAndObserve(true, Observer);
+        Observer.Expect('run ok', 'No');
+        Observer.Expect('last error', 'txb run fails after the event');
+        Observer.Expect('row 1', 'Yes');
+        Observer.Expect('row 20', 'No');
+        Observer.Expect('count', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -852,14 +1075,18 @@ codeunit 69632 "TxB Event Tests"
         Observer.Observe('row 1', Has(1));
         Observer.Observe('row 20', Has(20));
         Observer.Observe('count', CountRows());
-        Observer.Finish();
+        Observer.Expect('outer|text', 'txb caller fails after the event');
+        Observer.Expect('outer|code', 'Dialog');
+        Observer.Expect('row 1', 'Yes');
+        Observer.Expect('row 20', 'No');
+        Observer.Expect('count', '1');
+        Observer.Verify();
     end;
 
     // Raises OnOne with the scenario and observes rows 1 and 20.
-    local procedure RaiseOneAndObserve(Scenario: Code[20])
+    local procedure RaiseOneAndObserve(Scenario: Code[20]; var Observer: Codeunit "Probe Observer")
     var
         Publisher: Codeunit "TxB Publisher";
-        Observer: Codeunit "Probe Observer";
     begin
         Initialize();
         Publisher.RaiseOne(Scenario);
@@ -868,14 +1095,12 @@ codeunit 69632 "TxB Event Tests"
         Observer.Observe('row 1', Has(1));
         Observer.Observe('row 20', Has(20));
         Observer.Observe('count', CountRows());
-        Observer.Finish();
     end;
 
     // Raises OnOne with a scenario that inserts EntryNo into "TxB Trig Row" (whose OnInsert writes "TxB Side Row").
-    local procedure RaiseOneAndObserveTrig(Scenario: Code[20]; EntryNo: Integer)
+    local procedure RaiseOneAndObserveTrig(Scenario: Code[20]; EntryNo: Integer; var Observer: Codeunit "Probe Observer")
     var
         Publisher: Codeunit "TxB Publisher";
-        Observer: Codeunit "Probe Observer";
     begin
         Initialize();
         Publisher.RaiseOne(Scenario);
@@ -886,14 +1111,12 @@ codeunit 69632 "TxB Event Tests"
         Observer.Observe('trig row ' + Format(EntryNo), HasTrig(EntryNo));
         Observer.Observe('side row ' + Format(EntryNo), HasSide(EntryNo));
         Observer.Observe('count', CountRows());
-        Observer.Finish();
     end;
 
     // After a raise with several subscribers: the order log, the rows 1, 10 and 20.
-    local procedure ObserveSubscribers()
+    local procedure ObserveSubscribers(var Observer: Codeunit "Probe Observer")
     var
         Log: Codeunit "TxB Order Log";
-        Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('returned', 'yes');
         Observer.Observe('last error', GetLastErrorText());
@@ -902,15 +1125,13 @@ codeunit 69632 "TxB Event Tests"
         Observer.Observe('row 10', Has(10));
         Observer.Observe('row 20', Has(20));
         Observer.Observe('count', CountRows());
-        Observer.Finish();
     end;
 
     // The outer subscriber inserts 1, commits, raises OnInner (the inner one inserts 3 and maybe 4), inserts 20.
-    local procedure RaiseOneAndObserveNested(Scenario: Code[20])
+    local procedure RaiseOneAndObserveNested(Scenario: Code[20]; var Observer: Codeunit "Probe Observer")
     var
         Publisher: Codeunit "TxB Publisher";
         Log: Codeunit "TxB Order Log";
-        Observer: Codeunit "Probe Observer";
     begin
         Initialize();
         Publisher.RaiseOne(Scenario);
@@ -922,14 +1143,12 @@ codeunit 69632 "TxB Event Tests"
         Observer.Observe('row 4', Has(4));
         Observer.Observe('row 20', Has(20));
         Observer.Observe('count', CountRows());
-        Observer.Finish();
     end;
 
     // Rows 101 and 102 committed by the caller before the raise.
-    local procedure RaiseSeededAndObserve(Scenario: Code[20])
+    local procedure RaiseSeededAndObserve(Scenario: Code[20]; var Observer: Codeunit "Probe Observer")
     var
         Publisher: Codeunit "TxB Publisher";
-        Observer: Codeunit "Probe Observer";
     begin
         InitializeSeeded(101, 102);
         Publisher.RaiseOne(Scenario);
@@ -940,14 +1159,12 @@ codeunit 69632 "TxB Event Tests"
         Observer.Observe('row 101 source', SourceOf(101));
         Observer.Observe('row 102 source', SourceOf(102));
         Observer.Observe('count', CountRows());
-        Observer.Finish();
     end;
 
     // "if Publisher.Run() then": OnRun raises OnOne with the base scenario and, with FailsAfter, raises after the event.
-    local procedure RunAndObserve(FailsAfter: Boolean)
+    local procedure RunAndObserve(FailsAfter: Boolean; var Observer: Codeunit "Probe Observer")
     var
         Publisher: Codeunit "TxB Publisher";
-        Observer: Codeunit "Probe Observer";
         RunOk: Boolean;
     begin
         Initialize();
@@ -959,7 +1176,6 @@ codeunit 69632 "TxB Event Tests"
         Observer.Observe('row 1', Has(1));
         Observer.Observe('row 20', Has(20));
         Observer.Observe('count', CountRows());
-        Observer.Finish();
     end;
 }
 
@@ -1167,112 +1383,290 @@ codeunit 69634 "TxB Session Tests"
 
     [Test]
     procedure S01_WriteInHelper_RowsAfterSession()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        StartAndObserve('S01', 'S01-A|S01-B', '', '');
+        StartAndObserve('S01', 'S01-A|S01-B', '', '', Observer);
+#if BC28PLUS
+        ExpectStartedAndEnded(Observer);
+        Observer.Expect('S01-A', 'Yes');
+        Observer.Expect('S01-B', 'No');
+#else
+        ExpectRefused(Observer);
+#endif
+        Observer.Verify();
     end;
 
     [Test]
     procedure S02_CommitInHelper_RowsAfterSession()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        StartAndObserve('S02', 'S02-A|S02-B', '', '');
+        StartAndObserve('S02', 'S02-A|S02-B', '', '', Observer);
+#if BC28PLUS
+        ExpectStartedAndEnded(Observer);
+        Observer.Expect('S02-A', 'Yes');
+        Observer.Expect('S02-B', 'No');
+#else
+        ExpectRefused(Observer);
+#endif
+        Observer.Verify();
     end;
 
     [Test]
     procedure S03_ErrorInHelper_RowsAfterSession()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        StartAndObserve('S03', 'S03-A|S03-B', '', '');
+        StartAndObserve('S03', 'S03-A|S03-B', '', '', Observer);
+#if BC28PLUS
+        ExpectStartedAndEnded(Observer);
+        Observer.Expect('S03-A', 'Yes');
+        Observer.Expect('S03-B', 'No');
+#else
+        ExpectRefused(Observer);
+#endif
+        Observer.Verify();
     end;
 
     [Test]
     procedure S04_WriteCommitErrorTwoHelpersDown_RowsAfterSession()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        StartAndObserve('S04', 'S04-A|S04-B', '', '');
+        StartAndObserve('S04', 'S04-A|S04-B', '', '', Observer);
+#if BC28PLUS
+        ExpectStartedAndEnded(Observer);
+        Observer.Expect('S04-A', 'Yes');
+        Observer.Expect('S04-B', 'No');
+#else
+        ExpectRefused(Observer);
+#endif
+        Observer.Verify();
     end;
 
     [Test]
     procedure S05_TwoInsertsThenError_RowsAfterSession()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        StartAndObserve('S05', 'S05-1|S05-2', '', '');
+        StartAndObserve('S05', 'S05-1|S05-2', '', '', Observer);
+#if BC28PLUS
+        ExpectStartedAndEnded(Observer);
+        Observer.Expect('S05-1', 'No');
+        Observer.Expect('S05-2', 'No');
+#else
+        ExpectRefused(Observer);
+#endif
+        Observer.Verify();
     end;
 
     [Test]
     procedure S06_FiveInsertsThenError_RowsAfterSession()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        StartAndObserve('S06', 'S06-1|S06-2|S06-3|S06-4|S06-5', '', '');
+        StartAndObserve('S06', 'S06-1|S06-2|S06-3|S06-4|S06-5', '', '', Observer);
+#if BC28PLUS
+        ExpectStartedAndEnded(Observer);
+        Observer.Expect('S06-1', 'No');
+        Observer.Expect('S06-2', 'No');
+        Observer.Expect('S06-3', 'No');
+        Observer.Expect('S06-4', 'No');
+        Observer.Expect('S06-5', 'No');
+#else
+        ExpectRefused(Observer);
+#endif
+        Observer.Verify();
     end;
 
     [Test]
     procedure S07_CommitBeforeInserts_RowsAfterSession()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        StartAndObserve('S07', 'S07-A|S07-B', '', '');
+        StartAndObserve('S07', 'S07-A|S07-B', '', '', Observer);
+#if BC28PLUS
+        ExpectStartedAndEnded(Observer);
+        Observer.Expect('S07-A', 'No');
+        Observer.Expect('S07-B', 'No');
+#else
+        ExpectRefused(Observer);
+#endif
+        Observer.Verify();
     end;
 
     [Test]
     procedure S08_CommitBetweenInserts_RowsAfterSession()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        StartAndObserve('S08', 'S08-A1|S08-A2|S08-B1|S08-B2', '', '');
+        StartAndObserve('S08', 'S08-A1|S08-A2|S08-B1|S08-B2', '', '', Observer);
+#if BC28PLUS
+        ExpectStartedAndEnded(Observer);
+        Observer.Expect('S08-A1', 'Yes');
+        Observer.Expect('S08-A2', 'Yes');
+        Observer.Expect('S08-B1', 'No');
+        Observer.Expect('S08-B2', 'No');
+#else
+        ExpectRefused(Observer);
+#endif
+        Observer.Verify();
     end;
 
     [Test]
     procedure S09_CommitAfterInserts_RowsAfterSession()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        StartAndObserve('S09', 'S09-A|S09-B', '', '');
+        StartAndObserve('S09', 'S09-A|S09-B', '', '', Observer);
+#if BC28PLUS
+        ExpectStartedAndEnded(Observer);
+        Observer.Expect('S09-A', 'Yes');
+        Observer.Expect('S09-B', 'Yes');
+#else
+        ExpectRefused(Observer);
+#endif
+        Observer.Verify();
     end;
 
     [Test]
     procedure S10_TriggerInsertSameTable_RowsAfterSession()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        StartAndObserve('S10', 'S10-A|S10-B|S10-B-T', '', '');
+        StartAndObserve('S10', 'S10-A|S10-B|S10-B-T', '', '', Observer);
+#if BC28PLUS
+        ExpectStartedAndEnded(Observer);
+        Observer.Expect('S10-A', 'Yes');
+        Observer.Expect('S10-B', 'No');
+        Observer.Expect('S10-B-T', 'No');
+#else
+        ExpectRefused(Observer);
+#endif
+        Observer.Verify();
     end;
 
     [Test]
     procedure S11_TriggerInsertSecondTable_RowsAfterSession()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        StartAndObserve('S11', 'S11-A|S11-B', '', 'S11-B');
+        StartAndObserve('S11', 'S11-A|S11-B', '', 'S11-B', Observer);
+#if BC28PLUS
+        ExpectStartedAndEnded(Observer);
+        Observer.Expect('S11-A', 'Yes');
+        Observer.Expect('S11-B', 'No');
+        Observer.Expect('S11-B side', 'No');
+#else
+        ExpectRefused(Observer);
+#endif
+        Observer.Verify();
     end;
 
     [Test]
     procedure S12_ErrorInTrigger_RowsAfterSession()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        StartAndObserve('S12', 'S12-A|S12-B', '', '');
+        StartAndObserve('S12', 'S12-A|S12-B', '', '', Observer);
+#if BC28PLUS
+        ExpectStartedAndEnded(Observer);
+        Observer.Expect('S12-A', 'Yes');
+        Observer.Expect('S12-B', 'No');
+#else
+        ExpectRefused(Observer);
+#endif
+        Observer.Verify();
     end;
 
     [Test]
     procedure S13_InsertCommitModifyThenError_RowsAfterSession()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        StartAndObserve('S13', 'S13-A', 'S13-M', '');
+        StartAndObserve('S13', 'S13-A', 'S13-M', '', Observer);
+#if BC28PLUS
+        ExpectStartedAndEnded(Observer);
+        Observer.Expect('S13-A', 'Yes');
+        Observer.Expect('S13-M value', 'STARTER');
+#else
+        ExpectRefused(Observer);
+#endif
+        Observer.Verify();
     end;
 
     [Test]
     procedure S14_LabelError_RowsAfterSession()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        StartAndObserve('S14', 'S14-A|S14-B', '', '');
+        StartAndObserve('S14', 'S14-A|S14-B', '', '', Observer);
+#if BC28PLUS
+        ExpectStartedAndEnded(Observer);
+        Observer.Expect('S14-A', 'Yes');
+        Observer.Expect('S14-B', 'No');
+#else
+        ExpectRefused(Observer);
+#endif
+        Observer.Verify();
     end;
 
     [Test]
     procedure S15_DuplicateKeyInsert_RowsAfterSession()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        StartAndObserve('S15', 'S15-A|S15-B', 'S15-D', '');
+        StartAndObserve('S15', 'S15-A|S15-B', 'S15-D', '', Observer);
+#if BC28PLUS
+        ExpectStartedAndEnded(Observer);
+        Observer.Expect('S15-A', 'Yes');
+        Observer.Expect('S15-B', 'No');
+        Observer.Expect('S15-D value', 'STARTER');
+#else
+        ExpectRefused(Observer);
+#endif
+        Observer.Verify();
     end;
 
     [Test]
     procedure S16_ModifyCommitInsertThenError_RowsAfterSession()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        StartAndObserve('S16', 'S16-B', 'S16-M', '');
+        StartAndObserve('S16', 'S16-B', 'S16-M', '', Observer);
+#if BC28PLUS
+        ExpectStartedAndEnded(Observer);
+        Observer.Expect('S16-B', 'No');
+        Observer.Expect('S16-M value', 'SESSION');
+#else
+        ExpectRefused(Observer);
+#endif
+        Observer.Verify();
     end;
 
     [Test]
     procedure S17_TwoCommits_RowsAfterSession()
+    var
+        Observer: Codeunit "Probe Observer";
     begin
-        StartAndObserve('S17', 'S17-A|S17-B|S17-C', '', '');
+        StartAndObserve('S17', 'S17-A|S17-B|S17-C', '', '', Observer);
+#if BC28PLUS
+        ExpectStartedAndEnded(Observer);
+        Observer.Expect('S17-A', 'Yes');
+        Observer.Expect('S17-B', 'Yes');
+        Observer.Expect('S17-C', 'No');
+#else
+        ExpectRefused(Observer);
+#endif
+        Observer.Verify();
     end;
 
     // Cleans the scenario's rows, seeds SeedKey (Value STARTER) when given, starts the worker and, when it started, observes
     // whether each row of Keys (separated by |) is there, the value of SeedKey and whether SideKey is in "TxB Ses Side".
-    // BC 28 and later: OBSERVE. BC 27: the refusal of RQ_D03 (BgSessionRollback.al:302).
-    local procedure StartAndObserve(Scenario: Code[30]; Keys: Text; SeedKey: Code[30]; SideKey: Code[30])
+    // The test asserts: BC 28 and later the harness lines and the readings, BC 27 the refusal of RQ_D03 (BgSessionRollback.al:302).
+    local procedure StartAndObserve(Scenario: Code[30]; Keys: Text; SeedKey: Code[30]; SideKey: Code[30]; var Observer: Codeunit "Probe Observer")
     var
-        Observer: Codeunit "Probe Observer";
         RowKey: Text;
     begin
         Clean(Scenario, SeedKey);
@@ -1284,12 +1678,6 @@ codeunit 69634 "TxB Session Tests"
             if SideKey <> '' then
                 Observer.Observe(SideKey + ' side', HasSide(SideKey));
         end;
-#if BC28PLUS
-        Observer.Finish();
-#else
-        ExpectRefused(Observer);
-        Observer.Verify();
-#endif
     end;
 
     // Removes the scenario's rows of both tables, puts SeedKey back with the value STARTER when given, and commits, so the session
@@ -1364,6 +1752,16 @@ codeunit 69634 "TxB Session Tests"
     local procedure TryStart(var SessionId: Integer; var Row: Record "TxB Ses Row")
     begin
         Session.StartSession(SessionId, Codeunit::"TxB Ses Worker", CompanyName(), Row);
+    end;
+
+    // RQ_D03 (codeunits/run-onrun/RqIsolationModes.al), as BgSessionRollback.al:292, BC 28+: the session starts and ends within the wait.
+    local procedure ExpectStartedAndEnded(var Observer: Codeunit "Probe Observer")
+    begin
+        Observer.Expect('start_ok', 'Yes');
+        Observer.Expect('start|text', '');
+        Observer.Expect('start|code', '');
+        Observer.Expect('session_id_positive', 'Yes');
+        Observer.Expect('session_ended', 'Yes');
     end;
 
     // RQ_D03's #else branch (codeunits/run-onrun/RqIsolationModes.al), as BgSessionRollback.al:302: BC 27 under 130450 refuses StartSession.
