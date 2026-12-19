@@ -285,6 +285,14 @@ codeunit 96812 "XT Tests"
         Observer.Observe('log' + Format(Part), Piece);
     end;
 
+    local procedure EmptyStoredRows()
+    var
+        Stored: Record "XT Row";
+    begin
+        // The by-value subscriber of a temporary variable gets a record of the stored table: its Count is the stored rows.
+        Stored.DeleteAll();
+    end;
+
     local procedure SeedRow(var R: Record "XT Row")
     begin
         R.Reset();
@@ -550,6 +558,7 @@ codeunit 96812 "XT Tests"
     var
         R: Record "XT Row" temporary;
     begin
+        EmptyStoredRows();
         SeedRow(R);
         R.Init();
         R."Code" := 'N';
@@ -568,6 +577,7 @@ codeunit 96812 "XT Tests"
     var
         R: Record "XT Row" temporary;
     begin
+        EmptyStoredRows();
         SeedRow(R);
         R.SetRange(Val, 'a');
         R.Init();
@@ -587,6 +597,7 @@ codeunit 96812 "XT Tests"
     var
         R: Record "XT Row" temporary;
     begin
+        EmptyStoredRows();
         SeedRow(R);
         R.SetCurrentKey(Val);
         R.Ascending(false);
@@ -609,6 +620,7 @@ codeunit 96812 "XT Tests"
     var
         R: Record "XT Row" temporary;
     begin
+        EmptyStoredRows();
         SeedRow(R);
         R.Get('A');
         R.Name := 'n';
@@ -626,6 +638,7 @@ codeunit 96812 "XT Tests"
     var
         R: Record "XT Row" temporary;
     begin
+        EmptyStoredRows();
         SeedRow(R);
         R.SetRange(Val, 'a');
         R.Get('A');
@@ -644,6 +657,7 @@ codeunit 96812 "XT Tests"
     var
         R: Record "XT Row" temporary;
     begin
+        EmptyStoredRows();
         SeedRow(R);
         R.SetCurrentKey(Val);
         R.Ascending(false);
@@ -665,6 +679,7 @@ codeunit 96812 "XT Tests"
     var
         R: Record "XT Row" temporary;
     begin
+        EmptyStoredRows();
         SeedRow(R);
         R.Get('A');
         R.Rename('Z');
@@ -681,6 +696,7 @@ codeunit 96812 "XT Tests"
     var
         R: Record "XT Row" temporary;
     begin
+        EmptyStoredRows();
         SeedRow(R);
         R.SetRange(Val, 'a');
         R.Get('A');
@@ -698,6 +714,7 @@ codeunit 96812 "XT Tests"
     var
         R: Record "XT Row" temporary;
     begin
+        EmptyStoredRows();
         SeedRow(R);
         R.SetCurrentKey(Val);
         R.Ascending(false);
@@ -718,6 +735,7 @@ codeunit 96812 "XT Tests"
     var
         R: Record "XT Row" temporary;
     begin
+        EmptyStoredRows();
         SeedRow(R);
         R.Get('A');
         R.Delete(true);
@@ -734,6 +752,7 @@ codeunit 96812 "XT Tests"
     var
         R: Record "XT Row" temporary;
     begin
+        EmptyStoredRows();
         SeedRow(R);
         R.SetRange(Val, 'a');
         R.Get('A');
@@ -751,6 +770,7 @@ codeunit 96812 "XT Tests"
     var
         R: Record "XT Row" temporary;
     begin
+        EmptyStoredRows();
         SeedRow(R);
         R.SetCurrentKey(Val);
         R.Ascending(false);
