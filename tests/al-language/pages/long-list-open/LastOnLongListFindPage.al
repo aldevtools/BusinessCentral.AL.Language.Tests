@@ -172,6 +172,7 @@ codeunit 63994 "PNL FP Last"
         Row: Record "PNL FP Row";
         i: Integer;
     begin
+        Observer.Discard();
         Row.DeleteAll();
         Log.Take();
         for i := 1 to Count do begin

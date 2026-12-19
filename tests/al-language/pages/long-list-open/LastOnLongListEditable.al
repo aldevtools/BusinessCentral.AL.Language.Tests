@@ -310,6 +310,7 @@ codeunit 88362 "WD T3 Tests"
         Row: Record "WD Row";
         i: Integer;
     begin
+        Observer.Discard();
         Row.DeleteAll();
         Log.Take();
         for i := 1 to Count do begin
@@ -322,7 +323,7 @@ codeunit 88362 "WD T3 Tests"
 
     [Test]
     procedure EPlain_OpenEdit_15()
-    // CLAIM: Edit walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell EPlain_OpenEdit_15).
+    // CLAIM: 15 rows: OpenEdit() reads 18 entries; Last() Yes, row 15, 4 row trigger entries; Previous() Yes, 3 row trigger entries
     var
         P: TestPage "WD E Plain";
     begin
@@ -346,7 +347,7 @@ codeunit 88362 "WD T3 Tests"
 
     [Test]
     procedure EPlain_OpenEdit_20()
-    // CLAIM: Edit walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell EPlain_OpenEdit_20).
+    // CLAIM: 20 rows: OpenEdit() reads 23 entries; Last() Yes, row 20, 4 row trigger entries; Previous() Yes, 3 row trigger entries
     var
         P: TestPage "WD E Plain";
     begin
@@ -370,7 +371,7 @@ codeunit 88362 "WD T3 Tests"
 
     [Test]
     procedure EPlain_OpenEdit_21()
-    // CLAIM: Edit walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell EPlain_OpenEdit_21).
+    // CLAIM: 21 rows: OpenEdit() reads 23 entries; Last() Yes, row 21, 6 row trigger entries; Previous() Yes, 3 row trigger entries
     var
         P: TestPage "WD E Plain";
     begin
@@ -394,7 +395,7 @@ codeunit 88362 "WD T3 Tests"
 
     [Test]
     procedure EPlain_OpenEdit_25()
-    // CLAIM: Edit walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell EPlain_OpenEdit_25).
+    // CLAIM: 25 rows: OpenEdit() reads 23 entries; Last() Yes, row 25, 10 row trigger entries; Previous() Yes, 3 row trigger entries
     var
         P: TestPage "WD E Plain";
     begin
@@ -418,7 +419,7 @@ codeunit 88362 "WD T3 Tests"
 
     [Test]
     procedure EPlain_OpenEdit_41()
-    // CLAIM: Edit walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell EPlain_OpenEdit_41).
+    // CLAIM: 41 rows: OpenEdit() reads 23 entries; Last() Yes, row 41, 26 row trigger entries; Previous() Yes, 3 row trigger entries
     var
         P: TestPage "WD E Plain";
     begin
@@ -442,7 +443,7 @@ codeunit 88362 "WD T3 Tests"
 
     [Test]
     procedure EPlain_OpenEdit_61()
-    // CLAIM: Edit walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell EPlain_OpenEdit_61).
+    // CLAIM: 61 rows: OpenEdit() reads 23 entries; Last() Yes, row 61, 46 row trigger entries; Previous() Yes, 3 row trigger entries
     var
         P: TestPage "WD E Plain";
     begin
@@ -466,7 +467,7 @@ codeunit 88362 "WD T3 Tests"
 
     [Test]
     procedure EPlain_OpenView_25()
-    // CLAIM: Edit walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell EPlain_OpenView_25).
+    // CLAIM: 25 rows: OpenView() reads 23 entries; Last() Yes, row 25, 8 row trigger entries; Previous() Yes, 3 row trigger entries
     var
         P: TestPage "WD E Plain";
     begin
@@ -490,7 +491,7 @@ codeunit 88362 "WD T3 Tests"
 
     [Test]
     procedure EPlain_OpenView_41()
-    // CLAIM: Edit walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell EPlain_OpenView_41).
+    // CLAIM: 41 rows: OpenView() reads 23 entries; Last() Yes, row 41, 24 row trigger entries; Previous() Yes, 3 row trigger entries
     var
         P: TestPage "WD E Plain";
     begin
@@ -514,7 +515,7 @@ codeunit 88362 "WD T3 Tests"
 
     [Test]
     procedure EFind_OpenEdit_41()
-    // CLAIM: Edit walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell EFind_OpenEdit_41).
+    // CLAIM: 41 rows: OpenEdit() reads 45 entries; Last() Yes, row 41, 49 row trigger entries; Previous() Yes, 4 row trigger entries
     var
         P: TestPage "WD E Find";
     begin
@@ -538,7 +539,7 @@ codeunit 88362 "WD T3 Tests"
 
     [Test]
     procedure EFind_OpenEdit_25()
-    // CLAIM: Edit walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell EFind_OpenEdit_25).
+    // CLAIM: 25 rows: OpenEdit() reads 45 entries; Last() Yes, row 25, 17 row trigger entries; Previous() Yes, 4 row trigger entries
     var
         P: TestPage "WD E Find";
     begin
@@ -562,7 +563,7 @@ codeunit 88362 "WD T3 Tests"
 
     [Test]
     procedure ENoIns_OpenEdit_41()
-    // CLAIM: Edit walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell ENoIns_OpenEdit_41).
+    // CLAIM: 41 rows: OpenEdit() reads 23 entries; Last() Yes, row 41, 24 row trigger entries; Previous() Yes, 3 row trigger entries
     var
         P: TestPage "WD E NoIns";
     begin
@@ -586,7 +587,7 @@ codeunit 88362 "WD T3 Tests"
 
     [Test]
     procedure EDelay_OpenEdit_41()
-    // CLAIM: Edit walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell EDelay_OpenEdit_41).
+    // CLAIM: 41 rows: OpenEdit() reads 23 entries; Last() Yes, row 41, 26 row trigger entries; Previous() Yes, 3 row trigger entries
     var
         P: TestPage "WD E Delay";
     begin
@@ -610,7 +611,7 @@ codeunit 88362 "WD T3 Tests"
 
     [Test]
     procedure ENoMod_OpenEdit_41()
-    // CLAIM: Edit walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell ENoMod_OpenEdit_41).
+    // CLAIM: 41 rows: OpenEdit() reads 23 entries; Last() Yes, row 41, 26 row trigger entries; Previous() Yes, 3 row trigger entries
     var
         P: TestPage "WD E NoMod";
     begin
@@ -634,7 +635,7 @@ codeunit 88362 "WD T3 Tests"
 
     [Test]
     procedure ENoDel_OpenEdit_41()
-    // CLAIM: Edit walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell ENoDel_OpenEdit_41).
+    // CLAIM: 41 rows: OpenEdit() reads 23 entries; Last() Yes, row 41, 26 row trigger entries; Previous() Yes, 3 row trigger entries
     var
         P: TestPage "WD E NoDel";
     begin
@@ -658,7 +659,7 @@ codeunit 88362 "WD T3 Tests"
 
     [Test]
     procedure NPlain_OpenEdit_41()
-    // CLAIM: Edit walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell NPlain_OpenEdit_41).
+    // CLAIM: 41 rows: OpenEdit() reads 23 entries; Last() Yes, row 41, 24 row trigger entries; Previous() Yes, 3 row trigger entries
     var
         P: TestPage "WD N Plain";
     begin

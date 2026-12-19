@@ -485,6 +485,7 @@ codeunit 88349 "WC T2 Tests"
         Row: Record "WC Row";
         i: Integer;
     begin
+        Observer.Discard();
         Row.DeleteAll();
         Log.Take();
         for i := 1 to Count do begin
@@ -508,7 +509,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T2_Plain_OpenView_25()
-    // CLAIM: Rows walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell T2_Plain_OpenView_25).
+    // CLAIM: 25 rows: OpenView() reads 23 entries; Last() Yes, row 25 N25, 8 row trigger entries
     var
         P: TestPage "WC Plain";
     begin
@@ -528,7 +529,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T2_Plain_OpenEdit_25()
-    // CLAIM: Rows walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell T2_Plain_OpenEdit_25).
+    // CLAIM: 25 rows: OpenEdit() reads 23 entries; Last() Yes, row 25 N25, 8 row trigger entries
     var
         P: TestPage "WC Plain";
     begin
@@ -548,7 +549,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T2_Plain_PageRunTrap_25()
-    // CLAIM: Rows walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell T2_Plain_PageRunTrap_25).
+    // CLAIM: 25 rows: Trap() reads 23 entries; Last() Yes, row 25 N25, 8 row trigger entries, 0 row trigger entries
     var
         P: TestPage "WC Plain";
     begin
@@ -621,7 +622,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T2_Plain_OpenView_41()
-    // CLAIM: Rows walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell T2_Plain_OpenView_41).
+    // CLAIM: 41 rows: OpenView() reads 23 entries; Last() Yes, row 41 N41, 24 row trigger entries
     var
         P: TestPage "WC Plain";
     begin
@@ -641,7 +642,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T2_Plain_OpenEdit_41()
-    // CLAIM: Rows walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell T2_Plain_OpenEdit_41).
+    // CLAIM: 41 rows: OpenEdit() reads 23 entries; Last() Yes, row 41 N41, 24 row trigger entries
     var
         P: TestPage "WC Plain";
     begin
@@ -661,7 +662,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T2_Plain_PageRunTrap_41()
-    // CLAIM: Rows walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell T2_Plain_PageRunTrap_41).
+    // CLAIM: 41 rows: Trap() reads 23 entries; Last() Yes, row 41 N41, 24 row trigger entries, 0 row trigger entries
     var
         P: TestPage "WC Plain";
     begin
@@ -752,7 +753,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T3_Asg_OpenView_41()
-    // CLAIM: Rows walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell T3_Asg_OpenView_41).
+    // CLAIM: 41 rows: OpenView() reads 23 entries; row1 1 N1x; Last() Yes, row 41 N41x, 24 row trigger entries
     var
         P: TestPage "WC Asg";
     begin
@@ -824,7 +825,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T3_Flt_OpenView_41()
-    // CLAIM: Rows walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell T3_Flt_OpenView_41).
+    // CLAIM: 41 rows: OpenView() reads 23 entries; row1 1 N1; Last() Yes, row 30 N30, 14 row trigger entries
     var
         P: TestPage "WC Flt";
     begin
@@ -896,7 +897,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T3_Get_OpenView_41()
-    // CLAIM: Rows walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell T3_Get_OpenView_41).
+    // CLAIM: 41 rows: OpenView() reads 23 entries; row1 1 N1; Last() Yes, row 41 N41, 14 row trigger entries
     var
         P: TestPage "WC Get";
     begin
@@ -968,7 +969,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T3_Nxt_OpenView_41()
-    // CLAIM: Rows walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell T3_Nxt_OpenView_41).
+    // CLAIM: 41 rows: OpenView() reads 23 entries; row1 1 N1; Last() Yes, row 41 N41, 23 row trigger entries
     var
         P: TestPage "WC Nxt";
     begin
@@ -1040,7 +1041,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T3_Mod_OpenView_41()
-    // CLAIM: Rows walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell T3_Mod_OpenView_41).
+    // CLAIM: 41 rows: OpenView() reads 23 entries; row1 1 N1; Last() Yes, row 41 N41, 24 row trigger entries
     var
         P: TestPage "WC Mod";
     begin
@@ -1112,7 +1113,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T4_Action_Last_41()
-    // CLAIM: Rows walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell T4_Action_Last_41).
+    // CLAIM: 41 rows: OpenView() reads 23 entries, 26 row trigger entries; Last() Yes, row 41 N41, 24 row trigger entries
     var
         P: TestPage "WC Plain";
     begin
@@ -1135,7 +1136,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T4_Edit_SetValue_Previous_Last_41()
-    // CLAIM: Rows walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell T4_Edit_SetValue_Previous_Last_41).
+    // CLAIM: 41 rows: OpenEdit() reads 23 entries; Next() Yes, 3 row trigger entries, 0 row trigger entries; Previous() Yes, 4 row trigger entries; Last() Yes, row 41 N41, 26 row trigger entries, 0 row trigger entries
     var
         P: TestPage "WC Edit";
     begin
@@ -1172,7 +1173,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T4_NextPrevious_Last_41()
-    // CLAIM: Rows walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell T4_NextPrevious_Last_41).
+    // CLAIM: 41 rows: OpenView() reads 23 entries; Next() Yes; Previous() Yes, 6 row trigger entries; Last() Yes, row 41 N41, 24 row trigger entries
     var
         P: TestPage "WC Plain";
     begin
@@ -1198,7 +1199,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T4_Edit_NextPrevious_Last_41()
-    // CLAIM: Rows walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell T4_Edit_NextPrevious_Last_41).
+    // CLAIM: 41 rows: OpenEdit() reads 23 entries; Next() Yes; Previous() Yes, 6 row trigger entries; Last() Yes, row 41 N41, 26 row trigger entries
     var
         P: TestPage "WC Edit";
     begin
@@ -1232,7 +1233,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T5_VT_OpenView_Last()
-    // CLAIM: Rows walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell T5_VT_OpenView_Last).
+    // CLAIM: OpenView(); openEntries 23; Last() Yes; entriesVsCount -17; endsWithLastKey Yes
     var
         P: TestPage "WC VT";
         Rec: Record AllObjWithCaption;
@@ -1258,7 +1259,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T5_VTField_OpenView_Last()
-    // CLAIM: Rows walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell T5_VTField_OpenView_Last).
+    // CLAIM: OpenView(); openEntries 23; Last() Yes; entriesVsCount -17; endsWithLastKey Yes
     var
         P: TestPage "WC VT Field";
         Rec: Record Field;

@@ -191,6 +191,7 @@ codeunit 95231 "LLG GoTo Tests"
         Row: Record "LLG Row";
         i: Integer;
     begin
+        Observer.Discard();
         Row.DeleteAll();
         Log.Take();
         for i := 1 to Count do begin
@@ -203,6 +204,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Plain_41Rows_First()
+    // CLAIM: 41 rows: OpenView() reads 23 entries; Last() Yes, row 41, 24 row trigger entries; GoToKey(1) Yes, row 1, 3 row trigger entries; Next() Yes, row 2, 3 row trigger entries; Previous() Yes, row 1, 3 row trigger entries; ...
     var
         P: TestPage "LLG Plain";
     begin
@@ -248,6 +250,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Plain_41Rows_Second()
+    // CLAIM: 41 rows: OpenView() reads 23 entries; Last() Yes, row 41, 24 row trigger entries; GoToKey(2) Yes, row 2, 6 row trigger entries; Next() Yes, row 3, 3 row trigger entries; Previous() Yes, row 2, 3 row trigger entries; ...
     var
         P: TestPage "LLG Plain";
     begin
@@ -293,6 +296,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Plain_41Rows_Row20()
+    // CLAIM: 41 rows: OpenView() reads 23 entries; Last() Yes, row 41, 24 row trigger entries; GoToKey(20) Yes, row 20, 60 row trigger entries; Next() Yes, row 21, 3 row trigger entries; Previous() Yes, row 20, 3 row trigger entries; ...
     var
         P: TestPage "LLG Plain";
     begin
@@ -338,6 +342,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Plain_41Rows_Row21()
+    // CLAIM: 41 rows: OpenView() reads 23 entries; Last() Yes, row 41, 24 row trigger entries; GoToKey(21) Yes, row 21, 63 row trigger entries; Next() Yes, row 22, 3 row trigger entries; Previous() Yes, row 21, 3 row trigger entries; ...
     var
         P: TestPage "LLG Plain";
     begin
@@ -383,6 +388,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Plain_41Rows_Row30()
+    // CLAIM: 41 rows: OpenView() reads 23 entries; Last() Yes, row 41, 24 row trigger entries; GoToKey(30) Yes, row 30, 90 row trigger entries; Next() Yes, row 31, 3 row trigger entries; Previous() Yes, row 30, 3 row trigger entries; ...
     var
         P: TestPage "LLG Plain";
     begin
@@ -428,6 +434,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Plain_41Rows_Last()
+    // CLAIM: 41 rows: OpenView() reads 23 entries; Last() Yes, row 41, 24 row trigger entries; GoToKey(41) Yes, row 41, 123 row trigger entries; Next() No, row 41, 0 row trigger entries; Previous() Yes, row 40, 3 row trigger entries; ...
     var
         P: TestPage "LLG Plain";
     begin
@@ -473,6 +480,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Plain_41Rows_Missing()
+    // CLAIM: 41 rows: OpenView() reads 23 entries; Last() Yes, row 41, 24 row trigger entries; GoToKey(999) No, row 41, 123 row trigger entries; Next() No, row 41, 0 row trigger entries; Previous() Yes, row 40, 3 row trigger entries; ...
     var
         P: TestPage "LLG Plain";
     begin
@@ -518,6 +526,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Plain_41Rows_First()
+    // CLAIM: 41 rows: OpenView() reads 23 entries; Last() Yes, row 41, 24 row trigger entries; GoToRecord(row 1), row 1, 3 row trigger entries; Next() Yes, row 2, 3 row trigger entries; Previous() Yes, row 1, 3 row trigger entries; ...
     var
         P: TestPage "LLG Plain";
         Row: Record "LLG Row";
@@ -564,6 +573,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Plain_41Rows_Second()
+    // CLAIM: 41 rows: OpenView() reads 23 entries; Last() Yes, row 41, 24 row trigger entries; GoToRecord(row 2), row 2, 6 row trigger entries; Next() Yes, row 3, 3 row trigger entries; Previous() Yes, row 2, 3 row trigger entries; ...
     var
         P: TestPage "LLG Plain";
         Row: Record "LLG Row";
@@ -610,6 +620,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Plain_41Rows_Row20()
+    // CLAIM: 41 rows: OpenView() reads 23 entries; Last() Yes, row 41, 24 row trigger entries; GoToRecord(row 20), row 20, 60 row trigger entries; Next() Yes, row 21, 3 row trigger entries; Previous() Yes, row 20, 3 row trigger entries; ...
     var
         P: TestPage "LLG Plain";
         Row: Record "LLG Row";
@@ -656,6 +667,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Plain_41Rows_Row21()
+    // CLAIM: 41 rows: OpenView() reads 23 entries; Last() Yes, row 41, 24 row trigger entries; GoToRecord(row 21), row 21, 63 row trigger entries; Next() Yes, row 22, 3 row trigger entries; Previous() Yes, row 21, 3 row trigger entries; ...
     var
         P: TestPage "LLG Plain";
         Row: Record "LLG Row";
@@ -702,6 +714,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Plain_41Rows_Row30()
+    // CLAIM: 41 rows: OpenView() reads 23 entries; Last() Yes, row 41, 24 row trigger entries; GoToRecord(row 30), row 30, 90 row trigger entries; Next() Yes, row 31, 3 row trigger entries; Previous() Yes, row 30, 3 row trigger entries; ...
     var
         P: TestPage "LLG Plain";
         Row: Record "LLG Row";
@@ -748,6 +761,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Plain_41Rows_Last()
+    // CLAIM: 41 rows: OpenView() reads 23 entries; Last() Yes, row 41, 24 row trigger entries; GoToRecord(row 41), row 41, 123 row trigger entries; Next() No, row 41, 0 row trigger entries; Previous() Yes, row 40, 3 row trigger entries; ...
     var
         P: TestPage "LLG Plain";
         Row: Record "LLG Row";
@@ -794,6 +808,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Plain_41Rows_Missing()
+    // CLAIM: 41 rows: OpenView() reads 23 entries; Last() Yes, row 41, 24 row trigger entries; GoToRecord(row 999), error TestRowNotFound, row 41, 123 row trigger entries
     var
         P: TestPage "LLG Plain";
         Row: Record "LLG Row";
@@ -826,6 +841,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Plain_60Rows_First()
+    // CLAIM: 60 rows: OpenView() reads 23 entries; Last() Yes, row 60, 43 row trigger entries; GoToKey(1) Yes, row 1, 3 row trigger entries; Next() Yes, row 2, 3 row trigger entries; Previous() Yes, row 1, 3 row trigger entries; ...
     var
         P: TestPage "LLG Plain";
     begin
@@ -871,6 +887,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Plain_60Rows_Second()
+    // CLAIM: 60 rows: OpenView() reads 23 entries; Last() Yes, row 60, 43 row trigger entries; GoToKey(2) Yes, row 2, 6 row trigger entries; Next() Yes, row 3, 3 row trigger entries; Previous() Yes, row 2, 3 row trigger entries; ...
     var
         P: TestPage "LLG Plain";
     begin
@@ -916,6 +933,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Plain_60Rows_Row20()
+    // CLAIM: 60 rows: OpenView() reads 23 entries; Last() Yes, row 60, 43 row trigger entries; GoToKey(20) Yes, row 20, 60 row trigger entries; Next() Yes, row 21, 3 row trigger entries; Previous() Yes, row 20, 3 row trigger entries; ...
     var
         P: TestPage "LLG Plain";
     begin
@@ -961,6 +979,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Plain_60Rows_Row21()
+    // CLAIM: 60 rows: OpenView() reads 23 entries; Last() Yes, row 60, 43 row trigger entries; GoToKey(21) Yes, row 21, 63 row trigger entries; Next() Yes, row 22, 3 row trigger entries; Previous() Yes, row 21, 3 row trigger entries; ...
     var
         P: TestPage "LLG Plain";
     begin
@@ -1006,6 +1025,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Plain_60Rows_Row30()
+    // CLAIM: 60 rows: OpenView() reads 23 entries; Last() Yes, row 60, 43 row trigger entries; GoToKey(30) Yes, row 30, 90 row trigger entries; Next() Yes, row 31, 3 row trigger entries; Previous() Yes, row 30, 3 row trigger entries; ...
     var
         P: TestPage "LLG Plain";
     begin
@@ -1051,6 +1071,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Plain_60Rows_Last()
+    // CLAIM: 60 rows: OpenView() reads 23 entries; Last() Yes, row 60, 43 row trigger entries; GoToKey(60) Yes, row 60, 180 row trigger entries; Next() No, row 60, 0 row trigger entries; Previous() Yes, row 59, 3 row trigger entries; ...
     var
         P: TestPage "LLG Plain";
     begin
@@ -1096,6 +1117,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Plain_60Rows_Missing()
+    // CLAIM: 60 rows: OpenView() reads 23 entries; Last() Yes, row 60, 43 row trigger entries; GoToKey(999) No, row 60, 180 row trigger entries; Next() No, row 60, 0 row trigger entries; Previous() Yes, row 59, 3 row trigger entries; ...
     var
         P: TestPage "LLG Plain";
     begin
@@ -1141,6 +1163,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Plain_60Rows_First()
+    // CLAIM: 60 rows: OpenView() reads 23 entries; Last() Yes, row 60, 43 row trigger entries; GoToRecord(row 1), row 1, 3 row trigger entries; Next() Yes, row 2, 3 row trigger entries; Previous() Yes, row 1, 3 row trigger entries; ...
     var
         P: TestPage "LLG Plain";
         Row: Record "LLG Row";
@@ -1187,6 +1210,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Plain_60Rows_Second()
+    // CLAIM: 60 rows: OpenView() reads 23 entries; Last() Yes, row 60, 43 row trigger entries; GoToRecord(row 2), row 2, 6 row trigger entries; Next() Yes, row 3, 3 row trigger entries; Previous() Yes, row 2, 3 row trigger entries; ...
     var
         P: TestPage "LLG Plain";
         Row: Record "LLG Row";
@@ -1233,6 +1257,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Plain_60Rows_Row20()
+    // CLAIM: 60 rows: OpenView() reads 23 entries; Last() Yes, row 60, 43 row trigger entries; GoToRecord(row 20), row 20, 60 row trigger entries; Next() Yes, row 21, 3 row trigger entries; Previous() Yes, row 20, 3 row trigger entries; ...
     var
         P: TestPage "LLG Plain";
         Row: Record "LLG Row";
@@ -1279,6 +1304,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Plain_60Rows_Row21()
+    // CLAIM: 60 rows: OpenView() reads 23 entries; Last() Yes, row 60, 43 row trigger entries; GoToRecord(row 21), row 21, 63 row trigger entries; Next() Yes, row 22, 3 row trigger entries; Previous() Yes, row 21, 3 row trigger entries; ...
     var
         P: TestPage "LLG Plain";
         Row: Record "LLG Row";
@@ -1325,6 +1351,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Plain_60Rows_Row30()
+    // CLAIM: 60 rows: OpenView() reads 23 entries; Last() Yes, row 60, 43 row trigger entries; GoToRecord(row 30), row 30, 90 row trigger entries; Next() Yes, row 31, 3 row trigger entries; Previous() Yes, row 30, 3 row trigger entries; ...
     var
         P: TestPage "LLG Plain";
         Row: Record "LLG Row";
@@ -1371,6 +1398,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Plain_60Rows_Last()
+    // CLAIM: 60 rows: OpenView() reads 23 entries; Last() Yes, row 60, 43 row trigger entries; GoToRecord(row 60), row 60, 180 row trigger entries; Next() No, row 60, 0 row trigger entries; Previous() Yes, row 59, 3 row trigger entries; ...
     var
         P: TestPage "LLG Plain";
         Row: Record "LLG Row";
@@ -1417,6 +1445,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Plain_60Rows_Missing()
+    // CLAIM: 60 rows: OpenView() reads 23 entries; Last() Yes, row 60, 43 row trigger entries; GoToRecord(row 999), error TestRowNotFound, row 60, 180 row trigger entries
     var
         P: TestPage "LLG Plain";
         Row: Record "LLG Row";
@@ -1449,6 +1478,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Fn_41Rows_First()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToKey(1) Yes, row 1, 5 row trigger entries; Next() Yes, row 2, 5 row trigger entries; Previous() Yes, row 1, 5 row trigger entries; ...
     var
         P: TestPage "LLG Fn";
     begin
@@ -1510,6 +1540,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Fn_41Rows_Second()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToKey(2) Yes, row 2, 10 row trigger entries; Next() Yes, row 3, 5 row trigger entries; Previous() Yes, row 2, 5 row trigger entries; ...
     var
         P: TestPage "LLG Fn";
     begin
@@ -1571,6 +1602,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Fn_41Rows_Row20()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToKey(20) Yes, row 20, 100 row trigger entries; Next() Yes, row 21, 5 row trigger entries; Previous() Yes, row 20, 5 row trigger entries; ...
     var
         P: TestPage "LLG Fn";
     begin
@@ -1632,6 +1664,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Fn_41Rows_Row21()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToKey(21) Yes, row 21, 105 row trigger entries; Next() Yes, row 22, 5 row trigger entries; Previous() Yes, row 21, 5 row trigger entries; ...
     var
         P: TestPage "LLG Fn";
     begin
@@ -1693,6 +1726,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Fn_41Rows_Row30()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToKey(30) Yes, row 30, 150 row trigger entries; Next() Yes, row 31, 5 row trigger entries; Previous() Yes, row 30, 5 row trigger entries; ...
     var
         P: TestPage "LLG Fn";
     begin
@@ -1754,6 +1788,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Fn_41Rows_Last()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToKey(41) Yes, row 41, 205 row trigger entries; Next() No, row 41, 0 row trigger entries; Previous() Yes, row 40, 5 row trigger entries; ...
     var
         P: TestPage "LLG Fn";
     begin
@@ -1815,6 +1850,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Fn_41Rows_Missing()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToKey(999) No, row 41, 205 row trigger entries; Next() No, row 41, 0 row trigger entries; Previous() Yes, row 40, 5 row trigger entries; ...
     var
         P: TestPage "LLG Fn";
     begin
@@ -1876,6 +1912,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Fn_41Rows_First()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToRecord(row 1), row 1, 5 row trigger entries; Next() Yes, row 2, 5 row trigger entries; Previous() Yes, row 1, 5 row trigger entries; ...
     var
         P: TestPage "LLG Fn";
         Row: Record "LLG Row";
@@ -1938,6 +1975,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Fn_41Rows_Second()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToRecord(row 2), row 2, 10 row trigger entries; Next() Yes, row 3, 5 row trigger entries; Previous() Yes, row 2, 5 row trigger entries; ...
     var
         P: TestPage "LLG Fn";
         Row: Record "LLG Row";
@@ -2000,6 +2038,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Fn_41Rows_Row20()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToRecord(row 20), row 20, 100 row trigger entries; Next() Yes, row 21, 5 row trigger entries; Previous() Yes, row 20, 5 row trigger entries; ...
     var
         P: TestPage "LLG Fn";
         Row: Record "LLG Row";
@@ -2062,6 +2101,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Fn_41Rows_Row21()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToRecord(row 21), row 21, 105 row trigger entries; Next() Yes, row 22, 5 row trigger entries; Previous() Yes, row 21, 5 row trigger entries; ...
     var
         P: TestPage "LLG Fn";
         Row: Record "LLG Row";
@@ -2124,6 +2164,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Fn_41Rows_Row30()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToRecord(row 30), row 30, 150 row trigger entries; Next() Yes, row 31, 5 row trigger entries; Previous() Yes, row 30, 5 row trigger entries; ...
     var
         P: TestPage "LLG Fn";
         Row: Record "LLG Row";
@@ -2186,6 +2227,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Fn_41Rows_Last()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToRecord(row 41), row 41, 205 row trigger entries; Next() No, row 41, 0 row trigger entries; Previous() Yes, row 40, 5 row trigger entries; ...
     var
         P: TestPage "LLG Fn";
         Row: Record "LLG Row";
@@ -2248,6 +2290,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Fn_41Rows_Missing()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToRecord(row 999), error TestRowNotFound, row 41, 205 row trigger entries
     var
         P: TestPage "LLG Fn";
         Row: Record "LLG Row";
@@ -2280,6 +2323,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Fn_60Rows_First()
+    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 row trigger entries; GoToKey(1) Yes, row 1, 5 row trigger entries; Next() Yes, row 2, 5 row trigger entries; Previous() Yes, row 1, 5 row trigger entries; ...
     var
         P: TestPage "LLG Fn";
     begin
@@ -2341,6 +2385,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Fn_60Rows_Second()
+    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 row trigger entries; GoToKey(2) Yes, row 2, 10 row trigger entries; Next() Yes, row 3, 5 row trigger entries; Previous() Yes, row 2, 5 row trigger entries; ...
     var
         P: TestPage "LLG Fn";
     begin
@@ -2402,6 +2447,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Fn_60Rows_Row20()
+    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 row trigger entries; GoToKey(20) Yes, row 20, 100 row trigger entries; Next() Yes, row 21, 5 row trigger entries; Previous() Yes, row 20, 5 row trigger entries; ...
     var
         P: TestPage "LLG Fn";
     begin
@@ -2463,6 +2509,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Fn_60Rows_Row21()
+    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 row trigger entries; GoToKey(21) Yes, row 21, 105 row trigger entries; Next() Yes, row 22, 5 row trigger entries; Previous() Yes, row 21, 5 row trigger entries; ...
     var
         P: TestPage "LLG Fn";
     begin
@@ -2524,6 +2571,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Fn_60Rows_Row30()
+    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 row trigger entries; GoToKey(30) Yes, row 30, 150 row trigger entries; Next() Yes, row 31, 5 row trigger entries; Previous() Yes, row 30, 5 row trigger entries; ...
     var
         P: TestPage "LLG Fn";
     begin
@@ -2585,6 +2633,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Fn_60Rows_Last()
+    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 row trigger entries; GoToKey(60) Yes, row 60, 300 row trigger entries; Next() No, row 60, 0 row trigger entries; Previous() Yes, row 59, 5 row trigger entries; ...
     var
         P: TestPage "LLG Fn";
     begin
@@ -2646,6 +2695,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Fn_60Rows_Missing()
+    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 row trigger entries; GoToKey(999) No, row 60, 300 row trigger entries; Next() No, row 60, 0 row trigger entries; Previous() Yes, row 59, 5 row trigger entries; ...
     var
         P: TestPage "LLG Fn";
     begin
@@ -2707,6 +2757,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Fn_60Rows_First()
+    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 row trigger entries; GoToRecord(row 1), row 1, 5 row trigger entries; Next() Yes, row 2, 5 row trigger entries; Previous() Yes, row 1, 5 row trigger entries; ...
     var
         P: TestPage "LLG Fn";
         Row: Record "LLG Row";
@@ -2769,6 +2820,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Fn_60Rows_Second()
+    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 row trigger entries; GoToRecord(row 2), row 2, 10 row trigger entries; Next() Yes, row 3, 5 row trigger entries; Previous() Yes, row 2, 5 row trigger entries; ...
     var
         P: TestPage "LLG Fn";
         Row: Record "LLG Row";
@@ -2831,6 +2883,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Fn_60Rows_Row20()
+    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 row trigger entries; GoToRecord(row 20), row 20, 100 row trigger entries; Next() Yes, row 21, 5 row trigger entries; Previous() Yes, row 20, 5 row trigger entries; ...
     var
         P: TestPage "LLG Fn";
         Row: Record "LLG Row";
@@ -2893,6 +2946,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Fn_60Rows_Row21()
+    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 row trigger entries; GoToRecord(row 21), row 21, 105 row trigger entries; Next() Yes, row 22, 5 row trigger entries; Previous() Yes, row 21, 5 row trigger entries; ...
     var
         P: TestPage "LLG Fn";
         Row: Record "LLG Row";
@@ -2955,6 +3009,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Fn_60Rows_Row30()
+    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 row trigger entries; GoToRecord(row 30), row 30, 150 row trigger entries; Next() Yes, row 31, 5 row trigger entries; Previous() Yes, row 30, 5 row trigger entries; ...
     var
         P: TestPage "LLG Fn";
         Row: Record "LLG Row";
@@ -3017,6 +3072,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Fn_60Rows_Last()
+    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 row trigger entries; GoToRecord(row 60), row 60, 300 row trigger entries; Next() No, row 60, 0 row trigger entries; Previous() Yes, row 59, 5 row trigger entries; ...
     var
         P: TestPage "LLG Fn";
         Row: Record "LLG Row";
@@ -3079,6 +3135,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Fn_60Rows_Missing()
+    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 row trigger entries; GoToRecord(row 999), error TestRowNotFound, row 60, 300 row trigger entries
     var
         P: TestPage "LLG Fn";
         Row: Record "LLG Row";
@@ -3111,6 +3168,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Ext_41Rows_First()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToKey(1) Yes, row 1, 5 row trigger entries; Next() Yes, row 2, 5 row trigger entries; Previous() Yes, row 1, 5 row trigger entries; ...
     var
         P: TestPage "LLG Ext Base";
     begin
@@ -3172,6 +3230,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Ext_41Rows_Second()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToKey(2) Yes, row 2, 10 row trigger entries; Next() Yes, row 3, 5 row trigger entries; Previous() Yes, row 2, 5 row trigger entries; ...
     var
         P: TestPage "LLG Ext Base";
     begin
@@ -3233,6 +3292,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Ext_41Rows_Row20()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToKey(20) Yes, row 20, 100 row trigger entries; Next() Yes, row 21, 5 row trigger entries; Previous() Yes, row 20, 5 row trigger entries; ...
     var
         P: TestPage "LLG Ext Base";
     begin
@@ -3294,6 +3354,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Ext_41Rows_Row21()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToKey(21) Yes, row 21, 105 row trigger entries; Next() Yes, row 22, 5 row trigger entries; Previous() Yes, row 21, 5 row trigger entries; ...
     var
         P: TestPage "LLG Ext Base";
     begin
@@ -3355,6 +3416,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Ext_41Rows_Row30()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToKey(30) Yes, row 30, 150 row trigger entries; Next() Yes, row 31, 5 row trigger entries; Previous() Yes, row 30, 5 row trigger entries; ...
     var
         P: TestPage "LLG Ext Base";
     begin
@@ -3416,6 +3478,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Ext_41Rows_Last()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToKey(41) Yes, row 41, 205 row trigger entries; Next() No, row 41, 0 row trigger entries; Previous() Yes, row 40, 5 row trigger entries; ...
     var
         P: TestPage "LLG Ext Base";
     begin
@@ -3477,6 +3540,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Ext_41Rows_Missing()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToKey(999) No, row 41, 205 row trigger entries; Next() No, row 41, 0 row trigger entries; Previous() Yes, row 40, 5 row trigger entries; ...
     var
         P: TestPage "LLG Ext Base";
     begin
@@ -3538,6 +3602,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Ext_41Rows_First()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToRecord(row 1), row 1, 5 row trigger entries; Next() Yes, row 2, 5 row trigger entries; Previous() Yes, row 1, 5 row trigger entries; ...
     var
         P: TestPage "LLG Ext Base";
         Row: Record "LLG Row";
@@ -3600,6 +3665,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Ext_41Rows_Second()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToRecord(row 2), row 2, 10 row trigger entries; Next() Yes, row 3, 5 row trigger entries; Previous() Yes, row 2, 5 row trigger entries; ...
     var
         P: TestPage "LLG Ext Base";
         Row: Record "LLG Row";
@@ -3662,6 +3728,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Ext_41Rows_Row20()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToRecord(row 20), row 20, 100 row trigger entries; Next() Yes, row 21, 5 row trigger entries; Previous() Yes, row 20, 5 row trigger entries; ...
     var
         P: TestPage "LLG Ext Base";
         Row: Record "LLG Row";
@@ -3724,6 +3791,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Ext_41Rows_Row21()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToRecord(row 21), row 21, 105 row trigger entries; Next() Yes, row 22, 5 row trigger entries; Previous() Yes, row 21, 5 row trigger entries; ...
     var
         P: TestPage "LLG Ext Base";
         Row: Record "LLG Row";
@@ -3786,6 +3854,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Ext_41Rows_Row30()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToRecord(row 30), row 30, 150 row trigger entries; Next() Yes, row 31, 5 row trigger entries; Previous() Yes, row 30, 5 row trigger entries; ...
     var
         P: TestPage "LLG Ext Base";
         Row: Record "LLG Row";
@@ -3848,6 +3917,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Ext_41Rows_Last()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToRecord(row 41), row 41, 205 row trigger entries; Next() No, row 41, 0 row trigger entries; Previous() Yes, row 40, 5 row trigger entries; ...
     var
         P: TestPage "LLG Ext Base";
         Row: Record "LLG Row";
@@ -3910,6 +3980,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Ext_41Rows_Missing()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToRecord(row 999), error TestRowNotFound, row 41, 205 row trigger entries
     var
         P: TestPage "LLG Ext Base";
         Row: Record "LLG Row";
@@ -3942,6 +4013,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Ext_60Rows_First()
+    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 row trigger entries; GoToKey(1) Yes, row 1, 5 row trigger entries; Next() Yes, row 2, 5 row trigger entries; Previous() Yes, row 1, 5 row trigger entries; ...
     var
         P: TestPage "LLG Ext Base";
     begin
@@ -4003,6 +4075,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Ext_60Rows_Second()
+    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 row trigger entries; GoToKey(2) Yes, row 2, 10 row trigger entries; Next() Yes, row 3, 5 row trigger entries; Previous() Yes, row 2, 5 row trigger entries; ...
     var
         P: TestPage "LLG Ext Base";
     begin
@@ -4064,6 +4137,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Ext_60Rows_Row20()
+    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 row trigger entries; GoToKey(20) Yes, row 20, 100 row trigger entries; Next() Yes, row 21, 5 row trigger entries; Previous() Yes, row 20, 5 row trigger entries; ...
     var
         P: TestPage "LLG Ext Base";
     begin
@@ -4125,6 +4199,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Ext_60Rows_Row21()
+    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 row trigger entries; GoToKey(21) Yes, row 21, 105 row trigger entries; Next() Yes, row 22, 5 row trigger entries; Previous() Yes, row 21, 5 row trigger entries; ...
     var
         P: TestPage "LLG Ext Base";
     begin
@@ -4186,6 +4261,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Ext_60Rows_Row30()
+    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 row trigger entries; GoToKey(30) Yes, row 30, 150 row trigger entries; Next() Yes, row 31, 5 row trigger entries; Previous() Yes, row 30, 5 row trigger entries; ...
     var
         P: TestPage "LLG Ext Base";
     begin
@@ -4247,6 +4323,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Ext_60Rows_Last()
+    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 row trigger entries; GoToKey(60) Yes, row 60, 300 row trigger entries; Next() No, row 60, 0 row trigger entries; Previous() Yes, row 59, 5 row trigger entries; ...
     var
         P: TestPage "LLG Ext Base";
     begin
@@ -4308,6 +4385,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKey_Ext_60Rows_Missing()
+    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 row trigger entries; GoToKey(999) No, row 60, 300 row trigger entries; Next() No, row 60, 0 row trigger entries; Previous() Yes, row 59, 5 row trigger entries; ...
     var
         P: TestPage "LLG Ext Base";
     begin
@@ -4369,6 +4447,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Ext_60Rows_First()
+    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 row trigger entries; GoToRecord(row 1), row 1, 5 row trigger entries; Next() Yes, row 2, 5 row trigger entries; Previous() Yes, row 1, 5 row trigger entries; ...
     var
         P: TestPage "LLG Ext Base";
         Row: Record "LLG Row";
@@ -4431,6 +4510,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Ext_60Rows_Second()
+    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 row trigger entries; GoToRecord(row 2), row 2, 10 row trigger entries; Next() Yes, row 3, 5 row trigger entries; Previous() Yes, row 2, 5 row trigger entries; ...
     var
         P: TestPage "LLG Ext Base";
         Row: Record "LLG Row";
@@ -4493,6 +4573,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Ext_60Rows_Row20()
+    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 row trigger entries; GoToRecord(row 20), row 20, 100 row trigger entries; Next() Yes, row 21, 5 row trigger entries; Previous() Yes, row 20, 5 row trigger entries; ...
     var
         P: TestPage "LLG Ext Base";
         Row: Record "LLG Row";
@@ -4555,6 +4636,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Ext_60Rows_Row21()
+    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 row trigger entries; GoToRecord(row 21), row 21, 105 row trigger entries; Next() Yes, row 22, 5 row trigger entries; Previous() Yes, row 21, 5 row trigger entries; ...
     var
         P: TestPage "LLG Ext Base";
         Row: Record "LLG Row";
@@ -4617,6 +4699,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Ext_60Rows_Row30()
+    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 row trigger entries; GoToRecord(row 30), row 30, 150 row trigger entries; Next() Yes, row 31, 5 row trigger entries; Previous() Yes, row 30, 5 row trigger entries; ...
     var
         P: TestPage "LLG Ext Base";
         Row: Record "LLG Row";
@@ -4679,6 +4762,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Ext_60Rows_Last()
+    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 row trigger entries; GoToRecord(row 60), row 60, 300 row trigger entries; Next() No, row 60, 0 row trigger entries; Previous() Yes, row 59, 5 row trigger entries; ...
     var
         P: TestPage "LLG Ext Base";
         Row: Record "LLG Row";
@@ -4741,6 +4825,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToRec_Ext_60Rows_Missing()
+    // CLAIM: 60 rows: OpenView() reads 45 entries; Last() Yes, row 60, 85 row trigger entries; GoToRecord(row 999), error TestRowNotFound, row 60, 300 row trigger entries
     var
         P: TestPage "LLG Ext Base";
         Row: Record "LLG Row";
@@ -4773,6 +4858,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKeySeq_Plain_41Rows_Last_G30_G10()
+    // CLAIM: 41 rows: OpenView() reads 23 entries; Last() Yes, row 41, 24 row trigger entries; GoToKey(30) Yes, row 30, 90 row trigger entries; GoToKey(10) Yes, row 10, 30 row trigger entries
     var
         P: TestPage "LLG Plain";
     begin
@@ -4806,6 +4892,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKeySeq_Plain_41Rows_Last_G10_G30()
+    // CLAIM: 41 rows: OpenView() reads 23 entries; Last() Yes, row 41, 24 row trigger entries; GoToKey(10) Yes, row 10, 30 row trigger entries; GoToKey(30) Yes, row 30, 90 row trigger entries
     var
         P: TestPage "LLG Plain";
     begin
@@ -4839,6 +4926,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKeySeq_Plain_41Rows_Last_G30_G999()
+    // CLAIM: 41 rows: OpenView() reads 23 entries; Last() Yes, row 41, 24 row trigger entries; GoToKey(30) Yes, row 30, 90 row trigger entries; GoToKey(999) No, row 30, 126 row trigger entries
     var
         P: TestPage "LLG Plain";
     begin
@@ -4872,6 +4960,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKeySeq_Plain_41Rows_Last_G5_First_G3()
+    // CLAIM: 41 rows: OpenView() reads 23 entries; Last() Yes, row 41, 24 row trigger entries; GoToKey(5) Yes, row 5, 15 row trigger entries; First() Yes, row 1, 3 row trigger entries; GoToKey(3) Yes, row 3, 6 row trigger entries
     var
         P: TestPage "LLG Plain";
     begin
@@ -4911,6 +5000,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKeySeq_Plain_41Rows_Last_G30_Next_G32()
+    // CLAIM: 41 rows: OpenView() reads 23 entries; Last() Yes, row 41, 24 row trigger entries; GoToKey(30) Yes, row 30, 90 row trigger entries; Next() Yes, row 31, 3 row trigger entries; GoToKey(32) Yes, row 32, 96 row trigger entries
     var
         P: TestPage "LLG Plain";
     begin
@@ -4950,6 +5040,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKeySeq_Plain_41Rows_Open_G30()
+    // CLAIM: 41 rows: OpenView() reads 23 entries; GoToKey(30) Yes, row 30, 108 row trigger entries
     var
         P: TestPage "LLG Plain";
     begin
@@ -4971,6 +5062,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKeySeq_Plain_41Rows_Open_G41()
+    // CLAIM: 41 rows: OpenView() reads 23 entries; GoToKey(41) Yes, row 41, 143 row trigger entries
     var
         P: TestPage "LLG Plain";
     begin
@@ -4992,6 +5084,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKeySeq_Plain_41Rows_Open_G999()
+    // CLAIM: 41 rows: OpenView() reads 23 entries; GoToKey(999) No, row 1, 146 row trigger entries
     var
         P: TestPage "LLG Plain";
     begin
@@ -5013,6 +5106,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKeySeq_Plain_41Rows_Open_G5_G30()
+    // CLAIM: 41 rows: OpenView() reads 23 entries; GoToKey(5) Yes, row 5, 12 row trigger entries; GoToKey(30) Yes, row 30, 111 row trigger entries
     var
         P: TestPage "LLG Plain";
     begin
@@ -5040,6 +5134,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKeySeq_Fn_41Rows_Last_G30_G10()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToKey(30) Yes, row 30, 150 row trigger entries; GoToKey(10) Yes, row 10, 50 row trigger entries
     var
         P: TestPage "LLG Fn";
     begin
@@ -5081,6 +5176,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKeySeq_Fn_41Rows_Last_G10_G30()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToKey(10) Yes, row 10, 50 row trigger entries; GoToKey(30) Yes, row 30, 150 row trigger entries
     var
         P: TestPage "LLG Fn";
     begin
@@ -5122,6 +5218,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKeySeq_Fn_41Rows_Last_G30_G999()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToKey(30) Yes, row 30, 150 row trigger entries; GoToKey(999) No, row 30, 210 row trigger entries
     var
         P: TestPage "LLG Fn";
     begin
@@ -5163,6 +5260,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKeySeq_Fn_41Rows_Last_G5_First_G3()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToKey(5) Yes, row 5, 25 row trigger entries; First() Yes, row 1, 5 row trigger entries; GoToKey(3) Yes, row 3, 10 row trigger entries
     var
         P: TestPage "LLG Fn";
     begin
@@ -5214,6 +5312,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKeySeq_Fn_41Rows_Last_G30_Next_G32()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToKey(30) Yes, row 30, 150 row trigger entries; Next() Yes, row 31, 5 row trigger entries; GoToKey(32) Yes, row 32, 160 row trigger entries
     var
         P: TestPage "LLG Fn";
     begin
@@ -5265,6 +5364,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKeySeq_Fn_41Rows_Open_G30()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; GoToKey(30) Yes, row 30, 186 row trigger entries
     var
         P: TestPage "LLG Fn";
     begin
@@ -5290,6 +5390,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKeySeq_Fn_41Rows_Open_G41()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; GoToKey(41) Yes, row 41, 244 row trigger entries
     var
         P: TestPage "LLG Fn";
     begin
@@ -5315,6 +5416,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKeySeq_Fn_41Rows_Open_G999()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; GoToKey(999) No, row 1, 249 row trigger entries
     var
         P: TestPage "LLG Fn";
     begin
@@ -5340,6 +5442,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKeySeq_Fn_41Rows_Open_G5_G30()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; GoToKey(5) Yes, row 5, 20 row trigger entries; GoToKey(30) Yes, row 30, 191 row trigger entries
     var
         P: TestPage "LLG Fn";
     begin
@@ -5375,6 +5478,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKeySeq_Ext_41Rows_Last_G30_G10()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToKey(30) Yes, row 30, 150 row trigger entries; GoToKey(10) Yes, row 10, 50 row trigger entries
     var
         P: TestPage "LLG Ext Base";
     begin
@@ -5416,6 +5520,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKeySeq_Ext_41Rows_Last_G10_G30()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToKey(10) Yes, row 10, 50 row trigger entries; GoToKey(30) Yes, row 30, 150 row trigger entries
     var
         P: TestPage "LLG Ext Base";
     begin
@@ -5457,6 +5562,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKeySeq_Ext_41Rows_Last_G30_G999()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToKey(30) Yes, row 30, 150 row trigger entries; GoToKey(999) No, row 30, 210 row trigger entries
     var
         P: TestPage "LLG Ext Base";
     begin
@@ -5498,6 +5604,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKeySeq_Ext_41Rows_Last_G5_First_G3()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToKey(5) Yes, row 5, 25 row trigger entries; First() Yes, row 1, 5 row trigger entries; GoToKey(3) Yes, row 3, 10 row trigger entries
     var
         P: TestPage "LLG Ext Base";
     begin
@@ -5549,6 +5656,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKeySeq_Ext_41Rows_Last_G30_Next_G32()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; GoToKey(30) Yes, row 30, 150 row trigger entries; Next() Yes, row 31, 5 row trigger entries; GoToKey(32) Yes, row 32, 160 row trigger entries
     var
         P: TestPage "LLG Ext Base";
     begin
@@ -5600,6 +5708,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKeySeq_Ext_41Rows_Open_G30()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; GoToKey(30) Yes, row 30, 186 row trigger entries
     var
         P: TestPage "LLG Ext Base";
     begin
@@ -5625,6 +5734,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKeySeq_Ext_41Rows_Open_G41()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; GoToKey(41) Yes, row 41, 244 row trigger entries
     var
         P: TestPage "LLG Ext Base";
     begin
@@ -5650,6 +5760,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKeySeq_Ext_41Rows_Open_G999()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; GoToKey(999) No, row 1, 249 row trigger entries
     var
         P: TestPage "LLG Ext Base";
     begin
@@ -5675,6 +5786,7 @@ codeunit 95231 "LLG GoTo Tests"
 
     [Test]
     procedure GoToKeySeq_Ext_41Rows_Open_G5_G30()
+    // CLAIM: 41 rows: OpenView() reads 45 entries; GoToKey(5) Yes, row 5, 20 row trigger entries; GoToKey(30) Yes, row 30, 191 row trigger entries
     var
         P: TestPage "LLG Ext Base";
     begin
