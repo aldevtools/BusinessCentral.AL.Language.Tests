@@ -8,14 +8,23 @@
 //   Variants of the bad rows: 1 undeclared attribute, 2 and 3 element name that differs in case or in one letter, 4 foreign namespace prefix on the row,
 //   5 extra child element, 6 missing field element, 7 element nested in a field, 8 text child in the row, 9 clean rows, 10 value too long for the field,
 //   11 empty field element, 12 duplicate key. Break at row 1, 2 and 5 of 3 or 10 rows, and only the last row bad.
+//   Malformed tails (the XML parser, not the schema, finds the error; 10 tests, each with Break from OnBeforeInsertRecord at row 1 of 3 and of 10 rows and at row 5 of 10,
+//   from OnAfterInsertRecord at row 1 and 5 of 10, and a control without Break): end tag that does not match, in the last row or in the row after the
+//   Break; element not closed; document truncated in the last row or in the row after the Break; root end tag missing; text after the root end tag; a second
+//   root element; and, as controls that are well formed, a comment and blanks after the root end tag.
 // Results: Break stops the inserts but not the scan of the document. The import keeps reading the rest of the document after Break and validates it against the
 //   schema: a schema error in any later row (variants 1 to 8) raises (result No, the schema message of that row) and rolls back every row of the import, including
 //   the rows inserted before the Break; this holds when only the last row is bad and when Break is called from OnAfterInsertRecord. Without a schema error the
 //   import ends with Yes: with Break from OnBeforeInsertRecord of row N the rows before N are stored, row N is not stored and no later trigger runs; with Break from
 //   OnAfterInsertRecord row N is stored. Errors about the data of a later row (value too long, empty field, duplicate key; variants 10 to 12) do not raise,
 //   because no later row is inserted.
+//   A document that is not well formed after Break raises too, with the same result and parser message as the cell without Break (the control of each
+//   test), and rolls back every row of the import: every Break cell gives the message of the control for the document it reads (the bad row of the document is the one after the Break row in the next-row tests). The triggers up to the Break run and no
+//   later one, so the parser reads the document as a stream and Break stops the inserts, not the reading. A comment or blanks after the root end tag are
+//   well formed and end with Yes like a clean tail. See LTP170FlowTests.Codeunit.al (datatypes/xmlport/break) for Break and Quit inside OnAfterGetRecord.
 // BC versions: 27, 28, 29
 
+// local object: the table the import fills; no shared fixture logs its OnInsert for the test.
 table 75542 "XP BK Item"
 {
     DataClassification = SystemMetadata;
@@ -34,6 +43,7 @@ table 75542 "XP BK Item"
     end;
 }
 
+// local object: the trace and settings of the import (documents, break row, port); SingleInstance state of this probe.
 codeunit 75543 "XP BK Cfg"
 {
     SingleInstance = true;
@@ -100,6 +110,7 @@ codeunit 75543 "XP BK Cfg"
     end;
 }
 
+// local object: runs the import through Codeunit.Run so the error can be read.
 codeunit 75544 "XP BK Runner"
 {
     trigger OnRun()
@@ -116,6 +127,7 @@ codeunit 75544 "XP BK Runner"
     end;
 }
 
+// local object: the port whose insert triggers call Break.
 xmlport 75545 "XP BK Port"
 {
     Format = Xml;
@@ -153,6 +165,7 @@ xmlport 75545 "XP BK Port"
     }
 }
 
+// local object: the test codeunit of the objects above.
 codeunit 75546 "XP BK Tests"
 {
     Subtype = Test;
@@ -513,69 +526,129 @@ codeunit 75546 "XP BK Tests"
     procedure Import_BreakThenMalformed_MismatchedEndTagLast()
     begin
         Malformed('mm_last');
-        Observer.Finish();
+        Observer.Expect('mm_last 3/1 before', 'No|The ''Item'' start tag on line 1 position 95 does not match the end tag of ''Itm''. Line 1, position 132.|rows=|log=B:C1;');
+        Observer.Expect('mm_last 10/1 before', 'No|The ''Item'' start tag on line 1 position 396 does not match the end tag of ''Itm''. Line 1, position 435.|rows=|log=B:C1;');
+        Observer.Expect('mm_last 10/5 before', 'No|The ''Item'' start tag on line 1 position 396 does not match the end tag of ''Itm''. Line 1, position 435.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;');
+        Observer.Expect('mm_last 10/1 after', 'No|The ''Item'' start tag on line 1 position 396 does not match the end tag of ''Itm''. Line 1, position 435.|rows=|log=B:C1;T:C1;A:C1;');
+        Observer.Expect('mm_last 10/5 after', 'No|The ''Item'' start tag on line 1 position 396 does not match the end tag of ''Itm''. Line 1, position 435.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;T:C5;A:C5;');
+        Observer.Expect('mm_last no break 10', 'No|The ''Item'' start tag on line 1 position 396 does not match the end tag of ''Itm''. Line 1, position 435.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;T:C5;A:C5;B:C6;T:C6;A:C6;B:C7;T:C7;A:C7;B:C8;T:C8;A:C8;B:C9;T:C9;A:C9;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Import_BreakThenMalformed_MismatchedEndTagNextRow()
     begin
         Malformed('mm_next');
-        Observer.Finish();
+        Observer.Expect('mm_next 3/1 before', 'No|The ''Item'' start tag on line 1 position 52 does not match the end tag of ''Itm''. Line 1, position 89.|rows=|log=B:C1;');
+        Observer.Expect('mm_next 10/1 before', 'No|The ''Item'' start tag on line 1 position 52 does not match the end tag of ''Itm''. Line 1, position 89.|rows=|log=B:C1;');
+        Observer.Expect('mm_next 10/5 before', 'No|The ''Item'' start tag on line 1 position 224 does not match the end tag of ''Itm''. Line 1, position 261.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;');
+        Observer.Expect('mm_next 10/1 after', 'No|The ''Item'' start tag on line 1 position 52 does not match the end tag of ''Itm''. Line 1, position 89.|rows=|log=B:C1;T:C1;A:C1;');
+        Observer.Expect('mm_next 10/5 after', 'No|The ''Item'' start tag on line 1 position 224 does not match the end tag of ''Itm''. Line 1, position 261.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;T:C5;A:C5;');
+        Observer.Expect('mm_next no break 10', 'No|The ''Item'' start tag on line 1 position 224 does not match the end tag of ''Itm''. Line 1, position 261.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;T:C5;A:C5;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Import_BreakThenMalformed_UnclosedElementLast()
     begin
         Malformed('unc_last');
-        Observer.Finish();
+        Observer.Expect('unc_last 3/1 before', 'No|The ''Name'' start tag on line 1 position 116 does not match the end tag of ''Item''. Line 1, position 125.|rows=|log=B:C1;');
+        Observer.Expect('unc_last 10/1 before', 'No|The ''Name'' start tag on line 1 position 418 does not match the end tag of ''Item''. Line 1, position 428.|rows=|log=B:C1;');
+        Observer.Expect('unc_last 10/5 before', 'No|The ''Name'' start tag on line 1 position 418 does not match the end tag of ''Item''. Line 1, position 428.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;');
+        Observer.Expect('unc_last 10/1 after', 'No|The ''Name'' start tag on line 1 position 418 does not match the end tag of ''Item''. Line 1, position 428.|rows=|log=B:C1;T:C1;A:C1;');
+        Observer.Expect('unc_last 10/5 after', 'No|The ''Name'' start tag on line 1 position 418 does not match the end tag of ''Item''. Line 1, position 428.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;T:C5;A:C5;');
+        Observer.Expect('unc_last no break 10', 'No|The ''Name'' start tag on line 1 position 418 does not match the end tag of ''Item''. Line 1, position 428.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;T:C5;A:C5;B:C6;T:C6;A:C6;B:C7;T:C7;A:C7;B:C8;T:C8;A:C8;B:C9;T:C9;A:C9;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Import_BreakThenMalformed_TruncatedInLastRow()
     begin
         Malformed('trunc_last');
-        Observer.Finish();
+        Observer.Expect('trunc_last 3/1 before', 'No|Unexpected end of file has occurred. The following elements are not closed: Code, Item, Items. Line 1, position 108.|rows=|log=B:C1;');
+        Observer.Expect('trunc_last 10/1 before', 'No|Unexpected end of file has occurred. The following elements are not closed: Code, Item, Items. Line 1, position 410.|rows=|log=B:C1;');
+        Observer.Expect('trunc_last 10/5 before', 'No|Unexpected end of file has occurred. The following elements are not closed: Code, Item, Items. Line 1, position 410.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;');
+        Observer.Expect('trunc_last 10/1 after', 'No|Unexpected end of file has occurred. The following elements are not closed: Code, Item, Items. Line 1, position 410.|rows=|log=B:C1;T:C1;A:C1;');
+        Observer.Expect('trunc_last 10/5 after', 'No|Unexpected end of file has occurred. The following elements are not closed: Code, Item, Items. Line 1, position 410.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;T:C5;A:C5;');
+        Observer.Expect('trunc_last no break 10', 'No|Unexpected end of file has occurred. The following elements are not closed: Code, Item, Items. Line 1, position 410.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;T:C5;A:C5;B:C6;T:C6;A:C6;B:C7;T:C7;A:C7;B:C8;T:C8;A:C8;B:C9;T:C9;A:C9;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Import_BreakThenMalformed_TruncatedInNextRow()
     begin
         Malformed('trunc_next');
-        Observer.Finish();
+        Observer.Expect('trunc_next 3/1 before', 'No|Unexpected end of file while parsing Name has occurred. Line 1, position 75.|rows=|log=B:C1;');
+        Observer.Expect('trunc_next 10/1 before', 'No|Unexpected end of file while parsing Name has occurred. Line 1, position 75.|rows=|log=B:C1;');
+        Observer.Expect('trunc_next 10/5 before', 'No|Unexpected end of file while parsing Name has occurred. Line 1, position 247.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;');
+        Observer.Expect('trunc_next 10/1 after', 'No|Unexpected end of file while parsing Name has occurred. Line 1, position 75.|rows=|log=B:C1;T:C1;A:C1;');
+        Observer.Expect('trunc_next 10/5 after', 'No|Unexpected end of file while parsing Name has occurred. Line 1, position 247.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;T:C5;A:C5;');
+        Observer.Expect('trunc_next no break 10', 'No|Unexpected end of file while parsing Name has occurred. Line 1, position 247.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;T:C5;A:C5;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Import_BreakThenMalformed_MissingRootEnd()
     begin
         Malformed('noroot');
-        Observer.Finish();
+        Observer.Expect('noroot 3/1 before', 'No|Unexpected end of file has occurred. The following elements are not closed: Items. Line 1, position 137.|rows=|log=B:C1;');
+        Observer.Expect('noroot 10/1 before', 'No|Unexpected end of file has occurred. The following elements are not closed: Items. Line 1, position 440.|rows=|log=B:C1;');
+        Observer.Expect('noroot 10/5 before', 'No|Unexpected end of file has occurred. The following elements are not closed: Items. Line 1, position 440.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;');
+        Observer.Expect('noroot 10/1 after', 'No|Unexpected end of file has occurred. The following elements are not closed: Items. Line 1, position 440.|rows=|log=B:C1;T:C1;A:C1;');
+        Observer.Expect('noroot 10/5 after', 'No|Unexpected end of file has occurred. The following elements are not closed: Items. Line 1, position 440.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;T:C5;A:C5;');
+        Observer.Expect('noroot no break 10', 'No|Unexpected end of file has occurred. The following elements are not closed: Items. Line 1, position 440.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;T:C5;A:C5;B:C6;T:C6;A:C6;B:C7;T:C7;A:C7;B:C8;T:C8;A:C8;B:C9;T:C9;A:C9;B:C10;T:C10;A:C10;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Import_BreakThenMalformed_TextAfterRoot()
     begin
         Malformed('text_after');
-        Observer.Finish();
+        Observer.Expect('text_after 3/1 before', 'No|Data at the root level is invalid. Line 1, position 145.|rows=|log=B:C1;');
+        Observer.Expect('text_after 10/1 before', 'No|Data at the root level is invalid. Line 1, position 448.|rows=|log=B:C1;');
+        Observer.Expect('text_after 10/5 before', 'No|Data at the root level is invalid. Line 1, position 448.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;');
+        Observer.Expect('text_after 10/1 after', 'No|Data at the root level is invalid. Line 1, position 448.|rows=|log=B:C1;T:C1;A:C1;');
+        Observer.Expect('text_after 10/5 after', 'No|Data at the root level is invalid. Line 1, position 448.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;T:C5;A:C5;');
+        Observer.Expect('text_after no break 10', 'No|Data at the root level is invalid. Line 1, position 448.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;T:C5;A:C5;B:C6;T:C6;A:C6;B:C7;T:C7;A:C7;B:C8;T:C8;A:C8;B:C9;T:C9;A:C9;B:C10;T:C10;A:C10;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Import_BreakThenMalformed_SecondRootAfterRoot()
     begin
         Malformed('root_after');
-        Observer.Finish();
+        Observer.Expect('root_after 3/1 before', 'No|There are multiple root elements. Line 1, position 146.|rows=|log=B:C1;');
+        Observer.Expect('root_after 10/1 before', 'No|There are multiple root elements. Line 1, position 449.|rows=|log=B:C1;');
+        Observer.Expect('root_after 10/5 before', 'No|There are multiple root elements. Line 1, position 449.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;');
+        Observer.Expect('root_after 10/1 after', 'No|There are multiple root elements. Line 1, position 449.|rows=|log=B:C1;T:C1;A:C1;');
+        Observer.Expect('root_after 10/5 after', 'No|There are multiple root elements. Line 1, position 449.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;T:C5;A:C5;');
+        Observer.Expect('root_after no break 10', 'No|There are multiple root elements. Line 1, position 449.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;T:C5;A:C5;B:C6;T:C6;A:C6;B:C7;T:C7;A:C7;B:C8;T:C8;A:C8;B:C9;T:C9;A:C9;B:C10;T:C10;A:C10;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Import_BreakThenMalformed_CommentAfterRoot()
     begin
         Malformed('comment_after');
-        Observer.Finish();
+        Observer.Expect('comment_after 3/1 before', 'Yes||rows=|log=B:C1;');
+        Observer.Expect('comment_after 10/1 before', 'Yes||rows=|log=B:C1;');
+        Observer.Expect('comment_after 10/5 before', 'Yes||rows=C1,C2,C3,C4,|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;');
+        Observer.Expect('comment_after 10/1 after', 'Yes||rows=C1,|log=B:C1;T:C1;A:C1;');
+        Observer.Expect('comment_after 10/5 after', 'Yes||rows=C1,C2,C3,C4,C5,|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;T:C5;A:C5;');
+        Observer.Expect('comment_after no break 10', 'Yes||rows=C1,C10,C2,C3,C4,C5,C6,C7,C8,C9,|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;T:C5;A:C5;B:C6;T:C6;A:C6;B:C7;T:C7;A:C7;B:C8;T:C8;A:C8;B:C9;T:C9;A:C9;B:C10;T:C10;A:C10;');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Import_BreakThenMalformed_BlanksAfterRoot()
     begin
         Malformed('ws_after');
-        Observer.Finish();
+        Observer.Expect('ws_after 3/1 before', 'Yes||rows=|log=B:C1;');
+        Observer.Expect('ws_after 10/1 before', 'Yes||rows=|log=B:C1;');
+        Observer.Expect('ws_after 10/5 before', 'Yes||rows=C1,C2,C3,C4,|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;');
+        Observer.Expect('ws_after 10/1 after', 'Yes||rows=C1,|log=B:C1;T:C1;A:C1;');
+        Observer.Expect('ws_after 10/5 after', 'Yes||rows=C1,C2,C3,C4,C5,|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;T:C5;A:C5;');
+        Observer.Expect('ws_after no break 10', 'Yes||rows=C1,C10,C2,C3,C4,C5,C6,C7,C8,C9,|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;T:C5;A:C5;B:C6;T:C6;A:C6;B:C7;T:C7;A:C7;B:C8;T:C8;A:C8;B:C9;T:C9;A:C9;B:C10;T:C10;A:C10;');
+        Observer.Verify();
     end;
 }
