@@ -28,6 +28,8 @@
 //   - Not measurable: a typed handler on Field.Lookup raises a CLR TargetParameterCountException on all three versions.
 //   - A List host (own source table) with a TestPage handler OK() in a run form of lookup mode: the call fails with 'The built-in action = OK
 //     is not found on the page' for host pages whose parts use the host's own table; not measured further.
+// Not repeated here: the handler-error cells of a Card host whose parts are only ListPart or CardPart with both close triggers and no event or
+//   extension (all run forms, every refusal position). Corpus pull request 2390 (ModalFormsParts.al, ModalLookupParts.al) measures them.
 // BC versions: 27.5, 28.5, 29.0
 
 codeunit 75576 "LT MX Close Events A"
@@ -75,26 +77,6 @@ codeunit 75576 "LT MX Close Events A"
         Observer.Verify();
     end;
 
-    // CLAIM: host TNN with parts LTNN; Err VarPlain -> run|code=Dialog trace=1LTNN.q(None)|H.q(OK)|1LTNN.c|H.c
-    [Test]
-    [HandlerFunctions('HEr0')]
-    procedure HTNN_LTNN_Err_VarPlain()
-    var
-        Observer: Codeunit "Probe Observer";
-        T: Codeunit "LT MX Trace";
-        P: Page "LT MX H0";
-        Act: Action;
-    begin
-
-        T.Reset('', '');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'Handler failure');
-        Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', '1LTNN.q(None)|H.q(OK)|1LTNN.c|H.c');
-        Observer.Verify();
-    end;
 
     // CLAIM: host TNN with parts LTNE; Ok VarAct -> act=OK trace=1LTNE.q(None)|1LTNE.xq(None)|H.q(OK)|1LTNE.c|1LTNE.xc|H.c
     [Test]
@@ -731,26 +713,6 @@ codeunit 75576 "LT MX Close Events A"
         Observer.Verify();
     end;
 
-    // CLAIM: host TNN with parts KTNN; Err VarPlain -> run|code=Dialog trace=1KTNN.q(None)|H.q(OK)|1KTNN.c|H.c
-    [Test]
-    [HandlerFunctions('HEr16')]
-    procedure HTNN_KTNN_Err_VarPlain()
-    var
-        Observer: Codeunit "Probe Observer";
-        T: Codeunit "LT MX Trace";
-        P: Page "LT MX H16";
-        Act: Action;
-    begin
-
-        T.Reset('', '');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'Handler failure');
-        Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', '1KTNN.q(None)|H.q(OK)|1KTNN.c|H.c');
-        Observer.Verify();
-    end;
 
     // CLAIM: host TNN with parts KTBN; Ok VarAct -> act=OK trace=1KTBN.q(None)|1KTBN.qe(Yes)|H.q(OK)|1KTBN.c|1KTBN.ce|H.c
     [Test]
@@ -874,26 +836,6 @@ codeunit 75576 "LT MX Close Events A"
         Observer.Verify();
     end;
 
-    // CLAIM: host TNN with parts LTNN,LTNN; Err VarPlain -> run|code=Dialog trace=2LTNN.q(None)|1LTNN.q(None)|H.q(OK)|2LTNN.c|1LTNN.c|H.c
-    [Test]
-    [HandlerFunctions('HEr32')]
-    procedure HTNN_LTNN_LTNN_Err_VarPlain()
-    var
-        Observer: Codeunit "Probe Observer";
-        T: Codeunit "LT MX Trace";
-        P: Page "LT MX H32";
-        Act: Action;
-    begin
-
-        T.Reset('', '');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'Handler failure');
-        Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', '2LTNN.q(None)|1LTNN.q(None)|H.q(OK)|2LTNN.c|1LTNN.c|H.c');
-        Observer.Verify();
-    end;
 
     // CLAIM: host TNN with parts LTNN,LTBN; Ok VarAct -> act=OK trace=2LTBN.q(None)|2LTBN.qe(Yes)|1LTNN.q(None)|H.q(OK)|2LTBN.c|2LTBN.ce|1LTNN.c|H.c
     [Test]
@@ -1694,26 +1636,6 @@ codeunit 75576 "LT MX Close Events A"
         Observer.Verify();
     end;
 
-    // CLAIM: host TNN with parts LTNN,KTNN; Err VarPlain -> run|code=Dialog trace=2KTNN.q(None)|1LTNN.q(None)|H.q(OK)|2KTNN.c|1LTNN.c|H.c
-    [Test]
-    [HandlerFunctions('HEr78')]
-    procedure HTNN_LTNN_KTNN_Err_VarPlain()
-    var
-        Observer: Codeunit "Probe Observer";
-        T: Codeunit "LT MX Trace";
-        P: Page "LT MX H78";
-        Act: Action;
-    begin
-
-        T.Reset('', '');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'Handler failure');
-        Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', '2KTNN.q(None)|1LTNN.q(None)|H.q(OK)|2KTNN.c|1LTNN.c|H.c');
-        Observer.Verify();
-    end;
 
     // CLAIM: host TNN with parts KTNN,LTNN; Ok VarAct -> act=OK trace=2LTNN.q(None)|1KTNN.q(None)|H.q(OK)|2LTNN.c|1KTNN.c|H.c
     [Test]
@@ -1735,26 +1657,6 @@ codeunit 75576 "LT MX Close Events A"
         Observer.Verify();
     end;
 
-    // CLAIM: host TNN with parts KTNN,LTNN; Err VarPlain -> run|code=Dialog trace=2LTNN.q(None)|1KTNN.q(None)|H.q(OK)|2LTNN.c|1KTNN.c|H.c
-    [Test]
-    [HandlerFunctions('HEr79')]
-    procedure HTNN_KTNN_LTNN_Err_VarPlain()
-    var
-        Observer: Codeunit "Probe Observer";
-        T: Codeunit "LT MX Trace";
-        P: Page "LT MX H79";
-        Act: Action;
-    begin
-
-        T.Reset('', '');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'Handler failure');
-        Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', '2LTNN.q(None)|1KTNN.q(None)|H.q(OK)|2LTNN.c|1KTNN.c|H.c');
-        Observer.Verify();
-    end;
 
     // CLAIM: host TNN with parts LTNN,LTNN,LTNN; Ok VarAct -> act=OK trace=3LTNN.q(None)|2LTNN.q(None)|1LTNN.q(None)|H.q(OK)|3LTNN.c|2LTNN.c|1LTNN.c|H.c
     [Test]
@@ -1796,26 +1698,6 @@ codeunit 75576 "LT MX Close Events A"
         Observer.Verify();
     end;
 
-    // CLAIM: host TNN with parts LTNN,LTNN,LTNN; Err VarPlain -> run|code=Dialog trace=3LTNN.q(None)|2LTNN.q(None)|1LTNN.q(None)|H.q(OK)|3LTNN.c|2LTNN.c|1LTNN.c|H.c
-    [Test]
-    [HandlerFunctions('HEr80')]
-    procedure HTNN_LTNN_LTNN_LTNN_Err_VarPlain()
-    var
-        Observer: Codeunit "Probe Observer";
-        T: Codeunit "LT MX Trace";
-        P: Page "LT MX H80";
-        Act: Action;
-    begin
-
-        T.Reset('', '');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'Handler failure');
-        Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', '3LTNN.q(None)|2LTNN.q(None)|1LTNN.q(None)|H.q(OK)|3LTNN.c|2LTNN.c|1LTNN.c|H.c');
-        Observer.Verify();
-    end;
 
     // CLAIM: host TNN with parts LTNN,LTBN,LTNN; Ok VarAct -> act=OK trace=3LTNN.q(None)|2LTBN.q(None)|2LTBN.qe(Yes)|1LTNN.q(None)|H.q(OK)|3LTNN.c|2LTBN.c|2LTBN.ce|1LTNN.c|H.c
     [Test]
@@ -2740,26 +2622,6 @@ codeunit 75576 "LT MX Close Events A"
         Observer.Verify();
     end;
 
-    // CLAIM: host TNN with parts LTNN; Err VarAct -> run|code=Dialog trace=1LTNN.q(None)|H.q(OK)|1LTNN.c|H.c
-    [Test]
-    [HandlerFunctions('HEr0')]
-    procedure HTNN_LTNN_Err_VarAct()
-    var
-        Observer: Codeunit "Probe Observer";
-        T: Codeunit "LT MX Trace";
-        P: Page "LT MX H0";
-        Act: Action;
-    begin
-
-        T.Reset('', '');
-        asserterror Act := P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'Handler failure');
-        Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', '1LTNN.q(None)|H.q(OK)|1LTNN.c|H.c');
-        Observer.Verify();
-    end;
 
     // CLAIM: host TNN with parts LTBN; Err VarAct -> run|code=Dialog trace=1LTBN.q(None)|1LTBN.qe(Yes)|H.q(OK)|1LTBN.c|1LTBN.ce|H.c
     [Test]
@@ -3038,112 +2900,6 @@ codeunit 75576 "LT MX Close Events A"
         Observer.Verify();
     end;
 
-    // CLAIM: host TNN with parts LTNN,LTNN; Err VarAct -> run|code=Dialog trace=2LTNN.q(None)|1LTNN.q(None)|H.q(OK)|2LTNN.c|1LTNN.c|H.c
-    [Test]
-    [HandlerFunctions('HEr32')]
-    procedure HTNN_LTNN_LTNN_Err_VarAct()
-    var
-        Observer: Codeunit "Probe Observer";
-        T: Codeunit "LT MX Trace";
-        P: Page "LT MX H32";
-        Act: Action;
-    begin
-
-        T.Reset('', '');
-        asserterror Act := P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'Handler failure');
-        Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', '2LTNN.q(None)|1LTNN.q(None)|H.q(OK)|2LTNN.c|1LTNN.c|H.c');
-        Observer.Verify();
-    end;
-
-    // CLAIM: host TNN with parts LTNN,LTNN; Err VarLookupStmt -> run|code=Dialog trace=2LTNN.q(None)|1LTNN.q(None)|H.q(LookupCancel)|2LTNN.c|1LTNN.c|H.c
-    [Test]
-    [HandlerFunctions('HEr32')]
-    procedure HTNN_LTNN_LTNN_Err_VarLookupStmt()
-    var
-        Observer: Codeunit "Probe Observer";
-        T: Codeunit "LT MX Trace";
-        P: Page "LT MX H32";
-        Act: Action;
-    begin
-
-        T.Reset('', '');
-        P.LookupMode(true);
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'Handler failure');
-        Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', '2LTNN.q(None)|1LTNN.q(None)|H.q(LookupCancel)|2LTNN.c|1LTNN.c|H.c');
-        Observer.Verify();
-    end;
-
-    // CLAIM: host TNN with parts LTNN,LTNN; Err VarLookupAct -> run|code=Dialog trace=2LTNN.q(None)|1LTNN.q(None)|H.q(LookupCancel)|2LTNN.c|1LTNN.c|H.c
-    [Test]
-    [HandlerFunctions('HEr32')]
-    procedure HTNN_LTNN_LTNN_Err_VarLookupAct()
-    var
-        Observer: Codeunit "Probe Observer";
-        T: Codeunit "LT MX Trace";
-        P: Page "LT MX H32";
-        Act: Action;
-    begin
-
-        T.Reset('', '');
-        P.LookupMode(true);
-        asserterror Act := P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'Handler failure');
-        Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', '2LTNN.q(None)|1LTNN.q(None)|H.q(LookupCancel)|2LTNN.c|1LTNN.c|H.c');
-        Observer.Verify();
-    end;
-
-    // CLAIM: host TNN with parts LTNN,LTNN; Err StaticStmt -> run|code=Dialog trace=2LTNN.q(None)|1LTNN.q(None)|H.q(OK)|2LTNN.c|1LTNN.c|H.c
-    [Test]
-    [HandlerFunctions('HEr32')]
-    procedure HTNN_LTNN_LTNN_Err_StaticStmt()
-    var
-        Observer: Codeunit "Probe Observer";
-        T: Codeunit "LT MX Trace";
-        P: Page "LT MX H32";
-        Act: Action;
-    begin
-
-        T.Reset('', '');
-        asserterror Page.RunModal(Page::"LT MX H32");
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'Handler failure');
-        Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', '2LTNN.q(None)|1LTNN.q(None)|H.q(OK)|2LTNN.c|1LTNN.c|H.c');
-        Observer.Verify();
-    end;
-
-    // CLAIM: host TNN with parts LTNN,LTNN; Err StaticAct -> run|code=Dialog trace=2LTNN.q(None)|1LTNN.q(None)|H.q(LookupCancel)|2LTNN.c|1LTNN.c|H.c
-    [Test]
-    [HandlerFunctions('HEr32')]
-    procedure HTNN_LTNN_LTNN_Err_StaticAct()
-    var
-        Observer: Codeunit "Probe Observer";
-        T: Codeunit "LT MX Trace";
-        P: Page "LT MX H32";
-        Act: Action;
-    begin
-
-        T.Reset('', '');
-        asserterror Act := Page.RunModal(Page::"LT MX H32");
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'Handler failure');
-        Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', '2LTNN.q(None)|1LTNN.q(None)|H.q(LookupCancel)|2LTNN.c|1LTNN.c|H.c');
-        Observer.Verify();
-    end;
 
     // CLAIM: host TNN with parts LTNN,LTBN; Err VarAct -> run|code=Dialog trace=2LTBN.q(None)|2LTBN.qe(Yes)|1LTNN.q(None)|H.q(OK)|2LTBN.c|2LTBN.ce|1LTNN.c|H.c
     [Test]
@@ -3443,112 +3199,6 @@ codeunit 75576 "LT MX Close Events A"
         Observer.Verify();
     end;
 
-    // CLAIM: host TNN with parts LTNN,LTNN,LTNN; Err VarAct -> run|code=Dialog trace=3LTNN.q(None)|2LTNN.q(None)|1LTNN.q(None)|H.q(OK)|3LTNN.c|2LTNN.c|1LTNN.c|H.c
-    [Test]
-    [HandlerFunctions('HEr80')]
-    procedure HTNN_LTNN_LTNN_LTNN_Err_VarAct()
-    var
-        Observer: Codeunit "Probe Observer";
-        T: Codeunit "LT MX Trace";
-        P: Page "LT MX H80";
-        Act: Action;
-    begin
-
-        T.Reset('', '');
-        asserterror Act := P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'Handler failure');
-        Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', '3LTNN.q(None)|2LTNN.q(None)|1LTNN.q(None)|H.q(OK)|3LTNN.c|2LTNN.c|1LTNN.c|H.c');
-        Observer.Verify();
-    end;
-
-    // CLAIM: host TNN with parts LTNN,LTNN,LTNN; Err VarLookupStmt -> run|code=Dialog trace=3LTNN.q(None)|2LTNN.q(None)|1LTNN.q(None)|H.q(LookupCancel)|3LTNN.c|2LTNN.c|1LTNN.c|H.c
-    [Test]
-    [HandlerFunctions('HEr80')]
-    procedure HTNN_LTNN_LTNN_LTNN_Err_VarLookupStmt()
-    var
-        Observer: Codeunit "Probe Observer";
-        T: Codeunit "LT MX Trace";
-        P: Page "LT MX H80";
-        Act: Action;
-    begin
-
-        T.Reset('', '');
-        P.LookupMode(true);
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'Handler failure');
-        Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', '3LTNN.q(None)|2LTNN.q(None)|1LTNN.q(None)|H.q(LookupCancel)|3LTNN.c|2LTNN.c|1LTNN.c|H.c');
-        Observer.Verify();
-    end;
-
-    // CLAIM: host TNN with parts LTNN,LTNN,LTNN; Err VarLookupAct -> run|code=Dialog trace=3LTNN.q(None)|2LTNN.q(None)|1LTNN.q(None)|H.q(LookupCancel)|3LTNN.c|2LTNN.c|1LTNN.c|H.c
-    [Test]
-    [HandlerFunctions('HEr80')]
-    procedure HTNN_LTNN_LTNN_LTNN_Err_VarLookupAct()
-    var
-        Observer: Codeunit "Probe Observer";
-        T: Codeunit "LT MX Trace";
-        P: Page "LT MX H80";
-        Act: Action;
-    begin
-
-        T.Reset('', '');
-        P.LookupMode(true);
-        asserterror Act := P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'Handler failure');
-        Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', '3LTNN.q(None)|2LTNN.q(None)|1LTNN.q(None)|H.q(LookupCancel)|3LTNN.c|2LTNN.c|1LTNN.c|H.c');
-        Observer.Verify();
-    end;
-
-    // CLAIM: host TNN with parts LTNN,LTNN,LTNN; Err StaticStmt -> run|code=Dialog trace=3LTNN.q(None)|2LTNN.q(None)|1LTNN.q(None)|H.q(OK)|3LTNN.c|2LTNN.c|1LTNN.c|H.c
-    [Test]
-    [HandlerFunctions('HEr80')]
-    procedure HTNN_LTNN_LTNN_LTNN_Err_StaticStmt()
-    var
-        Observer: Codeunit "Probe Observer";
-        T: Codeunit "LT MX Trace";
-        P: Page "LT MX H80";
-        Act: Action;
-    begin
-
-        T.Reset('', '');
-        asserterror Page.RunModal(Page::"LT MX H80");
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'Handler failure');
-        Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', '3LTNN.q(None)|2LTNN.q(None)|1LTNN.q(None)|H.q(OK)|3LTNN.c|2LTNN.c|1LTNN.c|H.c');
-        Observer.Verify();
-    end;
-
-    // CLAIM: host TNN with parts LTNN,LTNN,LTNN; Err StaticAct -> run|code=Dialog trace=3LTNN.q(None)|2LTNN.q(None)|1LTNN.q(None)|H.q(LookupCancel)|3LTNN.c|2LTNN.c|1LTNN.c|H.c
-    [Test]
-    [HandlerFunctions('HEr80')]
-    procedure HTNN_LTNN_LTNN_LTNN_Err_StaticAct()
-    var
-        Observer: Codeunit "Probe Observer";
-        T: Codeunit "LT MX Trace";
-        P: Page "LT MX H80";
-        Act: Action;
-    begin
-
-        T.Reset('', '');
-        asserterror Act := Page.RunModal(Page::"LT MX H80");
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'Handler failure');
-        Observer.Expect('run|code', 'Dialog');
-        Observer.Expect('trace', '3LTNN.q(None)|2LTNN.q(None)|1LTNN.q(None)|H.q(LookupCancel)|3LTNN.c|2LTNN.c|1LTNN.c|H.c');
-        Observer.Verify();
-    end;
 
     // CLAIM: host TNN with parts LTNN,LTBN,LTNN; Err VarAct -> run|code=Dialog trace=3LTNN.q(None)|2LTBN.q(None)|2LTBN.qe(Yes)|1LTNN.q(None)|H.q(OK)|3LTNN.c|2LTBN.c|2LTBN.ce|1LTNN.c|H.c
     [Test]
@@ -4565,26 +4215,6 @@ codeunit 75576 "LT MX Close Events A"
         Observer.Verify();
     end;
 
-    // CLAIM: host TNN with parts LTNN,LTNN; Err VarPlain ; refuse 1LTNN -> run|code=FormCloseNotAllowed trace=2LTNN.q(None)|1LTNN.q(None)
-    [Test]
-    [HandlerFunctions('HEr32')]
-    procedure HTNN_LTNN_LTNN_Err_VarPlain_R1LTNN()
-    var
-        Observer: Codeunit "Probe Observer";
-        T: Codeunit "LT MX Trace";
-        P: Page "LT MX H32";
-        Act: Action;
-    begin
-
-        T.Reset('1LTNN', '');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', '2LTNN.q(None)|1LTNN.q(None)');
-        Observer.Verify();
-    end;
 
     // CLAIM: host TNN with parts LTNN,LTNN; Ok VarAct ; refuse 2LTNN -> act=None trace=2LTNN.q(None)|2LTNN.q(None)
     [Test]
@@ -4606,26 +4236,6 @@ codeunit 75576 "LT MX Close Events A"
         Observer.Verify();
     end;
 
-    // CLAIM: host TNN with parts LTNN,LTNN; Err VarPlain ; refuse 2LTNN -> run|code=FormCloseNotAllowed trace=2LTNN.q(None)
-    [Test]
-    [HandlerFunctions('HEr32')]
-    procedure HTNN_LTNN_LTNN_Err_VarPlain_R2LTNN()
-    var
-        Observer: Codeunit "Probe Observer";
-        T: Codeunit "LT MX Trace";
-        P: Page "LT MX H32";
-        Act: Action;
-    begin
-
-        T.Reset('2LTNN', '');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', '2LTNN.q(None)');
-        Observer.Verify();
-    end;
 
     // CLAIM: host TNN with parts LTNN,LTNN; Ok VarAct ; refuse H -> act=None trace=2LTNN.q(None)|1LTNN.q(None)|H.q(OK)|2LTNN.q(None)|1LTNN.q(None)|H.q(OK)
     [Test]
@@ -4647,26 +4257,6 @@ codeunit 75576 "LT MX Close Events A"
         Observer.Verify();
     end;
 
-    // CLAIM: host TNN with parts LTNN,LTNN; Err VarPlain ; refuse H -> run|code=FormCloseNotAllowed trace=2LTNN.q(None)|1LTNN.q(None)|H.q(OK)
-    [Test]
-    [HandlerFunctions('HEr32')]
-    procedure HTNN_LTNN_LTNN_Err_VarPlain_RH()
-    var
-        Observer: Codeunit "Probe Observer";
-        T: Codeunit "LT MX Trace";
-        P: Page "LT MX H32";
-        Act: Action;
-    begin
-
-        T.Reset('H', '');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', '2LTNN.q(None)|1LTNN.q(None)|H.q(OK)');
-        Observer.Verify();
-    end;
 
     // CLAIM: host TNN with parts LTBN,LTBN; Ok VarAct ; veto 1LTBN -> act=None trace=2LTBN.q(None)|2LTBN.qe(Yes)|1LTBN.q(None)|1LTBN.qe(Yes)|2LTBN.q(None)|2LTBN.qe(Yes)|1LTBN.q(None)|1LTBN.qe(Yes)
     [Test]
@@ -4937,89 +4527,6 @@ codeunit 75576 "LT MX Close Events A"
         Observer.Verify();
     end;
 
-    // CLAIM: host TNN with parts LTNN,LTNN,LTNN; Err VarPlain ; refuse 1LTNN -> run|code=FormCloseNotAllowed trace=3LTNN.q(None)|2LTNN.q(None)|1LTNN.q(None)
-    [Test]
-    [HandlerFunctions('HEr80')]
-    procedure HTNN_LTNN_LTNN_LTNN_Err_VarPlain_R1LTNN()
-    var
-        Observer: Codeunit "Probe Observer";
-        T: Codeunit "LT MX Trace";
-        P: Page "LT MX H80";
-        Act: Action;
-    begin
-
-        T.Reset('1LTNN', '');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', '3LTNN.q(None)|2LTNN.q(None)|1LTNN.q(None)');
-        Observer.Verify();
-    end;
-
-    // CLAIM: host TNN with parts LTNN,LTNN,LTNN; Err VarPlain ; refuse 2LTNN -> run|code=FormCloseNotAllowed trace=3LTNN.q(None)|2LTNN.q(None)
-    [Test]
-    [HandlerFunctions('HEr80')]
-    procedure HTNN_LTNN_LTNN_LTNN_Err_VarPlain_R2LTNN()
-    var
-        Observer: Codeunit "Probe Observer";
-        T: Codeunit "LT MX Trace";
-        P: Page "LT MX H80";
-        Act: Action;
-    begin
-
-        T.Reset('2LTNN', '');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', '3LTNN.q(None)|2LTNN.q(None)');
-        Observer.Verify();
-    end;
-
-    // CLAIM: host TNN with parts LTNN,LTNN,LTNN; Err VarPlain ; refuse 3LTNN -> run|code=FormCloseNotAllowed trace=3LTNN.q(None)
-    [Test]
-    [HandlerFunctions('HEr80')]
-    procedure HTNN_LTNN_LTNN_LTNN_Err_VarPlain_R3LTNN()
-    var
-        Observer: Codeunit "Probe Observer";
-        T: Codeunit "LT MX Trace";
-        P: Page "LT MX H80";
-        Act: Action;
-    begin
-
-        T.Reset('3LTNN', '');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', '3LTNN.q(None)');
-        Observer.Verify();
-    end;
-
-    // CLAIM: host TNN with parts LTNN,LTNN,LTNN; Err VarPlain ; refuse H -> run|code=FormCloseNotAllowed trace=3LTNN.q(None)|2LTNN.q(None)|1LTNN.q(None)|H.q(OK)
-    [Test]
-    [HandlerFunctions('HEr80')]
-    procedure HTNN_LTNN_LTNN_LTNN_Err_VarPlain_RH()
-    var
-        Observer: Codeunit "Probe Observer";
-        T: Codeunit "LT MX Trace";
-        P: Page "LT MX H80";
-        Act: Action;
-    begin
-
-        T.Reset('H', '');
-        asserterror P.RunModal();
-        Observer.ObserveError('run');
-        Observer.Observe('trace', T.GetTrace());
-        Observer.Expect('run|text', 'The page cannot be closed at this time.');
-        Observer.Expect('run|code', 'FormCloseNotAllowed');
-        Observer.Expect('trace', '3LTNN.q(None)|2LTNN.q(None)|1LTNN.q(None)|H.q(OK)');
-        Observer.Verify();
-    end;
 
     // CLAIM: host TNN with parts LTNN,LTNN; Ok VarAct ; refuse 1LTNN -> act=None trace=H.o|2LTNN.q(None)|1LTNN.q(None)|2LTNN.q(None)|1LTNN.q(None)
     [Test]
