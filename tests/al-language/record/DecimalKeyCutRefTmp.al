@@ -251,6 +251,7 @@ codeunit 76123 "DKC Ref Tests"
         TmpPkSeed(R);
         Observer.Observe('value', Scaled(V));
         R.Init();
+        R.Dc := 0;
         R.Info := 'untouched';
         Found := R.Get(V);
         Observer.Observe('get', Format(Found) + '|' + R.Info + '|' + Scaled(R.Dc));
