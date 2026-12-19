@@ -6,6 +6,7 @@
 //   30 and 60 rows. A test runs a script of moves (G:<key> = GoToKey, N = Next, P = Previous, F = First, L = Last) and records for every move the result, the read log and the key
 //   the TestPage stands on. Rows are D01 (last row of the view) to Dnn (first row).
 // BC versions: 27, 28, 29
+// local object: own log codeunit 75577 and list page 75578 (a SingleInstance log may belong to one test codeunit only); depends on table 75572 of GoToKeyReadUpMatrix.al (cross-file dependency, both files ship together).
 
 codeunit 75577 "GTK Step Log"
 {

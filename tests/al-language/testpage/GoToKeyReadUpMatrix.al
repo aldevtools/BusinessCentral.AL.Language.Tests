@@ -2,19 +2,24 @@
 // Scope: in-scope
 // Fixtures used: self-contained table 75572, codeunit 75573 (read log), list page 75574 and test codeunit 75575; Probe Observer 69160 (support app)
 // Probe: written against local BC 27.5, 28.5 and 29.0 service tiers; every literal asserted below is what those tiers produced (all three gave identical values for every test).
-// Facts: TestPage.GoToKey on a list page that a test opens with Page.RunModal (handler: ModalPageHandler), for a table of 20 to 100 rows with the keys D01 to Dnn
-//   (row counts 20, 21, 22, 30, 31, 40 to 46, 59 to 62 and 100) and a target at the highest key (the page sorts descending, the tests call it ToFirst), the lowest key (ToLast), in the middle, at D10, D21, D22, and a key that does not exist.
-//   The page logs every OnAfterGetRecord (R) and OnAfterGetCurrRecord (C) call; repeated entries are written as R:D01*3 (three in a row). The handler records
-//   the log when the page opens, the GoToKey result, the log of the GoToKey call, the key the TestPage stands on afterwards (No.), and what RunModal returns
-//   and which record the caller sees after OK. Further tests call GoToKey twice (highest key then lowest, and the reverse) and call Next after GoToKey.
-// Results: opening the page reads the first 21 rows (R:D01 to R:D21 once each) and stands on D01 (R:D01*3 then C:D01), whatever the row count. A table of up to
-//   21 rows is fully read at that point: GoToKey then reads no new row and walks over the rows already loaded, each as R:Dnn*3,C:Dnn; the missing key walks over all of
-//   them and returns No with the TestPage back on D01. A table of more than 21 rows first reads on from R:D21 (one R per further row, to the last row) and then walks
-//   as above. GoToKey returns Yes and stands on the key for every key that exists in the matrix except Rows100_ToFirst (the last key D100): there GoToKey returns No and
-//   the TestPage stands on D01. After OK the caller's record is the key the TestPage stands on. Two GoToKey calls in a row (highest key then lowest, and the reverse) both return Yes. Next after
-//   GoToKey(D01) returns No; Next after a key in the middle returns Yes and stands on the key one below it. The read logs of the 100 row tests longer than 1500 characters
-//   are not asserted (Ignore); the shorter logs of every other test are.
+// Facts: TestPage.GoToKey on a list page that a test opens with Page.RunModal (handler: ModalPageHandler). The page sorts descending by posting date (the tests call the row with the highest date
+//   ToFirst and the lowest ToLast) and logs every OnAfterGetRecord (R) and OnAfterGetCurrRecord (C) call; repeated entries are written as R:D01*3. The handler records the log when the page opens, the GoToKey
+//   result, the log of the GoToKey call (or its length and counts, "summary", for long logs), the key the TestPage stands on afterwards (No.), and what RunModal returns and which record the caller sees after OK.
+//   Tables measured: keys D01 to Dnn (two digits) with 2, 3, 6, 19, 20, 21, 22, 30, 31, 40 to 46, 59 to 62, 100 rows (Rows<n>), a posting date that rises with the key. W2 and W3: keys of two or three digits
+//   (D01 or D001) with 21, 62, 80, 99 and 100 rows. Over<n> (12, 30, 40, 62, 80, 99, 100 rows): the key D100 for the row with the highest date, keys D01.. for the others, so the key text order and the view order differ.
+//   Scr<n> (12, 30, 62, 99, 100, 101 rows): keys D001.. and posting dates scrambled (date of row i = 7 * i mod n + 1), so the view order is unrelated to the key order. Targets: highest and lowest date, a middle
+//   row, a missing key (Z999); the Rows tables also D10, D21, D22. Further tests call GoToKey twice (highest then lowest, and the reverse) and Next after GoToKey.
+// Results: opening the page reads the first 21 rows (R:D01 to R:D21 once each) and stands on the first row (R:D01*3 then C:D01), whatever the row count. A table of up to 21 rows is fully read at that point: GoToKey
+//   then reads no new row and walks over the rows already loaded, each as R:Dnn*3,C:Dnn. A table of more than 21 rows first reads on from R:D21 and then walks as above. GoToKey returns Yes and stands on the
+//   key for every key that exists, and No for a key that does not exist, with the TestPage back on the row it opened on (the missing key walks over every row). This holds in every table above: it does not depend
+//   on the row count (2 to 101), on the key text order (Over<n>, Scr<n>) or on the digits of the key (W2, W3). After OK the caller's record is the key the TestPage stands on.
+//   Rows100 looks like an exception but is not: Format(100, 2, '<Integer,2>...') gives ** (the number does not fit the
+//   length), so the 100th key of Rows100 is D** (it sorts before D01), not D100. The target D100 did not exist (Rows100_ToD100Absent returns No, as for any missing key); the target D** exists
+//   (Rows100_ToStarKey returns Yes) and SeedKeys_Width2_Rows100 pins the Format results and the keys. Two GoToKey calls in a row both return Yes. Next after GoToKey(D01) returns No; Next after a key in the middle returns Yes and stands on the key
+//   one below it. Every read log is asserted, the long ones of the 100 row tests by length, number of R and C entries, head and tail (the summary).
+// Version differences: none.
 // BC versions: 27, 28, 29
+// local object: the table, the two log codeunits and the two pages are this probe's own fixtures (no shared fixture has a page with a read log); the Steps file reuses table 75572.
 
 table 75572 "GTK Doc"
 {
@@ -1713,10 +1718,31 @@ codeunit 75575 "GTK Modal GoToKey Tests"
 
     [Test]
     [HandlerFunctions('SummaryHandler')]
-    procedure RunModalGoToKey_Rows100_ToFirst()
+    procedure RunModalGoToKey_Rows100_ToD100Absent()
     begin
         Pick(100, 'D100', '', false);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'No');
+        Observer.Expect('GoToKey summary', 'len=1873 R=379 C=100 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
+    end;
+
+    // The 100th key written by Seed is D** (Format(100, 2, ...) overflows to **), not D100.
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Rows100_ToStarKey()
+    begin
+        Pick(100, 'D**', '', false);
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=487 R=82 C=1 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=:D97,R:D98,R:D99,R:D***3,C:D**');
+        Observer.Expect('current', 'D**');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D**');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1724,7 +1750,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Rows100_ToLast()
     begin
         Pick(100, 'D01', '', false);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=1873 R=379 C=100 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1732,7 +1764,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Rows100_ToD22()
     begin
         Pick(100, 'D22', '', false);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=1579 R=316 C=79 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=24,R:D23*3,C:D23,R:D22*3,C:D22');
+        Observer.Expect('current', 'D22');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D22');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1740,7 +1778,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Rows100_ToD21()
     begin
         Pick(100, 'D21', '', false);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=1593 R=319 C=80 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=23,R:D22*3,C:D22,R:D21*3,C:D21');
+        Observer.Expect('current', 'D21');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1762,7 +1806,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Rows100_ToD10()
     begin
         Pick(100, 'D10', '', false);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=1747 R=352 C=91 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=12,R:D11*3,C:D11,R:D10*3,C:D10');
+        Observer.Expect('current', 'D10');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D10');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1770,7 +1820,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Rows100_ToMissing()
     begin
         Pick(100, 'Z999', '', false);
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'No');
+        Observer.Expect('GoToKey summary', 'len=1873 R=379 C=100 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2632,7 +2688,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_W2_Rows80_ToFirst()
     begin
         PickWidth(80, 2, 'D80');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=367 R=62 C=1 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=:D77,R:D78,R:D79,R:D80*3,C:D80');
+        Observer.Expect('current', 'D80');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D80');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2640,7 +2702,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_W2_Rows80_ToLast()
     begin
         PickWidth(80, 2, 'D01');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=1473 R=299 C=80 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2648,7 +2716,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_W2_Rows80_ToMid()
     begin
         PickWidth(80, 2, 'D40');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=927 R=182 C=41 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=42,R:D41*3,C:D41,R:D40*3,C:D40');
+        Observer.Expect('current', 'D40');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D40');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2656,7 +2730,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_W2_Rows80_ToMissing()
     begin
         PickWidth(80, 2, 'Z999');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'No');
+        Observer.Expect('GoToKey summary', 'len=1473 R=299 C=80 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2664,7 +2744,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_W2_Rows99_ToFirst()
     begin
         PickWidth(99, 2, 'D99');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=481 R=81 C=1 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=:D96,R:D97,R:D98,R:D99*3,C:D99');
+        Observer.Expect('current', 'D99');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D99');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2672,7 +2758,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_W2_Rows99_ToLast()
     begin
         PickWidth(99, 2, 'D01');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=1853 R=375 C=99 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2680,7 +2772,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_W2_Rows99_ToMid()
     begin
         PickWidth(99, 2, 'D49');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=1181 R=231 C=51 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=51,R:D50*3,C:D50,R:D49*3,C:D49');
+        Observer.Expect('current', 'D49');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D49');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2688,7 +2786,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_W2_Rows99_ToMissing()
     begin
         PickWidth(99, 2, 'Z999');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'No');
+        Observer.Expect('GoToKey summary', 'len=1853 R=375 C=99 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2696,7 +2800,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_W3_Rows21_ToFirst()
     begin
         PickWidth(21, 3, 'D021');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D001,R:D002,R:D003,R:D004,R:D005,R:D006,R:D007,R:D008,R:D009,R:D010,R:D011,R:D012,R:D013,R:D014,R:D015,R:D016,R:D017,R:D018,R:D019,R:D020,R:D021,R:D001*3,C:D001');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=15 R=3 C=1 head=R:D021*3,C:D021 tail=R:D021*3,C:D021');
+        Observer.Expect('current', 'D021');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D021');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2704,7 +2814,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_W3_Rows21_ToLast()
     begin
         PickWidth(21, 3, 'D001');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D001,R:D002,R:D003,R:D004,R:D005,R:D006,R:D007,R:D008,R:D009,R:D010,R:D011,R:D012,R:D013,R:D014,R:D015,R:D016,R:D017,R:D018,R:D019,R:D020,R:D021,R:D001*3,C:D001');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=335 R=63 C=21 head=R:D021*3,C:D021,R:D020*3,C:D02 tail=:D002*3,C:D002,R:D001*3,C:D001');
+        Observer.Expect('current', 'D001');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D001');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2712,7 +2828,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_W3_Rows21_ToMid()
     begin
         PickWidth(21, 3, 'D010');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D001,R:D002,R:D003,R:D004,R:D005,R:D006,R:D007,R:D008,R:D009,R:D010,R:D011,R:D012,R:D013,R:D014,R:D015,R:D016,R:D017,R:D018,R:D019,R:D020,R:D021,R:D001*3,C:D001');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=191 R=36 C=12 head=R:D021*3,C:D021,R:D020*3,C:D02 tail=:D011*3,C:D011,R:D010*3,C:D010');
+        Observer.Expect('current', 'D010');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D010');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2720,7 +2842,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_W3_Rows21_ToMissing()
     begin
         PickWidth(21, 3, 'Z999');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D001,R:D002,R:D003,R:D004,R:D005,R:D006,R:D007,R:D008,R:D009,R:D010,R:D011,R:D012,R:D013,R:D014,R:D015,R:D016,R:D017,R:D018,R:D019,R:D020,R:D021,R:D001*3,C:D001');
+        Observer.Expect('GoToKey', 'No');
+        Observer.Expect('GoToKey summary', 'len=335 R=63 C=21 head=R:D021*3,C:D021,R:D020*3,C:D02 tail=:D002*3,C:D002,R:D001*3,C:D001');
+        Observer.Expect('current', 'D001');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D001');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2728,7 +2856,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_W3_Rows62_ToFirst()
     begin
         PickWidth(62, 3, 'D062');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D001,R:D002,R:D003,R:D004,R:D005,R:D006,R:D007,R:D008,R:D009,R:D010,R:D011,R:D012,R:D013,R:D014,R:D015,R:D016,R:D017,R:D018,R:D019,R:D020,R:D021,R:D001*3,C:D001');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=302 R=44 C=1 head=R:D021,R:D022,R:D023,R:D024,R: tail=,R:D060,R:D061,R:D062*3,C:D062');
+        Observer.Expect('current', 'D062');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D062');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2736,7 +2870,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_W3_Rows62_ToLast()
     begin
         PickWidth(62, 3, 'D001');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D001,R:D002,R:D003,R:D004,R:D005,R:D006,R:D007,R:D008,R:D009,R:D010,R:D011,R:D012,R:D013,R:D014,R:D015,R:D016,R:D017,R:D018,R:D019,R:D020,R:D021,R:D001*3,C:D001');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=1278 R=227 C=62 head=R:D021,R:D022,R:D023,R:D024,R: tail=:D002*3,C:D002,R:D001*3,C:D001');
+        Observer.Expect('current', 'D001');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D001');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2744,7 +2884,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_W3_Rows62_ToMid()
     begin
         PickWidth(62, 3, 'D031');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D001,R:D002,R:D003,R:D004,R:D005,R:D006,R:D007,R:D008,R:D009,R:D010,R:D011,R:D012,R:D013,R:D014,R:D015,R:D016,R:D017,R:D018,R:D019,R:D020,R:D021,R:D001*3,C:D001');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=798 R=137 C=32 head=R:D021,R:D022,R:D023,R:D024,R: tail=:D032*3,C:D032,R:D031*3,C:D031');
+        Observer.Expect('current', 'D031');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D031');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2752,7 +2898,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_W3_Rows62_ToMissing()
     begin
         PickWidth(62, 3, 'Z999');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D001,R:D002,R:D003,R:D004,R:D005,R:D006,R:D007,R:D008,R:D009,R:D010,R:D011,R:D012,R:D013,R:D014,R:D015,R:D016,R:D017,R:D018,R:D019,R:D020,R:D021,R:D001*3,C:D001');
+        Observer.Expect('GoToKey', 'No');
+        Observer.Expect('GoToKey summary', 'len=1278 R=227 C=62 head=R:D021,R:D022,R:D023,R:D024,R: tail=:D002*3,C:D002,R:D001*3,C:D001');
+        Observer.Expect('current', 'D001');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D001');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2760,7 +2912,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_W3_Rows80_ToFirst()
     begin
         PickWidth(80, 3, 'D080');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D001,R:D002,R:D003,R:D004,R:D005,R:D006,R:D007,R:D008,R:D009,R:D010,R:D011,R:D012,R:D013,R:D014,R:D015,R:D016,R:D017,R:D018,R:D019,R:D020,R:D021,R:D001*3,C:D001');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=428 R=62 C=1 head=R:D021,R:D022,R:D023,R:D024,R: tail=,R:D078,R:D079,R:D080*3,C:D080');
+        Observer.Expect('current', 'D080');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D080');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2768,7 +2926,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_W3_Rows80_ToLast()
     begin
         PickWidth(80, 3, 'D001');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D001,R:D002,R:D003,R:D004,R:D005,R:D006,R:D007,R:D008,R:D009,R:D010,R:D011,R:D012,R:D013,R:D014,R:D015,R:D016,R:D017,R:D018,R:D019,R:D020,R:D021,R:D001*3,C:D001');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=1692 R=299 C=80 head=R:D021,R:D022,R:D023,R:D024,R: tail=:D002*3,C:D002,R:D001*3,C:D001');
+        Observer.Expect('current', 'D001');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D001');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2776,7 +2940,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_W3_Rows80_ToMid()
     begin
         PickWidth(80, 3, 'D040');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D001,R:D002,R:D003,R:D004,R:D005,R:D006,R:D007,R:D008,R:D009,R:D010,R:D011,R:D012,R:D013,R:D014,R:D015,R:D016,R:D017,R:D018,R:D019,R:D020,R:D021,R:D001*3,C:D001');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=1068 R=182 C=41 head=R:D021,R:D022,R:D023,R:D024,R: tail=:D041*3,C:D041,R:D040*3,C:D040');
+        Observer.Expect('current', 'D040');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D040');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2784,7 +2954,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_W3_Rows80_ToMissing()
     begin
         PickWidth(80, 3, 'Z999');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D001,R:D002,R:D003,R:D004,R:D005,R:D006,R:D007,R:D008,R:D009,R:D010,R:D011,R:D012,R:D013,R:D014,R:D015,R:D016,R:D017,R:D018,R:D019,R:D020,R:D021,R:D001*3,C:D001');
+        Observer.Expect('GoToKey', 'No');
+        Observer.Expect('GoToKey summary', 'len=1692 R=299 C=80 head=R:D021,R:D022,R:D023,R:D024,R: tail=:D002*3,C:D002,R:D001*3,C:D001');
+        Observer.Expect('current', 'D001');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D001');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2792,7 +2968,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_W3_Rows99_ToFirst()
     begin
         PickWidth(99, 3, 'D099');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D001,R:D002,R:D003,R:D004,R:D005,R:D006,R:D007,R:D008,R:D009,R:D010,R:D011,R:D012,R:D013,R:D014,R:D015,R:D016,R:D017,R:D018,R:D019,R:D020,R:D021,R:D001*3,C:D001');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=561 R=81 C=1 head=R:D021,R:D022,R:D023,R:D024,R: tail=,R:D097,R:D098,R:D099*3,C:D099');
+        Observer.Expect('current', 'D099');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D099');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2800,7 +2982,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_W3_Rows99_ToLast()
     begin
         PickWidth(99, 3, 'D001');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D001,R:D002,R:D003,R:D004,R:D005,R:D006,R:D007,R:D008,R:D009,R:D010,R:D011,R:D012,R:D013,R:D014,R:D015,R:D016,R:D017,R:D018,R:D019,R:D020,R:D021,R:D001*3,C:D001');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=2129 R=375 C=99 head=R:D021,R:D022,R:D023,R:D024,R: tail=:D002*3,C:D002,R:D001*3,C:D001');
+        Observer.Expect('current', 'D001');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D001');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2808,7 +2996,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_W3_Rows99_ToMid()
     begin
         PickWidth(99, 3, 'D049');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D001,R:D002,R:D003,R:D004,R:D005,R:D006,R:D007,R:D008,R:D009,R:D010,R:D011,R:D012,R:D013,R:D014,R:D015,R:D016,R:D017,R:D018,R:D019,R:D020,R:D021,R:D001*3,C:D001');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=1361 R=231 C=51 head=R:D021,R:D022,R:D023,R:D024,R: tail=:D050*3,C:D050,R:D049*3,C:D049');
+        Observer.Expect('current', 'D049');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D049');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2816,7 +3010,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_W3_Rows99_ToMissing()
     begin
         PickWidth(99, 3, 'Z999');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D001,R:D002,R:D003,R:D004,R:D005,R:D006,R:D007,R:D008,R:D009,R:D010,R:D011,R:D012,R:D013,R:D014,R:D015,R:D016,R:D017,R:D018,R:D019,R:D020,R:D021,R:D001*3,C:D001');
+        Observer.Expect('GoToKey', 'No');
+        Observer.Expect('GoToKey summary', 'len=2129 R=375 C=99 head=R:D021,R:D022,R:D023,R:D024,R: tail=:D002*3,C:D002,R:D001*3,C:D001');
+        Observer.Expect('current', 'D001');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D001');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2824,7 +3024,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_W3_Rows100_ToFirst()
     begin
         PickWidth(100, 3, 'D100');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D001,R:D002,R:D003,R:D004,R:D005,R:D006,R:D007,R:D008,R:D009,R:D010,R:D011,R:D012,R:D013,R:D014,R:D015,R:D016,R:D017,R:D018,R:D019,R:D020,R:D021,R:D001*3,C:D001');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=568 R=82 C=1 head=R:D021,R:D022,R:D023,R:D024,R: tail=,R:D098,R:D099,R:D100*3,C:D100');
+        Observer.Expect('current', 'D100');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D100');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2832,7 +3038,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_W3_Rows100_ToLast()
     begin
         PickWidth(100, 3, 'D001');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D001,R:D002,R:D003,R:D004,R:D005,R:D006,R:D007,R:D008,R:D009,R:D010,R:D011,R:D012,R:D013,R:D014,R:D015,R:D016,R:D017,R:D018,R:D019,R:D020,R:D021,R:D001*3,C:D001');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=2152 R=379 C=100 head=R:D021,R:D022,R:D023,R:D024,R: tail=:D002*3,C:D002,R:D001*3,C:D001');
+        Observer.Expect('current', 'D001');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D001');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2840,7 +3052,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_W3_Rows100_ToMid()
     begin
         PickWidth(100, 3, 'D050');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D001,R:D002,R:D003,R:D004,R:D005,R:D006,R:D007,R:D008,R:D009,R:D010,R:D011,R:D012,R:D013,R:D014,R:D015,R:D016,R:D017,R:D018,R:D019,R:D020,R:D021,R:D001*3,C:D001');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=1368 R=232 C=51 head=R:D021,R:D022,R:D023,R:D024,R: tail=:D051*3,C:D051,R:D050*3,C:D050');
+        Observer.Expect('current', 'D050');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D050');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2848,7 +3066,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_W3_Rows100_ToMissing()
     begin
         PickWidth(100, 3, 'Z999');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D001,R:D002,R:D003,R:D004,R:D005,R:D006,R:D007,R:D008,R:D009,R:D010,R:D011,R:D012,R:D013,R:D014,R:D015,R:D016,R:D017,R:D018,R:D019,R:D020,R:D021,R:D001*3,C:D001');
+        Observer.Expect('GoToKey', 'No');
+        Observer.Expect('GoToKey summary', 'len=2152 R=379 C=100 head=R:D021,R:D022,R:D023,R:D024,R: tail=:D002*3,C:D002,R:D001*3,C:D001');
+        Observer.Expect('current', 'D001');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D001');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2856,7 +3080,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Over12_ToFirst()
     begin
         PickKind(1, 12, 'D100');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D100,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=15 R=3 C=1 head=R:D100*3,C:D100 tail=R:D100*3,C:D100');
+        Observer.Expect('current', 'D100');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D100');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2864,7 +3094,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Over12_ToLast()
     begin
         PickKind(1, 12, 'D01');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D100,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=169 R=36 C=12 head=R:D100*3,C:D100,R:D11*3,C:D11, tail=03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2872,7 +3108,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Over12_ToMid()
     begin
         PickKind(1, 12, 'D06');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D100,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=99 R=21 C=7 head=R:D100*3,C:D100,R:D11*3,C:D11, tail=08,R:D07*3,C:D07,R:D06*3,C:D06');
+        Observer.Expect('current', 'D06');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D06');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2880,7 +3122,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Over12_ToMissing()
     begin
         PickKind(1, 12, 'Z999');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D100,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'No');
+        Observer.Expect('GoToKey summary', 'len=169 R=36 C=12 head=R:D100*3,C:D100,R:D11*3,C:D11, tail=03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2888,7 +3136,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Over30_ToFirst()
     begin
         PickKind(1, 30, 'D100');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=69 R=12 C=1 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=27,R:D28,R:D29,R:D100*3,C:D100');
+        Observer.Expect('current', 'D100');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D100');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2896,7 +3150,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Over30_ToLast()
     begin
         PickKind(1, 30, 'D01');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=475 R=99 C=30 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2904,7 +3164,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Over30_ToMid()
     begin
         PickKind(1, 30, 'D15');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=279 R=57 C=16 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=17,R:D16*3,C:D16,R:D15*3,C:D15');
+        Observer.Expect('current', 'D15');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D15');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2912,7 +3178,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Over30_ToMissing()
     begin
         PickKind(1, 30, 'Z999');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'No');
+        Observer.Expect('GoToKey summary', 'len=475 R=99 C=30 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2920,7 +3192,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Scr12_ToFirst()
     begin
         PickKind(2, 12, 'D005');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D012,R:D007,R:D002,R:D009,R:D004,R:D011,R:D006,R:D001,R:D008,R:D003,R:D010,R:D005,R:D012*3,C:D012');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=15 R=3 C=1 head=R:D005*3,C:D005 tail=R:D005*3,C:D005');
+        Observer.Expect('current', 'D005');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D005');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2928,7 +3206,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Scr12_ToLast()
     begin
         PickKind(2, 12, 'D012');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D012,R:D007,R:D002,R:D009,R:D004,R:D011,R:D006,R:D001,R:D008,R:D003,R:D010,R:D005,R:D012*3,C:D012');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=191 R=36 C=12 head=R:D005*3,C:D005,R:D010*3,C:D01 tail=:D007*3,C:D007,R:D012*3,C:D012');
+        Observer.Expect('current', 'D012');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D012');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2936,7 +3220,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Scr12_ToMid()
     begin
         PickKind(2, 12, 'D006');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D012,R:D007,R:D002,R:D009,R:D004,R:D011,R:D006,R:D001,R:D008,R:D003,R:D010,R:D005,R:D012*3,C:D012');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=95 R=18 C=6 head=R:D005*3,C:D005,R:D010*3,C:D01 tail=:D001*3,C:D001,R:D006*3,C:D006');
+        Observer.Expect('current', 'D006');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D006');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2944,7 +3234,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Scr12_ToMissing()
     begin
         PickKind(2, 12, 'Z999');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D012,R:D007,R:D002,R:D009,R:D004,R:D011,R:D006,R:D001,R:D008,R:D003,R:D010,R:D005,R:D012*3,C:D012');
+        Observer.Expect('GoToKey', 'No');
+        Observer.Expect('GoToKey summary', 'len=191 R=36 C=12 head=R:D005*3,C:D005,R:D010*3,C:D01 tail=:D007*3,C:D007,R:D012*3,C:D012');
+        Observer.Expect('current', 'D012');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D012');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2952,7 +3248,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Scr30_ToFirst()
     begin
         PickKind(2, 30, 'D017');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D030,R:D013,R:D026,R:D009,R:D022,R:D005,R:D018,R:D001,R:D014,R:D027,R:D010,R:D023,R:D006,R:D019,R:D002,R:D015,R:D028,R:D011,R:D024,R:D007,R:D020,R:D030*3,C:D030');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=78 R=12 C=1 head=R:D020,R:D003,R:D016,R:D029,R: tail=,R:D021,R:D004,R:D017*3,C:D017');
+        Observer.Expect('current', 'D017');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D017');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2960,7 +3262,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Scr30_ToLast()
     begin
         PickKind(2, 30, 'D030');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D030,R:D013,R:D026,R:D009,R:D022,R:D005,R:D018,R:D001,R:D014,R:D027,R:D010,R:D023,R:D006,R:D019,R:D002,R:D015,R:D028,R:D011,R:D024,R:D007,R:D020,R:D030*3,C:D030');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=542 R=99 C=30 head=R:D020,R:D003,R:D016,R:D029,R: tail=:D013*3,C:D013,R:D030*3,C:D030');
+        Observer.Expect('current', 'D030');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D030');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2968,7 +3276,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Scr30_ToMid()
     begin
         PickKind(2, 30, 'D015');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D030,R:D013,R:D026,R:D009,R:D022,R:D005,R:D018,R:D001,R:D014,R:D027,R:D010,R:D023,R:D006,R:D019,R:D002,R:D015,R:D028,R:D011,R:D024,R:D007,R:D020,R:D030*3,C:D030');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=302 R=54 C=15 head=R:D020,R:D003,R:D016,R:D029,R: tail=:D028*3,C:D028,R:D015*3,C:D015');
+        Observer.Expect('current', 'D015');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D015');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2976,7 +3290,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Scr30_ToMissing()
     begin
         PickKind(2, 30, 'Z999');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D030,R:D013,R:D026,R:D009,R:D022,R:D005,R:D018,R:D001,R:D014,R:D027,R:D010,R:D023,R:D006,R:D019,R:D002,R:D015,R:D028,R:D011,R:D024,R:D007,R:D020,R:D030*3,C:D030');
+        Observer.Expect('GoToKey', 'No');
+        Observer.Expect('GoToKey summary', 'len=542 R=99 C=30 head=R:D020,R:D003,R:D016,R:D029,R: tail=:D013*3,C:D013,R:D030*3,C:D030');
+        Observer.Expect('current', 'D030');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D030');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2984,7 +3304,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Over40_ToFirst()
     begin
         PickKind(1, 40, 'D100');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=129 R=22 C=1 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=37,R:D38,R:D39,R:D100*3,C:D100');
+        Observer.Expect('current', 'D100');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D100');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2992,7 +3318,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Over40_ToLast()
     begin
         PickKind(1, 40, 'D01');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=675 R=139 C=40 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3000,7 +3332,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Over40_ToMid()
     begin
         PickKind(1, 40, 'D20');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=409 R=82 C=21 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=22,R:D21*3,C:D21,R:D20*3,C:D20');
+        Observer.Expect('current', 'D20');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D20');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3008,7 +3346,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Over40_ToMissing()
     begin
         PickKind(1, 40, 'Z999');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'No');
+        Observer.Expect('GoToKey summary', 'len=675 R=139 C=40 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3016,7 +3360,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Over62_ToFirst()
     begin
         PickKind(1, 62, 'D100');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=261 R=44 C=1 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=59,R:D60,R:D61,R:D100*3,C:D100');
+        Observer.Expect('current', 'D100');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D100');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3024,7 +3374,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Over62_ToLast()
     begin
         PickKind(1, 62, 'D01');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=1115 R=227 C=62 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3032,7 +3388,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Over62_ToMid()
     begin
         PickKind(1, 62, 'D31');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=695 R=137 C=32 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=33,R:D32*3,C:D32,R:D31*3,C:D31');
+        Observer.Expect('current', 'D31');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D31');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3040,7 +3402,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Over62_ToMissing()
     begin
         PickKind(1, 62, 'Z999');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'No');
+        Observer.Expect('GoToKey summary', 'len=1115 R=227 C=62 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3048,7 +3416,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Over80_ToFirst()
     begin
         PickKind(1, 80, 'D100');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=369 R=62 C=1 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=77,R:D78,R:D79,R:D100*3,C:D100');
+        Observer.Expect('current', 'D100');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D100');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3056,7 +3430,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Over80_ToLast()
     begin
         PickKind(1, 80, 'D01');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=1475 R=299 C=80 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3064,7 +3444,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Over80_ToMid()
     begin
         PickKind(1, 80, 'D40');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=929 R=182 C=41 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=42,R:D41*3,C:D41,R:D40*3,C:D40');
+        Observer.Expect('current', 'D40');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D40');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3072,7 +3458,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Over80_ToMissing()
     begin
         PickKind(1, 80, 'Z999');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'No');
+        Observer.Expect('GoToKey summary', 'len=1475 R=299 C=80 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3080,7 +3472,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Over99_ToFirst()
     begin
         PickKind(1, 99, 'D100');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=483 R=81 C=1 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=96,R:D97,R:D98,R:D100*3,C:D100');
+        Observer.Expect('current', 'D100');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D100');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3088,7 +3486,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Over99_ToLast()
     begin
         PickKind(1, 99, 'D01');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=1855 R=375 C=99 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3096,7 +3500,13 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Over99_ToMid()
     begin
         PickKind(1, 99, 'D49');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=1183 R=231 C=51 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=51,R:D50*3,C:D50,R:D49*3,C:D49');
+        Observer.Expect('current', 'D49');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D49');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3104,6 +3514,329 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_Over99_ToMissing()
     begin
         PickKind(1, 99, 'Z999');
-        Observer.Finish();
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'No');
+        Observer.Expect('GoToKey summary', 'len=1855 R=375 C=99 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Over100_ToFirst()
+    begin
+        PickKind(1, 100, 'D100');
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=489 R=82 C=1 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=97,R:D98,R:D99,R:D100*3,C:D100');
+        Observer.Expect('current', 'D100');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D100');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Over100_ToLast()
+    begin
+        PickKind(1, 100, 'D01');
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=1875 R=379 C=100 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Over100_ToMid()
+    begin
+        PickKind(1, 100, 'D50');
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=1189 R=232 C=51 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=52,R:D51*3,C:D51,R:D50*3,C:D50');
+        Observer.Expect('current', 'D50');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D50');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Over100_ToMissing()
+    begin
+        PickKind(1, 100, 'Z999');
+        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
+        Observer.Expect('GoToKey', 'No');
+        Observer.Expect('GoToKey summary', 'len=1875 R=379 C=100 head=R:D21,R:D22,R:D23,R:D24,R:D25, tail=03,R:D02*3,C:D02,R:D01*3,C:D01');
+        Observer.Expect('current', 'D01');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D01');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Scr62_ToFirst()
+    begin
+        PickKind(2, 62, 'D053');
+        Observer.Expect('opening log', 'R:D062,R:D009,R:D018,R:D027,R:D036,R:D045,R:D054,R:D001,R:D010,R:D019,R:D028,R:D037,R:D046,R:D055,R:D002,R:D011,R:D020,R:D029,R:D038,R:D047,R:D056,R:D062*3,C:D062');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=302 R=44 C=1 head=R:D056,R:D003,R:D012,R:D021,R: tail=,R:D035,R:D044,R:D053*3,C:D053');
+        Observer.Expect('current', 'D053');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D053');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Scr62_ToLast()
+    begin
+        PickKind(2, 62, 'D062');
+        Observer.Expect('opening log', 'R:D062,R:D009,R:D018,R:D027,R:D036,R:D045,R:D054,R:D001,R:D010,R:D019,R:D028,R:D037,R:D046,R:D055,R:D002,R:D011,R:D020,R:D029,R:D038,R:D047,R:D056,R:D062*3,C:D062');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=1278 R=227 C=62 head=R:D056,R:D003,R:D012,R:D021,R: tail=:D009*3,C:D009,R:D062*3,C:D062');
+        Observer.Expect('current', 'D062');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D062');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Scr62_ToMid()
+    begin
+        PickKind(2, 62, 'D031');
+        Observer.Expect('opening log', 'R:D062,R:D009,R:D018,R:D027,R:D036,R:D045,R:D054,R:D001,R:D010,R:D019,R:D028,R:D037,R:D046,R:D055,R:D002,R:D011,R:D020,R:D029,R:D038,R:D047,R:D056,R:D062*3,C:D062');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=782 R=134 C=31 head=R:D056,R:D003,R:D012,R:D021,R: tail=:D040*3,C:D040,R:D031*3,C:D031');
+        Observer.Expect('current', 'D031');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D031');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Scr62_ToMissing()
+    begin
+        PickKind(2, 62, 'Z999');
+        Observer.Expect('opening log', 'R:D062,R:D009,R:D018,R:D027,R:D036,R:D045,R:D054,R:D001,R:D010,R:D019,R:D028,R:D037,R:D046,R:D055,R:D002,R:D011,R:D020,R:D029,R:D038,R:D047,R:D056,R:D062*3,C:D062');
+        Observer.Expect('GoToKey', 'No');
+        Observer.Expect('GoToKey summary', 'len=1278 R=227 C=62 head=R:D056,R:D003,R:D012,R:D021,R: tail=:D009*3,C:D009,R:D062*3,C:D062');
+        Observer.Expect('current', 'D062');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D062');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Scr99_ToFirst()
+    begin
+        PickKind(2, 99, 'D014');
+        Observer.Expect('opening log', 'R:D099,R:D085,R:D071,R:D057,R:D043,R:D029,R:D015,R:D001,R:D086,R:D072,R:D058,R:D044,R:D030,R:D016,R:D002,R:D087,R:D073,R:D059,R:D045,R:D031,R:D017,R:D099*3,C:D099');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=561 R=81 C=1 head=R:D017,R:D003,R:D088,R:D074,R: tail=,R:D042,R:D028,R:D014*3,C:D014');
+        Observer.Expect('current', 'D014');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D014');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Scr99_ToLast()
+    begin
+        PickKind(2, 99, 'D099');
+        Observer.Expect('opening log', 'R:D099,R:D085,R:D071,R:D057,R:D043,R:D029,R:D015,R:D001,R:D086,R:D072,R:D058,R:D044,R:D030,R:D016,R:D002,R:D087,R:D073,R:D059,R:D045,R:D031,R:D017,R:D099*3,C:D099');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=2129 R=375 C=99 head=R:D017,R:D003,R:D088,R:D074,R: tail=:D085*3,C:D085,R:D099*3,C:D099');
+        Observer.Expect('current', 'D099');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D099');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Scr99_ToMid()
+    begin
+        PickKind(2, 99, 'D049');
+        Observer.Expect('opening log', 'R:D099,R:D085,R:D071,R:D057,R:D043,R:D029,R:D015,R:D001,R:D086,R:D072,R:D058,R:D044,R:D030,R:D016,R:D002,R:D087,R:D073,R:D059,R:D045,R:D031,R:D017,R:D099*3,C:D099');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=1393 R=237 C=53 head=R:D017,R:D003,R:D088,R:D074,R: tail=:D035*3,C:D035,R:D049*3,C:D049');
+        Observer.Expect('current', 'D049');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D049');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Scr99_ToMissing()
+    begin
+        PickKind(2, 99, 'Z999');
+        Observer.Expect('opening log', 'R:D099,R:D085,R:D071,R:D057,R:D043,R:D029,R:D015,R:D001,R:D086,R:D072,R:D058,R:D044,R:D030,R:D016,R:D002,R:D087,R:D073,R:D059,R:D045,R:D031,R:D017,R:D099*3,C:D099');
+        Observer.Expect('GoToKey', 'No');
+        Observer.Expect('GoToKey summary', 'len=2129 R=375 C=99 head=R:D017,R:D003,R:D088,R:D074,R: tail=:D085*3,C:D085,R:D099*3,C:D099');
+        Observer.Expect('current', 'D099');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D099');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Scr100_ToFirst()
+    begin
+        PickKind(2, 100, 'D057');
+        Observer.Expect('opening log', 'R:D100,R:D043,R:D086,R:D029,R:D072,R:D015,R:D058,R:D001,R:D044,R:D087,R:D030,R:D073,R:D016,R:D059,R:D002,R:D045,R:D088,R:D031,R:D074,R:D017,R:D060,R:D100*3,C:D100');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=568 R=82 C=1 head=R:D060,R:D003,R:D046,R:D089,R: tail=,R:D071,R:D014,R:D057*3,C:D057');
+        Observer.Expect('current', 'D057');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D057');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Scr100_ToLast()
+    begin
+        PickKind(2, 100, 'D100');
+        Observer.Expect('opening log', 'R:D100,R:D043,R:D086,R:D029,R:D072,R:D015,R:D058,R:D001,R:D044,R:D087,R:D030,R:D073,R:D016,R:D059,R:D002,R:D045,R:D088,R:D031,R:D074,R:D017,R:D060,R:D100*3,C:D100');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=2152 R=379 C=100 head=R:D060,R:D003,R:D046,R:D089,R: tail=:D043*3,C:D043,R:D100*3,C:D100');
+        Observer.Expect('current', 'D100');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D100');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Scr100_ToMid()
+    begin
+        PickKind(2, 100, 'D050');
+        Observer.Expect('opening log', 'R:D100,R:D043,R:D086,R:D029,R:D072,R:D015,R:D058,R:D001,R:D044,R:D087,R:D030,R:D073,R:D016,R:D059,R:D002,R:D045,R:D088,R:D031,R:D074,R:D017,R:D060,R:D100*3,C:D100');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=1352 R=229 C=50 head=R:D060,R:D003,R:D046,R:D089,R: tail=:D093*3,C:D093,R:D050*3,C:D050');
+        Observer.Expect('current', 'D050');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D050');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Scr100_ToMissing()
+    begin
+        PickKind(2, 100, 'Z999');
+        Observer.Expect('opening log', 'R:D100,R:D043,R:D086,R:D029,R:D072,R:D015,R:D058,R:D001,R:D044,R:D087,R:D030,R:D073,R:D016,R:D059,R:D002,R:D045,R:D088,R:D031,R:D074,R:D017,R:D060,R:D100*3,C:D100');
+        Observer.Expect('GoToKey', 'No');
+        Observer.Expect('GoToKey summary', 'len=2152 R=379 C=100 head=R:D060,R:D003,R:D046,R:D089,R: tail=:D043*3,C:D043,R:D100*3,C:D100');
+        Observer.Expect('current', 'D100');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D100');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Scr101_ToFirst()
+    begin
+        PickKind(2, 101, 'D072');
+        Observer.Expect('opening log', 'R:D101,R:D029,R:D058,R:D087,R:D015,R:D044,R:D073,R:D001,R:D030,R:D059,R:D088,R:D016,R:D045,R:D074,R:D002,R:D031,R:D060,R:D089,R:D017,R:D046,R:D075,R:D101*3,C:D101');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=575 R=83 C=1 head=R:D075,R:D003,R:D032,R:D061,R: tail=,R:D014,R:D043,R:D072*3,C:D072');
+        Observer.Expect('current', 'D072');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D072');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Scr101_ToLast()
+    begin
+        PickKind(2, 101, 'D101');
+        Observer.Expect('opening log', 'R:D101,R:D029,R:D058,R:D087,R:D015,R:D044,R:D073,R:D001,R:D030,R:D059,R:D088,R:D016,R:D045,R:D074,R:D002,R:D031,R:D060,R:D089,R:D017,R:D046,R:D075,R:D101*3,C:D101');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=2175 R=383 C=101 head=R:D075,R:D003,R:D032,R:D061,R: tail=:D029*3,C:D029,R:D101*3,C:D101');
+        Observer.Expect('current', 'D101');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D101');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Scr101_ToMid()
+    begin
+        PickKind(2, 101, 'D050');
+        Observer.Expect('opening log', 'R:D101,R:D029,R:D058,R:D087,R:D015,R:D044,R:D073,R:D001,R:D030,R:D059,R:D088,R:D016,R:D045,R:D074,R:D002,R:D031,R:D060,R:D089,R:D017,R:D046,R:D075,R:D101*3,C:D101');
+        Observer.Expect('GoToKey', 'Yes');
+        Observer.Expect('GoToKey summary', 'len=1423 R=242 C=54 head=R:D075,R:D003,R:D032,R:D061,R: tail=:D079*3,C:D079,R:D050*3,C:D050');
+        Observer.Expect('current', 'D050');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D050');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Scr101_ToMissing()
+    begin
+        PickKind(2, 101, 'Z999');
+        Observer.Expect('opening log', 'R:D101,R:D029,R:D058,R:D087,R:D015,R:D044,R:D073,R:D001,R:D030,R:D059,R:D088,R:D016,R:D045,R:D074,R:D002,R:D031,R:D060,R:D089,R:D017,R:D046,R:D075,R:D101*3,C:D101');
+        Observer.Expect('GoToKey', 'No');
+        Observer.Expect('GoToKey summary', 'len=2175 R=383 C=101 head=R:D075,R:D003,R:D032,R:D061,R: tail=:D029*3,C:D029,R:D101*3,C:D101');
+        Observer.Expect('current', 'D101');
+        Observer.Expect('RunModal', 'LookupOK');
+        Observer.Expect('picked', 'D101');
+        Observer.Verify();
+    end;
+
+    // The keys the seeding helper writes: Format(i, 2, '<Integer,2>...') of 99, 100 and 101, and what the 100 row table holds.
+    [Test]
+    procedure SeedKeys_Width2_Rows100()
+    var
+        Doc: Record "GTK Doc";
+        Last: Record "GTK Doc";
+    begin
+        Observer.Observe('Format 9', Format(9, 2, '<Integer,2><Filler Character,0>'));
+        Observer.Observe('Format 99', Format(99, 2, '<Integer,2><Filler Character,0>'));
+        Observer.Observe('Format 100', Format(100, 2, '<Integer,2><Filler Character,0>'));
+        Observer.Observe('Format 101', Format(101, 2, '<Integer,2><Filler Character,0>'));
+        Observer.Observe('Format 100 width 3', Format(100, 3, '<Integer,3><Filler Character,0>'));
+        Observer.Observe('Format 100 picture only', Format(100, 0, '<Integer,2><Filler Character,0>'));
+        Seed(100);
+        Observer.Observe('Count', Format(Doc.Count()));
+        Doc.FindFirst();
+        Observer.Observe('first key', Doc."No.");
+        Doc.FindLast();
+        Observer.Observe('last key', Doc."No.");
+        Last.SetRange("Posting Date", 20260101D + 100);
+        Last.FindFirst();
+        Observer.Observe('key of highest date', Last."No.");
+        Observer.Observe('Get D100', Format(Doc.Get('D100')));
+        Observer.Expect('Format 9', '09');
+        Observer.Expect('Format 99', '99');
+        Observer.Expect('Format 100', '**');
+        Observer.Expect('Format 101', '**');
+        Observer.Expect('Format 100 width 3', '100');
+        Observer.Expect('Format 100 picture only', '**');
+        Observer.Expect('Count', '100');
+        Observer.Expect('first key', 'D**');
+        Observer.Expect('last key', 'D99');
+        Observer.Expect('key of highest date', 'D**');
+        Observer.Expect('Get D100', 'No');
+        Observer.Verify();
     end;
 }
