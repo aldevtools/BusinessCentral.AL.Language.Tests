@@ -207,6 +207,34 @@ codeunit 75575 "GTK Modal GoToKey Tests"
         Observer.Observe('picked', Doc."No.");
     end;
 
+    // Kind 1 (out of text order): keys D01.. for rows 1 to Rows - 1 and the key D100 for the row with the highest posting date.
+    // Kind 2 (scrambled): keys D001.., the posting date of row i is 20260101D + ((7 * i) mod Rows) + 1, so the view order is not the key order.
+    local procedure PickKind(Kind: Integer; Rows: Integer; Wanted: Code[20])
+    var
+        Seeder: Record "GTK Doc";
+        Doc: Record "GTK Doc";
+        Log: Codeunit "GTK Doc Log";
+        i: Integer;
+    begin
+        Seeder.DeleteAll();
+        for i := 1 to Rows do begin
+            if Kind = 1 then begin
+                if i < Rows then
+                    Seeder."No." := 'D' + Format(i, 2, '<Integer,2><Filler Character,0>')
+                else
+                    Seeder."No." := 'D100';
+                Seeder."Posting Date" := 20260101D + i;
+            end else begin
+                Seeder."No." := 'D' + Format(i, 3, '<Integer,3><Filler Character,0>');
+                Seeder."Posting Date" := 20260101D + ((7 * i) mod Rows) + 1;
+            end;
+            Seeder.Insert();
+        end;
+        Log.Setup(Wanted, '', false);
+        Observer.Observe('RunModal', Format(Page.RunModal(Page::"GTK Docs Desc", Doc)));
+        Observer.Observe('picked', Doc."No.");
+    end;
+
     [ModalPageHandler]
     procedure SummaryHandler(var Docs: TestPage "GTK Docs Desc")
     var
@@ -2820,6 +2848,134 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     procedure RunModalGoToKey_W3_Rows100_ToMissing()
     begin
         PickWidth(100, 3, 'Z999');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Over12_ToFirst()
+    begin
+        PickKind(1, 12, 'D100');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Over12_ToLast()
+    begin
+        PickKind(1, 12, 'D01');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Over12_ToMid()
+    begin
+        PickKind(1, 12, 'D06');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Over12_ToMissing()
+    begin
+        PickKind(1, 12, 'Z999');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Over30_ToFirst()
+    begin
+        PickKind(1, 30, 'D100');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Over30_ToLast()
+    begin
+        PickKind(1, 30, 'D01');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Over30_ToMid()
+    begin
+        PickKind(1, 30, 'D15');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Over30_ToMissing()
+    begin
+        PickKind(1, 30, 'Z999');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Scr12_ToFirst()
+    begin
+        PickKind(2, 12, 'D005');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Scr12_ToLast()
+    begin
+        PickKind(2, 12, 'D012');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Scr12_ToMid()
+    begin
+        PickKind(2, 12, 'D006');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Scr12_ToMissing()
+    begin
+        PickKind(2, 12, 'Z999');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Scr30_ToFirst()
+    begin
+        PickKind(2, 30, 'D017');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Scr30_ToLast()
+    begin
+        PickKind(2, 30, 'D030');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Scr30_ToMid()
+    begin
+        PickKind(2, 30, 'D015');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Scr30_ToMissing()
+    begin
+        PickKind(2, 30, 'Z999');
         Observer.Finish();
     end;
 }
