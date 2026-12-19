@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 29 (27 and 28 by CI)
-// Fixtures used: Probe Observer (codeunit 69160); own objects 70792-70798 in this file; log 70793 is SingleInstance and used only by test codeunits 70797/70798
+// Fixtures used: Probe Observer (codeunit 69160); own objects 70792-70798 in this file; log 70793 is SingleInstance and used only by test codeunits 70797/70798; SH Trace (codeunit 53001)
 // Facts: Pending obsolete page fields and actions (ObsoleteState/Reason/Tag) still show and run through TestPage; AdditionalSearchTerms on pages has no observable effect (declared)
 
 table 70792 "LT P117 Row"
@@ -25,28 +25,6 @@ table 70792 "LT P117 Row"
     {
         key(PK; Id) { Clustered = true; }
     }
-}
-
-codeunit 70793 "LT P117 Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 page 70795 "LT P117 Card"
@@ -160,7 +138,7 @@ page 70795 "LT P117 Card"
     }
 
     var
-        L: Codeunit "LT P117 Log";
+        L: Codeunit "SH Trace";
 }
 
 page 70796 "LT P117 List"
@@ -218,7 +196,9 @@ codeunit 70797 "LT P117 Page Tests"
     var
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT P117 Card";
+        L: Codeunit "SH Trace";
     begin
+        L.Reset();
         Seed();
         Card.OpenEdit();
         Card.GoToKey(1);
@@ -256,7 +236,9 @@ codeunit 70797 "LT P117 Page Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT P117 Row";
         Card: TestPage "LT P117 Card";
+        L: Codeunit "SH Trace";
     begin
+        L.Reset();
         Seed();
         Card.OpenEdit();
         Card.GoToKey(1);
@@ -281,7 +263,9 @@ codeunit 70797 "LT P117 Page Tests"
     var
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT P117 Card";
+        L: Codeunit "SH Trace";
     begin
+        L.Reset();
         Seed();
         Card.OpenView();
         Card.GoToKey(1);
@@ -313,9 +297,10 @@ codeunit 70797 "LT P117 Page Tests"
     procedure P117_ObsoleteAction_Invoke()
     var
         Observer: Codeunit "Probe Observer";
-        L: Codeunit "LT P117 Log";
+        L: Codeunit "SH Trace";
         Card: TestPage "LT P117 Card";
     begin
+        L.Reset();
         Seed();
         L.Take();
         Card.OpenView();
@@ -342,9 +327,10 @@ codeunit 70797 "LT P117 Page Tests"
     procedure P117_ObsoleteAction_InvokeHidden()
     var
         Observer: Codeunit "Probe Observer";
-        L: Codeunit "LT P117 Log";
+        L: Codeunit "SH Trace";
         Card: TestPage "LT P117 Card";
     begin
+        L.Reset();
         Seed();
         L.Take();
         Card.OpenView();
@@ -363,7 +349,9 @@ codeunit 70797 "LT P117 Page Tests"
     var
         Observer: Codeunit "Probe Observer";
         ListPg: TestPage "LT P117 List";
+        L: Codeunit "SH Trace";
     begin
+        L.Reset();
         Seed();
         ListPg.OpenEdit();
         ListPg.First();
@@ -393,7 +381,9 @@ codeunit 70797 "LT P117 Page Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT P117 Row";
         Card: TestPage "LT P117 Card";
+        L: Codeunit "SH Trace";
     begin
+        L.Reset();
         Seed();
         Row.SetRange(Id, 2);
         Row.SetFilter(OldName, 'old *');

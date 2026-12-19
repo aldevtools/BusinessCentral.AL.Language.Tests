@@ -73,9 +73,9 @@ jobs:
       fail-fast: false
       matrix:
         shard: ${{ fromJson(inputs.shards != 'null' && inputs.shards || format('[{{"n":"1 of 1","range":"{0}"}}]', inputs.codeunit_range)) }}
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@a249bcc9cc092ef000ec5f981387675ee6d75555
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@64466f88c8b906301c238e2452dfbf5f8e710cd3
     with:
-      bc_linux_ref:           "a249bcc9cc092ef000ec5f981387675ee6d75555"
+      bc_linux_ref:           "64466f88c8b906301c238e2452dfbf5f8e710cd3"
       runner_image:           ${{ inputs.runner_image }}
       bc_version:             ${{ inputs.bc_version }}
       bc_country:             ${{ inputs.bc_country }}
@@ -202,9 +202,9 @@ jobs:
       matrix:
         shard: ${{ fromJson(inputs.shards != 'null' && inputs.shards || format('[{{"n":"1 of 1","range":"{0}"}}]', inputs.codeunit_range)) }}
     # Workflow, scripts and runner image (ci.yml) pinned to one bc-linux master commit: it restores a prebuilt database (PR 288) and skips every app that database already has (PR 289). shard_slim and shard use the same pin.
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@a249bcc9cc092ef000ec5f981387675ee6d75555
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@64466f88c8b906301c238e2452dfbf5f8e710cd3
     with:
-      bc_linux_ref:           "a249bcc9cc092ef000ec5f981387675ee6d75555"
+      bc_linux_ref:           "64466f88c8b906301c238e2452dfbf5f8e710cd3"
       runner_image:           ${{ inputs.runner_image }}
       bc_version:             ${{ inputs.bc_version }}
       bc_country:             ${{ inputs.bc_country }}
@@ -298,7 +298,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" && echo "deleted $id"; done < ids.txt
+          # A fork pull request has a read-only token: the delete answers HTTP 403. The artifacts then stay (the merged one is the
+          # newest), the step reports that and ends green.
+          while read -r id; do
+            if gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" >/dev/null 2>&1; then echo "deleted $id"; else echo "kept $id (the token cannot delete artifacts, as on a fork pull request)"; fi
+          done < ids.txt
       - name: Leg result
         env:
           RESULT: ${{ needs.shard.result }}

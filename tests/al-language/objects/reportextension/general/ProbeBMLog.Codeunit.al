@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-ext-object
 // Scope: in-scope
-// Fixtures used: shared Assert (60021); self-contained table 68890, codeunit 68891 (log), report 68892,
+// Fixtures used: shared Assert (60021); self-contained table 68890, codeunit 68891 (log), report 68892,; SH Trace (codeunit 53001)
 //                report extensions 68893, 68894, 68895, codeunit 68896 (tests)
 // Probe: written against a real BC 27.5 service tier; every literal below is what that tier
 // produced. Other BC versions were not measured.
@@ -35,28 +35,6 @@ table 68890 "Probe BM Table"
     {
         key(PK; Id) { Clustered = true; }
     }
-}
-
-codeunit 68891 "Probe BM Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Log += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
-    end;
 }
 
 report 68892 "Probe BM Base"
@@ -101,7 +79,7 @@ report 68892 "Probe BM Base"
 
     var
         Hidden: Integer;
-        BmLog: Codeunit "Probe BM Log";
+        BmLog: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -160,7 +138,7 @@ reportextension 68893 "Probe BM Ext" extends "Probe BM Base"
     }
 
     var
-        BmLog: Codeunit "Probe BM Log";
+        BmLog: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -192,7 +170,7 @@ reportextension 68894 "Probe BM Zeta" extends "Probe BM Base"
     }
 
     var
-        BmLog: Codeunit "Probe BM Log";
+        BmLog: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -230,7 +208,7 @@ reportextension 68895 "Probe BM Alpha" extends "Probe BM Base"
     }
 
     var
-        BmLog: Codeunit "Probe BM Log";
+        BmLog: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -256,13 +234,14 @@ codeunit 68896 "Probe Report Ext Base Members"
     procedure Extensions_ShareTheBaseReportsInstance_AndRunInObjectIdOrder()
     var
         BmRec: Record "Probe BM Table";
-        BmLog: Codeunit "Probe BM Log";
+        BmLog: Codeunit "SH Trace";
         TempBlob: Codeunit "Temp Blob";
         OutStr: OutStream;
         InStr: InStream;
         Line: Text;
         Columns: Text;
     begin
+        BmLog.Reset();
         BmRec.DeleteAll();
         BmRec.Id := 1;
         BmRec.Insert();
