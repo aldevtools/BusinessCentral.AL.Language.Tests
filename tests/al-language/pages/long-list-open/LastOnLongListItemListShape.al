@@ -292,7 +292,7 @@ codeunit 88377 "WE T4 Tests"
 
     [Test]
     procedure Part_OpenView_41()
-    // CLAIM: 41 rows: OpenView() reads 72 entries; Last() Yes, row 41, 75 row trigger entries, 0 row trigger entries
+    // CLAIM: 41 rows: OpenView() reads 72 entries; Last() Yes, row 41, 75 log entries; Close() 0 log entries
     var
         P: TestPage "WE F Part";
     begin
@@ -314,7 +314,7 @@ codeunit 88377 "WE T4 Tests"
 
     [Test]
     procedure Part_OpenView_20()
-    // CLAIM: 20 rows: OpenView() reads 72 entries; Last() Yes, row 20, 14 row trigger entries, 0 row trigger entries
+    // CLAIM: 20 rows: OpenView() reads 72 entries; Last() Yes, row 20, 14 log entries; Close() 0 log entries
     var
         P: TestPage "WE F Part";
     begin
@@ -336,7 +336,7 @@ codeunit 88377 "WE T4 Tests"
 
     [Test]
     procedure Part_OpenView_21()
-    // CLAIM: 21 rows: OpenView() reads 72 entries; Last() Yes, row 21, 15 row trigger entries, 0 row trigger entries
+    // CLAIM: 21 rows: OpenView() reads 72 entries; Last() Yes, row 21, 15 log entries; Close() 0 log entries
     var
         P: TestPage "WE F Part";
     begin
@@ -358,7 +358,7 @@ codeunit 88377 "WE T4 Tests"
 
     [Test]
     procedure Base_OpenView_20()
-    // CLAIM: 20 rows: OpenView() reads 45 entries; Last() Yes, row 20, 6 row trigger entries, 0 row trigger entries
+    // CLAIM: 20 rows: OpenView() reads 45 entries; Last() Yes, row 20, 6 log entries; Close() 0 log entries
     var
         P: TestPage "WE F Base";
     begin
@@ -380,7 +380,7 @@ codeunit 88377 "WE T4 Tests"
 
     [Test]
     procedure Base_OpenView_41()
-    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries, 0 row trigger entries
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 log entries; Close() 0 log entries
     var
         P: TestPage "WE F Base";
     begin
@@ -402,7 +402,7 @@ codeunit 88377 "WE T4 Tests"
 
     [Test]
     procedure Base_GoToKey5_41()
-    // CLAIM: 41 rows: OpenView() reads 45 entries; GoToKey(5) Yes, 16 row trigger entries; Last() Yes, row 41, 47 row trigger entries, 0 row trigger entries
+    // CLAIM: 41 rows: OpenView() reads 45 entries; GoToKey(5) Yes, 16 log entries; Last() Yes, row 41, 47 log entries; Close() 0 log entries
     var
         P: TestPage "WE F Base";
     begin
@@ -428,7 +428,7 @@ codeunit 88377 "WE T4 Tests"
 
     [Test]
     procedure Base_GoToKey30_41()
-    // CLAIM: 41 rows: OpenView() reads 45 entries; GoToKey(30) Yes, 157 row trigger entries; Last() Yes, row 41, 7 row trigger entries, 0 row trigger entries
+    // CLAIM: 41 rows: OpenView() reads 45 entries; GoToKey(30) Yes, 157 log entries; Last() Yes, row 41, 7 log entries; Close() 0 log entries
     var
         P: TestPage "WE F Base";
     begin
@@ -454,7 +454,7 @@ codeunit 88377 "WE T4 Tests"
 
     [Test]
     procedure Base_Next3_41()
-    // CLAIM: 41 rows: OpenView() reads 45 entries, 12 row trigger entries; Last() Yes, row 41, 47 row trigger entries, 0 row trigger entries
+    // CLAIM: 41 rows: OpenView() reads 45 entries, 12 log entries; Last() Yes, row 41, 47 log entries; Close() 0 log entries
     var
         P: TestPage "WE F Base";
     begin
@@ -479,7 +479,7 @@ codeunit 88377 "WE T4 Tests"
 
     [Test]
     procedure Base_Filter_41()
-    // CLAIM: 41 rows: OpenView() reads 45 entries, 44 row trigger entries, row 3; Last() Yes, row 41, 41 row trigger entries, 0 row trigger entries
+    // CLAIM: 41 rows: OpenView() reads 45 entries, 44 log entries, row 3; Last() Yes, row 41, 41 log entries; Close() 0 log entries
     var
         P: TestPage "WE F Base";
     begin
@@ -506,7 +506,7 @@ codeunit 88377 "WE T4 Tests"
 
     [Test]
     procedure Part_GoToKey5_41()
-    // CLAIM: 41 rows: OpenView() reads 72 entries; GoToKey(5) Yes, 44 row trigger entries; Last() Yes, row 41, 75 row trigger entries, 0 row trigger entries
+    // CLAIM: 41 rows: OpenView() reads 72 entries; GoToKey(5) Yes, 44 log entries; Last() Yes, row 41, 75 log entries; Close() 0 log entries
     var
         P: TestPage "WE F Part";
     begin
@@ -532,7 +532,7 @@ codeunit 88377 "WE T4 Tests"
 
     [Test]
     procedure Part_Filter_41()
-    // CLAIM: 41 rows: OpenView() reads 72 entries, 71 row trigger entries, row 3; Last() Yes, row 41, 66 row trigger entries, 0 row trigger entries
+    // CLAIM: 41 rows: OpenView() reads 72 entries, 71 log entries, row 3; Last() Yes, row 41, 66 log entries; Close() 0 log entries
     var
         P: TestPage "WE F Part";
     begin
@@ -560,7 +560,7 @@ codeunit 88377 "WE T4 Tests"
     [Test]
     [HandlerFunctions('HandlePart')]
     procedure Part_LookupVar_41()
-    // CLAIM: Item walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell Part_LookupVar_41).
+    // CLAIM: 41 rows: open: 72 log entries; Last() Yes, row 41, 75 log entries; RunModal returns LookupOK with row 41 current at the close; OK 0 log entries; GetRecord gives row 41; after the close 0 log entries
     var
         List: Page "WE F Part";
         Row: Record "WE Row";
@@ -598,7 +598,7 @@ codeunit 88377 "WE T4 Tests"
     [Test]
     [HandlerFunctions('HandleBase')]
     procedure Base_LookupVar_41()
-    // CLAIM: Item walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell Base_LookupVar_41).
+    // CLAIM: 41 rows: open: 45 log entries; Last() Yes, row 41, 47 log entries; RunModal returns LookupOK with row 41 current at the close; OK 0 log entries; GetRecord gives row 41; after the close 0 log entries
     var
         List: Page "WE F Base";
         Row: Record "WE Row";
@@ -636,7 +636,7 @@ codeunit 88377 "WE T4 Tests"
     [Test]
     [HandlerFunctions('HandleBase')]
     procedure Base_LookupVarFilter_41()
-    // CLAIM: Item walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell Base_LookupVarFilter_41).
+    // CLAIM: 41 rows: open: 45 log entries; Last() Yes, row 41, 41 log entries; RunModal returns LookupOK with row 41 current at the close; OK 0 log entries; GetRecord gives row 41; after the close 0 log entries
     var
         List: Page "WE F Base";
         Row: Record "WE Row";

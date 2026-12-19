@@ -220,7 +220,7 @@ codeunit 88327 "WA T1 Tests"
 
     [Test]
     procedure Fn_Plain_OpenView_25()
-    // CLAIM: 25 rows: OpenView() reads 45 entries; Last() Yes, row 25, 15 row trigger entries; val v25; Previous() Yes, row 24, 5 row trigger entries; valPrev v24
+    // CLAIM: 25 rows: OpenView() reads 45 entries; Last() Yes, row 25, 15 log entries; val v25; Previous() Yes, row 24, 5 log entries; valPrev v24
     var
         P: TestPage "WA Fn Plain";
     begin
@@ -254,7 +254,7 @@ codeunit 88327 "WA T1 Tests"
 
     [Test]
     procedure Fn_Plain_OpenView_41()
-    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries; val v41; Previous() Yes, row 40, 5 row trigger entries; valPrev v40
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 log entries; val v41; Previous() Yes, row 40, 5 log entries; valPrev v40
     var
         P: TestPage "WA Fn Plain";
     begin
@@ -288,7 +288,7 @@ codeunit 88327 "WA T1 Tests"
 
     [Test]
     procedure Fn_Find_OpenView_25()
-    // CLAIM: 25 rows: OpenView() reads 67 entries; Last() Yes, row 25, 22 row trigger entries; val v25; Previous() Yes, row 24, 6 row trigger entries; valPrev v24
+    // CLAIM: 25 rows: OpenView() reads 67 entries; Last() Yes, row 25, 22 log entries; val v25; Previous() Yes, row 24, 6 log entries; valPrev v24
     var
         P: TestPage "WA Fn Find";
     begin
@@ -322,7 +322,7 @@ codeunit 88327 "WA T1 Tests"
 
     [Test]
     procedure Fn_Find_OpenView_41()
-    // CLAIM: 41 rows: OpenView() reads 67 entries; Last() Yes, row 41, 70 row trigger entries; val v41; Previous() Yes, row 40, 6 row trigger entries; valPrev v40
+    // CLAIM: 41 rows: OpenView() reads 67 entries; Last() Yes, row 41, 70 log entries; val v41; Previous() Yes, row 40, 6 log entries; valPrev v40
     var
         P: TestPage "WA Fn Find";
     begin
@@ -356,7 +356,7 @@ codeunit 88327 "WA T1 Tests"
 
     [Test]
     procedure Fn_Style_OpenView_25()
-    // CLAIM: 25 rows: OpenView() reads 59 entries; Last() Yes, row 25, 5 row trigger entries; val N25 vis=Yes ed=No; Previous() Yes, row 24, 5 row trigger entries; valPrev N24 vis=Yes ed=No
+    // CLAIM: 25 rows: OpenView() reads 59 entries; Last() Yes, row 25, 5 log entries; val N25 vis=Yes ed=No; Previous() Yes, row 24, 5 log entries; valPrev N24 vis=Yes ed=No
     var
         P: TestPage "WA Fn Style";
     begin
@@ -390,7 +390,7 @@ codeunit 88327 "WA T1 Tests"
 
     [Test]
     procedure Fn_Style_OpenView_41()
-    // CLAIM: 41 rows: OpenView() reads 89 entries; Last() Yes, row 41, 7 row trigger entries; val N41 vis=Yes ed=No; Previous() Yes, row 40, 5 row trigger entries; valPrev N40 vis=Yes ed=No
+    // CLAIM: 41 rows: OpenView() reads 89 entries; Last() Yes, row 41, 7 log entries; val N41 vis=Yes ed=No; Previous() Yes, row 40, 5 log entries; valPrev N40 vis=Yes ed=No
     var
         P: TestPage "WA Fn Style";
     begin
@@ -425,7 +425,7 @@ codeunit 88327 "WA T1 Tests"
     [Test]
     [HandlerFunctions('HandlePlain')]
     procedure Fn_Plain_LookupVar_25()
-    // CLAIM: Fn walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell Fn_Plain_LookupVar_25).
+    // CLAIM: 25 rows: open: 45 log entries; Last() Yes, row 25, 15 log entries; Previous() Yes; RunModal returns LookupOK with row 25 current at the close; OK 0 log entries; after the close 0 log entries
     var
         List: Page "WA Fn Plain";
         Action: Action;
@@ -454,7 +454,7 @@ codeunit 88327 "WA T1 Tests"
     [Test]
     [HandlerFunctions('HandlePlain')]
     procedure Fn_Plain_LookupVar_41()
-    // CLAIM: Fn walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell Fn_Plain_LookupVar_41).
+    // CLAIM: 41 rows: open: 45 log entries; Last() Yes, row 41, 47 log entries; Previous() Yes; RunModal returns LookupOK with row 41 current at the close; OK 0 log entries; after the close 0 log entries
     var
         List: Page "WA Fn Plain";
         Action: Action;
@@ -483,7 +483,7 @@ codeunit 88327 "WA T1 Tests"
     [Test]
     [HandlerFunctions('HandleStyle')]
     procedure Fn_Style_LookupVar_25()
-    // CLAIM: Fn walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell Fn_Style_LookupVar_25).
+    // CLAIM: 25 rows: open: 59 log entries; Last() Yes, row 25, 5 log entries; Previous() Yes; RunModal returns LookupOK with row 25 current at the close; OK 0 log entries; after the close 0 log entries
     var
         List: Page "WA Fn Style";
         Action: Action;
@@ -512,7 +512,7 @@ codeunit 88327 "WA T1 Tests"
     [Test]
     [HandlerFunctions('HandleStyle')]
     procedure Fn_Style_LookupVar_41()
-    // CLAIM: Fn walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell Fn_Style_LookupVar_41).
+    // CLAIM: 41 rows: open: 89 log entries; Last() Yes, row 41, 7 log entries; Previous() Yes; RunModal returns LookupOK with row 41 current at the close; OK 0 log entries; after the close 0 log entries
     var
         List: Page "WA Fn Style";
         Action: Action;

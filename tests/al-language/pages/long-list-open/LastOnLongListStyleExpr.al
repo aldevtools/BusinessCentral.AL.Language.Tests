@@ -318,7 +318,7 @@ codeunit 88333 "WB T1C Tests"
 
     [Test]
     procedure P_Style_OpenView_20()
-    // CLAIM: 20 rows: OpenView() reads 45 entries; Last() Yes, row 20, 5 row trigger entries
+    // CLAIM: 20 rows: OpenView() reads 45 entries; Last() Yes, row 20, 5 log entries
     var
         P: TestPage "WB P Style";
     begin
@@ -338,7 +338,7 @@ codeunit 88333 "WB T1C Tests"
 
     [Test]
     procedure P_Style_OpenView_21()
-    // CLAIM: 21 rows: OpenView() reads 51 entries; Last() Yes, row 21, 5 row trigger entries
+    // CLAIM: 21 rows: OpenView() reads 51 entries; Last() Yes, row 21, 5 log entries
     var
         P: TestPage "WB P Style";
     begin
@@ -358,7 +358,7 @@ codeunit 88333 "WB T1C Tests"
 
     [Test]
     procedure P_Style_OpenView_40()
-    // CLAIM: 40 rows: OpenView() reads 89 entries; Last() Yes, row 40, 7 row trigger entries
+    // CLAIM: 40 rows: OpenView() reads 89 entries; Last() Yes, row 40, 7 log entries
     var
         P: TestPage "WB P Style";
     begin
@@ -378,7 +378,7 @@ codeunit 88333 "WB T1C Tests"
 
     [Test]
     procedure P_Style_OpenView_60()
-    // CLAIM: 60 rows: OpenView() reads 89 entries; Last() Yes, row 60, 45 row trigger entries
+    // CLAIM: 60 rows: OpenView() reads 89 entries; Last() Yes, row 60, 45 log entries
     var
         P: TestPage "WB P Style";
     begin
@@ -398,7 +398,7 @@ codeunit 88333 "WB T1C Tests"
 
     [Test]
     procedure P_Style_OpenView_61()
-    // CLAIM: 61 rows: OpenView() reads 89 entries; Last() Yes, row 61, 47 row trigger entries
+    // CLAIM: 61 rows: OpenView() reads 89 entries; Last() Yes, row 61, 47 log entries
     var
         P: TestPage "WB P Style";
     begin
@@ -418,7 +418,7 @@ codeunit 88333 "WB T1C Tests"
 
     [Test]
     procedure P_Style_OpenView_100()
-    // CLAIM: 100 rows: OpenView() reads 89 entries; Last() Yes, row 100, 125 row trigger entries
+    // CLAIM: 100 rows: OpenView() reads 89 entries; Last() Yes, row 100, 125 log entries
     var
         P: TestPage "WB P Style";
     begin
@@ -438,7 +438,7 @@ codeunit 88333 "WB T1C Tests"
 
     [Test]
     procedure P_StyleFind_OpenView_41()
-    // CLAIM: 41 rows: OpenView() reads 131 entries; Last() Yes, row 41, 10 row trigger entries
+    // CLAIM: 41 rows: OpenView() reads 131 entries; Last() Yes, row 41, 10 log entries
     var
         P: TestPage "WB P StyleFind";
     begin
@@ -458,7 +458,7 @@ codeunit 88333 "WB T1C Tests"
 
     [Test]
     procedure P_StyleFind_OpenView_61()
-    // CLAIM: 61 rows: OpenView() reads 131 entries; Last() Yes, row 61, 70 row trigger entries
+    // CLAIM: 61 rows: OpenView() reads 131 entries; Last() Yes, row 61, 70 log entries
     var
         P: TestPage "WB P StyleFind";
     begin
@@ -479,7 +479,7 @@ codeunit 88333 "WB T1C Tests"
     [Test]
     [HandlerFunctions('HandleStyle')]
     procedure P_Style_LookupVar_61()
-    // CLAIM: Style walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell P_Style_LookupVar_61).
+    // CLAIM: 61 rows: open: 89 log entries; Last() Yes, row 61, 47 log entries; RunModal returns LookupOK with row 61 current at the close; OK 0 log entries; after the close 0 log entries
     var
         List: Page "WB P Style";
         Action: Action;
@@ -512,7 +512,7 @@ codeunit 88333 "WB T1C Tests"
 
     [Test]
     procedure P_None_OpenView_25()
-    // CLAIM: 25 rows: OpenView() reads 45 entries; Last() Yes, row 25, 15 row trigger entries
+    // CLAIM: 25 rows: OpenView() reads 45 entries; Last() Yes, row 25, 15 log entries
     var
         P: TestPage "WB P None";
     begin
@@ -532,7 +532,7 @@ codeunit 88333 "WB T1C Tests"
 
     [Test]
     procedure P_None_OpenView_41()
-    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 log entries
     var
         P: TestPage "WB P None";
     begin
@@ -552,7 +552,7 @@ codeunit 88333 "WB T1C Tests"
 
     [Test]
     procedure P_Vis_OpenView_25()
-    // CLAIM: 25 rows: OpenView() reads 45 entries; Last() Yes, row 25, 15 row trigger entries
+    // CLAIM: 25 rows: OpenView() reads 45 entries; Last() Yes, row 25, 15 log entries
     var
         P: TestPage "WB P Vis";
     begin
@@ -572,7 +572,7 @@ codeunit 88333 "WB T1C Tests"
 
     [Test]
     procedure P_Vis_OpenView_41()
-    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 log entries
     var
         P: TestPage "WB P Vis";
     begin
@@ -592,7 +592,7 @@ codeunit 88333 "WB T1C Tests"
 
     [Test]
     procedure P_Ed_OpenView_25()
-    // CLAIM: 25 rows: OpenView() reads 45 entries; Last() Yes, row 25, 15 row trigger entries
+    // CLAIM: 25 rows: OpenView() reads 45 entries; Last() Yes, row 25, 15 log entries
     var
         P: TestPage "WB P Ed";
     begin
@@ -612,7 +612,7 @@ codeunit 88333 "WB T1C Tests"
 
     [Test]
     procedure P_Ed_OpenView_41()
-    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 row trigger entries
+    // CLAIM: 41 rows: OpenView() reads 45 entries; Last() Yes, row 41, 47 log entries
     var
         P: TestPage "WB P Ed";
     begin

@@ -509,7 +509,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T2_Plain_OpenView_25()
-    // CLAIM: 25 rows: OpenView() reads 23 entries; Last() Yes, row 25 N25, 8 row trigger entries
+    // CLAIM: 25 rows: OpenView() reads 23 entries; Last() Yes, row 25 N25, 8 log entries
     var
         P: TestPage "WC Plain";
     begin
@@ -529,7 +529,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T2_Plain_OpenEdit_25()
-    // CLAIM: 25 rows: OpenEdit() reads 23 entries; Last() Yes, row 25 N25, 8 row trigger entries
+    // CLAIM: 25 rows: OpenEdit() reads 23 entries; Last() Yes, row 25 N25, 8 log entries
     var
         P: TestPage "WC Plain";
     begin
@@ -549,7 +549,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T2_Plain_PageRunTrap_25()
-    // CLAIM: 25 rows: Trap() reads 23 entries; Last() Yes, row 25 N25, 8 row trigger entries, 0 row trigger entries
+    // CLAIM: 25 rows: Trap() reads 23 entries; Last() Yes, row 25 N25, 8 log entries; Close() 0 log entries
     var
         P: TestPage "WC Plain";
     begin
@@ -573,7 +573,7 @@ codeunit 88349 "WC T2 Tests"
     [Test]
     [HandlerFunctions('PageHandlerPlain')]
     procedure T2_Plain_PageRunHandler_25()
-    // CLAIM: Rows walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell T2_Plain_PageRunHandler_25).
+    // CLAIM: 25 rows: open: 23 log entries; Last() Yes, row 25 N25, 8 log entries; after the close 0 log entries
     begin
         Initialize(25);
         Page.Run(Page::"WC Plain");
@@ -589,7 +589,7 @@ codeunit 88349 "WC T2 Tests"
     [Test]
     [HandlerFunctions('ModalHandlerPlain')]
     procedure T2_Plain_RunModalHandler_25()
-    // CLAIM: Rows walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell T2_Plain_RunModalHandler_25).
+    // CLAIM: 25 rows: open: 23 log entries; Last() Yes, row 25 N25, 8 log entries; after the close 0 log entries
     begin
         Initialize(25);
         Page.RunModal(Page::"WC Plain");
@@ -605,7 +605,7 @@ codeunit 88349 "WC T2 Tests"
     [Test]
     [HandlerFunctions('ModalHandlerPlain')]
     procedure T2_Plain_RunModalVar_25()
-    // CLAIM: Rows walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell T2_Plain_RunModalVar_25).
+    // CLAIM: 25 rows: open: 23 log entries; Last() Yes, row 25 N25, 8 log entries; after the close 0 log entries
     var
         List: Page "WC Plain";
     begin
@@ -622,7 +622,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T2_Plain_OpenView_41()
-    // CLAIM: 41 rows: OpenView() reads 23 entries; Last() Yes, row 41 N41, 24 row trigger entries
+    // CLAIM: 41 rows: OpenView() reads 23 entries; Last() Yes, row 41 N41, 24 log entries
     var
         P: TestPage "WC Plain";
     begin
@@ -642,7 +642,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T2_Plain_OpenEdit_41()
-    // CLAIM: 41 rows: OpenEdit() reads 23 entries; Last() Yes, row 41 N41, 24 row trigger entries
+    // CLAIM: 41 rows: OpenEdit() reads 23 entries; Last() Yes, row 41 N41, 24 log entries
     var
         P: TestPage "WC Plain";
     begin
@@ -662,7 +662,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T2_Plain_PageRunTrap_41()
-    // CLAIM: 41 rows: Trap() reads 23 entries; Last() Yes, row 41 N41, 24 row trigger entries, 0 row trigger entries
+    // CLAIM: 41 rows: Trap() reads 23 entries; Last() Yes, row 41 N41, 24 log entries; Close() 0 log entries
     var
         P: TestPage "WC Plain";
     begin
@@ -686,7 +686,7 @@ codeunit 88349 "WC T2 Tests"
     [Test]
     [HandlerFunctions('PageHandlerPlain')]
     procedure T2_Plain_PageRunHandler_41()
-    // CLAIM: Rows walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell T2_Plain_PageRunHandler_41).
+    // CLAIM: 41 rows: open: 23 log entries; Last() Yes, row 41 N41, 24 log entries; after the close 0 log entries
     begin
         Initialize(41);
         Page.Run(Page::"WC Plain");
@@ -702,7 +702,7 @@ codeunit 88349 "WC T2 Tests"
     [Test]
     [HandlerFunctions('ModalHandlerPlain')]
     procedure T2_Plain_RunModalHandler_41()
-    // CLAIM: Rows walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell T2_Plain_RunModalHandler_41).
+    // CLAIM: 41 rows: open: 23 log entries; Last() Yes, row 41 N41, 24 log entries; after the close 0 log entries
     begin
         Initialize(41);
         Page.RunModal(Page::"WC Plain");
@@ -718,7 +718,7 @@ codeunit 88349 "WC T2 Tests"
     [Test]
     [HandlerFunctions('ModalHandlerPlain')]
     procedure T2_Plain_RunModalVar_41()
-    // CLAIM: Rows walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell T2_Plain_RunModalVar_41).
+    // CLAIM: 41 rows: open: 23 log entries; Last() Yes, row 41 N41, 24 log entries; after the close 0 log entries
     var
         List: Page "WC Plain";
     begin
@@ -753,7 +753,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T3_Asg_OpenView_41()
-    // CLAIM: 41 rows: OpenView() reads 23 entries; row1 1 N1x; Last() Yes, row 41 N41x, 24 row trigger entries
+    // CLAIM: 41 rows: OpenView() reads 23 entries; row1 1 N1x; Last() Yes, row 41 N41x, 24 log entries
     var
         P: TestPage "WC Asg";
     begin
@@ -780,7 +780,7 @@ codeunit 88349 "WC T2 Tests"
     [Test]
     [HandlerFunctions('HandleAsg')]
     procedure T3_Asg_LookupVar_41()
-    // CLAIM: Rows walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell T3_Asg_LookupVar_41).
+    // CLAIM: 41 rows: open: 23 log entries; Last() Yes, row 41 N41x, 24 log entries; RunModal returns LookupOK with row 41 N41x current at the close; OK 0 log entries; GetRecord gives row 41 N41x; after the close 0 log entries; stored rows 41, 0 changed
     var
         List: Page "WC Asg";
         Row: Record "WC Row";
@@ -825,7 +825,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T3_Flt_OpenView_41()
-    // CLAIM: 41 rows: OpenView() reads 23 entries; row1 1 N1; Last() Yes, row 30 N30, 14 row trigger entries
+    // CLAIM: 41 rows: OpenView() reads 23 entries; row1 1 N1; Last() Yes, row 30 N30, 14 log entries
     var
         P: TestPage "WC Flt";
     begin
@@ -852,7 +852,7 @@ codeunit 88349 "WC T2 Tests"
     [Test]
     [HandlerFunctions('HandleFlt')]
     procedure T3_Flt_LookupVar_41()
-    // CLAIM: Rows walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell T3_Flt_LookupVar_41).
+    // CLAIM: 41 rows: open: 23 log entries; Last() Yes, row 30 N30, 14 log entries; RunModal returns LookupOK with row 30 N30 current at the close; OK 0 log entries; GetRecord gives row 30 N30; after the close 0 log entries; stored rows 41, 0 changed
     var
         List: Page "WC Flt";
         Row: Record "WC Row";
@@ -897,7 +897,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T3_Get_OpenView_41()
-    // CLAIM: 41 rows: OpenView() reads 23 entries; row1 1 N1; Last() Yes, row 41 N41, 14 row trigger entries
+    // CLAIM: 41 rows: OpenView() reads 23 entries; row1 1 N1; Last() Yes, row 41 N41, 14 log entries
     var
         P: TestPage "WC Get";
     begin
@@ -924,7 +924,7 @@ codeunit 88349 "WC T2 Tests"
     [Test]
     [HandlerFunctions('HandleGet')]
     procedure T3_Get_LookupVar_41()
-    // CLAIM: Rows walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell T3_Get_LookupVar_41).
+    // CLAIM: 41 rows: open: 23 log entries; Last() Yes, row 41 N41, 14 log entries; RunModal returns LookupOK with row 41 N41 current at the close; OK 0 log entries; GetRecord gives row 41 N41; after the close 0 log entries; stored rows 41, 0 changed
     var
         List: Page "WC Get";
         Row: Record "WC Row";
@@ -969,7 +969,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T3_Nxt_OpenView_41()
-    // CLAIM: 41 rows: OpenView() reads 23 entries; row1 1 N1; Last() Yes, row 41 N41, 23 row trigger entries
+    // CLAIM: 41 rows: OpenView() reads 23 entries; row1 1 N1; Last() Yes, row 41 N41, 23 log entries
     var
         P: TestPage "WC Nxt";
     begin
@@ -996,7 +996,7 @@ codeunit 88349 "WC T2 Tests"
     [Test]
     [HandlerFunctions('HandleNxt')]
     procedure T3_Nxt_LookupVar_41()
-    // CLAIM: Rows walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell T3_Nxt_LookupVar_41).
+    // CLAIM: 41 rows: open: 23 log entries; Last() Yes, row 41 N41, 23 log entries; RunModal returns LookupOK with row 41 N41 current at the close; OK 0 log entries; GetRecord gives row 41 N41; after the close 0 log entries; stored rows 41, 0 changed
     var
         List: Page "WC Nxt";
         Row: Record "WC Row";
@@ -1041,7 +1041,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T3_Mod_OpenView_41()
-    // CLAIM: 41 rows: OpenView() reads 23 entries; row1 1 N1; Last() Yes, row 41 N41, 24 row trigger entries
+    // CLAIM: 41 rows: OpenView() reads 23 entries; row1 1 N1; Last() Yes, row 41 N41, 24 log entries
     var
         P: TestPage "WC Mod";
     begin
@@ -1068,7 +1068,7 @@ codeunit 88349 "WC T2 Tests"
     [Test]
     [HandlerFunctions('HandleMod')]
     procedure T3_Mod_LookupVar_41()
-    // CLAIM: Rows walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell T3_Mod_LookupVar_41).
+    // CLAIM: 41 rows: open: 23 log entries; Last() Yes, row 41 N41, 24 log entries; RunModal returns LookupOK with row 41 N41 current at the close; OK 0 log entries; GetRecord gives row 41 N41; after the close 0 log entries; stored rows 41, 1 changed
     var
         List: Page "WC Mod";
         Row: Record "WC Row";
@@ -1113,7 +1113,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T4_Action_Last_41()
-    // CLAIM: 41 rows: OpenView() reads 23 entries, 26 row trigger entries; Last() Yes, row 41 N41, 24 row trigger entries
+    // CLAIM: 41 rows: OpenView() reads 23 entries, 26 log entries; Last() Yes, row 41 N41, 24 log entries
     var
         P: TestPage "WC Plain";
     begin
@@ -1136,7 +1136,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T4_Edit_SetValue_Previous_Last_41()
-    // CLAIM: 41 rows: OpenEdit() reads 23 entries; Next() Yes, 3 row trigger entries, 0 row trigger entries; Previous() Yes, 4 row trigger entries; Last() Yes, row 41 N41, 26 row trigger entries, 0 row trigger entries
+    // CLAIM: 41 rows: OpenEdit() reads 23 entries; Next() Yes, 3 log entries, 0 log entries; Previous() Yes, 4 log entries; Last() Yes, row 41 N41, 26 log entries; Close() 0 log entries
     var
         P: TestPage "WC Edit";
     begin
@@ -1173,7 +1173,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T4_NextPrevious_Last_41()
-    // CLAIM: 41 rows: OpenView() reads 23 entries; Next() Yes; Previous() Yes, 6 row trigger entries; Last() Yes, row 41 N41, 24 row trigger entries
+    // CLAIM: 41 rows: OpenView() reads 23 entries; Next() Yes; Previous() Yes, 6 log entries; Last() Yes, row 41 N41, 24 log entries
     var
         P: TestPage "WC Plain";
     begin
@@ -1199,7 +1199,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T4_Edit_NextPrevious_Last_41()
-    // CLAIM: 41 rows: OpenEdit() reads 23 entries; Next() Yes; Previous() Yes, 6 row trigger entries; Last() Yes, row 41 N41, 26 row trigger entries
+    // CLAIM: 41 rows: OpenEdit() reads 23 entries; Next() Yes; Previous() Yes, 6 log entries; Last() Yes, row 41 N41, 26 log entries
     var
         P: TestPage "WC Edit";
     begin
