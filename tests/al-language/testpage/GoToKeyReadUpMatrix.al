@@ -2978,4 +2978,132 @@ codeunit 75575 "GTK Modal GoToKey Tests"
         PickKind(2, 30, 'Z999');
         Observer.Finish();
     end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Over40_ToFirst()
+    begin
+        PickKind(1, 40, 'D100');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Over40_ToLast()
+    begin
+        PickKind(1, 40, 'D01');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Over40_ToMid()
+    begin
+        PickKind(1, 40, 'D20');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Over40_ToMissing()
+    begin
+        PickKind(1, 40, 'Z999');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Over62_ToFirst()
+    begin
+        PickKind(1, 62, 'D100');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Over62_ToLast()
+    begin
+        PickKind(1, 62, 'D01');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Over62_ToMid()
+    begin
+        PickKind(1, 62, 'D31');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Over62_ToMissing()
+    begin
+        PickKind(1, 62, 'Z999');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Over80_ToFirst()
+    begin
+        PickKind(1, 80, 'D100');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Over80_ToLast()
+    begin
+        PickKind(1, 80, 'D01');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Over80_ToMid()
+    begin
+        PickKind(1, 80, 'D40');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Over80_ToMissing()
+    begin
+        PickKind(1, 80, 'Z999');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Over99_ToFirst()
+    begin
+        PickKind(1, 99, 'D100');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Over99_ToLast()
+    begin
+        PickKind(1, 99, 'D01');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Over99_ToMid()
+    begin
+        PickKind(1, 99, 'D49');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_Over99_ToMissing()
+    begin
+        PickKind(1, 99, 'Z999');
+        Observer.Finish();
+    end;
 }
