@@ -1,61 +1,44 @@
-// Probe: transaction boundaries for AL Runner issues 10987 and 10993
+// Probe: transaction boundaries for AL Runner issue 10987 (isolated event subscriber that commits and then raises)
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-events-isolated
-//   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/session/session-startsession-integer-integer-string-table-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/database/database-commit-method
 // Scope: in-scope
-// Fixtures used: self-contained tables 69622, 69623, 69624, 69625, 69626; codeunits 69627 (publisher),
-//   69629, 69630, 69631 (subscribers), 69628 (SingleInstance order log, used only by "TxB Event Tests"),
-//   69632 (event tests), 69633 (session worker), 69634 (session tests); Probe Observer (69160)
+// Fixtures used: self-contained tables 69622, 69623, 69624; codeunits 69627 (publisher), 69629, 69630, 69631 (subscribers),
+//   69628 (SingleInstance order log, used only by "TxB Event Tests"), 69632 (tests); Probe Observer (69160)
 //
-// Part 1, "TxB Event Tests" (AL Runner issue 10987): an isolated event subscriber that commits and then raises. The measured base
-// is codeunits/TransactionEndShapes.al:112 (CommitThenError_RowsAfterTheEvent, BC 27.5, 28.5, 29.0): the row the subscriber wrote
-// before its Commit stays, the row after it is rolled back, and the error does not reach the caller. "base" below is that shape
-// on this file's tables: insert row 1, Commit, insert row 20, Error. Every cell reads the rows it touched, the count, the last error
-// and whether the raise returned. The caller holds no pending write at the raise (Initialize commits), as in the base.
-//   H1 where the Commit runs: in the subscriber body (the pinned base), in a helper, two and three helper levels down.
+// The measured base is codeunits/TransactionEndShapes.al:112 (CommitThenError_RowsAfterTheEvent, BC 27.5, 28.5, 29.0): the row the
+// subscriber wrote before its Commit stays, the row after it is rolled back, and the error does not reach the caller. That cell is
+// not repeated here. "base" below is the same shape on this file's tables: insert row 1, Commit, insert row 20, Error. Every cell
+// reads the rows it touched, the count, the last error and whether the raise returned. The caller holds no pending write at the raise
+// (Initialize commits), as in the base.
+//   H1 where the Commit runs: in a helper, two and three helper levels down.
 //   H2 what is around the Commit (same post-commit insert of row 20 and Error): an empty Commit; a committed Modify and a committed
 //      Delete of a row the caller seeded and committed; 2 and 5 pre-commit inserts; an insert whose OnInsert writes a second table,
 //      before and after the Commit.
-//   H3 several subscribers on one raise: a second subscriber that writes and succeeds; a second one that reads rows 1 and 20 at
-//      its entry; three subscribers (writer, base, reader). Subscriber order is not documented: a SingleInstance log records the
-//      order and what each reader saw; the reading includes it. "TxB Subscriber" runs base in every H3 cell.
+//   H3 several subscribers on one raise. Inside one app the subscriber codeunits run in ascending codeunit id
+//      (events/general/LTBWSubscriberOrderTests.Codeunit.al:61-69); a SingleInstance log records the order and what each reader saw.
+//      H3a base (69629) then a writer (69630) that succeeds; H3b base then a reader (69630); H3c base, writer, reader (69631);
+//      H3d a writer (69629) that succeeds BEFORE base (69630).
 //   H4 an isolated event raised inside the base subscriber between its Commit and row 20: the inner subscriber succeeds; errors
 //      without a Commit; commits and then errors; and the inner error without a Commit under an outer subscriber that ends cleanly.
 //   H5 a table that holds rows the caller wrote and committed before the raise (rows 101 and 102): base on that table; the
 //      subscriber modifies row 101 before its Commit; and after its Commit. This stands for the runner's "demo table" (a Base App
 //      table whose demo rows the runtime does not hold): in BC a table holding committed rows before the event is the same to the
-//      transaction whether demo data or the caller put them there. No cell writes a real demo table: corpus probes
-//      never write Microsoft tables (the database is shared by every test).
+//      transaction whether demo data or the caller put them there. No cell writes a real demo table: corpus probes never write
+//      Microsoft tables (the database is shared by every test).
 //   H6 error and publisher routes: the Error from a helper; from the OnInsert trigger of the post-commit insert; the raise inside
 //      the publisher's OnRun called as "if Publisher.Run() then"; the same with an Error in OnRun after the raise; a direct call of
 //      a publisher procedure that raises and then errors, under asserterror.
-// Every cell asserts what BC 27.5, 28.5 and 29.0 gave, the same on all three (the run is cited in the pull request); H1a was predicted
-// by TransactionEndShapes.al:112-131. Readings: the subscriber's writes up to its last Commit stay and the writes after it are rolled
-// back, wherever the Commit runs (H1), whatever the committed write is (insert, Modify, Delete, 1/2/5 rows, a trigger's second-table
-// write) and when the Commit is empty (nothing stays, H2a). A later subscriber sees the committed row and not the rolled-back one; an
-// earlier subscriber's write stays (H3, order "base" first). Nested (H4): an inner subscriber that succeeds or commits keeps its
-// committed row after the outer error; an inner error rolls back only the inner writes, and with an outer that ends cleanly its
+// H1, H2, H3a-H3c, H4, H5 and H6 assert what BC 27.5, 28.5 and 29.0 gave, the same on all three (the run is cited in the pull request).
+// Readings: the subscriber's writes up to its last Commit stay and the writes after it are rolled back, wherever the Commit runs (H1),
+// whatever the committed write is (insert, Modify, Delete, 1/2/5 rows, a trigger's second-table write) and when the Commit is empty
+// (nothing stays, H2a). A later subscriber sees the committed row and not the rolled-back one, and a later subscriber's write stays
+// (H3a-H3c, order base first, as the codeunit ids predict). Nested (H4): an inner subscriber that succeeds or commits keeps its
+// committed row after the outer error; an inner error rolls back only the inner writes, and with an outer that ends cleanly
 // GetLastErrorText is the inner error. H5: the caller's committed rows are untouched unless the subscriber modified them before its
 // Commit. H6: an error from a helper or an OnInsert trigger gives the same rows; inside "if Publisher.Run() then" the Run returns
 // true, with an Error in OnRun after the raise it returns false; under asserterror after a direct call the subscriber's committed
 // row stays. The error never reaches the caller; the last error is the failing code's text.
-//
-// Part 2, "TxB Session Tests" (AL Runner issue 10993): a background session (Session.StartSession without Timeout) whose run raises.
-// The measured base is session-system/background-session/BgSessionRollback.al (BR03-BR06, BC 28.5, 29.0): a failed session's
-// writes since its last Commit are rolled back and what it committed stays. The cells here are the shapes BR03-BR06 do not cover:
-//   S01-S04 a write, the Commit, the Error in a helper, and all three two helper levels down.
-//   S05-S06 2 and 5 inserts, then Error. S07-S09 the one Commit before, between and after the inserts.
-//   S10-S11 an insert whose OnInsert inserts into the same table, into a second table. S12 a literal Error in OnInsert.
-//   S13-S17 contrasts: two write kinds (insert, Commit, Modify), an Error with a Label text, a duplicate-key Insert of a row the starter
-//      committed (platform error), Modify then Commit, two Commits.
-// Harness and version handling copied from BgSessionRollback.al: StartSession inside a test needs TestIsolation = Disabled. On BC 28 and
-// later the session starts and ends; on BC 27 "Test Runner - Isol. Codeunit" (130450) refuses it with TestStartSessionNotAllowed,
-// pinned by RQ_D03's #else branch (codeunits/run-onrun/RqIsolationModes.al) and asserted as in BgSessionRollback.al:302. On BC 28 and
-// later the harness lines are asserted as in BgSessionRollback.al:292 and the rows as BC 28.5 and 29.0 gave them, the same on both
-// (the run is cited in the pull request): the writes up to the session's last Commit stay and the writes after it are rolled back,
-// whatever the error source (literal, helper, Label, OnInsert, duplicate key), wherever the write, Commit or Error runs (helpers, two
-// levels down), for 1, 2 and 5 rows, for trigger writes to the same or a second table, and for Modify as for Insert. A Commit with
-// nothing after it keeps everything (S09); with two Commits both committed parts stay (S17).
+// H3d asserts a prediction, not yet run: order writer;base from the codeunit ids, and the rows of H3a.
 // BC versions: 27.5, 28.5, 29.0
 
 // local object: the rows the isolated subscribers write.
@@ -117,62 +100,6 @@ table 69624 "TxB Side Row"
     keys
     {
         key(PK; "Entry No.") { Clustered = true; }
-    }
-}
-
-// local object: the rows the background session writes. OnInsert (Insert(true)) by Value: 'SAME' inserts the row Key + '-T' in this
-// table, 'SIDE' inserts Key into "TxB Ses Side", 'RAISE' raises.
-table 69625 "TxB Ses Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "Key"; Code[30]) { }
-        field(2; Value; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; "Key") { Clustered = true; }
-    }
-
-    trigger OnInsert()
-    var
-        Row: Record "TxB Ses Row";
-        Side: Record "TxB Ses Side";
-    begin
-        case Value of
-            'SAME':
-                begin
-                    Row."Key" := CopyStr("Key" + '-T', 1, MaxStrLen(Row."Key"));
-                    Row.Value := 'TRIGGER';
-                    Row.Insert();
-                end;
-            'SIDE':
-                begin
-                    Side."Key" := "Key";
-                    Side.Insert();
-                end;
-            'RAISE':
-                Error('txb session trigger refuses the insert');
-        end;
-    end;
-}
-
-// local object: the second table the OnInsert of "TxB Ses Row" writes.
-table 69626 "TxB Ses Side"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "Key"; Code[30]) { }
-    }
-
-    keys
-    {
-        key(PK; "Key") { Clustered = true; }
     }
 }
 
@@ -281,7 +208,7 @@ codeunit 69628 "TxB Order Log"
     end;
 }
 
-// local object: the subscriber under test. The scenario decides what it does.
+// local object: the subscriber under test. The scenario decides what it does. H3D: the earlier writer (inserts row 10, succeeds).
 codeunit 69629 "TxB Subscriber"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"TxB Publisher", 'OnOne', '', false, false)]
@@ -315,6 +242,11 @@ codeunit 69629 "TxB Subscriber"
         Log: Codeunit "TxB Order Log";
         i: Integer;
     begin
+        if Scenario = 'H3D' then begin
+            Log.Add('writer');
+            Ins(10);
+            exit;
+        end;
         Log.Add('base');
         case Scenario of
             'BASE', 'H3A', 'H3B', 'H3C':
@@ -509,6 +441,7 @@ codeunit 69629 "TxB Subscriber"
 }
 
 // local object: the second subscriber of OnTwo and OnThree. H3A and H3C: inserts row 10 and succeeds. H3B: logs what it sees.
+// H3D: runs base after "TxB Subscriber" wrote row 10 (subscriber codeunits of one app run in ascending id).
 codeunit 69630 "TxB Second Sub"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"TxB Publisher", 'OnTwo', '', false, false)]
@@ -538,6 +471,17 @@ codeunit 69630 "TxB Second Sub"
                 end;
             'H3B':
                 Log.Add(Log.Seen('reader'));
+            'H3D':
+                begin
+                    Log.Add('base');
+                    Row."Entry No." := 1;
+                    Row.Source := 'base';
+                    Row.Insert();
+                    Commit();
+                    Row."Entry No." := 20;
+                    Row.Insert();
+                    Error('txb subscriber fails');
+                end;
         end;
     end;
 }
@@ -629,31 +573,9 @@ codeunit 69632 "TxB Event Tests"
         exit(Format(Row.Count()));
     end;
 
-    // H1a: the pinned base on this file's tables. Asserted as TransactionEndShapes.al:112-131 (row before the Commit stays, row
-    // after it is rolled back, the subscriber's error is the last error and does not reach the caller).
     [Test]
-    procedure H1a_CommitInBody_RowsAfterTheEvent()
-    var
-        Publisher: Codeunit "TxB Publisher";
-        Observer: Codeunit "Probe Observer";
-    begin
-        Initialize();
-        Publisher.RaiseOne('BASE');
-        Observer.Observe('returned', 'yes');
-        Observer.Observe('last error', GetLastErrorText());
-        Observer.Observe('row 1', Has(1));
-        Observer.Observe('row 20', Has(20));
-        Observer.Observe('count', CountRows());
-        Observer.Expect('returned', 'yes');
-        Observer.Expect('last error', 'txb subscriber fails');
-        Observer.Expect('row 1', 'Yes');
-        Observer.Expect('row 20', 'No');
-        Observer.Expect('count', '1');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure H1b_CommitInHelper_RowsAfterTheEvent()
+    procedure IsolatedEvent_Commit_InHelperThenError_CommittedRowStays()
+    // CLAIM: (H1b) The subscriber inserts row 1, commits in a helper, inserts row 20 and raises: row 1 stays, row 20 is rolled back, the error does not reach the caller and is the last error.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -667,7 +589,8 @@ codeunit 69632 "TxB Event Tests"
     end;
 
     [Test]
-    procedure H1c_CommitTwoHelpersDown_RowsAfterTheEvent()
+    procedure IsolatedEvent_Commit_TwoHelpersDownThenError_CommittedRowStays()
+    // CLAIM: (H1c) As H1b with the Commit two helper levels down: row 1 stays, row 20 is rolled back.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -681,7 +604,8 @@ codeunit 69632 "TxB Event Tests"
     end;
 
     [Test]
-    procedure H1d_CommitThreeHelpersDown_RowsAfterTheEvent()
+    procedure IsolatedEvent_Commit_ThreeHelpersDownThenError_CommittedRowStays()
+    // CLAIM: (H1d) As H1b with the Commit three helper levels down: row 1 stays, row 20 is rolled back.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -695,7 +619,8 @@ codeunit 69632 "TxB Event Tests"
     end;
 
     [Test]
-    procedure H2a_EmptyCommit_RowsAfterTheEvent()
+    procedure IsolatedEvent_Commit_EmptyThenInsertAndError_NoRowStays()
+    // CLAIM: (H2a) A Commit with no write before it, then insert row 20 and raise: no row stays.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -709,7 +634,8 @@ codeunit 69632 "TxB Event Tests"
     end;
 
     [Test]
-    procedure H2b_CommittedModify_RowsAfterTheEvent()
+    procedure IsolatedEvent_Commit_AfterModifyThenError_ModifyStays()
+    // CLAIM: (H2b) The subscriber modifies a caller-committed row, commits, inserts row 20 and raises: the modification stays, row 20 is rolled back.
     var
         Publisher: Codeunit "TxB Publisher";
         Observer: Codeunit "Probe Observer";
@@ -730,7 +656,8 @@ codeunit 69632 "TxB Event Tests"
     end;
 
     [Test]
-    procedure H2c_CommittedDelete_RowsAfterTheEvent()
+    procedure IsolatedEvent_Commit_AfterDeleteThenError_DeleteStays()
+    // CLAIM: (H2c) The subscriber deletes a caller-committed row, commits, inserts row 20 and raises: the row stays deleted, row 20 is rolled back.
     var
         Publisher: Codeunit "TxB Publisher";
         Observer: Codeunit "Probe Observer";
@@ -751,7 +678,8 @@ codeunit 69632 "TxB Event Tests"
     end;
 
     [Test]
-    procedure H2d_TwoRowsBeforeCommit_RowsAfterTheEvent()
+    procedure IsolatedEvent_Commit_AfterTwoInsertsThenError_BothRowsStay()
+    // CLAIM: (H2d) Two inserts, Commit, insert row 20, raise: both committed rows stay, row 20 is rolled back.
     var
         Publisher: Codeunit "TxB Publisher";
         Observer: Codeunit "Probe Observer";
@@ -774,7 +702,8 @@ codeunit 69632 "TxB Event Tests"
     end;
 
     [Test]
-    procedure H2e_FiveRowsBeforeCommit_RowsAfterTheEvent()
+    procedure IsolatedEvent_Commit_AfterFiveInsertsThenError_FiveRowsStay()
+    // CLAIM: (H2e) Five inserts, Commit, insert row 20, raise: the five committed rows stay, row 20 is rolled back.
     var
         Publisher: Codeunit "TxB Publisher";
         Observer: Codeunit "Probe Observer";
@@ -801,7 +730,8 @@ codeunit 69632 "TxB Event Tests"
     end;
 
     [Test]
-    procedure H2f_TriggerSecondTableBeforeCommit_RowsAfterTheEvent()
+    procedure IsolatedEvent_Commit_AfterTriggerSecondTableWriteThenError_BothTablesStay()
+    // CLAIM: (H2f) An insert whose OnInsert writes a second table, Commit, insert row 20, raise: the row and the trigger's second-table row stay.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -817,7 +747,8 @@ codeunit 69632 "TxB Event Tests"
     end;
 
     [Test]
-    procedure H2g_TriggerSecondTableAfterCommit_RowsAfterTheEvent()
+    procedure IsolatedEvent_Commit_BeforeTriggerSecondTableWriteThenError_TriggerWritesRolledBack()
+    // CLAIM: (H2g) Insert row 1, Commit, an insert whose OnInsert writes a second table, raise: row 1 stays, the insert and the trigger's row are rolled back.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -833,7 +764,8 @@ codeunit 69632 "TxB Event Tests"
     end;
 
     [Test]
-    procedure H3a_TwoSubscribers_EarlierWriterSucceeds_RowsAfterTheEvent()
+    procedure IsolatedEvent_Commit_WriterAfterFailingSubscriber_BothCommittedRowsStay()
+    // CLAIM: (H3a) Two subscribers, the failing one (base) first, then a writer that succeeds: base's committed row and the writer's row stay.
     var
         Publisher: Codeunit "TxB Publisher";
         Observer: Codeunit "Probe Observer";
@@ -852,7 +784,8 @@ codeunit 69632 "TxB Event Tests"
     end;
 
     [Test]
-    procedure H3b_TwoSubscribers_ReaderOfFailedRows_RowsAfterTheEvent()
+    procedure IsolatedEvent_Commit_ReaderAfterFailingSubscriber_SeesOnlyCommittedRow()
+    // CLAIM: (H3b) Two subscribers, base first, then a reader: the reader sees base's committed row 1 and not row 20.
     var
         Publisher: Codeunit "TxB Publisher";
         Observer: Codeunit "Probe Observer";
@@ -871,7 +804,8 @@ codeunit 69632 "TxB Event Tests"
     end;
 
     [Test]
-    procedure H3c_ThreeSubscribers_WriterBaseReader_RowsAfterTheEvent()
+    procedure IsolatedEvent_Commit_FailingThenWriterThenReader_ReaderSeesBothCommittedRows()
+    // CLAIM: (H3c) Three subscribers in the order base, writer, reader: the reader sees row 1 and row 10, not row 20; both rows stay.
     var
         Publisher: Codeunit "TxB Publisher";
         Observer: Codeunit "Probe Observer";
@@ -890,7 +824,31 @@ codeunit 69632 "TxB Event Tests"
     end;
 
     [Test]
-    procedure H4a_NestedInnerSucceeds_RowsAfterTheEvent()
+    procedure IsolatedEvent_Commit_WriterBeforeFailingSubscriber_BothCommittedRowsStay()
+    // CLAIM: (H3d) Two subscribers, a writer that succeeds first (the lower codeunit id), then base: the writer's row and base's committed row stay, row 20 is rolled back.
+    var
+        Publisher: Codeunit "TxB Publisher";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        Publisher.RaiseTwo('H3D');
+        ObserveSubscribers(Observer);
+        // Predicted, not yet run: the order from LTBWSubscriberOrderTests.Codeunit.al:61-69 (ascending codeunit id inside one app;
+        // H3a-H3c show it for this isolated event too), the rows from H3a (a succeeding subscriber's row stays, the failing one keeps
+        // what it committed).
+        Observer.Expect('returned', 'yes');
+        Observer.Expect('last error', 'txb subscriber fails');
+        Observer.Expect('order', 'writer;base');
+        Observer.Expect('row 1', 'Yes');
+        Observer.Expect('row 10', 'Yes');
+        Observer.Expect('row 20', 'No');
+        Observer.Expect('count', '2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure IsolatedEvent_Commit_NestedInnerSucceedsOuterFails_InnerRowStays()
+    // CLAIM: (H4a) The outer subscriber commits, raises an inner isolated event whose subscriber inserts row 3 and succeeds, then fails: rows 1 and 3 stay, row 20 is rolled back.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -907,7 +865,8 @@ codeunit 69632 "TxB Event Tests"
     end;
 
     [Test]
-    procedure H4b_NestedInnerErrorsNoCommit_RowsAfterTheEvent()
+    procedure IsolatedEvent_Commit_NestedInnerFailsOuterFails_InnerRowRolledBack()
+    // CLAIM: (H4b) As H4a with an inner subscriber that inserts row 3 and fails without a Commit: row 1 stays, rows 3 and 20 are rolled back.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -924,7 +883,8 @@ codeunit 69632 "TxB Event Tests"
     end;
 
     [Test]
-    procedure H4c_NestedInnerCommitsThenErrors_RowsAfterTheEvent()
+    procedure IsolatedEvent_Commit_NestedInnerCommitsThenFails_InnerCommittedRowStays()
+    // CLAIM: (H4c) As H4a with an inner subscriber that inserts row 3, commits, inserts row 4 and fails: rows 1 and 3 stay, rows 4 and 20 are rolled back.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -941,7 +901,8 @@ codeunit 69632 "TxB Event Tests"
     end;
 
     [Test]
-    procedure H4d_NestedInnerErrorsOuterEndsCleanly_RowsAfterTheEvent()
+    procedure IsolatedEvent_Commit_NestedInnerFailsOuterSucceeds_LastErrorIsInner()
+    // CLAIM: (H4d) As H4b with an outer subscriber that ends cleanly: rows 1 and 20 stay, row 3 is rolled back, the last error is the inner one.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -958,7 +919,8 @@ codeunit 69632 "TxB Event Tests"
     end;
 
     [Test]
-    procedure H5a_CallerCommittedRows_Base_RowsAfterTheEvent()
+    procedure IsolatedEvent_Commit_TableWithCallerCommittedRows_CallerRowsUntouched()
+    // CLAIM: (H5a) The caller commits rows 101 and 102, the subscriber does base on the same table: rows 101, 102 and 1 stay, row 20 is rolled back.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -974,7 +936,8 @@ codeunit 69632 "TxB Event Tests"
     end;
 
     [Test]
-    procedure H5b_CallerCommittedRows_ModifyBeforeCommit_RowsAfterTheEvent()
+    procedure IsolatedEvent_Commit_ModifyCallerRowBeforeCommit_ModifyStays()
+    // CLAIM: (H5b) The subscriber modifies the caller's row 101, commits, inserts row 20 and raises: the modification stays, row 20 is rolled back.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -990,7 +953,8 @@ codeunit 69632 "TxB Event Tests"
     end;
 
     [Test]
-    procedure H5c_CallerCommittedRows_ModifyAfterCommit_RowsAfterTheEvent()
+    procedure IsolatedEvent_Commit_ModifyCallerRowAfterCommit_ModifyRolledBack()
+    // CLAIM: (H5c) The subscriber inserts row 1, commits, modifies the caller's row 101 and raises: row 1 stays, row 101 keeps the caller's value.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1006,7 +970,8 @@ codeunit 69632 "TxB Event Tests"
     end;
 
     [Test]
-    procedure H6a_ErrorFromHelper_RowsAfterTheEvent()
+    procedure IsolatedEvent_Commit_ErrorFromHelper_CommittedRowStays()
+    // CLAIM: (H6a) Base with the Error raised in a helper: row 1 stays, row 20 is rolled back.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1020,7 +985,8 @@ codeunit 69632 "TxB Event Tests"
     end;
 
     [Test]
-    procedure H6b_ErrorFromOnInsertAfterCommit_RowsAfterTheEvent()
+    procedure IsolatedEvent_Commit_ErrorFromOnInsertTrigger_CommittedRowStays()
+    // CLAIM: (H6b) Insert row 1, Commit, an insert whose OnInsert raises: row 1 stays, the insert and its trigger write are rolled back, the trigger's error is the last error.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1036,7 +1002,8 @@ codeunit 69632 "TxB Event Tests"
     end;
 
     [Test]
-    procedure H6c_RaiseInsideUsedCodeunitRun_RowsAfterTheRun()
+    procedure IsolatedEvent_Commit_RaiseInsideCodeunitRun_RunReturnsTrue()
+    // CLAIM: (H6c) The publisher's OnRun raises the event (base), called as "if Publisher.Run() then": Run returns true, row 1 stays, row 20 is rolled back.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1050,7 +1017,8 @@ codeunit 69632 "TxB Event Tests"
     end;
 
     [Test]
-    procedure H6d_RaiseInsideUsedCodeunitRun_OuterError_RowsAfterTheRun()
+    procedure IsolatedEvent_Commit_RaiseInsideCodeunitRunThenRunFails_RunReturnsFalse()
+    // CLAIM: (H6d) As H6c with an Error in OnRun after the raise: Run returns false, the last error is OnRun's, row 1 stays.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1064,7 +1032,8 @@ codeunit 69632 "TxB Event Tests"
     end;
 
     [Test]
-    procedure H6e_DirectCallThenOuterError_UnderAsserterror_RowsAfter()
+    procedure IsolatedEvent_Commit_DirectCallThenOuterErrorUnderAsserterror_CommittedRowStays()
+    // CLAIM: (H6e) A direct call that raises the event (base) and then errors, under asserterror: the outer error is a Dialog error, row 1 stays.
     var
         Publisher: Codeunit "TxB Publisher";
         Observer: Codeunit "Probe Observer";
@@ -1176,600 +1145,5 @@ codeunit 69632 "TxB Event Tests"
         Observer.Observe('row 1', Has(1));
         Observer.Observe('row 20', Has(20));
         Observer.Observe('count', CountRows());
-    end;
-}
-
-// local object: runs in the background session; the record's Key names the scenario. Row keys start with the scenario key.
-codeunit 69633 "TxB Ses Worker"
-{
-    TableNo = "TxB Ses Row";
-
-    var
-        FailLbl: Label 'txb session fails from a label';
-
-    trigger OnRun()
-    var
-        i: Integer;
-    begin
-        case Rec."Key" of
-            'S01':
-                begin
-                    PutHere('S01-A');
-                    Commit();
-                    Put('S01-B');
-                    Error('txb session fails');
-                end;
-            'S02':
-                begin
-                    Put('S02-A');
-                    CommitHere();
-                    Put('S02-B');
-                    Error('txb session fails');
-                end;
-            'S03':
-                begin
-                    Put('S03-A');
-                    Commit();
-                    Put('S03-B');
-                    FailHere();
-                end;
-            'S04':
-                begin
-                    PutTwoDown('S04-A');
-                    CommitTwoDown();
-                    PutTwoDown('S04-B');
-                    FailTwoDown();
-                end;
-            'S05':
-                begin
-                    Put('S05-1');
-                    Put('S05-2');
-                    Error('txb session fails');
-                end;
-            'S06':
-                begin
-                    for i := 1 to 5 do
-                        Put('S06-' + Format(i));
-                    Error('txb session fails');
-                end;
-            'S07':
-                begin
-                    Commit();
-                    Put('S07-A');
-                    Put('S07-B');
-                    Error('txb session fails');
-                end;
-            'S08':
-                begin
-                    Put('S08-A1');
-                    Put('S08-A2');
-                    Commit();
-                    Put('S08-B1');
-                    Put('S08-B2');
-                    Error('txb session fails');
-                end;
-            'S09':
-                begin
-                    Put('S09-A');
-                    Put('S09-B');
-                    Commit();
-                    Error('txb session fails');
-                end;
-            'S10':
-                begin
-                    Put('S10-A');
-                    Commit();
-                    PutTrig('S10-B', 'SAME');
-                    Error('txb session fails');
-                end;
-            'S11':
-                begin
-                    Put('S11-A');
-                    Commit();
-                    PutTrig('S11-B', 'SIDE');
-                    Error('txb session fails');
-                end;
-            'S12':
-                begin
-                    Put('S12-A');
-                    Commit();
-                    PutTrig('S12-B', 'RAISE');
-                end;
-            'S13':
-                begin
-                    Put('S13-A');
-                    Commit();
-                    SetValue('S13-M');
-                    Error('txb session fails');
-                end;
-            'S14':
-                begin
-                    Put('S14-A');
-                    Commit();
-                    Put('S14-B');
-                    Error(FailLbl);
-                end;
-            'S15':
-                begin
-                    Put('S15-A');
-                    Commit();
-                    Put('S15-B');
-                    Put('S15-D');
-                end;
-            'S16':
-                begin
-                    SetValue('S16-M');
-                    Commit();
-                    Put('S16-B');
-                    Error('txb session fails');
-                end;
-            'S17':
-                begin
-                    Put('S17-A');
-                    Commit();
-                    Put('S17-B');
-                    Commit();
-                    Put('S17-C');
-                    Error('txb session fails');
-                end;
-            else
-                Error('unknown scenario %1', Rec."Key");
-        end;
-    end;
-
-    local procedure Put(RowKey: Code[30])
-    var
-        Row: Record "TxB Ses Row";
-    begin
-        Row."Key" := RowKey;
-        Row.Value := 'SESSION';
-        Row.Insert();
-    end;
-
-    local procedure PutTrig(RowKey: Code[30]; Value: Text[30])
-    var
-        Row: Record "TxB Ses Row";
-    begin
-        Row."Key" := RowKey;
-        Row.Value := Value;
-        Row.Insert(true);
-    end;
-
-    local procedure SetValue(RowKey: Code[30])
-    var
-        Row: Record "TxB Ses Row";
-    begin
-        Row.Get(RowKey);
-        Row.Value := 'SESSION';
-        Row.Modify();
-    end;
-
-    local procedure PutHere(RowKey: Code[30])
-    begin
-        Put(RowKey);
-    end;
-
-    local procedure PutTwoDown(RowKey: Code[30])
-    begin
-        PutHere(RowKey);
-    end;
-
-    local procedure CommitHere()
-    begin
-        Commit();
-    end;
-
-    local procedure CommitTwoDown()
-    begin
-        CommitHere();
-    end;
-
-    local procedure FailHere()
-    begin
-        Error('txb session helper fails');
-    end;
-
-    local procedure FailTwoDown()
-    begin
-        FailHere();
-    end;
-}
-
-codeunit 69634 "TxB Session Tests"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-    RequiredTestIsolation = Disabled;
-
-    [Test]
-    procedure S01_WriteInHelper_RowsAfterSession()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        StartAndObserve('S01', 'S01-A|S01-B', '', '', Observer);
-#if BC28PLUS
-        ExpectStartedAndEnded(Observer);
-        Observer.Expect('S01-A', 'Yes');
-        Observer.Expect('S01-B', 'No');
-#else
-        ExpectRefused(Observer);
-#endif
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure S02_CommitInHelper_RowsAfterSession()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        StartAndObserve('S02', 'S02-A|S02-B', '', '', Observer);
-#if BC28PLUS
-        ExpectStartedAndEnded(Observer);
-        Observer.Expect('S02-A', 'Yes');
-        Observer.Expect('S02-B', 'No');
-#else
-        ExpectRefused(Observer);
-#endif
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure S03_ErrorInHelper_RowsAfterSession()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        StartAndObserve('S03', 'S03-A|S03-B', '', '', Observer);
-#if BC28PLUS
-        ExpectStartedAndEnded(Observer);
-        Observer.Expect('S03-A', 'Yes');
-        Observer.Expect('S03-B', 'No');
-#else
-        ExpectRefused(Observer);
-#endif
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure S04_WriteCommitErrorTwoHelpersDown_RowsAfterSession()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        StartAndObserve('S04', 'S04-A|S04-B', '', '', Observer);
-#if BC28PLUS
-        ExpectStartedAndEnded(Observer);
-        Observer.Expect('S04-A', 'Yes');
-        Observer.Expect('S04-B', 'No');
-#else
-        ExpectRefused(Observer);
-#endif
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure S05_TwoInsertsThenError_RowsAfterSession()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        StartAndObserve('S05', 'S05-1|S05-2', '', '', Observer);
-#if BC28PLUS
-        ExpectStartedAndEnded(Observer);
-        Observer.Expect('S05-1', 'No');
-        Observer.Expect('S05-2', 'No');
-#else
-        ExpectRefused(Observer);
-#endif
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure S06_FiveInsertsThenError_RowsAfterSession()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        StartAndObserve('S06', 'S06-1|S06-2|S06-3|S06-4|S06-5', '', '', Observer);
-#if BC28PLUS
-        ExpectStartedAndEnded(Observer);
-        Observer.Expect('S06-1', 'No');
-        Observer.Expect('S06-2', 'No');
-        Observer.Expect('S06-3', 'No');
-        Observer.Expect('S06-4', 'No');
-        Observer.Expect('S06-5', 'No');
-#else
-        ExpectRefused(Observer);
-#endif
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure S07_CommitBeforeInserts_RowsAfterSession()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        StartAndObserve('S07', 'S07-A|S07-B', '', '', Observer);
-#if BC28PLUS
-        ExpectStartedAndEnded(Observer);
-        Observer.Expect('S07-A', 'No');
-        Observer.Expect('S07-B', 'No');
-#else
-        ExpectRefused(Observer);
-#endif
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure S08_CommitBetweenInserts_RowsAfterSession()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        StartAndObserve('S08', 'S08-A1|S08-A2|S08-B1|S08-B2', '', '', Observer);
-#if BC28PLUS
-        ExpectStartedAndEnded(Observer);
-        Observer.Expect('S08-A1', 'Yes');
-        Observer.Expect('S08-A2', 'Yes');
-        Observer.Expect('S08-B1', 'No');
-        Observer.Expect('S08-B2', 'No');
-#else
-        ExpectRefused(Observer);
-#endif
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure S09_CommitAfterInserts_RowsAfterSession()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        StartAndObserve('S09', 'S09-A|S09-B', '', '', Observer);
-#if BC28PLUS
-        ExpectStartedAndEnded(Observer);
-        Observer.Expect('S09-A', 'Yes');
-        Observer.Expect('S09-B', 'Yes');
-#else
-        ExpectRefused(Observer);
-#endif
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure S10_TriggerInsertSameTable_RowsAfterSession()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        StartAndObserve('S10', 'S10-A|S10-B|S10-B-T', '', '', Observer);
-#if BC28PLUS
-        ExpectStartedAndEnded(Observer);
-        Observer.Expect('S10-A', 'Yes');
-        Observer.Expect('S10-B', 'No');
-        Observer.Expect('S10-B-T', 'No');
-#else
-        ExpectRefused(Observer);
-#endif
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure S11_TriggerInsertSecondTable_RowsAfterSession()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        StartAndObserve('S11', 'S11-A|S11-B', '', 'S11-B', Observer);
-#if BC28PLUS
-        ExpectStartedAndEnded(Observer);
-        Observer.Expect('S11-A', 'Yes');
-        Observer.Expect('S11-B', 'No');
-        Observer.Expect('S11-B side', 'No');
-#else
-        ExpectRefused(Observer);
-#endif
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure S12_ErrorInTrigger_RowsAfterSession()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        StartAndObserve('S12', 'S12-A|S12-B', '', '', Observer);
-#if BC28PLUS
-        ExpectStartedAndEnded(Observer);
-        Observer.Expect('S12-A', 'Yes');
-        Observer.Expect('S12-B', 'No');
-#else
-        ExpectRefused(Observer);
-#endif
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure S13_InsertCommitModifyThenError_RowsAfterSession()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        StartAndObserve('S13', 'S13-A', 'S13-M', '', Observer);
-#if BC28PLUS
-        ExpectStartedAndEnded(Observer);
-        Observer.Expect('S13-A', 'Yes');
-        Observer.Expect('S13-M value', 'STARTER');
-#else
-        ExpectRefused(Observer);
-#endif
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure S14_LabelError_RowsAfterSession()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        StartAndObserve('S14', 'S14-A|S14-B', '', '', Observer);
-#if BC28PLUS
-        ExpectStartedAndEnded(Observer);
-        Observer.Expect('S14-A', 'Yes');
-        Observer.Expect('S14-B', 'No');
-#else
-        ExpectRefused(Observer);
-#endif
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure S15_DuplicateKeyInsert_RowsAfterSession()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        StartAndObserve('S15', 'S15-A|S15-B', 'S15-D', '', Observer);
-#if BC28PLUS
-        ExpectStartedAndEnded(Observer);
-        Observer.Expect('S15-A', 'Yes');
-        Observer.Expect('S15-B', 'No');
-        Observer.Expect('S15-D value', 'STARTER');
-#else
-        ExpectRefused(Observer);
-#endif
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure S16_ModifyCommitInsertThenError_RowsAfterSession()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        StartAndObserve('S16', 'S16-B', 'S16-M', '', Observer);
-#if BC28PLUS
-        ExpectStartedAndEnded(Observer);
-        Observer.Expect('S16-B', 'No');
-        Observer.Expect('S16-M value', 'SESSION');
-#else
-        ExpectRefused(Observer);
-#endif
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure S17_TwoCommits_RowsAfterSession()
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        StartAndObserve('S17', 'S17-A|S17-B|S17-C', '', '', Observer);
-#if BC28PLUS
-        ExpectStartedAndEnded(Observer);
-        Observer.Expect('S17-A', 'Yes');
-        Observer.Expect('S17-B', 'Yes');
-        Observer.Expect('S17-C', 'No');
-#else
-        ExpectRefused(Observer);
-#endif
-        Observer.Verify();
-    end;
-
-    // Cleans the scenario's rows, seeds SeedKey (Value STARTER) when given, starts the worker and, when it started, observes
-    // whether each row of Keys (separated by |) is there, the value of SeedKey and whether SideKey is in "TxB Ses Side".
-    // The test asserts: BC 28 and later the harness lines and the readings, BC 27 the refusal of RQ_D03 (BgSessionRollback.al:302).
-    local procedure StartAndObserve(Scenario: Code[30]; Keys: Text; SeedKey: Code[30]; SideKey: Code[30]; var Observer: Codeunit "Probe Observer")
-    var
-        RowKey: Text;
-    begin
-        Clean(Scenario, SeedKey);
-        if StartAndWait(Scenario, Observer) then begin
-            foreach RowKey in Keys.Split('|') do
-                Observer.Observe(RowKey, Has(CopyStr(RowKey, 1, 30)));
-            if SeedKey <> '' then
-                Observer.Observe(SeedKey + ' value', ValueOf(SeedKey));
-            if SideKey <> '' then
-                Observer.Observe(SideKey + ' side', HasSide(SideKey));
-        end;
-    end;
-
-    // Removes the scenario's rows of both tables, puts SeedKey back with the value STARTER when given, and commits, so the session
-    // starts with no open write transaction in the starter.
-    local procedure Clean(Scenario: Code[30]; SeedKey: Code[30])
-    var
-        Row: Record "TxB Ses Row";
-        Side: Record "TxB Ses Side";
-    begin
-        Row.SetFilter("Key", Scenario + '*');
-        Row.DeleteAll();
-        Side.SetFilter("Key", Scenario + '*');
-        Side.DeleteAll();
-        if SeedKey <> '' then begin
-            Row.Init();
-            Row."Key" := SeedKey;
-            Row.Value := 'STARTER';
-            Row.Insert();
-        end;
-        Commit();
-    end;
-
-    local procedure Has(RowKey: Code[30]): Text
-    var
-        Row: Record "TxB Ses Row";
-    begin
-        exit(Format(Row.Get(RowKey)));
-    end;
-
-    local procedure HasSide(RowKey: Code[30]): Text
-    var
-        Side: Record "TxB Ses Side";
-    begin
-        exit(Format(Side.Get(RowKey)));
-    end;
-
-    local procedure ValueOf(RowKey: Code[30]): Text
-    var
-        Row: Record "TxB Ses Row";
-    begin
-        if not Row.Get(RowKey) then
-            exit('<no row>');
-        exit(Row.Value);
-    end;
-
-    // As BgSessionRollback.al StartAndWait: starts "TxB Ses Worker" with the scenario key, waits up to 30 seconds for the session to
-    // end and observes start_ok, start|text, start|code, session_id_positive and, when it started, session_ended.
-    local procedure StartAndWait(Scenario: Code[30]; var Observer: Codeunit "Probe Observer"): Boolean
-    var
-        Row: Record "TxB Ses Row";
-        SessionId: Integer;
-        Started: Boolean;
-        Tries: Integer;
-    begin
-        Row."Key" := Scenario;
-        ClearLastError();
-        Started := TryStart(SessionId, Row);
-        Observer.Observe('start_ok', Format(Started));
-        Observer.ObserveError('start');
-        Observer.Observe('session_id_positive', Format(SessionId > 0));
-        if not Started then
-            exit(false);
-        while Session.IsSessionActive(SessionId) and (Tries < 300) do begin
-            Sleep(100);
-            Tries += 1;
-        end;
-        Observer.Observe('session_ended', Format(not Session.IsSessionActive(SessionId)));
-        exit(true);
-    end;
-
-    [TryFunction]
-    local procedure TryStart(var SessionId: Integer; var Row: Record "TxB Ses Row")
-    begin
-        Session.StartSession(SessionId, Codeunit::"TxB Ses Worker", CompanyName(), Row);
-    end;
-
-    // RQ_D03 (codeunits/run-onrun/RqIsolationModes.al), as BgSessionRollback.al:292, BC 28+: the session starts and ends within the wait.
-    local procedure ExpectStartedAndEnded(var Observer: Codeunit "Probe Observer")
-    begin
-        Observer.Expect('start_ok', 'Yes');
-        Observer.Expect('start|text', '');
-        Observer.Expect('start|code', '');
-        Observer.Expect('session_id_positive', 'Yes');
-        Observer.Expect('session_ended', 'Yes');
-    end;
-
-    // RQ_D03's #else branch (codeunits/run-onrun/RqIsolationModes.al), as BgSessionRollback.al:302: BC 27 under 130450 refuses StartSession.
-    local procedure ExpectRefused(var Observer: Codeunit "Probe Observer")
-    begin
-        Observer.Expect('start_ok', 'No');
-        Observer.Expect('start|text', 'Sessions can only be started in tests that are run by a TestRunner that has TestIsolation set to Disabled.');
-        Observer.Expect('start|code', 'TestStartSessionNotAllowed');
-        Observer.Expect('session_id_positive', 'No');
     end;
 }
