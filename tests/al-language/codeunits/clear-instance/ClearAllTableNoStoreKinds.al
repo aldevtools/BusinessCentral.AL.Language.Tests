@@ -3,7 +3,9 @@
 // Fixtures used: Probe Observer (codeunit 69160); self-contained objects 89200 to 89225
 // Probe: al-runner issue 6924 (a partner suite: "Sales-Post" and "Purch.-Post" hold "Gen. Jnl.-Post Line"); observed first, then asserted,
 //   measured on BC 27.5, 28.5 and 29.0 (the same on all three). Extends ClearAllTempStoreTableNoStore.al (an UNSHARED TableNo store with
-//   Integer, Boolean, Decimal, Code, Label, temporary records and a plain nested codeunit) to every other global kind.
+//   Integer, Boolean, Decimal, Code, Label, temporary records and a plain nested codeunit) to every other global kind. The first six (Integer, Boolean,
+//   Decimal, Code, Label, plain nested codeunit with temporary rows) are also pinned by ClearAllTempStoreTableNoStore.al; they stay here because
+//   the Scalar store holds them together with every other kind.
 // Shape: ClearAll in an owner codeunit whose global holds a store that nothing else shares. Every store is a codeunit with a TableNo
 //   ("CGK ... Store") with a temporary record "TempA" (two rows, one filter, a value in the buffer; "Scalar" has TempB too). Owners hold
 //   one store and an Integer: "CGK <Kind> TableNo Owner" and "CGK <Kind> Plain Owner". Stores:
@@ -469,7 +471,7 @@ codeunit 89207 "CGK Lists Store"
     var
         Fmt: Codeunit "CGK Fmt";
     begin
-        exit('a[' + Fmt.RowState(TempA) + '] int=' + Format(LInt.Count()) + ' txt=' + Format(LTxt.Count()) + ' code=' + Format(LCode.Count()) + ' enum=' + Format(LEnum.Count()) + ' char=' + Format(LChar.Count()));
+        exit('a[' + Fmt.RowState(TempA) + '] int=' + Format(LInt.Count()) + ' txt=' + Format(LTxt.Count()) + ' code=' + Format(LCode.Count()) + ' dec=' + Format(LDec.Count()) + ' date=' + Format(LDate.Count()) + ' guid=' + Format(LGuid.Count()) + ' bool=' + Format(LBool.Count()) + ' big=' + Format(LBig.Count()) + ' enum=' + Format(LEnum.Count()) + ' dt=' + Format(LDt.Count()) + ' time=' + Format(LTime.Count()) + ' dur=' + Format(LDur.Count()) + ' char=' + Format(LChar.Count()));
     end;
 
     trigger OnRun()
@@ -1909,7 +1911,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Observe('after insert', R.StateAdd());
         Observer.Expect('before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] int=2/1 txt=2/a code=2/C1 dec=2/1.5 date=2/2024-02-01 guid=2/{11111111-2222-3333-4444-555555555555} bool=2/Yes big=2/5000000000 enum=2/Beta dt=2/2024-02-01T12:34:56Z time=2/12:34:56 dur=2/P0DT0H1M30.0S char=2/A cnt=7');
         Observer.Expect('after', 'a[rows=2 all=2 filt= buf=0/] int=0 txt=0 code=0 dec=0 date=0 guid=0 bool=0 big=0 enum=0 dt=0 time=0 dur=0 char=0 cnt=0');
-        Observer.Expect('after insert', 'a[rows=3 all=3 filt= buf=10/NEW] int=1 txt=1 code=1 enum=1 char=1 cnt=0');
+        Observer.Expect('after insert', 'a[rows=3 all=3 filt= buf=10/NEW] int=1 txt=1 code=1 dec=1 date=1 guid=1 bool=1 big=1 enum=1 dt=1 time=1 dur=1 char=1 cnt=0');
         Observer.Verify();
     end;
 
@@ -1928,7 +1930,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Observe('after insert', R.StateAdd());
         Observer.Expect('before', 'a[rows=0 all=0 filt=Entry No.: 1 buf=77/BUF] int=0 txt=0 code=0 dec=0 date=0 guid=0 bool=0 big=0 enum=0 dt=0 time=0 dur=0 char=0 cnt=7');
         Observer.Expect('after', 'a[rows=0 all=0 filt= buf=0/] int=0 txt=0 code=0 dec=0 date=0 guid=0 bool=0 big=0 enum=0 dt=0 time=0 dur=0 char=0 cnt=0');
-        Observer.Expect('after insert', 'a[rows=1 all=1 filt= buf=10/NEW] int=1 txt=1 code=1 enum=1 char=1 cnt=0');
+        Observer.Expect('after insert', 'a[rows=1 all=1 filt= buf=10/NEW] int=1 txt=1 code=1 dec=1 date=1 guid=1 bool=1 big=1 enum=1 dt=1 time=1 dur=1 char=1 cnt=0');
         Observer.Verify();
     end;
 
@@ -1947,7 +1949,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Observe('after insert', R.StateAdd());
         Observer.Expect('before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] int=2/1 txt=2/a code=2/C1 dec=2/1.5 date=2/2024-02-01 guid=2/{11111111-2222-3333-4444-555555555555} bool=2/Yes big=2/5000000000 enum=2/Beta dt=2/2024-02-01T12:34:56Z time=2/12:34:56 dur=2/P0DT0H1M30.0S char=2/A cnt=7');
         Observer.Expect('after', 'a[rows=2 all=2 filt= buf=0/] int=0 txt=0 code=0 dec=0 date=0 guid=0 bool=0 big=0 enum=0 dt=0 time=0 dur=0 char=0 cnt=0');
-        Observer.Expect('after insert', 'a[rows=3 all=3 filt= buf=10/NEW] int=1 txt=1 code=1 enum=1 char=1 cnt=0');
+        Observer.Expect('after insert', 'a[rows=3 all=3 filt= buf=10/NEW] int=1 txt=1 code=1 dec=1 date=1 guid=1 bool=1 big=1 enum=1 dt=1 time=1 dur=1 char=1 cnt=0');
         Observer.Verify();
     end;
 
@@ -1966,7 +1968,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Observe('after insert', R.StateAdd());
         Observer.Expect('before', 'a[rows=0 all=0 filt=Entry No.: 1 buf=77/BUF] int=0 txt=0 code=0 dec=0 date=0 guid=0 bool=0 big=0 enum=0 dt=0 time=0 dur=0 char=0 cnt=7');
         Observer.Expect('after', 'a[rows=0 all=0 filt= buf=0/] int=0 txt=0 code=0 dec=0 date=0 guid=0 bool=0 big=0 enum=0 dt=0 time=0 dur=0 char=0 cnt=0');
-        Observer.Expect('after insert', 'a[rows=1 all=1 filt= buf=10/NEW] int=1 txt=1 code=1 enum=1 char=1 cnt=0');
+        Observer.Expect('after insert', 'a[rows=1 all=1 filt= buf=10/NEW] int=1 txt=1 code=1 dec=1 date=1 guid=1 bool=1 big=1 enum=1 dt=1 time=1 dur=1 char=1 cnt=0');
         Observer.Verify();
     end;
 
@@ -1985,7 +1987,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Observe('after insert', R.StateAdd());
         Observer.Expect('before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] int=2/1 txt=2/a code=2/C1 dec=2/1.5 date=2/2024-02-01 guid=2/{11111111-2222-3333-4444-555555555555} bool=2/Yes big=2/5000000000 enum=2/Beta dt=2/2024-02-01T12:34:56Z time=2/12:34:56 dur=2/P0DT0H1M30.0S char=2/A cnt=7');
         Observer.Expect('after', 'a[rows=2 all=2 filt= buf=0/] int=0 txt=0 code=0 dec=0 date=0 guid=0 bool=0 big=0 enum=0 dt=0 time=0 dur=0 char=0 cnt=0');
-        Observer.Expect('after insert', 'a[rows=3 all=3 filt= buf=10/NEW] int=1 txt=1 code=1 enum=1 char=1 cnt=0');
+        Observer.Expect('after insert', 'a[rows=3 all=3 filt= buf=10/NEW] int=1 txt=1 code=1 dec=1 date=1 guid=1 bool=1 big=1 enum=1 dt=1 time=1 dur=1 char=1 cnt=0');
         Observer.Verify();
     end;
 
@@ -2004,7 +2006,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Observe('after insert', R.StateAdd());
         Observer.Expect('before', 'a[rows=0 all=0 filt=Entry No.: 1 buf=77/BUF] int=0 txt=0 code=0 dec=0 date=0 guid=0 bool=0 big=0 enum=0 dt=0 time=0 dur=0 char=0 cnt=7');
         Observer.Expect('after', 'a[rows=0 all=0 filt= buf=0/] int=0 txt=0 code=0 dec=0 date=0 guid=0 bool=0 big=0 enum=0 dt=0 time=0 dur=0 char=0 cnt=0');
-        Observer.Expect('after insert', 'a[rows=1 all=1 filt= buf=10/NEW] int=1 txt=1 code=1 enum=1 char=1 cnt=0');
+        Observer.Expect('after insert', 'a[rows=1 all=1 filt= buf=10/NEW] int=1 txt=1 code=1 dec=1 date=1 guid=1 bool=1 big=1 enum=1 dt=1 time=1 dur=1 char=1 cnt=0');
         Observer.Verify();
     end;
 
@@ -2023,7 +2025,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Observe('after insert', R.StateAdd());
         Observer.Expect('before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] int=2/1 txt=2/a code=2/C1 dec=2/1.5 date=2/2024-02-01 guid=2/{11111111-2222-3333-4444-555555555555} bool=2/Yes big=2/5000000000 enum=2/Beta dt=2/2024-02-01T12:34:56Z time=2/12:34:56 dur=2/P0DT0H1M30.0S char=2/A cnt=7');
         Observer.Expect('after', 'a[rows=2 all=2 filt= buf=0/] int=0 txt=0 code=0 dec=0 date=0 guid=0 bool=0 big=0 enum=0 dt=0 time=0 dur=0 char=0 cnt=0');
-        Observer.Expect('after insert', 'a[rows=3 all=3 filt= buf=10/NEW] int=1 txt=1 code=1 enum=1 char=1 cnt=0');
+        Observer.Expect('after insert', 'a[rows=3 all=3 filt= buf=10/NEW] int=1 txt=1 code=1 dec=1 date=1 guid=1 bool=1 big=1 enum=1 dt=1 time=1 dur=1 char=1 cnt=0');
         Observer.Verify();
     end;
 
@@ -2042,7 +2044,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Observe('after insert', R.StateAdd());
         Observer.Expect('before', 'a[rows=0 all=0 filt=Entry No.: 1 buf=77/BUF] int=0 txt=0 code=0 dec=0 date=0 guid=0 bool=0 big=0 enum=0 dt=0 time=0 dur=0 char=0 cnt=7');
         Observer.Expect('after', 'a[rows=0 all=0 filt= buf=0/] int=0 txt=0 code=0 dec=0 date=0 guid=0 bool=0 big=0 enum=0 dt=0 time=0 dur=0 char=0 cnt=0');
-        Observer.Expect('after insert', 'a[rows=1 all=1 filt= buf=10/NEW] int=1 txt=1 code=1 enum=1 char=1 cnt=0');
+        Observer.Expect('after insert', 'a[rows=1 all=1 filt= buf=10/NEW] int=1 txt=1 code=1 dec=1 date=1 guid=1 bool=1 big=1 enum=1 dt=1 time=1 dur=1 char=1 cnt=0');
         Observer.Verify();
     end;
 
@@ -2277,6 +2279,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Observe('after', R.State());
         R.AddAfter();
         Observer.Observe('after insert', R.StateAdd());
+        Observer.Observe('extra', R.Extra());
         Observer.Expect('before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] num=3 cnt=7');
         Observer.Expect('after', 'a[rows=2 all=2 filt= buf=0/] num=0 cnt=0');
         Observer.Expect('after insert', 'a[rows=3 all=3 filt= buf=10/NEW] num=0 cnt=0');
@@ -2296,6 +2299,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Observe('after', R.State());
         R.AddAfter();
         Observer.Observe('after insert', R.StateAdd());
+        Observer.Observe('extra', R.Extra());
         Observer.Expect('before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] num=3 cnt=7');
         Observer.Expect('after', 'a[rows=2 all=2 filt= buf=0/] num=0 cnt=0');
         Observer.Expect('after insert', 'a[rows=3 all=3 filt= buf=10/NEW] num=0 cnt=0');
@@ -2315,6 +2319,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Observe('after', R.State());
         R.AddAfter();
         Observer.Observe('after insert', R.StateAdd());
+        Observer.Observe('extra', R.Extra());
         Observer.Expect('before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] num=3 cnt=7');
         Observer.Expect('after', 'a[rows=2 all=2 filt= buf=0/] num=0 cnt=0');
         Observer.Expect('after insert', 'a[rows=3 all=3 filt= buf=10/NEW] num=0 cnt=0');
@@ -2334,6 +2339,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Observe('after', R.State());
         R.AddAfter();
         Observer.Observe('after insert', R.StateAdd());
+        Observer.Observe('extra', R.Extra());
         Observer.Expect('before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] num=3 cnt=7');
         Observer.Expect('after', 'a[rows=2 all=2 filt= buf=0/] num=0 cnt=0');
         Observer.Expect('after insert', 'a[rows=3 all=3 filt= buf=10/NEW] num=0 cnt=0');
@@ -2353,6 +2359,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Observe('after', R.State());
         R.AddAfter();
         Observer.Observe('after insert', R.StateAdd());
+        Observer.Observe('extra', R.Extra());
         Observer.Expect('before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] num=3 cnt=7');
         Observer.Expect('after', 'a[rows=2 all=2 filt= buf=0/] num=0 cnt=0');
         Observer.Expect('after insert', 'a[rows=3 all=3 filt= buf=10/NEW] num=0 cnt=0');
@@ -2372,6 +2379,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Observe('after', R.State());
         R.AddAfter();
         Observer.Observe('after insert', R.StateAdd());
+        Observer.Observe('extra', R.Extra());
         Observer.Expect('before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] num=3 cnt=7');
         Observer.Expect('after', 'a[rows=2 all=2 filt= buf=0/] num=0 cnt=0');
         Observer.Expect('after insert', 'a[rows=3 all=3 filt= buf=10/NEW] num=0 cnt=0');
@@ -2391,6 +2399,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Observe('after', R.State());
         R.AddAfter();
         Observer.Observe('after insert', R.StateAdd());
+        Observer.Observe('extra', R.Extra());
         Observer.Expect('before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] num=3 cnt=7');
         Observer.Expect('after', 'a[rows=2 all=2 filt= buf=0/] num=0 cnt=0');
         Observer.Expect('after insert', 'a[rows=3 all=3 filt= buf=10/NEW] num=0 cnt=0');
@@ -2410,6 +2419,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Observe('after', R.State());
         R.AddAfter();
         Observer.Observe('after insert', R.StateAdd());
+        Observer.Observe('extra', R.Extra());
         Observer.Expect('before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] num=3 cnt=7');
         Observer.Expect('after', 'a[rows=2 all=2 filt= buf=0/] num=0 cnt=0');
         Observer.Expect('after insert', 'a[rows=3 all=3 filt= buf=10/NEW] num=0 cnt=0');
@@ -2428,6 +2438,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Observe('before', R.State());
         R.Run(Entry);
         Observer.Observe('after', R.State());
+        Observer.Observe('extra', R.Extra());
         Observer.Expect('before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] num=3 cnt=7');
         Observer.Expect('after', 'a[rows=2 all=2 filt= buf=0/] num=0 cnt=0');
         Observer.Verify();
@@ -2444,6 +2455,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Observe('before', R.State());
         R.ResetStore();
         Observer.Observe('after', R.State());
+        Observer.Observe('extra', R.Extra());
         Observer.Expect('before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] num=3 cnt=7');
         Observer.Expect('after', 'a[rows=2 all=2 filt= buf=0/] num=0 cnt=7');
         Observer.Verify();
@@ -2795,6 +2807,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Observe('after', R.State());
         R.AddAfter();
         Observer.Observe('after insert', R.StateAdd());
+        Observer.Observe('extra', R.Extra());
         Observer.Expect('before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] num=3 sub[n=5 hits=0 txt=M tmp[rows=2 all=2 filt= buf=2/R2]] cnt=7');
         Observer.Expect('after', 'a[rows=2 all=2 filt= buf=0/] num=0 sub[n=0 hits=0 txt= tmp[rows=2 all=2 filt= buf=0/]] cnt=0');
         Observer.Expect('after insert', 'a[rows=3 all=3 filt= buf=10/NEW] num=0 sub[n=0 hits=0 txt= tmp[rows=2 all=2 filt= buf=0/]] cnt=0');
@@ -2814,6 +2827,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Observe('after', R.State());
         R.AddAfter();
         Observer.Observe('after insert', R.StateAdd());
+        Observer.Observe('extra', R.Extra());
         Observer.Expect('before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] num=3 sub[n=5 hits=0 txt=M tmp[rows=2 all=2 filt= buf=2/R2]] cnt=7');
         Observer.Expect('after', 'a[rows=2 all=2 filt= buf=0/] num=0 sub[n=0 hits=0 txt= tmp[rows=2 all=2 filt= buf=0/]] cnt=0');
         Observer.Expect('after insert', 'a[rows=3 all=3 filt= buf=10/NEW] num=0 sub[n=0 hits=0 txt= tmp[rows=2 all=2 filt= buf=0/]] cnt=0');
@@ -2833,6 +2847,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Observe('after', R.State());
         R.AddAfter();
         Observer.Observe('after insert', R.StateAdd());
+        Observer.Observe('extra', R.Extra());
         Observer.Expect('before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] num=3 sub[n=5 hits=0 txt=M tmp[rows=2 all=2 filt= buf=2/R2]] cnt=7');
         Observer.Expect('after', 'a[rows=2 all=2 filt= buf=0/] num=0 sub[n=0 hits=0 txt= tmp[rows=2 all=2 filt= buf=0/]] cnt=0');
         Observer.Expect('after insert', 'a[rows=3 all=3 filt= buf=10/NEW] num=0 sub[n=0 hits=0 txt= tmp[rows=2 all=2 filt= buf=0/]] cnt=0');
@@ -2852,6 +2867,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Observe('after', R.State());
         R.AddAfter();
         Observer.Observe('after insert', R.StateAdd());
+        Observer.Observe('extra', R.Extra());
         Observer.Expect('before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] num=3 sub[n=5 hits=0 txt=M tmp[rows=2 all=2 filt= buf=2/R2]] cnt=7');
         Observer.Expect('after', 'a[rows=2 all=2 filt= buf=0/] num=0 sub[n=0 hits=0 txt= tmp[rows=2 all=2 filt= buf=0/]] cnt=0');
         Observer.Expect('after insert', 'a[rows=3 all=3 filt= buf=10/NEW] num=0 sub[n=0 hits=0 txt= tmp[rows=2 all=2 filt= buf=0/]] cnt=0');
@@ -2871,6 +2887,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Observe('after', R.State());
         R.AddAfter();
         Observer.Observe('after insert', R.StateAdd());
+        Observer.Observe('extra', R.Extra());
         Observer.Expect('before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] num=3 sub[n=5 hits=0 txt=M tmp[rows=2 all=2 filt= buf=2/R2]] cnt=7');
         Observer.Expect('after', 'a[rows=2 all=2 filt= buf=0/] num=0 sub[n=0 hits=0 txt= tmp[rows=2 all=2 filt= buf=0/]] cnt=0');
         Observer.Expect('after insert', 'a[rows=3 all=3 filt= buf=10/NEW] num=0 sub[n=0 hits=0 txt= tmp[rows=2 all=2 filt= buf=0/]] cnt=0');
@@ -2890,6 +2907,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Observe('after', R.State());
         R.AddAfter();
         Observer.Observe('after insert', R.StateAdd());
+        Observer.Observe('extra', R.Extra());
         Observer.Expect('before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] num=3 sub[n=5 hits=0 txt=M tmp[rows=2 all=2 filt= buf=2/R2]] cnt=7');
         Observer.Expect('after', 'a[rows=2 all=2 filt= buf=0/] num=0 sub[n=0 hits=0 txt= tmp[rows=2 all=2 filt= buf=0/]] cnt=0');
         Observer.Expect('after insert', 'a[rows=3 all=3 filt= buf=10/NEW] num=0 sub[n=0 hits=0 txt= tmp[rows=2 all=2 filt= buf=0/]] cnt=0');
@@ -2909,6 +2927,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Observe('after', R.State());
         R.AddAfter();
         Observer.Observe('after insert', R.StateAdd());
+        Observer.Observe('extra', R.Extra());
         Observer.Expect('before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] num=3 sub[n=5 hits=0 txt=M tmp[rows=2 all=2 filt= buf=2/R2]] cnt=7');
         Observer.Expect('after', 'a[rows=2 all=2 filt= buf=0/] num=0 sub[n=0 hits=0 txt= tmp[rows=2 all=2 filt= buf=0/]] cnt=0');
         Observer.Expect('after insert', 'a[rows=3 all=3 filt= buf=10/NEW] num=0 sub[n=0 hits=0 txt= tmp[rows=2 all=2 filt= buf=0/]] cnt=0');
@@ -2928,6 +2947,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Observe('after', R.State());
         R.AddAfter();
         Observer.Observe('after insert', R.StateAdd());
+        Observer.Observe('extra', R.Extra());
         Observer.Expect('before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] num=3 sub[n=5 hits=0 txt=M tmp[rows=2 all=2 filt= buf=2/R2]] cnt=7');
         Observer.Expect('after', 'a[rows=2 all=2 filt= buf=0/] num=0 sub[n=0 hits=0 txt= tmp[rows=2 all=2 filt= buf=0/]] cnt=0');
         Observer.Expect('after insert', 'a[rows=3 all=3 filt= buf=10/NEW] num=0 sub[n=0 hits=0 txt= tmp[rows=2 all=2 filt= buf=0/]] cnt=0');
@@ -2946,6 +2966,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Observe('before', R.State());
         R.Run(Entry);
         Observer.Observe('after', R.State());
+        Observer.Observe('extra', R.Extra());
         Observer.Expect('before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] num=3 sub[n=5 hits=0 txt=M tmp[rows=2 all=2 filt= buf=2/R2]] cnt=7');
         Observer.Expect('after', 'a[rows=2 all=2 filt= buf=0/] num=0 sub[n=0 hits=0 txt= tmp[rows=2 all=2 filt= buf=0/]] cnt=0');
         Observer.Verify();
@@ -2962,6 +2983,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Observe('before', R.State());
         R.ResetStore();
         Observer.Observe('after', R.State());
+        Observer.Observe('extra', R.Extra());
         Observer.Expect('before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] num=3 sub[n=5 hits=0 txt=M tmp[rows=2 all=2 filt= buf=2/R2]] cnt=7');
         Observer.Expect('after', 'a[rows=2 all=2 filt= buf=0/] num=0 sub[n=0 hits=0 txt= tmp[rows=2 all=2 filt= buf=0/]] cnt=7');
         Observer.Verify();
@@ -3105,7 +3127,6 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Codeunit "CGK Man TableNo Owner";
-        Entry: Record "CGK Row";
     begin
         Setup();
         R.PrepareBoundByOwner(2);
@@ -3119,7 +3140,6 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Codeunit "CGK Man TableNo Owner";
-        Entry: Record "CGK Row";
     begin
         Setup();
         R.PrepareBoundByOwner(2);
@@ -3134,7 +3154,6 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Codeunit "CGK Man TableNo Owner";
-        Entry: Record "CGK Row";
     begin
         Setup();
         R.PrepareBoundByOwner(2);
@@ -3201,7 +3220,6 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Codeunit "CGK Man Plain Owner";
-        Entry: Record "CGK Row";
     begin
         Setup();
         R.PrepareBoundByOwner(2);
@@ -3215,7 +3233,6 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Codeunit "CGK Man Plain Owner";
-        Entry: Record "CGK Row";
     begin
         Setup();
         R.PrepareBoundByOwner(2);
@@ -3230,7 +3247,6 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
     var
         Observer: Codeunit "Probe Observer";
         R: Codeunit "CGK Man Plain Owner";
-        Entry: Record "CGK Row";
     begin
         Setup();
         R.PrepareBoundByOwner(2);

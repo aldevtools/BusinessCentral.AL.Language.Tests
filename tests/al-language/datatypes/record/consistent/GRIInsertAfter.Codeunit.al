@@ -6,7 +6,7 @@
 // Probe: al-runner issue 6924; observed first, then asserted, measured on BC 27.5, 28.5 and 29.0 (the same on all three). Follows GRNMode.Codeunit.al:
 //   the same nested guarded run that marks tables with Consistent(false) and ends with Error(''), here followed by a WRITE of the outer
 //   codeunit: after the nested run dropped, the outer OnRun inserts one row, then ends.
-// Area: matrix of 36 cells, Nested_<Behavior>_<Nested>_<OuterEnd>_Insert<Target>:
+// Area: 102 cells in three matrices (36 + 24 + 42). First matrix, 36 cells, Nested_<Behavior>_<Nested>_<OuterEnd>_Insert<Target>:
 //   - Behavior, the CommitBehavior of the local procedure that holds the nested run: Ignore, Plain (no attribute);
 //   - Nested: NoArg_Other (Run(), marks CGI Other), Rec_DocTable (Run(Doc), marks the header table through its own variable), Rec_Other
 //     (Run(Doc), marks the other table); the nested run inserts a row, marks the table after the insert and ends with Error('');
@@ -26,7 +26,7 @@
 //   No (code Dialog, text '' or 'check failed') and the change is rolled back with it (row unchanged after the run and after a Commit and an
 //   unrelated error), or Yes when the outer ends normally and the changed or deleted row is durable. The table the nested run marked and the
 //   untouched table behave the same.
-//   Third matrix (round 3): Modify and Delete after the nested drop for the other pairs (Ignore with Rec_DocTable and Rec_Other, Plain with
+//   Third matrix, 42 cells: Modify and Delete after the nested drop for the other pairs (Ignore with Rec_DocTable and Rec_Other, Plain with
 //   NoArg_Other and Rec_Other: outer ends ErrEmpty with Same, Ends with Same and Untouched), and cells with the nested run held by a
 //   procedure with [CommitBehavior(CommitBehavior::Error)] (codeunit "CGI Outer Error"): Nested_Error_<Nested>_<ErrEmpty|Ends>_<Insert|Modify|Delete>,
 //   all three nested kinds, the table the nested run marked. Result: the same as for Ignore and Plain: no error on the write, outer No and
