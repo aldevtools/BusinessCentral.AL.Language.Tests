@@ -31,3 +31,4 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 
 - `platform-tables/`: composite Purchase Header bookmarks with a seven-digit number and a digit-leading alphanumeric number.
 - `platform-tables/`: GetUrl of a page with a Record or RecordRef without UseFilters for Default, Windows and Web, and the bookmark of a Guid primary key (Job Queue Entry).
+- GetUrl with https public base addresses (each client type, company and record forms, the ODataV4 and Api calls of a partner suite) lives in its own app `tests/al-language-https-geturl/`, run only by the CI job "BC HttpsUrls" (other service settings).

@@ -32,11 +32,12 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `list-key-navigation/`: moving through a list page on a key (2 AL files).
 - `list-order/`: row order of list pages (7 AL files).
 - `list-refill-key-order/`: refilling a list on its key and order (1 AL file).
-- `long-list-open/`: opening and moving in long lists (5 AL files).
+- `long-list-open/`: opening and moving in long lists (12 AL files).
 - `lookups/`: Lookup and DrillDown (1 AL file).
 - `missing-object-fqn/`: running a page or report whose fully qualified name does not exist (1 AL file).
 - `modify-denied/`: pages where modify is not allowed (1 AL file).
 - `new-host-key-entry/`: entering the key of a new host row (1 AL file).
+- `newrecord-blank-row/`: the blank row a page creates when it opens over an empty view (OnNewRecord, OnFindRecord, Editable, raise modes, subscribers), for Card, Document, List, ListPlus and Worksheet pages (161 AL files).
 - `onopenpage-moves-rec/`: OnOpenPage moving the record (19 AL files).
 - `opennew-findrecord/`: OpenNew and OnFindRecord, OpenNew on a page whose OnOpenPage inserted rows: page properties, source, row counts, page types (8 AL files).
 - `or-filter-groups-on-page-rec/`: OR filter groups on the record of a page (1 AL file).

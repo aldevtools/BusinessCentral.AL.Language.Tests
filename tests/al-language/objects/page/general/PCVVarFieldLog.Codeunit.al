@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-al-controls
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained table 75150, codeunit 75151, page 75152, test codeunit 75153
+// Fixtures used: Probe Observer (codeunit 69160); self-contained table 75150, codeunit 75151, page 75152, test codeunit 75153; SH Trace (codeunit 53001)
 // Probe (al-runner issue 7397): a page variable with the same name as a field of the source table, and a control bound to the
 //   bare name: field(AmountCtl; Amount). Which one does the control bind, the page variable or the field? Shapes: Decimal
 //   (Amount), Text (Description), a quoted name with a space ("Unit Code"), and a variable of another type than the field
@@ -33,25 +33,6 @@ table 75150 "PCV VarField Row"
     {
         key(PK; "No.") { Clustered = true; }
     }
-}
-
-codeunit 75151 "PCV VarField Log"
-{
-    SingleInstance = true;
-
-    var
-        Lines: Text;
-
-    procedure Add(Line: Text)
-    begin
-        Lines += Line + ';';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Lines;
-        Lines := '';
-    end;
 }
 
 page 75152 "PCV VarField Card"
@@ -111,7 +92,7 @@ page 75152 "PCV VarField Card"
     }
 
     var
-        Log: Codeunit "PCV VarField Log";
+        Log: Codeunit "SH Trace";
         Amount: Decimal;
         Description: Text[50];
         "Unit Code": Code[10];
@@ -144,7 +125,7 @@ codeunit 75153 "PCV VarField Tests"
     local procedure Seed()
     var
         Row: Record "PCV VarField Row";
-        Log: Codeunit "PCV VarField Log";
+        Log: Codeunit "SH Trace";
     begin
         Row.DeleteAll();
         Row.Init();
@@ -171,9 +152,10 @@ codeunit 75153 "PCV VarField Tests"
     procedure PCV_BareVarField_Read()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "PCV VarField Log";
+        Log: Codeunit "SH Trace";
         Card: TestPage "PCV VarField Card";
     begin
+        Log.Reset();
         Seed();
         Card.OpenEdit();
         Observer.Observe('open amount', Card.AmountCtl.Value());
@@ -216,9 +198,10 @@ codeunit 75153 "PCV VarField Tests"
     procedure PCV_BareVarField_Write()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "PCV VarField Log";
+        Log: Codeunit "SH Trace";
         Card: TestPage "PCV VarField Card";
     begin
+        Log.Reset();
         Seed();
         Card.OpenEdit();
         Card.GoToKey('R1');

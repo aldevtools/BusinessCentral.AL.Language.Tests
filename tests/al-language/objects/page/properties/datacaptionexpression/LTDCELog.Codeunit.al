@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-datacaptionexpression-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 96260, log 96261, page 96260, tests 96262
+// Fixtures used: Probe Observer (codeunit 69160); own table 96260, log 96261, page 96260, tests 96262; SH Trace (codeunit 53001)
 // Probe: observed on BC 27.5, 28.5 and 29.0 (identical logs on all three for the RunModal, Page.Run and page-id-0 tests; the TestPage tests were observed on 29.0).
 // Facts: al-runner issue 6924 (waldo): a page whose DataCaptionExpression calls a local procedure that assigns page globals from Rec.GetFilter,
 //   shown by field controls that OnOpenPage never assigns. The tests log every trigger, every evaluation of the expression ("DC") and what the
@@ -41,37 +41,6 @@ table 96260 "LT DCE Row"
     end;
 }
 
-codeunit 96261 "LT DCE Log"
-{
-    SingleInstance = true;
-
-    var
-        Lines: List of [Text];
-
-    procedure Wipe()
-    begin
-        Clear(Lines);
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        Lines.Add(Line);
-    end;
-
-    procedure Joined(): Text
-    var
-        Line: Text;
-        Result: Text;
-    begin
-        foreach Line in Lines do begin
-            if Result <> '' then
-                Result += ' | ';
-            Result += Line;
-        end;
-        exit(Result);
-    end;
-}
-
 page 96260 "LT DCE Page"
 {
     PageType = Card;
@@ -108,7 +77,7 @@ page 96260 "LT DCE Page"
     }
 
     var
-        Log: Codeunit "LT DCE Log";
+        Log: Codeunit "SH Trace";
         ItemNoFilter: Text;
 
     local procedure GetCaption(): Text
@@ -164,7 +133,7 @@ codeunit 96262 "LT DCE Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT DCE Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed(WithRows: Boolean)
     var
@@ -190,6 +159,8 @@ codeunit 96262 "LT DCE Tests"
     var
         Row: Record "LT DCE Row";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed(true);
         Log.Wipe();
         Row.SetFilter("Item No.", 'I1|I2');
@@ -234,6 +205,8 @@ codeunit 96262 "LT DCE Tests"
     var
         Row: Record "LT DCE Row";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed(false);
         Log.Wipe();
         Row.SetFilter("Item No.", 'I9');
@@ -261,6 +234,8 @@ codeunit 96262 "LT DCE Tests"
     var
         Row: Record "LT DCE Row";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed(true);
         Log.Wipe();
         Row.OpenModal();
@@ -304,6 +279,8 @@ codeunit 96262 "LT DCE Tests"
     var
         Row: Record "LT DCE Row";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed(true);
         Log.Wipe();
         Row.SetFilter("Item No.", 'I1|I2');
@@ -344,6 +321,8 @@ codeunit 96262 "LT DCE Tests"
     var
         Card: TestPage "LT DCE Page";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed(true);
         Log.Wipe();
         Card.OpenView();
@@ -397,6 +376,8 @@ codeunit 96262 "LT DCE Tests"
     var
         Card: TestPage "LT DCE Page";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed(true);
         Log.Wipe();
         Card.OpenEdit();
@@ -431,6 +412,8 @@ codeunit 96262 "LT DCE Tests"
     var
         Card: TestPage "LT DCE Page";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed(false);
         Log.Wipe();
         Card.OpenView();
@@ -458,6 +441,8 @@ codeunit 96262 "LT DCE Tests"
     var
         Row: Record "LT DCE Row";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed(false);
         Log.Wipe();
         Row.SetFilter("Item No.", 'I9');
@@ -483,6 +468,8 @@ codeunit 96262 "LT DCE Tests"
     var
         Row: Record "LT DCE Row";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed(true);
         Log.Wipe();
         Row.SetFilter("Item No.", 'I1|I2');
@@ -524,6 +511,8 @@ codeunit 96262 "LT DCE Tests"
     var
         Row: Record "LT DCE Row";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed(false);
         Log.Wipe();
         Row.SetFilter("Item No.", 'I9');
@@ -549,6 +538,8 @@ codeunit 96262 "LT DCE Tests"
     var
         Row: Record "LT DCE Row";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed(true);
         Log.Wipe();
         Row.SetFilter("Item No.", 'I1|I2');
@@ -593,6 +584,8 @@ codeunit 96262 "LT DCE Tests"
     var
         Row: Record "LT DCE Row";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed(false);
         Log.Wipe();
         Row.SetFilter("Item No.", 'I9');

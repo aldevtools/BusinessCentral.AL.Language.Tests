@@ -528,12 +528,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.prepare.outputs.base_matrix) }}
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@a249bcc9cc092ef000ec5f981387675ee6d75555
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@64466f88c8b906301c238e2452dfbf5f8e710cd3
     permissions:
       contents: read
       actions: write
     with:
-      bc_linux_ref:           "a249bcc9cc092ef000ec5f981387675ee6d75555"
+      bc_linux_ref:           "64466f88c8b906301c238e2452dfbf5f8e710cd3"
       runner_image:           "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
       bc_version:             ${{ matrix.bc_version }}
       bc_country:             "w1"
@@ -939,6 +939,62 @@ jobs:
       rdlc_renderer:        true
       rdlc_trust_layouts:   true
 
+  # The test app tests/al-language-https-geturl, in a job of its own that runs BC with https public base addresses
+  # (service-tier settings PublicWebBaseUrl, PublicWinBaseUrl, PublicSOAPBaseUrl and PublicODataBaseUrl through bc-linux's input
+  # server_settings, as the TryWrites job below; al-runner issue 6924).
+  #
+  # WHY A SEPARATE JOB. GetUrl builds its text from these settings, and the other legs run BC on http://localhost (their GetUrl
+  # cells mask the base). The settings are per service tier, so cells that show an https address need their own BC boot. Each
+  # setting gets its own host and port, so a result shows which setting it comes from. The settings only change the text GetUrl
+  # builds, not the address the container listens on. A test belongs in tests/al-language-https-geturl only when its result
+  # depends on these settings. Its objects live in 81820..81829. One small test app, one shard.
+  #
+  # Not a required status check yet: its checks are named "BC HttpsUrls <ver> / test".
+  test-https-geturl:
+    name: BC HttpsUrls ${{ matrix.bc_version }}
+    # Second wave, like test-testlibraries: starts when the OnPrem legs are done (container limit).
+    needs: [prepare, test-onprem]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    uses: ./.github/workflows/bc-leg.yml
+    permissions:
+      contents: read
+      actions: write
+    with:
+      shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-https-geturl']) }}
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
+      bc_version:           ${{ matrix.bc_version }}
+      bc_country:           "w1"
+      # The test app depends on the support app (Probe Observer), not on al-language: al-language is not published here.
+      app_dirs: |
+        tests/al-language-internals-fixture
+        tests/al-language-xapp-a
+        tests/al-language-xapp-d
+        tests/al-language-xapp-b
+        tests/al-language-xapp-c
+        tests/al-language-xapp-n
+        tests/al-language-xapp-t
+        tests/al-language-xapp-e
+        tests/al-language-xapp-p
+        tests/al-language-xapp-q
+        tests/al-language-xapp-r
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
+        tests/al-language-support
+      test_app_dirs:        "tests/al-language-https-geturl"
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-https-geturl'] || '81820..81829' }}
+      server_settings:      "PublicWebBaseUrl=https://web.example.com/BC/;PublicWinBaseUrl=https://win.example.com:8443/BC/;PublicSOAPBaseUrl=https://soap.example.com:7047/BC/WS/;PublicODataBaseUrl=https://odata.example.com:7048/BC/OData/"
+      preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
+      al_tool_version:      "30.0.43.45776-beta"
+      runtime_version:      ${{ matrix.runtime }}
+      # The build the prepare job resolved for this version, the same for every shard (provenance.py resolve).
+      bc_artifact_url:      ${{ matrix.bc_artifact_url }}
+      sql_image:            "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
+      rdlc_renderer:        true
+      rdlc_trust_layouts:   true
+
   # The test app tests/al-language-https-geturl-shapes-a (al-runner issue 6924, runner pull request 10703): ports 1 to 79, company names, objects, records, keys, filters, bookmarks.
   # One job per set of the four Public*BaseUrl settings (bc-linux input server_settings), as BC GetUrl Hosts A to F of corpus pull request 2176.
   # Not a required status check: its checks are named "BC GetUrl Shapes A <ver> / test".
@@ -1213,7 +1269,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: aldevtools/MsDyn365Bc.On.Linux
-          ref: a249bcc9cc092ef000ec5f981387675ee6d75555
+          ref: 64466f88c8b906301c238e2452dfbf5f8e710cd3
           path: bc-linux
       - if: ${{ steps.affected.outputs.run == '1' }}
         uses: actions/setup-dotnet@v4
@@ -1470,7 +1526,7 @@ jobs:
   # (provenance.py check-manifest). Pull request runs and dispatched runs with an input do not write it.
   manifest:
     name: Results manifest
-    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-geturl-shapes-a, test-geturl-shapes-b, test-geturl-shapes-c, test-geturl-bounds, test-geturl-service-objects, test-install-session, test-login-session, test-implied-app]
+    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-https-geturl, test-install-session, test-login-session, test-implied-app, test-geturl-shapes-a, test-geturl-shapes-b, test-geturl-shapes-c, test-geturl-bounds, test-geturl-service-objects]
     if: ${{ needs.prepare.outputs.full_master == 'true' && success() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15

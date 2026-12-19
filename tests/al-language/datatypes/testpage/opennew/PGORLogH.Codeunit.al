@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-opennew-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-sourcetabletemporary-property
 // Scope: in-scope (Cloud). TestPage.
-// Fixtures used: Probe Observer (codeunit 69160); tables 57200 and 57201 (OpenNewRowTables.al), pages 57210 to 57219, log
+// Fixtures used: Probe Observer (codeunit 69160); tables 57200 and 57201 (OpenNewRowTables.al), pages 57210 to 57219, log; SH Trace (codeunit 53001)
 //   codeunit 57208, test codeunit 57290
 // Probe: written as a standalone extension and run on a local BC on Linux (27.5, 28.5, 29.0, the CI setup of each leg); every
 //   literal asserted below is what those tiers produced, the same on all three. The corpus CI matrix checks them again.
@@ -100,7 +100,7 @@ page 57211 "PGOR Nav Db Num Logged"
     end;
 
     var
-        Log: Codeunit "PGOR Log H";
+        Log: Codeunit "SH Trace";
 }
 
 page 57212 "PGOR Nav Db Two"
@@ -180,7 +180,7 @@ page 57213 "PGOR Nav Db Two Logged"
     end;
 
     var
-        Log: Codeunit "PGOR Log H";
+        Log: Codeunit "SH Trace";
 }
 
 page 57214 "PGOR Card Temp Code"
@@ -256,7 +256,7 @@ page 57215 "PGOR Card Temp Code Logged"
     end;
 
     var
-        Log: Codeunit "PGOR Log H";
+        Log: Codeunit "SH Trace";
 }
 
 page 57216 "PGOR Nav Db Three"
@@ -356,32 +356,13 @@ page 57219 "PGOR Card Temp Blank No"
     end;
 }
 
-codeunit 57208 "PGOR Log H"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ' ';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
-}
-
 codeunit 57290 "PGOR Db Source Test"
 {
     Subtype = Test;
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "PGOR Log H";
+        Log: Codeunit "SH Trace";
 
     local procedure Initialize()
     var
@@ -430,6 +411,8 @@ codeunit 57290 "PGOR Db Source Test"
     var
         P: TestPage "PGOR Nav Db Num";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -465,6 +448,8 @@ codeunit 57290 "PGOR Db Source Test"
         P: TestPage "PGOR Nav Db Num";
         Stored: Record "PGOR Numbered";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         Stored.Init();
         Stored.No := 0;
@@ -504,6 +489,8 @@ codeunit 57290 "PGOR Db Source Test"
         P: TestPage "PGOR Nav Db Num";
         Stored: Record "PGOR Numbered";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         Stored.Init();
         Stored.No := 5;
@@ -554,6 +541,8 @@ codeunit 57290 "PGOR Db Source Test"
     var
         P: TestPage "PGOR Nav Db Num Logged";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('log of the open', Log.Take());
@@ -595,6 +584,8 @@ codeunit 57290 "PGOR Db Source Test"
         P: TestPage "PGOR Nav Db Num Logged";
         Stored: Record "PGOR Numbered";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         Stored.Init();
         Stored.No := 0;
@@ -640,6 +631,8 @@ codeunit 57290 "PGOR Db Source Test"
         P: TestPage "PGOR Nav Db Num Logged";
         Stored: Record "PGOR Numbered";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         Stored.Init();
         Stored.No := 5;
@@ -696,6 +689,8 @@ codeunit 57290 "PGOR Db Source Test"
     var
         P: TestPage "PGOR Nav Db Two";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -731,6 +726,8 @@ codeunit 57290 "PGOR Db Source Test"
         P: TestPage "PGOR Nav Db Two";
         Stored: Record "PGOR Numbered";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         Stored.Init();
         Stored.No := 0;
@@ -781,6 +778,8 @@ codeunit 57290 "PGOR Db Source Test"
     var
         P: TestPage "PGOR Nav Db Two Logged";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('log of the open', Log.Take());
@@ -822,6 +821,8 @@ codeunit 57290 "PGOR Db Source Test"
         P: TestPage "PGOR Nav Db Two Logged";
         Stored: Record "PGOR Numbered";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         Stored.Init();
         Stored.No := 0;
@@ -884,6 +885,8 @@ codeunit 57290 "PGOR Db Source Test"
     var
         P: TestPage "PGOR Card Temp Code";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -920,6 +923,8 @@ codeunit 57290 "PGOR Db Source Test"
     var
         P: TestPage "PGOR Card Temp Code";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -955,6 +960,8 @@ codeunit 57290 "PGOR Db Source Test"
     var
         P: TestPage "PGOR Card Temp Code";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -1003,6 +1010,8 @@ codeunit 57290 "PGOR Db Source Test"
     var
         P: TestPage "PGOR Card Temp Code Logged";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('log of the open', Log.Take());
@@ -1047,6 +1056,8 @@ codeunit 57290 "PGOR Db Source Test"
     var
         P: TestPage "PGOR Card Temp Code Logged";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('log of the open', Log.Take());
@@ -1090,6 +1101,8 @@ codeunit 57290 "PGOR Db Source Test"
     var
         P: TestPage "PGOR Card Temp Code Logged";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('log of the open', Log.Take());
@@ -1138,6 +1151,8 @@ codeunit 57290 "PGOR Db Source Test"
     var
         P: TestPage "PGOR Nav Db Three";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -1184,6 +1199,8 @@ codeunit 57290 "PGOR Db Source Test"
     var
         P: TestPage "PGOR Nav Db Desc";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -1230,6 +1247,8 @@ codeunit 57290 "PGOR Db Source Test"
     var
         P: TestPage "PGOR Card Temp Blank Code";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -1273,6 +1292,8 @@ codeunit 57290 "PGOR Db Source Test"
     var
         P: TestPage "PGOR Card Temp Blank No";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));

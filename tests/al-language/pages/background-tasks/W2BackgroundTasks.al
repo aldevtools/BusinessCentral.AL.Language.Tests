@@ -21,35 +21,6 @@ table 68700 "W2 Bg Row"
     }
 }
 
-codeunit 68701 "W2 Bg Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
-codeunit 68705 "W2 Bg Noop"
-{
-    trigger OnRun()
-    begin
-    end;
-}
-
 codeunit 68706 "W2 Bg Failing"
 {
     trigger OnRun()
@@ -98,7 +69,7 @@ codeunit 68702 "W2 Bg Worker"
                 Results.Add('InWriteTx', Format(Database.IsInWriteTransaction()));
             'guardedok':
                 begin
-                    Ok := Codeunit.Run(Codeunit::"W2 Bg Noop");
+                    Ok := Codeunit.Run(Codeunit::"SQFI Empty");
                     Results.Add('GuardedRun', Format(Ok));
                 end;
             'guardedfail':
@@ -108,7 +79,7 @@ codeunit 68702 "W2 Bg Worker"
                     Results.Add('GuardedError', GetLastErrorText());
                 end;
             'unguardedok':
-                Codeunit.Run(Codeunit::"W2 Bg Noop");
+                Codeunit.Run(Codeunit::"SQFI Empty");
             'unguardedfail':
                 Codeunit.Run(Codeunit::"W2 Bg Failing");
         end;
@@ -161,7 +132,7 @@ page 68704 "W2 Bg Card"
 
     trigger OnPageBackgroundTaskCompleted(TaskId: Integer; Results: Dictionary of [Text, Text])
     var
-        Log: Codeunit "W2 Bg Log";
+        Log: Codeunit "SH Trace";
         Tag: Text;
     begin
         if not Results.Get('Tag', Tag) then
@@ -171,7 +142,7 @@ page 68704 "W2 Bg Card"
 
     trigger OnPageBackgroundTaskError(TaskId: Integer; ErrorCode: Text; ErrorText: Text; ErrorCallStack: Text; var IsHandled: Boolean)
     var
-        Log: Codeunit "W2 Bg Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('error(id=' + 'n' + ',code=' + ErrorCode + ',text=' + ErrorText + ')');
         IsHandled := true;
@@ -200,7 +171,7 @@ page 68707 "W2 Bg Cancel Card"
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "W2 Bg Log";
+        Log: Codeunit "SH Trace";
         Params: Dictionary of [Text, Text];
         Cancelled: Boolean;
     begin
@@ -218,7 +189,7 @@ page 68707 "W2 Bg Cancel Card"
 
     trigger OnPageBackgroundTaskCompleted(TaskId: Integer; Results: Dictionary of [Text, Text])
     var
-        Log: Codeunit "W2 Bg Log";
+        Log: Codeunit "SH Trace";
         Tag: Text;
     begin
         Results.Get('Tag', Tag);
@@ -267,14 +238,14 @@ page 68708 "W2 Bg Level Card"
 
     trigger OnPageBackgroundTaskCompleted(TaskId: Integer; Results: Dictionary of [Text, Text])
     var
-        Log: Codeunit "W2 Bg Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('done(id=' + 'n' + ')');
     end;
 
     trigger OnPageBackgroundTaskError(TaskId: Integer; ErrorCode: Text; ErrorText: Text; ErrorCallStack: Text; var IsHandled: Boolean)
     var
-        Log: Codeunit "W2 Bg Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('error(id=' + 'n' + ',row=' + Rec."No." + ',handled_in=false)');
     end;
@@ -297,7 +268,7 @@ page 87144 "LT QP Bg Id Card"
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "W2 Bg Log";
+        Log: Codeunit "SH Trace";
         Params: Dictionary of [Text, Text];
     begin
         if Rec."No." = '' then
@@ -314,7 +285,7 @@ page 87144 "LT QP Bg Id Card"
 
     trigger OnPageBackgroundTaskCompleted(TaskId: Integer; Results: Dictionary of [Text, Text])
     var
-        Log: Codeunit "W2 Bg Log";
+        Log: Codeunit "SH Trace";
         Tag: Text;
         Match: Text;
     begin
@@ -340,7 +311,7 @@ codeunit 68703 "W2 Bg Tests"
     local procedure Seed(Op: Text)
     var
         Row: Record "W2 Bg Row";
-        Log: Codeunit "W2 Bg Log";
+        Log: Codeunit "SH Trace";
     begin
         Row.DeleteAll();
         AddRow('N1', Op, 0);
@@ -365,9 +336,10 @@ codeunit 68703 "W2 Bg Tests"
     procedure TwoTasks_OrderAndIds_AcrossRows()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Bg Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Bg Card";
     begin
+        Log.Reset();
         Seed('echo');
         Pg.OpenView();
         Observer.Observe('open_log', Log.Take());
@@ -386,10 +358,11 @@ codeunit 68703 "W2 Bg Tests"
     procedure TwoTasks_NewPageVariableCountsFromOneAgain()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Bg Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Bg Card";
         Second: TestPage "W2 Bg Card";
     begin
+        Log.Reset();
         Seed('echo');
         Pg.OpenView();
         Second.OpenView();
@@ -404,9 +377,10 @@ codeunit 68703 "W2 Bg Tests"
     procedure CancelPreviousTask_OnRowMove()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Bg Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Bg Cancel Card";
     begin
+        Log.Reset();
         Seed('echo');
         Pg.OpenView();
         Observer.Observe('open_log', Log.Take());
@@ -425,9 +399,10 @@ codeunit 68703 "W2 Bg Tests"
     procedure FailingTask_ErrorCodeAndText()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Bg Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Bg Card";
     begin
+        Log.Reset();
         Seed('fail');
         Pg.OpenView();
         Observer.Observe('error_log', Log.Take());
@@ -440,9 +415,10 @@ codeunit 68703 "W2 Bg Tests"
     procedure FailingTask_DatabaseErrorCode()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Bg Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Bg Card";
     begin
+        Log.Reset();
         Seed('notfound');
         Pg.OpenView();
         Observer.Observe('error_log', Log.Take());
@@ -455,11 +431,12 @@ codeunit 68703 "W2 Bg Tests"
     procedure ErrorLevel_Ignore()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Bg Log";
+        Log: Codeunit "SH Trace";
         Row: Record "W2 Bg Row";
         Pg: TestPage "W2 Bg Level Card";
         Ok: Boolean;
     begin
+        Log.Reset();
         Row.DeleteAll();
         AddRow('L1', '', 2);
         Log.Take();
@@ -477,12 +454,13 @@ codeunit 68703 "W2 Bg Tests"
     procedure RunPageBackgroundTask_CompletionTriggerAndTaskId()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Bg Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Bg Card";
         Params: Dictionary of [Text, Text];
         Results: Dictionary of [Text, Text];
         Value: Text;
     begin
+        Log.Reset();
         Seed('echo');
         Pg.OpenView();
         Log.Take();
@@ -508,11 +486,12 @@ codeunit 68703 "W2 Bg Tests"
     procedure RunPageBackgroundTask_FailingWorker_WithCompletionTriggers()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Bg Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Bg Card";
         Params: Dictionary of [Text, Text];
         Ok: Boolean;
     begin
+        Log.Reset();
         Seed('echo');
         Pg.OpenView();
         Log.Take();
@@ -543,7 +522,9 @@ codeunit 68703 "W2 Bg Tests"
     procedure Worker_Delete()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         WorkerOp(Observer, 'delete');
         Observer.Expect('caller_in_write_transaction_before', 'Yes');
         Observer.Expect('run|ok', 'No');
@@ -560,7 +541,9 @@ codeunit 68703 "W2 Bg Tests"
     procedure Worker_Commit()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         WorkerOp(Observer, 'commit');
         Observer.Expect('caller_in_write_transaction_before', 'Yes');
         Observer.Expect('run|ok', 'Yes');
@@ -576,7 +559,9 @@ codeunit 68703 "W2 Bg Tests"
     procedure Worker_IsInWriteTransaction()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         WorkerOp(Observer, 'inwritetx');
         Observer.Expect('caller_in_write_transaction_before', 'Yes');
         Observer.Expect('run|ok', 'Yes');
@@ -593,7 +578,9 @@ codeunit 68703 "W2 Bg Tests"
     procedure Worker_GuardedRunSucceeds()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         WorkerOp(Observer, 'guardedok');
         Observer.Expect('caller_in_write_transaction_before', 'Yes');
         Observer.Expect('run|ok', 'Yes');
@@ -610,7 +597,9 @@ codeunit 68703 "W2 Bg Tests"
     procedure Worker_GuardedRunFails()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         WorkerOp(Observer, 'guardedfail');
         Observer.Expect('caller_in_write_transaction_before', 'Yes');
         Observer.Expect('run|ok', 'Yes');
@@ -628,7 +617,9 @@ codeunit 68703 "W2 Bg Tests"
     procedure Worker_UnguardedRunSucceeds()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         WorkerOp(Observer, 'unguardedok');
         Observer.Expect('caller_in_write_transaction_before', 'Yes');
         Observer.Expect('run|ok', 'Yes');
@@ -644,7 +635,9 @@ codeunit 68703 "W2 Bg Tests"
     procedure Worker_UnguardedRunFails()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         WorkerOp(Observer, 'unguardedfail');
         Observer.Expect('caller_in_write_transaction_before', 'Yes');
         Observer.Expect('run|ok', 'No');
@@ -661,7 +654,9 @@ codeunit 68703 "W2 Bg Tests"
     procedure Worker_PlainError_CallerRowsSurvive()
     var
         Observer: Codeunit "Probe Observer";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         WorkerOp(Observer, 'fail');
         Observer.Expect('caller_in_write_transaction_before', 'Yes');
         Observer.Expect('run|ok', 'No');
@@ -731,9 +726,10 @@ codeunit 68703 "W2 Bg Tests"
     procedure QP_CompletedTaskId_AgainstPageVariable_OpenView()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Bg Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "LT QP Bg Id Card";
     begin
+        Log.Reset();
         Seed('echo');
         Pg.OpenView();
         Observer.Observe('open_log', Log.Take());

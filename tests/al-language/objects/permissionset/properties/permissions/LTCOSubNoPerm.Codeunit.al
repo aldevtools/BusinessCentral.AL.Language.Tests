@@ -97,7 +97,7 @@ permissionset 84945 "LT CO Perm User"
         tabledata "LT CO Perm Ledger" = R,
         codeunit "LT CO Sub NoPerm" = X,
         codeunit "LT CO Sub WithPerm" = X,
-        codeunit "LT CO Task Noop" = X;
+        codeunit "SQFI Empty" = X;
 }
 
 permissionset 84946 "LT CO Perm Wild"
@@ -126,15 +126,9 @@ permissionset 84951 "LT CO Perm User Ind"
         codeunit "LT CO Sub WithPerm" = X;
 }
 
-codeunit 84948 "LT CO Task Noop"
-{
-    trigger OnRun()
-    begin
-    end;
-}
-
 // Compile facts for item 74: AccessByPermission on a field of a page over a virtual table, and 'tabledata <x> = D' on a field and an
 // action, compile. Any other kind than X on a table, page, codeunit, report, query or xmlport object is AL0195 (must-not-compile 1715 to 1718).
+
 page 84949 "LT CO ABP Facts"
 {
     PageType = List;
@@ -428,7 +422,7 @@ codeunit 84950 "LT CO Permission Leads"
         TaskId: Guid;
         NullGuid: Guid;
     begin
-        TaskId := TaskScheduler.CreateTask(Codeunit::"LT CO Task Noop", 0);
+        TaskId := TaskScheduler.CreateTask(Codeunit::"SQFI Empty", 0);
         Error('%1 id_null=%2', DoneTok, TaskId = NullGuid);
     end;
 

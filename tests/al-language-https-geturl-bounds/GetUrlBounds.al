@@ -16,8 +16,8 @@
 //     dotted quads as written: 0.0.0.0, 255.255.255.255, 1.2.3.0, 1.2.3.255, and 256.2.3.4 and 1.2.3.4.5 too;
 //     IPv4 shorthands written as a dotted quad: 1.2.3 -> 1.2.0.3, 1.2 -> 1.0.0.2, 1 -> 0.0.0.1, 0x7f.0.0.1 -> 127.0.0.1, 16909060 -> 1.2.3.4;
 //     a hyphen at the edge of a label (a-.test, -a.test) and an underscore (a_b.test): as written;
-//     hosts with an empty label next to another odd label (a-..test, -a..test, a..-b.test): empty on every client on 28.5 and 29.0 (the empty label decides, as in
-//     tests/al-language-https-geturl-shapes-b, which asserts it); on BC 27 the test runner does not start with such an OData address (measured on 27.5).
+//     hosts with an empty label next to another odd label (a-..test, -a..test, a..-b.test): empty on every client on 28.5 and 29.0.
+//     No test asserts these three hosts. tests/al-language-https-geturl-shapes-b and -shapes-c assert hosts whose only odd part is an empty label; on BC 27 the test runner does not start with such an OData address (measured on 27.5).
 // BC versions: 27, 28, 29
 
 codeunit 200140 "LT HB Lib"

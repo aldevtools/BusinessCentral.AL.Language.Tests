@@ -21,22 +21,6 @@ table 70950 "LT P170 Flow Item"
     }
 }
 
-table 70951 "LT P170 Flow Blob"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Data; Blob) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 xmlport 70952 "LT P170 Flow Port"
 {
     Format = Xml;
@@ -148,7 +132,7 @@ codeunit 70953 "LT P170 Flow Tests"
     local procedure Run(Mode: Integer; var Observer: Codeunit "Probe Observer"; Prefix: Text)
     var
         Item: Record "LT P170 Flow Item";
-        Row: Record "LT P170 Flow Blob";
+        Row: Record "LT Y71 Blob Row";
         Xp: XmlPort "LT P170 Flow Port";
         OutS: OutStream;
         InS: InStream;

@@ -1,41 +1,10 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-this-keyword
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), shared table 50000 "ALT Shape 00", log 71528, publisher 71529, report 71530, subscriber 71531, test 71532
+// Fixtures used: Probe Observer (codeunit 69160), shared table 50000 "ALT Shape 00", log 71528, publisher 71529, report 71530, subscriber 71531, test 71532; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: a report passes `this` from OnPreReport, OnAfterGetRecord, OnPostReport to a publisher codeunit event and to its own local event; static subscribers read and change a global through public procedures; same instance?
 // Known compile facts (not written): `this` to a var parameter gives AL0130; a Page parameter receiving `this` from a page gives AL0133.
 // BC versions: 29 (27 and 28 by CI)
-
-codeunit 71528 "LT P141 E Log"
-{
-    SingleInstance = true;
-
-    var
-        Items: List of [Text];
-
-    procedure Add(Value: Text)
-    begin
-        Items.Add(Value);
-    end;
-
-    procedure Reset()
-    begin
-        Clear(Items);
-    end;
-
-    procedure Joined(): Text
-    var
-        Result: Text;
-        Item: Text;
-    begin
-        foreach Item in Items do begin
-            if Result <> '' then
-                Result += ' | ';
-            Result += Item;
-        end;
-        exit(Result);
-    end;
-}
 
 codeunit 71529 "LT P141 E Pub"
 {
@@ -67,7 +36,7 @@ report 71530 "LT P141 E Rpt"
     var
         Marker: Text;
         Pub: Codeunit "LT P141 E Pub";
-        Log: Codeunit "LT P141 E Log";
+        Log: Codeunit "SH Trace";
 
     procedure GetMarker(): Text
     begin
@@ -118,7 +87,7 @@ report 71530 "LT P141 E Rpt"
 codeunit 71531 "LT P141 E Sub"
 {
     var
-        Log: Codeunit "LT P141 E Log";
+        Log: Codeunit "SH Trace";
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"LT P141 E Pub", 'OnX', '', false, false)]
     local procedure OnPubX(Rpt: Report "LT P141 E Rpt"; Where: Text)
@@ -146,11 +115,12 @@ codeunit 71532 "LT P141 E Tests"
     local procedure Seed(Count: Integer)
     var
         Row: Record "ALT Shape 00";
-        Log: Codeunit "LT P141 E Log";
+        Log: Codeunit "SH Trace";
         i: Integer;
     begin
         Row.DeleteAll();
         Log.Reset();
+        Log.SetSeparator(' | ', true);
         for i := 1 to Count do begin
             Row.Id := i;
             Row.Insert();
@@ -161,9 +131,11 @@ codeunit 71532 "LT P141 E Tests"
     procedure P141_NoRows_PreAndPost()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P141 E Log";
+        Log: Codeunit "SH Trace";
         Rpt: Report "LT P141 E Rpt";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed(0);
         Rpt.UseRequestPage(false);
         Rpt.Run();
@@ -180,9 +152,11 @@ codeunit 71532 "LT P141 E Tests"
     procedure P141_TwoRows_AllPoints()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P141 E Log";
+        Log: Codeunit "SH Trace";
         Rpt: Report "LT P141 E Rpt";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed(2);
         Rpt.UseRequestPage(false);
         Rpt.Run();
@@ -199,8 +173,10 @@ codeunit 71532 "LT P141 E Tests"
     procedure P141_StaticRun_Log()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P141 E Log";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed(1);
         Report.Run(Report::"LT P141 E Rpt", false);
         Observer.Observe('log', Log.Joined());
@@ -212,9 +188,11 @@ codeunit 71532 "LT P141 E Tests"
     procedure P141_RunModal_Log()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P141 E Log";
+        Log: Codeunit "SH Trace";
         Rpt: Report "LT P141 E Rpt";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed(1);
         Rpt.UseRequestPage(false);
         Rpt.RunModal();
@@ -229,9 +207,11 @@ codeunit 71532 "LT P141 E Tests"
     procedure P141_SecondRun_SameVariable()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P141 E Log";
+        Log: Codeunit "SH Trace";
         Rpt: Report "LT P141 E Rpt";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed(1);
         Rpt.UseRequestPage(false);
         Rpt.Run();
@@ -251,9 +231,11 @@ codeunit 71532 "LT P141 E Tests"
     procedure P141_PresetState_SeenBySubscriber()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P141 E Log";
+        Log: Codeunit "SH Trace";
         Rpt: Report "LT P141 E Rpt";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed(1);
         Rpt.SetCount(40);
         Rpt.SetMarker('preset');
