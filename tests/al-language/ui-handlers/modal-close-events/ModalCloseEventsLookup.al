@@ -30,7 +30,7 @@
 //     is not found on the page' for host pages whose parts use the host's own table; not measured further.
 // BC versions: 27.5, 28.5, 29.0
 
-codeunit 75577 "LT MX Close Events B"
+codeunit 75626 "LT MX Close Events B"
 {
     Subtype = Test;
     TestPermissions = Disabled;

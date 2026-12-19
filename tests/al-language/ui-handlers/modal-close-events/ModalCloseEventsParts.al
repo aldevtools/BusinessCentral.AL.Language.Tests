@@ -32,7 +32,7 @@
 //   extension (all run forms, every refusal position). Corpus pull request 2390 (ModalFormsParts.al, ModalLookupParts.al) measures them.
 // BC versions: 27.5, 28.5, 29.0
 
-codeunit 75576 "LT MX Close Events A"
+codeunit 75625 "LT MX Close Events A"
 {
     Subtype = Test;
     TestPermissions = Disabled;
