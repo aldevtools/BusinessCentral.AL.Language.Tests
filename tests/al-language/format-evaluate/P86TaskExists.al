@@ -5,13 +5,6 @@
 // Facts: TaskScheduler.TaskExists for a random guid, an empty guid, a created task, a cancelled task, cancelled twice (tasks are created not ready and far in the future, and always cancelled in the same test)
 // BC versions: 29
 
-codeunit 73532 "LT P86 Task Target"
-{
-    trigger OnRun()
-    begin
-    end;
-}
-
 codeunit 73533 "LT P86 Task Exists"
 {
     Subtype = Test;
@@ -47,7 +40,7 @@ codeunit 73533 "LT P86 Task Exists"
         Observer: Codeunit "Probe Observer";
         Id: Guid;
     begin
-        Id := TaskScheduler.CreateTask(Codeunit::"LT P86 Task Target", 0, false, CompanyName(), Far());
+        Id := TaskScheduler.CreateTask(Codeunit::"SQFI Empty", 0, false, CompanyName(), Far());
         Observer.Observe('id_not_null', Format(not IsNullGuid(Id)));
         Observer.Observe('exists_created', Format(TaskScheduler.TaskExists(Id)));
         Observer.Observe('exists_again', Format(TaskScheduler.TaskExists(Id)));
@@ -72,8 +65,8 @@ codeunit 73533 "LT P86 Task Exists"
         A: Guid;
         B: Guid;
     begin
-        A := TaskScheduler.CreateTask(Codeunit::"LT P86 Task Target", 0, false, CompanyName(), Far());
-        B := TaskScheduler.CreateTask(Codeunit::"LT P86 Task Target", 0, false, CompanyName(), Far());
+        A := TaskScheduler.CreateTask(Codeunit::"SQFI Empty", 0, false, CompanyName(), Far());
+        B := TaskScheduler.CreateTask(Codeunit::"SQFI Empty", 0, false, CompanyName(), Far());
         Observer.Observe('distinct', Format(A <> B));
         Observer.Observe('a_exists', Format(TaskScheduler.TaskExists(A)));
         Observer.Observe('b_exists', Format(TaskScheduler.TaskExists(B)));
@@ -100,9 +93,9 @@ codeunit 73533 "LT P86 Task Exists"
         A: Guid;
         B: Guid;
     begin
-        A := TaskScheduler.CreateTask(Codeunit::"LT P86 Task Target", Codeunit::"LT P86 Task Target", false, CompanyName(), Far());
+        A := TaskScheduler.CreateTask(Codeunit::"SQFI Empty", Codeunit::"SQFI Empty", false, CompanyName(), Far());
         Observer.Observe('with_failure_cu', Format(TaskScheduler.TaskExists(A)));
-        B := TaskScheduler.CreateTask(Codeunit::"LT P86 Task Target", 0, true, CompanyName(), Far());
+        B := TaskScheduler.CreateTask(Codeunit::"SQFI Empty", 0, true, CompanyName(), Far());
         Observer.Observe('ready_far_future', Format(TaskScheduler.TaskExists(B)));
         Observer.Observe('cancel_a', Format(TaskScheduler.CancelTask(A)));
         Observer.Observe('cancel_b', Format(TaskScheduler.CancelTask(B)));
@@ -125,7 +118,7 @@ codeunit 73533 "LT P86 Task Exists"
         Other: Guid;
     begin
         Other := CreateGuid();
-        Id := TaskScheduler.CreateTask(Codeunit::"LT P86 Task Target", 0, false, CompanyName(), Far());
+        Id := TaskScheduler.CreateTask(Codeunit::"SQFI Empty", 0, false, CompanyName(), Far());
         Observer.Observe('cancel_unknown', Format(TaskScheduler.CancelTask(Other)));
         Observer.Observe('created_still_exists', Format(TaskScheduler.TaskExists(Id)));
         Observer.Observe('unknown_exists', Format(TaskScheduler.TaskExists(Other)));
