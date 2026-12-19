@@ -1136,7 +1136,7 @@ codeunit 88349 "WC T2 Tests"
 
     [Test]
     procedure T4_Edit_SetValue_Previous_Last_41()
-    // CLAIM: 41 rows: OpenEdit() reads 23 entries; Next() Yes, 3 log entries, 0 log entries; Previous() Yes, 4 log entries; Last() Yes, row 41 N41, 26 log entries; Close() 0 log entries
+    // CLAIM: 41 rows: OpenEdit() reads 23 entries; Next() Yes, 3 log entries; SetValue 0 log entries; Previous() Yes, 4 log entries; Last() Yes, row 41 N41, 26 log entries; Close() 0 log entries
     var
         P: TestPage "WC Edit";
     begin
