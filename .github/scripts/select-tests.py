@@ -353,8 +353,9 @@ RANGE_EXPR = re.compile(r"^\$\{\{\s*fromJson\(needs\.prepare\.outputs\.subset\)\
 
 
 def parse_ci(text):
-    """The jobs of ci.yml that call the BC test workflow: [{job, app_dirs, test_app_dirs, range, key}]. `key` is the
-    subset key the job's codeunit_range reads, or None when the job always runs its full range."""
+    """The jobs of ci.yml that call the BC test workflow: [{job, app_dirs, test_app_dirs, range, key, slim_side}]. `key` is the
+    subset key the job's codeunit_range reads, or None when the job always runs its full range. `slim_side` is true for a
+    side app: its slim_seeds_b64 reads the plan of slim-app.py side, so it runs against a slim al-language in every run."""
     jobs, cur, in_jobs = [], None, False
     lines = text.split('\n')
     i = 0
@@ -366,7 +367,7 @@ def parse_ci(text):
             cur = {'job': line.strip()[:-1], 'with': {}}
             jobs.append(cur)
         elif cur is not None:
-            m = re.match(r'^      ([a-z_]+):\s*(.*?)\s*$', line)
+            m = re.match(r'^      ([a-z0-9_]+):\s*(.*?)\s*$', line)
             if m and lines_in_with(lines, i):
                 key, val = m.group(1), m.group(2)
                 if val in ('|', '|-', '>'):
@@ -383,14 +384,16 @@ def parse_ci(text):
     out = []
     for j in jobs:
         w = j['with']
-        if 'test_app_dirs' not in w or 'codeunit_range' not in w:
+        # The job `base` publishes apps and runs no test (codeunit_range ""): it is not a test job.
+        if 'test_app_dirs' not in w or 'codeunit_range' not in w or 'backup_database' in w:
             continue
         rng, key = w['codeunit_range'], None
         m = RANGE_EXPR.match(rng)
         if m:
             key, rng = m.group(1), m.group(2)
         out.append({'job': j['job'], 'app_dirs': [d for d in w.get('app_dirs', '').split('\n') if d],
-                    'test_app_dirs': [d for d in w['test_app_dirs'].split('\n') if d], 'range': rng, 'key': key})
+                    'test_app_dirs': [d for d in w['test_app_dirs'].split('\n') if d], 'range': rng, 'key': key,
+                    'slim_side': 'slim_side' in w.get('slim_seeds_b64', '')})
     return out
 
 
