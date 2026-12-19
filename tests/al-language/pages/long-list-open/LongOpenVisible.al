@@ -3,7 +3,7 @@
 // local object: function columns with Visible false, Visible = variable, extension columns (ids 85571-85576)
 // Fixtures used: Probe Observer (codeunit 69160); own objects as listed
 // Probe (al-runtime-rs issue 6924 / PR 10984 review round 1): Last() after OpenView / OpenEdit / lookup variable. Log: R OnAfterGetRecord, C OnAfterGetCurrRecord, F/X function column, E extension row trigger, F(..)/N(..) find triggers.
-// Result (28.5 and 29.0): a column with static Visible = false is never called; a column with Visible = variable (false, true, or changing per row) is called like a visible one.
+// Result (27.5, 28.5 and 29.0, identical): a column with static Visible = false is never called; a column with Visible = variable (false, true, or changing per row) is called like a visible one. Reading Visible() of a control with static Visible = false raises TestFieldNotFound ("The field with ID = n is not found on the page."), on a page and on an extension control; a control with Visible = variable is found: a false variable reads No, a true variable reads Yes, a per-row variable read No on both rows of a 3-row list (tests VisibleRead_*).
 // BC versions: 27, 28, 29
 
 codeunit 85571 "LOF Vis Log"
@@ -506,6 +506,160 @@ codeunit 85576 "LOF Vis Tests"
         Observer.Expect('prev', 'Yes');
         Observer.Expect('prevShown', '40');
         Observer.Expect('prevLog', '9:R40;R40;XP40;XT40;XZ40;C40;XP40;XT40;XZ40');
+        Observer.Verify();
+    end;
+    [TryFunction]
+    local procedure ReadColP(var P: TestPage "LOF Vis Cols"; var Result: Text)
+    begin
+        Result := Format(P.ColP.Visible());
+    end;
+
+    [TryFunction]
+    local procedure ReadColH(var P: TestPage "LOF Vis Cols"; var Result: Text)
+    begin
+        Result := Format(P.ColH.Visible());
+    end;
+
+    [TryFunction]
+    local procedure ReadColZ(var P: TestPage "LOF Vis Cols"; var Result: Text)
+    begin
+        Result := Format(P.ColZ.Visible());
+    end;
+
+    [TryFunction]
+    local procedure ReadColT(var P: TestPage "LOF Vis Cols"; var Result: Text)
+    begin
+        Result := Format(P.ColT.Visible());
+    end;
+
+    [TryFunction]
+    local procedure ReadColW(var P: TestPage "LOF Vis Cols"; var Result: Text)
+    begin
+        Result := Format(P.ColW.Visible());
+    end;
+
+    [TryFunction]
+    local procedure ReadColXH(var P: TestPage "LOF Vis ExtBase"; var Result: Text)
+    begin
+        Result := Format(P.ColXH.Visible());
+    end;
+
+    [TryFunction]
+    local procedure ReadColXZ(var P: TestPage "LOF Vis ExtBase"; var Result: Text)
+    begin
+        Result := Format(P.ColXZ.Visible());
+    end;
+
+    [TryFunction]
+    local procedure ReadColXT(var P: TestPage "LOF Vis ExtBase"; var Result: Text)
+    begin
+        Result := Format(P.ColXT.Visible());
+    end;
+
+    [TryFunction]
+    local procedure ReadColXP(var P: TestPage "LOF Vis ExtBase"; var Result: Text)
+    begin
+        Result := Format(P.ColXP.Visible());
+    end;
+
+    [Test]
+    procedure VisibleRead_Cols_OpenView()
+    var
+        P: TestPage "LOF Vis Cols";
+        Seen: Text;
+    begin
+        Initialize(3);
+        P.OpenView();
+        Observer.Observe('ColP1', Format(ReadColP(P, Seen)) + '/' + Seen);
+        if Seen = '' then
+            Observer.ObserveError('ColP1');
+        Seen := '';
+        Observer.Observe('ColH1', Format(ReadColH(P, Seen)) + '/' + Seen);
+        if Seen = '' then
+            Observer.ObserveError('ColH1');
+        Seen := '';
+        Observer.Observe('ColZ1', Format(ReadColZ(P, Seen)) + '/' + Seen);
+        if Seen = '' then
+            Observer.ObserveError('ColZ1');
+        Seen := '';
+        Observer.Observe('ColT1', Format(ReadColT(P, Seen)) + '/' + Seen);
+        if Seen = '' then
+            Observer.ObserveError('ColT1');
+        Seen := '';
+        Observer.Observe('ColW1', Format(ReadColW(P, Seen)) + '/' + Seen);
+        if Seen = '' then
+            Observer.ObserveError('ColW1');
+        Seen := '';
+        P.Next();
+        Observer.Observe('ColP2', Format(ReadColP(P, Seen)) + '/' + Seen);
+        if Seen = '' then
+            Observer.ObserveError('ColP2');
+        Seen := '';
+        Observer.Observe('ColH2', Format(ReadColH(P, Seen)) + '/' + Seen);
+        if Seen = '' then
+            Observer.ObserveError('ColH2');
+        Seen := '';
+        Observer.Observe('ColZ2', Format(ReadColZ(P, Seen)) + '/' + Seen);
+        if Seen = '' then
+            Observer.ObserveError('ColZ2');
+        Seen := '';
+        Observer.Observe('ColT2', Format(ReadColT(P, Seen)) + '/' + Seen);
+        if Seen = '' then
+            Observer.ObserveError('ColT2');
+        Seen := '';
+        Observer.Observe('ColW2', Format(ReadColW(P, Seen)) + '/' + Seen);
+        if Seen = '' then
+            Observer.ObserveError('ColW2');
+        Seen := '';
+        P.Close();
+        Observer.Expect('ColP1', 'Yes/Yes');
+        Observer.Expect('ColH1', 'No/');
+        Observer.Expect('ColH1|text', 'The field with ID = n is not found on the page.');
+        Observer.Expect('ColH1|code', 'TestFieldNotFound');
+        Observer.Expect('ColZ1', 'Yes/No');
+        Observer.Expect('ColT1', 'Yes/Yes');
+        Observer.Expect('ColW1', 'Yes/No');
+        Observer.Expect('ColP2', 'Yes/Yes');
+        Observer.Expect('ColH2', 'No/');
+        Observer.Expect('ColH2|text', 'The field with ID = n is not found on the page.');
+        Observer.Expect('ColH2|code', 'TestFieldNotFound');
+        Observer.Expect('ColZ2', 'Yes/No');
+        Observer.Expect('ColT2', 'Yes/Yes');
+        Observer.Expect('ColW2', 'Yes/No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure VisibleRead_Ext_OpenView()
+    var
+        P: TestPage "LOF Vis ExtBase";
+        Seen: Text;
+    begin
+        Initialize(3);
+        P.OpenView();
+        Observer.Observe('ColXH1', Format(ReadColXH(P, Seen)) + '/' + Seen);
+        if Seen = '' then
+            Observer.ObserveError('ColXH1');
+        Seen := '';
+        Observer.Observe('ColXZ1', Format(ReadColXZ(P, Seen)) + '/' + Seen);
+        if Seen = '' then
+            Observer.ObserveError('ColXZ1');
+        Seen := '';
+        Observer.Observe('ColXT1', Format(ReadColXT(P, Seen)) + '/' + Seen);
+        if Seen = '' then
+            Observer.ObserveError('ColXT1');
+        Seen := '';
+        Observer.Observe('ColXP1', Format(ReadColXP(P, Seen)) + '/' + Seen);
+        if Seen = '' then
+            Observer.ObserveError('ColXP1');
+        Seen := '';
+        P.Close();
+        Observer.Expect('ColXH1', 'No/');
+        Observer.Expect('ColXH1|text', 'The field with ID = n is not found on the page.');
+        Observer.Expect('ColXH1|code', 'TestFieldNotFound');
+        Observer.Expect('ColXZ1', 'Yes/No');
+        Observer.Expect('ColXT1', 'Yes/Yes');
+        Observer.Expect('ColXP1', 'Yes/Yes');
         Observer.Verify();
     end;
 }

@@ -3,7 +3,7 @@
 // local object: lookup variable and find page at 20, 21, 100 rows; editable find list with OpenEdit and no OnNewRecord at 20, 21, 41 rows, with and without function column (ids 85577-85582)
 // Fixtures used: Probe Observer (codeunit 69160); own objects as listed
 // Probe (al-runtime-rs issue 6924 / PR 10984 review round 1): Last() after OpenView / OpenEdit / lookup variable. Log: R OnAfterGetRecord, C OnAfterGetCurrRecord, F/X function column, E extension row trigger, F(..)/N(..) find triggers.
-// Result (28.5 and 29.0): see the Expect lines; the editable find list runs F0;C0;F0 (C0 without column) after N(1)=0 and before the last row's F(=).
+// Result (27.5, 28.5 and 29.0, identical): see the Expect lines; the editable find list runs F0;C0;F0 (C0 without column) after N(1)=0 and before the last row's F(=).
 // BC versions: 27, 28, 29
 
 codeunit 85577 "LOF Win Log"

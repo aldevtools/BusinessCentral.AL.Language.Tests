@@ -3,7 +3,7 @@
 // local object: two and three page extensions of one app, each with a function column and OnAfterGetRecord (ids 85550-85559)
 // Fixtures used: Probe Observer (codeunit 69160); own objects as listed
 // Probe (al-runtime-rs issue 6924 / PR 10984 review round 1): Last() after OpenView / OpenEdit / lookup variable. Log: R OnAfterGetRecord, C OnAfterGetCurrRecord, F/X function column, E extension row trigger, F(..)/N(..) find triggers.
-// Result (28.5 and 29.0, identical; 27.5 not yet compared): row trigger R, then each extension's OnAfterGetRecord in id order (EA;EB;EC), column functions in column order = reverse of extension order (XC;XB;XA). Same walk as one extension at 20, 21 and 41 rows; no pause at 40.
+// Result (27.5, 28.5 and 29.0, identical): row trigger R, then each extension's OnAfterGetRecord in id order (EA;EB;EC), column functions in column order = reverse of extension order (XC;XB;XA). Same walk as one extension at 20, 21 and 41 rows; no pause at 40.
 // BC versions: 27, 28, 29
 
 table 85550 "LOF Row"
@@ -268,7 +268,7 @@ codeunit 85559 "LOF Ext Tests"
 
 
     [Test]
-    procedure Ext2Apps_OpenView_20Rows_Last()
+    procedure Ext2SameApp_OpenView_20Rows_Last()
     var
         P: TestPage "LOF Ext Base2";
     begin
@@ -297,7 +297,7 @@ codeunit 85559 "LOF Ext Tests"
     end;
 
     [Test]
-    procedure Ext2Apps_OpenView_21Rows_Last()
+    procedure Ext2SameApp_OpenView_21Rows_Last()
     var
         P: TestPage "LOF Ext Base2";
     begin
@@ -326,7 +326,7 @@ codeunit 85559 "LOF Ext Tests"
     end;
 
     [Test]
-    procedure Ext2Apps_OpenView_41Rows_Last()
+    procedure Ext2SameApp_OpenView_41Rows_Last()
     var
         P: TestPage "LOF Ext Base2";
     begin
@@ -355,7 +355,7 @@ codeunit 85559 "LOF Ext Tests"
     end;
 
     [Test]
-    procedure Ext3Apps_OpenView_20Rows_Last()
+    procedure Ext3SameApp_OpenView_20Rows_Last()
     var
         P: TestPage "LOF Ext Base3";
     begin
@@ -386,7 +386,7 @@ codeunit 85559 "LOF Ext Tests"
     end;
 
     [Test]
-    procedure Ext3Apps_OpenView_21Rows_Last()
+    procedure Ext3SameApp_OpenView_21Rows_Last()
     var
         P: TestPage "LOF Ext Base3";
     begin
@@ -417,7 +417,7 @@ codeunit 85559 "LOF Ext Tests"
     end;
 
     [Test]
-    procedure Ext3Apps_OpenView_41Rows_Last()
+    procedure Ext3SameApp_OpenView_41Rows_Last()
     var
         P: TestPage "LOF Ext Base3";
     begin
