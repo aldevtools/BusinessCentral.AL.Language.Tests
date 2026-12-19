@@ -1,5 +1,5 @@
 // @expect AL0797 | Table 'MNC Moved 5593' is moved. Reason: Moved to another app.. Tag: 1.0.
-// A Moved table that holds names of a Moved table (Permissions by name in one Moved table and by id in another, a relation, a global variable, a parameter, a return value, a local variable, and Database:: in a table trigger and a procedure, and in a field trigger for the Record variable) compiles; the Database:: of the codeunit at the end is the one AL0797.
+// A Moved table that holds names of a Moved table (Permissions by name in one Moved table and by id in another, a relation, a global variable, a parameter, a return value, a local variable, and Database:: in a table trigger and a procedure) compiles; the Database:: of the codeunit at the end is the one AL0797.
 // Found for al-runner issue 10956 (the compiler checks every site that names a Moved table, not only TableRelation).
 table 57821 "MNC Moved 5593"
 {

@@ -1,7 +1,7 @@
 // @expect AL0797 | Table 'MNC Moved 5595' is moved. Reason: Moved to another app.. Tag: 1.0.
 // @expect AL0797 | Table 'MNC Moved 5595' is moved. Reason: Moved to another app.. Tag: 1.0.
 // @expect AL0797 | Table 'MNC Moved 5595' is moved. Reason: Moved to another app.. Tag: 1.0.
-// A Moved table with a field of no state, a Pending field and a Removed field: a Record variable in their triggers compiles (the one AL0797 is the codeunit at the end); Database:: gives AL0797 in each.
+// A Moved table with a field of no state, a Pending field and a Removed field: Database:: in their triggers gives AL0797 in each (three; there is no codeunit in this file).
 // Found for al-runner issue 10956 (the compiler checks every site that names a Moved table, not only TableRelation).
 table 57828 "MNC Moved 5595"
 {

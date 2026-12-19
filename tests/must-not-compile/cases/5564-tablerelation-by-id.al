@@ -1,5 +1,5 @@
 // @expect AL0107 | Syntax error, identifier expected
-// A TableRelation with the object id instead of the name is a syntax error, not AL0797.
+// A TableRelation with the object id instead of the name is a syntax error, not AL0797. The result does not depend on the Moved state; the case stays as the result the runner cites for the id form.
 // Found for al-runner issue 10956 (the compiler checks every site that names a Moved table, not only TableRelation).
 table 57110 "MNC Moved 5564"
 {

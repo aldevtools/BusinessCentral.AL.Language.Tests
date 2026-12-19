@@ -1,5 +1,5 @@
 // @expect AL0653 | Ids are not supported as object reference
-// A permission set with the object id instead of the name.
+// A permission set with the object id instead of the name. Case 2670 pins the same AL0653 for any table; this case stays only as the result the runner cites for a Moved table, and the Moved state does not change it.
 // Found for al-runner issue 10956 (the compiler checks every site that names a Moved table, not only TableRelation).
 table 57200 "MNC Moved 5567"
 {

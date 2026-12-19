@@ -1,5 +1,5 @@
 // @expect AL0797 | Table 'MNC Moved 5578' is moved. Reason: Moved to another app.. Tag: 1.0.
-// A modify block that is itself Moved still gets AL0797 (a Moved field or table does not: see the compile anchors).
+// A modify block that is itself Moved still gets AL0797 (a Moved field or table does not: see the compile anchors). Only AL0797 is reported: the ObsoleteState of a modify block is itself AL0246 (cases 5620 to 5622), which the AL0797 hides here.
 // Found for al-runner issue 10956 (the compiler checks every site that names a Moved table, not only TableRelation).
 table 57530 "MNC Moved 5578"
 {

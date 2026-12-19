@@ -2,7 +2,7 @@
 // @expect AL0104 | Syntax error, ')' expected
 // @expect AL0104 | Syntax error, 'end' expected
 // @expect AL0111 | Semicolon expected
-// Database:: with the object id is a syntax error, not AL0797.
+// Database:: with the object id is a syntax error, not AL0797. The result does not depend on the Moved state; the case stays as the result the runner cites for the id form.
 // Found for al-runner issue 10956 (the compiler checks every site that names a Moved table, not only TableRelation).
 table 57170 "MNC Moved 5566"
 {

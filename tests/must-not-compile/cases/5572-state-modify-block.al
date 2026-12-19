@@ -1,6 +1,6 @@
 // @expect AL0797 | Table 'MNC Moved 5572' is moved. Reason: Moved to another app.. Tag: 1.0.
 // @expect AL0797 | Table 'MNC Moved 5572' is moved. Reason: Moved to another app.. Tag: 1.0.
-// The modify block that sets the relation is Pending or Removed.
+// The modify block that sets the relation is Pending or Removed. Only AL0797 is reported: the ObsoleteState of a modify block is itself AL0246 (case 5620 to 5622), which the AL0797 hides here. For the state of the field a modify block changes, see 5623 to 5628.
 // Found for al-runner issue 10956 (the compiler checks every site that names a Moved table, not only TableRelation).
 table 57350 "MNC Moved 5572"
 {
