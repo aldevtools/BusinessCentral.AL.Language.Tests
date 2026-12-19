@@ -2283,6 +2283,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Expect('before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] num=3 cnt=7');
         Observer.Expect('after', 'a[rows=2 all=2 filt= buf=0/] num=0 cnt=0');
         Observer.Expect('after insert', 'a[rows=3 all=3 filt= buf=10/NEW] num=0 cnt=0');
+        Observer.Expect('extra', 'update=err[Dialog|The operation failed because the dialog box is not open.];close=err[Dialog|The operation failed because the dialog box is not open.];open=ok;update2=ok;close2=ok;');
         Observer.Verify();
     end;
 
@@ -2303,6 +2304,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Expect('before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] num=3 cnt=7');
         Observer.Expect('after', 'a[rows=2 all=2 filt= buf=0/] num=0 cnt=0');
         Observer.Expect('after insert', 'a[rows=3 all=3 filt= buf=10/NEW] num=0 cnt=0');
+        Observer.Expect('extra', 'update=err[Dialog|The operation failed because the dialog box is not open.];close=err[Dialog|The operation failed because the dialog box is not open.];open=ok;update2=ok;close2=ok;');
         Observer.Verify();
     end;
 
@@ -2811,6 +2813,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Expect('before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] num=3 sub[n=5 hits=0 txt=M tmp[rows=2 all=2 filt= buf=2/R2]] cnt=7');
         Observer.Expect('after', 'a[rows=2 all=2 filt= buf=0/] num=0 sub[n=0 hits=0 txt= tmp[rows=2 all=2 filt= buf=0/]] cnt=0');
         Observer.Expect('after insert', 'a[rows=3 all=3 filt= buf=10/NEW] num=0 sub[n=0 hits=0 txt= tmp[rows=2 all=2 filt= buf=0/]] cnt=0');
+        Observer.Expect('extra', 'ping=1;state[n=0 hits=1 txt= tmp[rows=2 all=2 filt= buf=0/]];unbind=ok;ping2=0;bind=ok;ping3=1;');
         Observer.Verify();
     end;
 
@@ -2831,6 +2834,7 @@ codeunit 89224 "CGK ClearAll Kinds Tests"
         Observer.Expect('before', 'a[rows=1 all=2 filt=Entry No.: 1 buf=77/BUF] num=3 sub[n=5 hits=0 txt=M tmp[rows=2 all=2 filt= buf=2/R2]] cnt=7');
         Observer.Expect('after', 'a[rows=2 all=2 filt= buf=0/] num=0 sub[n=0 hits=0 txt= tmp[rows=2 all=2 filt= buf=0/]] cnt=0');
         Observer.Expect('after insert', 'a[rows=3 all=3 filt= buf=10/NEW] num=0 sub[n=0 hits=0 txt= tmp[rows=2 all=2 filt= buf=0/]] cnt=0');
+        Observer.Expect('extra', 'ping=0;state[n=0 hits=0 txt= tmp[rows=2 all=2 filt= buf=0/]];unbind=ok;ping2=0;bind=ok;ping3=1;');
         Observer.Verify();
     end;
 
