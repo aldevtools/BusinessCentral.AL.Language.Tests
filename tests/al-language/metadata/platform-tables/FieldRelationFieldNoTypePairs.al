@@ -6,10 +6,10 @@
 // Probe (AL Runner issue 10396): Field.RelationTableNo and Field.RelationFieldNo of TableRelation shapes that corpus pull requests 2274, 2287
 //   and 2291 do not have. A companion of the FieldRelationFieldNo*.al files in this folder.
 // Each cell reads one field with Record.Get on the Field table and gives RelationTableNo/RelationFieldNo; "no row": Get found none.
-// MEASURED on BC 27.5, 28.5 and 29.0 (the run is cited in the pull request), the same on the three, as predicted, for every cell but the five controls: the related table and 0 for a relation that names no field, the number of the field for one that names one,
+// MEASURED on BC 27.5, 28.5 and 29.0 (the runs are cited in the pull request), the same on the three, as predicted, for every cell: the related table and 0 for a relation that names no field, the number of the field for one that names one,
 //   0/0 for a conditional relation, and for a relation that modify() adds to another one the values of the first.
-// PREDICTED, not measured yet: the five control cells, which read a field with a plain relation beside the 0/0 cells: flowfilter_control,
-//   constbranch_control and branchwhere_control (field 10, 59240/0), extensionfilter_own_control and extensionfilter_baseapp_control (23/0).
+// The five control cells read a field with a plain relation beside the 0/0 cells: flowfilter_control, constbranch_control and
+//   branchwhere_control (field 10, 59240/0), extensionfilter_own_control and extensionfilter_baseapp_control (23/0), measured as predicted.
 //   They show that the 0/0 of their test is the relation's and not that of a field without one.
 // Controls: the same-type cells of Type_<type> (Code[20] onto Code[20], and so on), and Vendor, are the ground already measured by corpus
 //   pull request 2287; the other type pairs are the cells.
