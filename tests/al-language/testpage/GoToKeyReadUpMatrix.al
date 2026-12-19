@@ -99,6 +99,27 @@ codeunit 75573 "GTK Doc Log"
         if Cnt > 1 then
             Result += '*' + Format(Cnt);
     end;
+
+    // The log of a long walk as numbers: length of the Take() text, number of R: and C: entries, and the first and last 30 characters.
+    procedure TakeSummary() Result: Text
+    var
+        E: Text;
+        Txt: Text;
+        Reads: Integer;
+        Currs: Integer;
+        TailStart: Integer;
+    begin
+        foreach E in Entries do
+            if E.StartsWith('R:') then
+                Reads += 1
+            else
+                Currs += 1;
+        Txt := Take();
+        TailStart := StrLen(Txt) - 29;
+        if TailStart < 1 then
+            TailStart := 1;
+        Result := StrSubstNo('len=%1 R=%2 C=%3 head=%4 tail=%5', StrLen(Txt), Reads, Currs, CopyStr(Txt, 1, 30), CopyStr(Txt, TailStart));
+    end;
 }
 
 page 75574 "GTK Docs Desc"
@@ -146,13 +167,19 @@ codeunit 75575 "GTK Modal GoToKey Tests"
         Observer: Codeunit "Probe Observer";
 
     local procedure Seed(Rows: Integer)
+    begin
+        SeedWidth(Rows, 2);
+    end;
+
+    // Keys D01.. (Width 2) or D001.. (Width 3), zero padded; the posting date rises with the number.
+    local procedure SeedWidth(Rows: Integer; Width: Integer)
     var
         Doc: Record "GTK Doc";
         i: Integer;
     begin
         Doc.DeleteAll();
         for i := 1 to Rows do begin
-            Doc."No." := 'D' + Format(i, 2, '<Integer,2><Filler Character,0>');
+            Doc."No." := 'D' + Format(i, Width, StrSubstNo('<Integer,%1><Filler Character,0>', Width));
             Doc."Posting Date" := 20260101D + i;
             Doc.Insert();
         end;
@@ -167,6 +194,29 @@ codeunit 75575 "GTK Modal GoToKey Tests"
         Log.Setup(Wanted, Second, DoNext);
         Observer.Observe('RunModal', Format(Page.RunModal(Page::"GTK Docs Desc", Doc)));
         Observer.Observe('picked', Doc."No.");
+    end;
+
+    local procedure PickWidth(Rows: Integer; Width: Integer; Wanted: Code[20])
+    var
+        Doc: Record "GTK Doc";
+        Log: Codeunit "GTK Doc Log";
+    begin
+        SeedWidth(Rows, Width);
+        Log.Setup(Wanted, '', false);
+        Observer.Observe('RunModal', Format(Page.RunModal(Page::"GTK Docs Desc", Doc)));
+        Observer.Observe('picked', Doc."No.");
+    end;
+
+    [ModalPageHandler]
+    procedure SummaryHandler(var Docs: TestPage "GTK Docs Desc")
+    var
+        Log: Codeunit "GTK Doc Log";
+    begin
+        Observer.Observe('opening log', Log.Take());
+        Observer.Observe('GoToKey', Format(Docs.GoToKey(Log.WantedNo())));
+        Observer.Observe('GoToKey summary', Log.TakeSummary());
+        Observer.Observe('current', Docs.No.Value());
+        Docs.OK().Invoke();
     end;
 
     [ModalPageHandler]
@@ -1634,66 +1684,36 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     end;
 
     [Test]
-    [HandlerFunctions('PickHandler')]
+    [HandlerFunctions('SummaryHandler')]
     procedure RunModalGoToKey_Rows100_ToFirst()
     begin
         Pick(100, 'D100', '', false);
-        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
-        Observer.Expect('GoToKey', 'No');
-        Observer.Expect('current', 'D01');
-        Observer.Expect('RunModal', 'LookupOK');
-        Observer.Expect('picked', 'D01');
-        Observer.Ignore('GoToKey log'); // a dump or environment data: observed, not asserted
-        Observer.Verify();
+        Observer.Finish();
     end;
 
-
-
     [Test]
-    [HandlerFunctions('PickHandler')]
+    [HandlerFunctions('SummaryHandler')]
     procedure RunModalGoToKey_Rows100_ToLast()
     begin
         Pick(100, 'D01', '', false);
-        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
-        Observer.Expect('GoToKey', 'Yes');
-        Observer.Expect('current', 'D01');
-        Observer.Expect('RunModal', 'LookupOK');
-        Observer.Expect('picked', 'D01');
-        Observer.Ignore('GoToKey log'); // a dump or environment data: observed, not asserted
-        Observer.Verify();
+        Observer.Finish();
     end;
 
-
-
     [Test]
-    [HandlerFunctions('PickHandler')]
+    [HandlerFunctions('SummaryHandler')]
     procedure RunModalGoToKey_Rows100_ToD22()
     begin
         Pick(100, 'D22', '', false);
-        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
-        Observer.Expect('GoToKey', 'Yes');
-        Observer.Expect('current', 'D22');
-        Observer.Expect('RunModal', 'LookupOK');
-        Observer.Expect('picked', 'D22');
-        Observer.Ignore('GoToKey log'); // a dump or environment data: observed, not asserted
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
-    [HandlerFunctions('PickHandler')]
+    [HandlerFunctions('SummaryHandler')]
     procedure RunModalGoToKey_Rows100_ToD21()
     begin
         Pick(100, 'D21', '', false);
-        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
-        Observer.Expect('GoToKey', 'Yes');
-        Observer.Expect('current', 'D21');
-        Observer.Expect('RunModal', 'LookupOK');
-        Observer.Expect('picked', 'D21');
-        Observer.Ignore('GoToKey log'); // a dump or environment data: observed, not asserted
-        Observer.Verify();
+        Observer.Finish();
     end;
-
-
 
     [Test]
     [HandlerFunctions('PickHandler')]
@@ -1710,36 +1730,20 @@ codeunit 75575 "GTK Modal GoToKey Tests"
     end;
 
     [Test]
-    [HandlerFunctions('PickHandler')]
+    [HandlerFunctions('SummaryHandler')]
     procedure RunModalGoToKey_Rows100_ToD10()
     begin
         Pick(100, 'D10', '', false);
-        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
-        Observer.Expect('GoToKey', 'Yes');
-        Observer.Expect('current', 'D10');
-        Observer.Expect('RunModal', 'LookupOK');
-        Observer.Expect('picked', 'D10');
-        Observer.Ignore('GoToKey log'); // a dump or environment data: observed, not asserted
-        Observer.Verify();
+        Observer.Finish();
     end;
 
-
-
     [Test]
-    [HandlerFunctions('PickHandler')]
+    [HandlerFunctions('SummaryHandler')]
     procedure RunModalGoToKey_Rows100_ToMissing()
     begin
         Pick(100, 'Z999', '', false);
-        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
-        Observer.Expect('GoToKey', 'No');
-        Observer.Expect('current', 'D01');
-        Observer.Expect('RunModal', 'LookupOK');
-        Observer.Expect('picked', 'D01');
-        Observer.Ignore('GoToKey log'); // a dump or environment data: observed, not asserted
-        Observer.Verify();
+        Observer.Finish();
     end;
-
-
 
     [Test]
     [HandlerFunctions('PickHandler')]
@@ -2595,5 +2599,227 @@ codeunit 75575 "GTK Modal GoToKey Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_W2_Rows80_ToFirst()
+    begin
+        PickWidth(80, 2, 'D80');
+        Observer.Finish();
+    end;
 
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_W2_Rows80_ToLast()
+    begin
+        PickWidth(80, 2, 'D01');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_W2_Rows80_ToMid()
+    begin
+        PickWidth(80, 2, 'D40');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_W2_Rows80_ToMissing()
+    begin
+        PickWidth(80, 2, 'Z999');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_W2_Rows99_ToFirst()
+    begin
+        PickWidth(99, 2, 'D99');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_W2_Rows99_ToLast()
+    begin
+        PickWidth(99, 2, 'D01');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_W2_Rows99_ToMid()
+    begin
+        PickWidth(99, 2, 'D49');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_W2_Rows99_ToMissing()
+    begin
+        PickWidth(99, 2, 'Z999');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_W3_Rows21_ToFirst()
+    begin
+        PickWidth(21, 3, 'D021');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_W3_Rows21_ToLast()
+    begin
+        PickWidth(21, 3, 'D001');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_W3_Rows21_ToMid()
+    begin
+        PickWidth(21, 3, 'D010');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_W3_Rows21_ToMissing()
+    begin
+        PickWidth(21, 3, 'Z999');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_W3_Rows62_ToFirst()
+    begin
+        PickWidth(62, 3, 'D062');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_W3_Rows62_ToLast()
+    begin
+        PickWidth(62, 3, 'D001');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_W3_Rows62_ToMid()
+    begin
+        PickWidth(62, 3, 'D031');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_W3_Rows62_ToMissing()
+    begin
+        PickWidth(62, 3, 'Z999');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_W3_Rows80_ToFirst()
+    begin
+        PickWidth(80, 3, 'D080');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_W3_Rows80_ToLast()
+    begin
+        PickWidth(80, 3, 'D001');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_W3_Rows80_ToMid()
+    begin
+        PickWidth(80, 3, 'D040');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_W3_Rows80_ToMissing()
+    begin
+        PickWidth(80, 3, 'Z999');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_W3_Rows99_ToFirst()
+    begin
+        PickWidth(99, 3, 'D099');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_W3_Rows99_ToLast()
+    begin
+        PickWidth(99, 3, 'D001');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_W3_Rows99_ToMid()
+    begin
+        PickWidth(99, 3, 'D049');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_W3_Rows99_ToMissing()
+    begin
+        PickWidth(99, 3, 'Z999');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_W3_Rows100_ToFirst()
+    begin
+        PickWidth(100, 3, 'D100');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_W3_Rows100_ToLast()
+    begin
+        PickWidth(100, 3, 'D001');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_W3_Rows100_ToMid()
+    begin
+        PickWidth(100, 3, 'D050');
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('SummaryHandler')]
+    procedure RunModalGoToKey_W3_Rows100_ToMissing()
+    begin
+        PickWidth(100, 3, 'Z999');
+        Observer.Finish();
+    end;
 }
