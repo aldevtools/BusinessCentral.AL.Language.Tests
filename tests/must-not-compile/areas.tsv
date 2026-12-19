@@ -2545,3 +2545,7 @@ stem	area
 4773-pageext-pagecust-view-layout-list-page-of-base-application	pages
 4774-pageext-pagecust-view-layout-list-page-of-other-app	pages
 4775-page-layout-property-expression-values-other-members	pages
+5523-tablerelation-onto-moved-table	table-objects
+5524-tableext-tablerelation-onto-moved-table	table-objects
+5525-conditional-tablerelation-one-branch-moved	table-objects
+5526-tablerelation-onto-field-of-moved-table	table-objects
