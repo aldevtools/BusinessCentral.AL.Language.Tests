@@ -1,7 +1,7 @@
 // @expect AL0246 | The property 'Permissions' cannot be customized.
 // A table extension holding Permissions that names a Moved table: the property is not valid on a table extension. No AL0797 is reported for the Moved table, so the result equals that of a table that is not Moved.
 // Found for al-runner issue 10956 (the compiler checks every site that names a Moved table, not only TableRelation).
-table 57872 "MNC Moved 5612"
+table 58246 "MNC Moved 5612"
 {
     ObsoleteState = Moved;
     ObsoleteReason = 'Moved to another app.';

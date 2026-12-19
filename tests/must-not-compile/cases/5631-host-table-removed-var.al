@@ -5,7 +5,7 @@
 // @expect AL0797 | Table 'MNC Moved 5631' is moved. Reason: Moved to another app.. Tag: 1.0.
 // A table with ObsoleteState = Removed holds a global variable, a trigger local, a parameter, a return value and a procedure local of Record of the Moved table.
 // Found for al-runner issue 10956 (the compiler checks every site that names a Moved table, not only TableRelation).
-table 57922 "MNC Moved 5631"
+table 58255 "MNC Moved 5631"
 {
     ObsoleteState = Moved;
     ObsoleteReason = 'Moved to another app.';

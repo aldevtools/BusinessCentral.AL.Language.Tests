@@ -1,7 +1,7 @@
 // @expect AL0797 | Table 'MNC Moved 5623' is moved. Reason: Moved to another app.. Tag: 1.0.
 // The OnAfterValidate trigger of a modify block for a base field with ObsoleteState = Pending holds a Record variable of the Moved table.
 // Found for al-runner issue 10956 (the compiler checks every site that names a Moved table, not only TableRelation).
-table 57900 "MNC Moved 5623"
+table 58252 "MNC Moved 5623"
 {
     ObsoleteState = Moved;
     ObsoleteReason = 'Moved to another app.';

@@ -20,7 +20,7 @@ table 57875 "MNC Moved 5613"
     }
 }
 
-page 57876 "MNC Base Page 5613"
+page 58247 "MNC Base Page 5613"
 {
     PageType = Card;
     layout { }

@@ -14,7 +14,7 @@ table 57892 "MNC Plain 5619"
     }
 }
 
-codeunit 57893 "MNC CU 5619"
+codeunit 58251 "MNC CU 5619"
 {
     Permissions = table "MNC Plain 5619" = X;
 

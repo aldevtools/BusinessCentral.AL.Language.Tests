@@ -14,13 +14,13 @@ table 57886 "MNC Plain 5617"
     }
 }
 
-page 57887 "MNC Base Page 5617"
+page 58249 "MNC Base Page 5617"
 {
     PageType = Card;
     layout { }
 }
 
-pageextension 57888 "MNC Ext 5617" extends "MNC Base Page 5617"
+pageextension 58250 "MNC Ext 5617" extends "MNC Base Page 5617"
 {
     Permissions = tabledata "MNC Plain 5617" = R;
 }

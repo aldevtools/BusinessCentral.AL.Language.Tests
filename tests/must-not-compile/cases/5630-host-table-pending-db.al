@@ -2,7 +2,7 @@
 // @expect AL0797 | Table 'MNC Moved 5630' is moved. Reason: Moved to another app.. Tag: 1.0.
 // A table with ObsoleteState = Pending holds `Database::` in a table trigger and in a procedure of the Moved table.
 // Found for al-runner issue 10956 (the compiler checks every site that names a Moved table, not only TableRelation).
-table 57920 "MNC Moved 5630"
+table 58253 "MNC Moved 5630"
 {
     ObsoleteState = Moved;
     ObsoleteReason = 'Moved to another app.';
@@ -21,7 +21,7 @@ table 57920 "MNC Moved 5630"
     }
 }
 
-table 57921 "MNC Host 5630"
+table 58254 "MNC Host 5630"
 {
     ObsoleteState = Pending;
     ObsoleteReason = 'r'; ObsoleteTag = '1.0';
