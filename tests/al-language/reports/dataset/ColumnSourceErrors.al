@@ -249,8 +249,9 @@ codeunit 82745 "RPT ColErr Tests"
 
     [Test]
     procedure ColumnSource_Direct_TestField_Try()
-    // CLAIM: TestField of a blank field in a column source that is a procedure of the report itself leaves
-    //   Report.SaveAs as a statement in a TryFunction with the error text and code observed here.
+    // CLAIM: TestField of a blank field in a column source that is a procedure of the report itself makes
+    //   Report.SaveAs as a statement in a TryFunction raise "The SourceExpr for report control 'Val' is not
+    //   valid. The following error occurred: " plus the error text of the source, with error code ReportSourceExpression.
     begin
         RunTry(Report::"RPT ColErr Direct", 1);
         Observer.Expect('saveas|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RPT ColErr Row: Id=0. It cannot be zero or empty.');
@@ -260,8 +261,10 @@ codeunit 82745 "RPT ColErr Tests"
 
     [Test]
     procedure ColumnSource_Direct_TestField_TryOk()
-    // CLAIM: TestField of a blank field in a column source that is a procedure of the report itself leaves
-    //   Ok := Report.SaveAs in a TryFunction with the error text and code observed here.
+    // CLAIM: TestField of a blank field in a column source that is a procedure of the report itself makes
+    //   Ok := Report.SaveAs in a TryFunction return false: it raises nothing, writes no column and leaves
+    //   "The SourceExpr for report control 'Val' is not valid. The following error occurred: " plus
+    //   the error text of the source as the last error, with error code ReportSourceExpression.
     begin
         RunTryOk(Report::"RPT ColErr Direct", 1);
         Observer.Expect('ok', 'No');
@@ -273,8 +276,9 @@ codeunit 82745 "RPT ColErr Tests"
 
     [Test]
     procedure ColumnSource_Direct_ErrorText_Try()
-    // CLAIM: Error with a text in a column source that is a procedure of the report itself leaves
-    //   Report.SaveAs as a statement in a TryFunction with the error text and code observed here.
+    // CLAIM: Error with a text in a column source that is a procedure of the report itself makes
+    //   Report.SaveAs as a statement in a TryFunction raise "The SourceExpr for report control 'Val' is not
+    //   valid. The following error occurred: " plus the error text of the source, with error code ReportSourceExpression.
     begin
         RunTry(Report::"RPT ColErr Direct", 2);
         Observer.Expect('saveas|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Column source failed for 1');
@@ -284,8 +288,10 @@ codeunit 82745 "RPT ColErr Tests"
 
     [Test]
     procedure ColumnSource_Direct_ErrorText_TryOk()
-    // CLAIM: Error with a text in a column source that is a procedure of the report itself leaves
-    //   Ok := Report.SaveAs in a TryFunction with the error text and code observed here.
+    // CLAIM: Error with a text in a column source that is a procedure of the report itself makes
+    //   Ok := Report.SaveAs in a TryFunction return false: it raises nothing, writes no column and leaves
+    //   "The SourceExpr for report control 'Val' is not valid. The following error occurred: " plus
+    //   the error text of the source as the last error, with error code ReportSourceExpression.
     begin
         RunTryOk(Report::"RPT ColErr Direct", 2);
         Observer.Expect('ok', 'No');
@@ -297,8 +303,9 @@ codeunit 82745 "RPT ColErr Tests"
 
     [Test]
     procedure ColumnSource_Direct_FieldError_Try()
-    // CLAIM: FieldError in a column source that is a procedure of the report itself leaves
-    //   Report.SaveAs as a statement in a TryFunction with the error text and code observed here.
+    // CLAIM: FieldError in a column source that is a procedure of the report itself makes
+    //   Report.SaveAs as a statement in a TryFunction raise "The SourceExpr for report control 'Val' is not
+    //   valid. The following error occurred: " plus the error text of the source, with error code ReportSourceExpression.
     begin
         RunTry(Report::"RPT ColErr Direct", 3);
         Observer.Expect('saveas|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be set in RPT ColErr Row Id=''0''.');
@@ -308,8 +315,10 @@ codeunit 82745 "RPT ColErr Tests"
 
     [Test]
     procedure ColumnSource_Direct_FieldError_TryOk()
-    // CLAIM: FieldError in a column source that is a procedure of the report itself leaves
-    //   Ok := Report.SaveAs in a TryFunction with the error text and code observed here.
+    // CLAIM: FieldError in a column source that is a procedure of the report itself makes
+    //   Ok := Report.SaveAs in a TryFunction return false: it raises nothing, writes no column and leaves
+    //   "The SourceExpr for report control 'Val' is not valid. The following error occurred: " plus
+    //   the error text of the source as the last error, with error code ReportSourceExpression.
     begin
         RunTryOk(Report::"RPT ColErr Direct", 3);
         Observer.Expect('ok', 'No');
@@ -321,8 +330,9 @@ codeunit 82745 "RPT ColErr Tests"
 
     [Test]
     procedure ColumnSource_Direct_GetNotFound_Try()
-    // CLAIM: Get of a row that does not exist in a column source that is a procedure of the report itself leaves
-    //   Report.SaveAs as a statement in a TryFunction with the error text and code observed here.
+    // CLAIM: Get of a row that does not exist in a column source that is a procedure of the report itself makes
+    //   Report.SaveAs as a statement in a TryFunction raise "The SourceExpr for report control 'Val' is not
+    //   valid. The following error occurred: " plus the error text of the source, with error code ReportSourceExpression.
     begin
         RunTry(Report::"RPT ColErr Direct", 4);
         Observer.Expect('saveas|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RPT ColErr Row does not exist. Identification fields and values: Id=''999''');
@@ -332,8 +342,10 @@ codeunit 82745 "RPT ColErr Tests"
 
     [Test]
     procedure ColumnSource_Direct_GetNotFound_TryOk()
-    // CLAIM: Get of a row that does not exist in a column source that is a procedure of the report itself leaves
-    //   Ok := Report.SaveAs in a TryFunction with the error text and code observed here.
+    // CLAIM: Get of a row that does not exist in a column source that is a procedure of the report itself makes
+    //   Ok := Report.SaveAs in a TryFunction return false: it raises nothing, writes no column and leaves
+    //   "The SourceExpr for report control 'Val' is not valid. The following error occurred: " plus
+    //   the error text of the source as the last error, with error code ReportSourceExpression.
     begin
         RunTryOk(Report::"RPT ColErr Direct", 4);
         Observer.Expect('ok', 'No');
@@ -345,8 +357,9 @@ codeunit 82745 "RPT ColErr Tests"
 
     [Test]
     procedure ColumnSource_Direct_DivByZero_Try()
-    // CLAIM: an Integer div by zero in a column source that is a procedure of the report itself leaves
-    //   Report.SaveAs as a statement in a TryFunction with the error text and code observed here.
+    // CLAIM: an Integer div by zero in a column source that is a procedure of the report itself makes
+    //   Report.SaveAs as a statement in a TryFunction raise "The SourceExpr for report control 'Val' is not
+    //   valid. The following error occurred: " plus the error text of the source, with error code ReportSourceExpression.
     begin
         RunTry(Report::"RPT ColErr Direct", 5);
         Observer.Expect('saveas|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
@@ -356,8 +369,10 @@ codeunit 82745 "RPT ColErr Tests"
 
     [Test]
     procedure ColumnSource_Direct_DivByZero_TryOk()
-    // CLAIM: an Integer div by zero in a column source that is a procedure of the report itself leaves
-    //   Ok := Report.SaveAs in a TryFunction with the error text and code observed here.
+    // CLAIM: an Integer div by zero in a column source that is a procedure of the report itself makes
+    //   Ok := Report.SaveAs in a TryFunction return false: it raises nothing, writes no column and leaves
+    //   "The SourceExpr for report control 'Val' is not valid. The following error occurred: " plus
+    //   the error text of the source as the last error, with error code ReportSourceExpression.
     begin
         RunTryOk(Report::"RPT ColErr Direct", 5);
         Observer.Expect('ok', 'No');
@@ -369,8 +384,9 @@ codeunit 82745 "RPT ColErr Tests"
 
     [Test]
     procedure ColumnSource_Direct_ErrorEmpty_Try()
-    // CLAIM: Error('') in a column source that is a procedure of the report itself leaves
-    //   Report.SaveAs as a statement in a TryFunction with the error text and code observed here.
+    // CLAIM: Error('') in a column source that is a procedure of the report itself makes
+    //   Report.SaveAs as a statement in a TryFunction raise "The SourceExpr for report control 'Val' is not
+    //   valid. The following error occurred: " plus "Exception of type 'Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException' was thrown." (Error('') has no text), with error code ReportSourceExpression.
     begin
         RunTry(Report::"RPT ColErr Direct", 6);
         Observer.Expect('saveas|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException'' was thrown.');
@@ -380,8 +396,10 @@ codeunit 82745 "RPT ColErr Tests"
 
     [Test]
     procedure ColumnSource_Direct_ErrorEmpty_TryOk()
-    // CLAIM: Error('') in a column source that is a procedure of the report itself leaves
-    //   Ok := Report.SaveAs in a TryFunction with the error text and code observed here.
+    // CLAIM: Error('') in a column source that is a procedure of the report itself makes
+    //   Ok := Report.SaveAs in a TryFunction return false: it raises nothing, writes no column and leaves
+    //   "The SourceExpr for report control 'Val' is not valid. The following error occurred: " plus
+    //   "Exception of type 'Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException' was thrown." (Error('') has no text) as the last error, with error code ReportSourceExpression.
     begin
         RunTryOk(Report::"RPT ColErr Direct", 6);
         Observer.Expect('ok', 'No');
@@ -393,8 +411,9 @@ codeunit 82745 "RPT ColErr Tests"
 
     [Test]
     procedure ColumnSource_ViaTable_TestField_Try()
-    // CLAIM: TestField of a blank field in a column source that is a table procedure on a global record of the report that calls a codeunit, under a nested Integer data item leaves
-    //   Report.SaveAs as a statement in a TryFunction with the error text and code observed here.
+    // CLAIM: TestField of a blank field in a column source that is a table procedure on a global record of the report that calls a codeunit, under a nested Integer data item makes
+    //   Report.SaveAs as a statement in a TryFunction raise "The SourceExpr for report control 'Title' is not
+    //   valid. The following error occurred: " plus the error text of the source, with error code ReportSourceExpression.
     begin
         RunTry(Report::"RPT ColErr Via Table", 1);
         Observer.Expect('saveas|text', 'The SourceExpr for report control ''Title'' is not valid. The following error occurred: Report Id must have a value in RPT ColErr Row: Id=0. It cannot be zero or empty.');
@@ -404,8 +423,10 @@ codeunit 82745 "RPT ColErr Tests"
 
     [Test]
     procedure ColumnSource_ViaTable_TestField_TryOk()
-    // CLAIM: TestField of a blank field in a column source that is a table procedure on a global record of the report that calls a codeunit, under a nested Integer data item leaves
-    //   Ok := Report.SaveAs in a TryFunction with the error text and code observed here.
+    // CLAIM: TestField of a blank field in a column source that is a table procedure on a global record of the report that calls a codeunit, under a nested Integer data item makes
+    //   Ok := Report.SaveAs in a TryFunction return false: it raises nothing, writes no column and leaves
+    //   "The SourceExpr for report control 'Title' is not valid. The following error occurred: " plus
+    //   the error text of the source as the last error, with error code ReportSourceExpression.
     begin
         RunTryOk(Report::"RPT ColErr Via Table", 1);
         Observer.Expect('ok', 'No');
@@ -417,8 +438,9 @@ codeunit 82745 "RPT ColErr Tests"
 
     [Test]
     procedure ColumnSource_ViaTable_ErrorText_Try()
-    // CLAIM: Error with a text in a column source that is a table procedure on a global record of the report that calls a codeunit, under a nested Integer data item leaves
-    //   Report.SaveAs as a statement in a TryFunction with the error text and code observed here.
+    // CLAIM: Error with a text in a column source that is a table procedure on a global record of the report that calls a codeunit, under a nested Integer data item makes
+    //   Report.SaveAs as a statement in a TryFunction raise "The SourceExpr for report control 'Title' is not
+    //   valid. The following error occurred: " plus the error text of the source, with error code ReportSourceExpression.
     begin
         RunTry(Report::"RPT ColErr Via Table", 2);
         Observer.Expect('saveas|text', 'The SourceExpr for report control ''Title'' is not valid. The following error occurred: Column source failed for 1');
@@ -428,8 +450,10 @@ codeunit 82745 "RPT ColErr Tests"
 
     [Test]
     procedure ColumnSource_ViaTable_ErrorText_TryOk()
-    // CLAIM: Error with a text in a column source that is a table procedure on a global record of the report that calls a codeunit, under a nested Integer data item leaves
-    //   Ok := Report.SaveAs in a TryFunction with the error text and code observed here.
+    // CLAIM: Error with a text in a column source that is a table procedure on a global record of the report that calls a codeunit, under a nested Integer data item makes
+    //   Ok := Report.SaveAs in a TryFunction return false: it raises nothing, writes no column and leaves
+    //   "The SourceExpr for report control 'Title' is not valid. The following error occurred: " plus
+    //   the error text of the source as the last error, with error code ReportSourceExpression.
     begin
         RunTryOk(Report::"RPT ColErr Via Table", 2);
         Observer.Expect('ok', 'No');
@@ -441,8 +465,9 @@ codeunit 82745 "RPT ColErr Tests"
 
     [Test]
     procedure ColumnSource_ViaTable_FieldError_Try()
-    // CLAIM: FieldError in a column source that is a table procedure on a global record of the report that calls a codeunit, under a nested Integer data item leaves
-    //   Report.SaveAs as a statement in a TryFunction with the error text and code observed here.
+    // CLAIM: FieldError in a column source that is a table procedure on a global record of the report that calls a codeunit, under a nested Integer data item makes
+    //   Report.SaveAs as a statement in a TryFunction raise "The SourceExpr for report control 'Title' is not
+    //   valid. The following error occurred: " plus the error text of the source, with error code ReportSourceExpression.
     begin
         RunTry(Report::"RPT ColErr Via Table", 3);
         Observer.Expect('saveas|text', 'The SourceExpr for report control ''Title'' is not valid. The following error occurred: Report Id must be set in RPT ColErr Row Id=''0''.');
@@ -452,8 +477,10 @@ codeunit 82745 "RPT ColErr Tests"
 
     [Test]
     procedure ColumnSource_ViaTable_FieldError_TryOk()
-    // CLAIM: FieldError in a column source that is a table procedure on a global record of the report that calls a codeunit, under a nested Integer data item leaves
-    //   Ok := Report.SaveAs in a TryFunction with the error text and code observed here.
+    // CLAIM: FieldError in a column source that is a table procedure on a global record of the report that calls a codeunit, under a nested Integer data item makes
+    //   Ok := Report.SaveAs in a TryFunction return false: it raises nothing, writes no column and leaves
+    //   "The SourceExpr for report control 'Title' is not valid. The following error occurred: " plus
+    //   the error text of the source as the last error, with error code ReportSourceExpression.
     begin
         RunTryOk(Report::"RPT ColErr Via Table", 3);
         Observer.Expect('ok', 'No');
@@ -465,8 +492,9 @@ codeunit 82745 "RPT ColErr Tests"
 
     [Test]
     procedure ColumnSource_ViaTable_GetNotFound_Try()
-    // CLAIM: Get of a row that does not exist in a column source that is a table procedure on a global record of the report that calls a codeunit, under a nested Integer data item leaves
-    //   Report.SaveAs as a statement in a TryFunction with the error text and code observed here.
+    // CLAIM: Get of a row that does not exist in a column source that is a table procedure on a global record of the report that calls a codeunit, under a nested Integer data item makes
+    //   Report.SaveAs as a statement in a TryFunction raise "The SourceExpr for report control 'Title' is not
+    //   valid. The following error occurred: " plus the error text of the source, with error code ReportSourceExpression.
     begin
         RunTry(Report::"RPT ColErr Via Table", 4);
         Observer.Expect('saveas|text', 'The SourceExpr for report control ''Title'' is not valid. The following error occurred: The RPT ColErr Row does not exist. Identification fields and values: Id=''999''');
@@ -476,8 +504,10 @@ codeunit 82745 "RPT ColErr Tests"
 
     [Test]
     procedure ColumnSource_ViaTable_GetNotFound_TryOk()
-    // CLAIM: Get of a row that does not exist in a column source that is a table procedure on a global record of the report that calls a codeunit, under a nested Integer data item leaves
-    //   Ok := Report.SaveAs in a TryFunction with the error text and code observed here.
+    // CLAIM: Get of a row that does not exist in a column source that is a table procedure on a global record of the report that calls a codeunit, under a nested Integer data item makes
+    //   Ok := Report.SaveAs in a TryFunction return false: it raises nothing, writes no column and leaves
+    //   "The SourceExpr for report control 'Title' is not valid. The following error occurred: " plus
+    //   the error text of the source as the last error, with error code ReportSourceExpression.
     begin
         RunTryOk(Report::"RPT ColErr Via Table", 4);
         Observer.Expect('ok', 'No');
@@ -489,8 +519,9 @@ codeunit 82745 "RPT ColErr Tests"
 
     [Test]
     procedure ColumnSource_ViaTable_DivByZero_Try()
-    // CLAIM: an Integer div by zero in a column source that is a table procedure on a global record of the report that calls a codeunit, under a nested Integer data item leaves
-    //   Report.SaveAs as a statement in a TryFunction with the error text and code observed here.
+    // CLAIM: an Integer div by zero in a column source that is a table procedure on a global record of the report that calls a codeunit, under a nested Integer data item makes
+    //   Report.SaveAs as a statement in a TryFunction raise "The SourceExpr for report control 'Title' is not
+    //   valid. The following error occurred: " plus the error text of the source, with error code ReportSourceExpression.
     begin
         RunTry(Report::"RPT ColErr Via Table", 5);
         Observer.Expect('saveas|text', 'The SourceExpr for report control ''Title'' is not valid. The following error occurred: Attempted to divide by zero.');
@@ -500,8 +531,10 @@ codeunit 82745 "RPT ColErr Tests"
 
     [Test]
     procedure ColumnSource_ViaTable_DivByZero_TryOk()
-    // CLAIM: an Integer div by zero in a column source that is a table procedure on a global record of the report that calls a codeunit, under a nested Integer data item leaves
-    //   Ok := Report.SaveAs in a TryFunction with the error text and code observed here.
+    // CLAIM: an Integer div by zero in a column source that is a table procedure on a global record of the report that calls a codeunit, under a nested Integer data item makes
+    //   Ok := Report.SaveAs in a TryFunction return false: it raises nothing, writes no column and leaves
+    //   "The SourceExpr for report control 'Title' is not valid. The following error occurred: " plus
+    //   the error text of the source as the last error, with error code ReportSourceExpression.
     begin
         RunTryOk(Report::"RPT ColErr Via Table", 5);
         Observer.Expect('ok', 'No');
@@ -513,8 +546,9 @@ codeunit 82745 "RPT ColErr Tests"
 
     [Test]
     procedure ColumnSource_ViaTable_ErrorEmpty_Try()
-    // CLAIM: Error('') in a column source that is a table procedure on a global record of the report that calls a codeunit, under a nested Integer data item leaves
-    //   Report.SaveAs as a statement in a TryFunction with the error text and code observed here.
+    // CLAIM: Error('') in a column source that is a table procedure on a global record of the report that calls a codeunit, under a nested Integer data item makes
+    //   Report.SaveAs as a statement in a TryFunction raise "The SourceExpr for report control 'Title' is not
+    //   valid. The following error occurred: " plus "Exception of type 'Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException' was thrown." (Error('') has no text), with error code ReportSourceExpression.
     begin
         RunTry(Report::"RPT ColErr Via Table", 6);
         Observer.Expect('saveas|text', 'The SourceExpr for report control ''Title'' is not valid. The following error occurred: Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException'' was thrown.');
@@ -524,8 +558,10 @@ codeunit 82745 "RPT ColErr Tests"
 
     [Test]
     procedure ColumnSource_ViaTable_ErrorEmpty_TryOk()
-    // CLAIM: Error('') in a column source that is a table procedure on a global record of the report that calls a codeunit, under a nested Integer data item leaves
-    //   Ok := Report.SaveAs in a TryFunction with the error text and code observed here.
+    // CLAIM: Error('') in a column source that is a table procedure on a global record of the report that calls a codeunit, under a nested Integer data item makes
+    //   Ok := Report.SaveAs in a TryFunction return false: it raises nothing, writes no column and leaves
+    //   "The SourceExpr for report control 'Title' is not valid. The following error occurred: " plus
+    //   "Exception of type 'Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException' was thrown." (Error('') has no text) as the last error, with error code ReportSourceExpression.
     begin
         RunTryOk(Report::"RPT ColErr Via Table", 6);
         Observer.Expect('ok', 'No');
