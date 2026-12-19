@@ -16,8 +16,8 @@
 // Control of S05-S07 (every row absent, so the rows alone cannot tell a rolled-back session from one that never wrote): the worker
 //   takes a NumberSequence number just before its final Error; the starter takes the next one after the session. A number taken in a
 //   rolled-back transaction stays taken (session-system/TestNumberSequenceRuntimeContracts.al:56-71, asserterror in the test session);
-//   for a background session that is not pinned, so that line is OBSERVE (Observer.Finish) and red on purpose on its first run. The
-//   NumberSequence call is not a table write, so the measured transaction shape stays as it was.
+//   for a background session the first run of this pull request read 2 on BC 28.5 and 29.0 (cited in the pull request), which the
+//   line now asserts. The NumberSequence call is not a table write, so the measured transaction shape stays as it was.
 // Harness and version handling copied from BgSessionRollback.al: StartSession inside a test needs TestIsolation = Disabled. On BC 28 and
 // later the session starts and ends; on BC 27 "Test Runner - Isol. Codeunit" (130450) refuses it with TestStartSessionNotAllowed,
 // pinned by RQ_D03's #else branch (codeunits/run-onrun/RqIsolationModes.al) and asserted as in BgSessionRollback.al:302. On BC 28 and
@@ -383,9 +383,10 @@ codeunit 69634 "TxB Session Tests"
 #endif
         Observer.Verify();
 #if BC28PLUS
-        // OBSERVE: not pinned for a background session (the pin is TestNumberSequenceRuntimeContracts.al:56-71).
+        // Measured on BC 28.5 and 29.0 (cited in the pull request): the worker's Next stayed taken, so the starter's is 2.
         Observer.Observe('control: Next after the session', ControlNext('TXB-S05'));
-        Observer.Finish();
+        Observer.Expect('control: Next after the session', '2');
+        Observer.Verify();
 #else
         RemoveControl('TXB-S05');
 #endif
@@ -411,9 +412,10 @@ codeunit 69634 "TxB Session Tests"
 #endif
         Observer.Verify();
 #if BC28PLUS
-        // OBSERVE: not pinned for a background session (the pin is TestNumberSequenceRuntimeContracts.al:56-71).
+        // Measured on BC 28.5 and 29.0 (cited in the pull request): the worker's Next stayed taken, so the starter's is 2.
         Observer.Observe('control: Next after the session', ControlNext('TXB-S06'));
-        Observer.Finish();
+        Observer.Expect('control: Next after the session', '2');
+        Observer.Verify();
 #else
         RemoveControl('TXB-S06');
 #endif
@@ -436,9 +438,10 @@ codeunit 69634 "TxB Session Tests"
 #endif
         Observer.Verify();
 #if BC28PLUS
-        // OBSERVE: not pinned for a background session (the pin is TestNumberSequenceRuntimeContracts.al:56-71).
+        // Measured on BC 28.5 and 29.0 (cited in the pull request): the worker's Next stayed taken, so the starter's is 2.
         Observer.Observe('control: Next after the session', ControlNext('TXB-S07'));
-        Observer.Finish();
+        Observer.Expect('control: Next after the session', '2');
+        Observer.Verify();
 #else
         RemoveControl('TXB-S07');
 #endif
