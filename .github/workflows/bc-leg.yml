@@ -38,13 +38,15 @@ on:
       # The build every shard of the leg runs (ci.yml prepare, provenance.py resolve); the stamp takes the build from it.
       bc_artifact_url:        {type: string, required: true}
       sql_image:              {type: string, default: ""}
-      # 90, not 60: a leg that publishes al-language (up to 2700 s, see publish_timeout) still needs its setup and tests.
-      timeout_minutes:        {type: number, default: 90}
+      # 110: a leg that publishes al-language (up to 3600 s, see publish_timeout) still needs its setup and tests.
+      timeout_minutes:        {type: number, default: 110}
       test_timeout_minutes:   {type: number, default: 30}
       # Seconds one app publish may take. al-language.app took 520 to 1090 s on BC 27.5, 28.5 and 29.0, and two BC 29.0 legs hit the
       # old limit of 1200 s (#1785). It grew with the app: master run 48145129186 (12-08) took 1119 to 1400 s on the main legs, and the
-      # BC Login Session 29.0 leg got no answer within 1800 s (also on 12-05). 2700 s for every leg; the job's timeout_minutes still applies.
-      publish_timeout:        {type: string, default: "2700"}
+      # BC Login Session 29.0 leg got no answer within 1800 s (also on 12-05). 2700 s was the limit
+      # until 12-18: the slowest publish then took 2588 s, and 2757 and 2768 s with BC capped at 12 GB of RAM (add-swap.sh). 3600 s for
+      # every leg; the job's timeout_minutes still applies.
+      publish_timeout:        {type: string, default: "3600"}
       rdlc_renderer:          {type: boolean, default: false}
       rdlc_trust_layouts:     {type: boolean, default: false}
       assembly_probing_paths: {type: string, default: ""}
@@ -53,9 +55,14 @@ on:
       # SQL Server memory cap in MB (bc-linux input, MsDyn365Bc.On.Linux #269). 2048 is bc-linux's own default.
       sql_memory_limit_mb:    {type: number, default: 2048}
       # Slim app (.github/scripts/slim-app.py, CONTRIBUTING.md "Slim app in pull requests"): base64 of the JSON list of seed files, or "" for
-      # the full app. When set, the leg first runs the shards with a slim build of the same app (job `shard_slim`); when that fails for any
+      # the full app, or 'per-shard' (each shard of `shards` names its own seeds, or none for the full app). When set, the leg first runs the shards with a slim build of the same app (job `shard_slim`); when that fails for any
       # reason, job `shard` runs the full app and its result is the leg's result.
       slim_seeds_b64:         {type: string, default: ""}
+      # Publish once (ci.yml job `base`): the name of the artifact that holds the database with the base apps already published
+      # (database-base-<bc version>), or "" (the leg publishes every app itself). base_app_dirs lists those apps; the leg restores the
+      # database and publishes only the apps it lists after them (ci-base.py check: its own list starts with them, in the same order).
+      base_database:          {type: string, default: ""}
+      base_app_dirs:          {type: string, default: ""}
 
 jobs:
   # The slim run: the same app without the .al files the pull request cannot reach. bc-linux pinned to the same commit as the full run.
@@ -66,9 +73,9 @@ jobs:
       fail-fast: false
       matrix:
         shard: ${{ fromJson(inputs.shards != 'null' && inputs.shards || format('[{{"n":"1 of 1","range":"{0}"}}]', inputs.codeunit_range)) }}
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@b1d553bd533df6d89e98b1643b42934c8ba20306
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@a249bcc9cc092ef000ec5f981387675ee6d75555
     with:
-      bc_linux_ref:           "b1d553bd533df6d89e98b1643b42934c8ba20306"
+      bc_linux_ref:           "a249bcc9cc092ef000ec5f981387675ee6d75555"
       runner_image:           ${{ inputs.runner_image }}
       bc_version:             ${{ inputs.bc_version }}
       bc_country:             ${{ inputs.bc_country }}
@@ -89,7 +96,13 @@ jobs:
       extra_apps:             ${{ inputs.extra_apps }}
       server_settings:        ${{ inputs.server_settings }}
       sql_memory_limit_mb:    ${{ inputs.sql_memory_limit_mb }}
-      pre_compile_script:     ${{ format('python3 .github/scripts/slim-app.py apply --seeds-b64 {0}', inputs.slim_seeds_b64) }}
+      # The corpus tests assume ONE service session for the whole leg (same session, login rows, registration rows). With
+      # altool_transport auto, a hub that is not ready in 15 s (the first connection after a restored base database) made bc-linux
+      # run every codeunit in its own session instead, and ~30 tests failed on state (BC 28.5 shard 3, run 50092806999). `hub` has no
+      # fallback: a failed connection fails the job, and a re-run runs the leg in one session.
+      altool_transport:       hub
+      # 'per-shard': each shard slims to its own seeds (matrix.shard.seeds, ci-shards.py unit shards); a shard without seeds builds the full app and gets more swap for its publish.
+      pre_compile_script:     ${{ (inputs.slim_seeds_b64 == 'per-shard' && !matrix.shard.seeds) && 'bash .github/scripts/add-swap.sh' || format('python3 .github/scripts/slim-app.py apply --seeds-b64 {0}', inputs.slim_seeds_b64 == 'per-shard' && matrix.shard.seeds || inputs.slim_seeds_b64) }}
 
   # The slim run counts only when it produced results: a shard that exited 0 without running any test must not pass the leg.
   # Output ok is 'true' only when every slim shard succeeded and left a JUnit file with at least one test (slim-app.py check).
@@ -157,19 +170,41 @@ jobs:
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" && echo "deleted slim artifact $id"
           done < folders.txt
 
+  # Publish once: the app ids of the base database, which the full run's shards skip (bc-linux skip_publish_app_ids).
+  base_plan:
+    if: ${{ inputs.base_database != '' && inputs.shards != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      ids: ${{ steps.ids.outputs.ids }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tests
+            .github/scripts
+      - id: ids
+        name: App ids of the base database
+        env:
+          BASE_APP_DIRS: ${{ inputs.base_app_dirs }}
+        run: python3 .github/scripts/ci-base.py ids --dirs "$BASE_APP_DIRS" --github
+
+
   # The full run: always when no slim app was planned, otherwise only when the slim run did not count (slim_check).
   shard:
-    needs: [slim_check, drop_slim_results]
-    if: ${{ !cancelled() && inputs.shards != '[]' && (inputs.slim_seeds_b64 == '' || needs.slim_check.outputs.ok != 'true') && needs.drop_slim_results.result != 'failure' }}
+    needs: [slim_check, drop_slim_results, base_plan]
+    if: ${{ !cancelled() && inputs.shards != '[]' && (inputs.slim_seeds_b64 == '' || needs.slim_check.outputs.ok != 'true') && needs.drop_slim_results.result != 'failure' && needs.base_plan.result != 'failure' }}
     name: shard ${{ matrix.shard.n }}
     strategy:
       fail-fast: false
       matrix:
         shard: ${{ fromJson(inputs.shards != 'null' && inputs.shards || format('[{{"n":"1 of 1","range":"{0}"}}]', inputs.codeunit_range)) }}
-    # Workflow, scripts and runner image (ci.yml) pinned to one bc-linux commit (branch pin-89312e8-publish-once: the previous pin plus only the prebuilt-database restore #187 and #284); shard_slim and shard use the same one.
-    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@b1d553bd533df6d89e98b1643b42934c8ba20306
+    # Workflow, scripts and runner image (ci.yml) pinned to one bc-linux master commit: it restores a prebuilt database (PR 288) and skips every app that database already has (PR 289). shard_slim and shard use the same pin.
+    uses: aldevtools/MsDyn365Bc.On.Linux/.github/workflows/bc-test-from-source.yml@a249bcc9cc092ef000ec5f981387675ee6d75555
     with:
-      bc_linux_ref:           "b1d553bd533df6d89e98b1643b42934c8ba20306"
+      bc_linux_ref:           "a249bcc9cc092ef000ec5f981387675ee6d75555"
       runner_image:           ${{ inputs.runner_image }}
       bc_version:             ${{ inputs.bc_version }}
       bc_country:             ${{ inputs.bc_country }}
@@ -190,6 +225,16 @@ jobs:
       extra_apps:             ${{ inputs.extra_apps }}
       server_settings:        ${{ inputs.server_settings }}
       sql_memory_limit_mb:    ${{ inputs.sql_memory_limit_mb }}
+      # The corpus tests assume ONE service session for the whole leg (same session, login rows, registration rows). With
+      # altool_transport auto, a hub that is not ready in 15 s (the first connection after a restored base database) made bc-linux
+      # run every codeunit in its own session instead, and ~30 tests failed on state (BC 28.5 shard 3, run 50092806999). `hub` has no
+      # fallback: a failed connection fails the job, and a re-run runs the leg in one session.
+      altool_transport:       hub
+      # Publish once: restore the base database and publish only the apps this leg lists after the base apps (all of them when the base failed).
+      database_bak_artifact:  ${{ inputs.base_database }}
+      skip_publish_app_ids:   ${{ inputs.base_database != '' && needs.base_plan.outputs.ids || '' }}
+      # The full app needs more memory at its publish than the runner has (add-swap.sh says how much).
+      pre_compile_script:     bash .github/scripts/add-swap.sh
 
   test:
     needs: [slim_check, drop_slim_results, shard]
