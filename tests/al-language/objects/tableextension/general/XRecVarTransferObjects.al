@@ -3,6 +3,7 @@
 // logs Rec and xRec, then runs the armed nested act on a record that reaches the codeunit procedure by var (or by value as a neighbor):
 // a local record of the calling procedure, the trigger's own Rec, either one handed through a second procedure. The act runs once.
 // BC versions: 27, 28, 29
+// local object: the row the outer and the nested statements write; no shared fixture has a table with a table extension that logs Rec and xRec.
 table 86470 "LT XRV Row"
 {
     DataClassification = SystemMetadata;
@@ -91,6 +92,7 @@ table 86470 "LT XRV Row"
     end;
 }
 
+// local object: the before, on and after triggers of the outer statement log Rec and xRec; no shared fixture carries them.
 tableextension 86471 "LT XRV Row Ext" extends "LT XRV Row"
 {
     trigger OnBeforeInsert()
@@ -310,6 +312,7 @@ tableextension 86471 "LT XRV Row Ext" extends "LT XRV Row"
     end;
 }
 
+// local object: collects the lines the triggers write, in order, for the tests to compare.
 codeunit 86472 "LT XRV Log"
 {
     SingleInstance = true;
@@ -357,6 +360,7 @@ codeunit 86472 "LT XRV Log"
 
 // What the next test runs: the trigger that hosts the nested act (once), the outer statement, where the record comes from, how it is
 // handed on, how many procedures it passes, the nested statement, the row it targets and its RunTrigger value.
+// local object: arms one nested statement for one trigger, one use per arm.
 codeunit 86473 "LT XRV Setup"
 {
     SingleInstance = true;
@@ -445,6 +449,7 @@ codeunit 86473 "LT XRV Setup"
     end;
 }
 
+// local object: the procedures that receive the record by var or by value and run the nested statement.
 codeunit 86474 "LT XRV Nest"
 {
     procedure RunLocal(Where: Text; R: Record "LT XRV Row")
@@ -609,6 +614,7 @@ codeunit 86474 "LT XRV Nest"
     end;
 }
 
+// local object: runs the outer statement as a codeunit, so an error is caught by Codeunit.Run.
 codeunit 86475 "LT XRV Outer"
 {
     trigger OnRun()

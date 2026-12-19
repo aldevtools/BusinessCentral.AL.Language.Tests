@@ -9,9 +9,16 @@
 //   Insert, Modify, Delete or Rename (RunTrigger true; false as a neighbor for Insert, Modify and Delete) on the same row as the outer
 //   statement or on another row, run once in the second or third procedure. The procedure sets the value of the record to 'put' first.
 //   Every trigger logs Rec and xRec before and after the nested act; d0 lines are the outer statement, d1 lines the nested one.
-// Facts (268 cells, measured in a standalone app, the same on BC 27.5, 28.5 and 29.0):
+//   Cells: the extension's on trigger (E, 44 cells per outer statement) has the whole grid: the four nested statements on the same
+//   and on another row, L and R, V and B, one and two procedures, RunTrigger false for Insert, Modify and Delete. The table's own
+//   trigger (T) and the extension's before (EB) and after (EA) triggers have, per outer statement, 8 cells of the nested statement of
+//   the outer's own kind (same and another row, L and R, V and B, one procedure) and 6 cells of each of the three other nested
+//   statements (another row, L and R, by var, one procedure, RunTrigger true): 72 of them in all. Hops 2 and RunTrigger false are
+//   measured on E only.
+// Facts (340 cells, measured in a standalone app, the same on BC 27.5, 28.5 and 29.0):
 //   1. The triggers of a nested Insert, Modify or Delete run for the nested row with Rec = xRec = the buffer of the record at the call, whether
-//      the record is a local record or the trigger's own Rec, handed on by var or by value, through one procedure or two.
+//      the record is a local record or the trigger's own Rec, handed on by var or by value, through one procedure or two, and whichever
+//      trigger runs the nested statement: the table's own, or the extension's before, on or after trigger of Insert, Modify, Delete or Rename.
 //   2. A nested Rename runs its triggers with Rec = the new key and xRec = the old key, both with the value the record held at the call.
 //   3. With RunTrigger false the nested statement runs no trigger and still changes the table.
 //   4. A record handed by var is the same variable in the caller: what the procedure assigns, fetches with Get or changes with Rename is
@@ -26,6 +33,7 @@
 //      DB:RecordChanged. Local records, records by value and records handed through two procedures give the same outcome as one var hop.
 // BC versions: 27, 28, 29
 
+// local object: the test codeunit of the objects in XRecVarTransferObjects.al.
 codeunit 86476 "LT XRV Var Tests"
 {
     Subtype = Test;
@@ -70,6 +78,8 @@ codeunit 86476 "LT XRV Var Tests"
                 Rows += Row.K + '/' + Row.V + ';';
             until Row.Next() = 0;
         Observer.Observe('rows', Rows);
+        Row.DeleteAll();
+        Commit();
     end;
 
     [Test]
@@ -9000,7 +9010,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('TI', 1, false, true, 1, 2, true, true, 'NEW');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l3', 'd0 T.OnInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l4', 'd1 N before OLD2/inner');
+        Observer.Expect('l5', 'd1 M in OLD2/inner');
+        Observer.Expect('l6', 'd1 E.OnBeforeModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 E.OnBeforeModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 T.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 T.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 E.OnAfterModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 E.OnAfterModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 M out OLD2/put');
+        Observer.Expect('l15', 'd1 N after OLD2/put');
+        Observer.Expect('l16', 'd0 T.OnInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l17', 'd0 E.OnInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l18', 'd0 E.OnInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l19', 'd0 E.OnAfterInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l20', 'd0 E.OnAfterInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('rows', 'NEW/buf;OLD/stored;OLD2/put;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9011,7 +9044,32 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('TI', 1, true, true, 1, 2, true, true, 'NEW');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('err|text', 'The record in table LT XRV Row already exists. Identification fields and values: K=''OLD2''');
+        Observer.Expect('err|code', 'DB:RecordExists');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l3', 'd0 T.OnInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l4', 'd1 R before OLD2/inner');
+        Observer.Expect('l5', 'd1 M in OLD2/inner');
+        Observer.Expect('l6', 'd1 E.OnBeforeModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 E.OnBeforeModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 T.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 T.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 E.OnAfterModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 E.OnAfterModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 M out OLD2/put');
+        Observer.Expect('l15', 'd1 R after OLD2/put');
+        Observer.Expect('l16', 'd0 T.OnInsert after R=OLD2/put X=NEW/buf');
+        Observer.Expect('l17', 'd0 E.OnInsert R=OLD2/put X=NEW/buf');
+        Observer.Expect('l18', 'd0 E.OnInsert after R=OLD2/put X=NEW/buf');
+        Observer.Expect('l19', 'd0 E.OnAfterInsert R=OLD2/put X=NEW/buf');
+        Observer.Expect('l20', 'd0 E.OnAfterInsert after R=OLD2/put X=NEW/buf');
+        Observer.Expect('rows', 'OLD/stored;OLD2/stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9022,7 +9080,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('TI', 1, false, true, 1, 3, true, true, 'NEW');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l3', 'd0 T.OnInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l4', 'd1 N before OLD2/stored2');
+        Observer.Expect('l5', 'd1 M in OLD2/stored2');
+        Observer.Expect('l6', 'd1 E.OnBeforeDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 E.OnBeforeDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 T.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 T.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 E.OnAfterDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 E.OnAfterDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 M out OLD2/put');
+        Observer.Expect('l15', 'd1 N after OLD2/put');
+        Observer.Expect('l16', 'd0 T.OnInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l17', 'd0 E.OnInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l18', 'd0 E.OnInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l19', 'd0 E.OnAfterInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l20', 'd0 E.OnAfterInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('rows', 'NEW/buf;OLD/stored;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9033,7 +9114,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('TI', 1, true, true, 1, 3, true, true, 'NEW');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l3', 'd0 T.OnInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l4', 'd1 R before OLD2/stored2');
+        Observer.Expect('l5', 'd1 M in OLD2/stored2');
+        Observer.Expect('l6', 'd1 E.OnBeforeDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 E.OnBeforeDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 T.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 T.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 E.OnAfterDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 E.OnAfterDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 M out OLD2/put');
+        Observer.Expect('l15', 'd1 R after OLD2/put');
+        Observer.Expect('l16', 'd0 T.OnInsert after R=OLD2/put X=NEW/buf');
+        Observer.Expect('l17', 'd0 E.OnInsert R=OLD2/put X=NEW/buf');
+        Observer.Expect('l18', 'd0 E.OnInsert after R=OLD2/put X=NEW/buf');
+        Observer.Expect('l19', 'd0 E.OnAfterInsert R=OLD2/put X=NEW/buf');
+        Observer.Expect('l20', 'd0 E.OnAfterInsert after R=OLD2/put X=NEW/buf');
+        Observer.Expect('rows', 'OLD/stored;OLD2/put;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9044,7 +9148,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('TI', 1, false, true, 1, 4, true, true, 'NEW');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l3', 'd0 T.OnInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l4', 'd1 N before OLD2/stored2');
+        Observer.Expect('l5', 'd1 M in OLD2/stored2');
+        Observer.Expect('l6', 'd1 E.OnBeforeRename R=IN/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 E.OnBeforeRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 T.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 T.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 E.OnAfterRename R=IN/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 E.OnAfterRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 M out IN/put');
+        Observer.Expect('l15', 'd1 N after IN/put');
+        Observer.Expect('l16', 'd0 T.OnInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l17', 'd0 E.OnInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l18', 'd0 E.OnInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l19', 'd0 E.OnAfterInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l20', 'd0 E.OnAfterInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('rows', 'IN/put;NEW/buf;OLD/stored;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9055,7 +9182,32 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('TI', 1, true, true, 1, 4, true, true, 'NEW');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('err|text', 'The record in table LT XRV Row already exists. Identification fields and values: K=''IN''');
+        Observer.Expect('err|code', 'DB:RecordExists');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l3', 'd0 T.OnInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l4', 'd1 R before OLD2/stored2');
+        Observer.Expect('l5', 'd1 M in OLD2/stored2');
+        Observer.Expect('l6', 'd1 E.OnBeforeRename R=IN/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 E.OnBeforeRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 T.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 T.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 E.OnAfterRename R=IN/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 E.OnAfterRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 M out IN/put');
+        Observer.Expect('l15', 'd1 R after IN/put');
+        Observer.Expect('l16', 'd0 T.OnInsert after R=IN/put X=OLD2/put');
+        Observer.Expect('l17', 'd0 E.OnInsert R=IN/put X=OLD2/put');
+        Observer.Expect('l18', 'd0 E.OnInsert after R=IN/put X=OLD2/put');
+        Observer.Expect('l19', 'd0 E.OnAfterInsert R=IN/put X=OLD2/put');
+        Observer.Expect('l20', 'd0 E.OnAfterInsert after R=IN/put X=OLD2/put');
+        Observer.Expect('rows', 'OLD/stored;OLD2/stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9066,7 +9218,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('TM', 2, false, true, 1, 1, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l3', 'd0 T.OnModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l4', 'd1 N before IN/inner');
+        Observer.Expect('l5', 'd1 M in IN/inner');
+        Observer.Expect('l6', 'd1 E.OnBeforeInsert R=IN/put X=IN/put');
+        Observer.Expect('l7', 'd1 E.OnBeforeInsert after R=IN/put X=IN/put');
+        Observer.Expect('l8', 'd1 T.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l9', 'd1 T.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l10', 'd1 E.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l11', 'd1 E.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l12', 'd1 E.OnAfterInsert R=IN/put X=IN/put');
+        Observer.Expect('l13', 'd1 E.OnAfterInsert after R=IN/put X=IN/put');
+        Observer.Expect('l14', 'd1 M out IN/put');
+        Observer.Expect('l15', 'd1 N after IN/put');
+        Observer.Expect('l16', 'd0 T.OnModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l17', 'd0 E.OnModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l18', 'd0 E.OnModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l19', 'd0 E.OnAfterModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l20', 'd0 E.OnAfterModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('rows', 'IN/put;OLD/buf;OLD2/stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9077,7 +9252,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('TM', 2, true, true, 1, 1, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l3', 'd0 T.OnModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l4', 'd1 R before IN/inner');
+        Observer.Expect('l5', 'd1 M in IN/inner');
+        Observer.Expect('l6', 'd1 E.OnBeforeInsert R=IN/put X=IN/put');
+        Observer.Expect('l7', 'd1 E.OnBeforeInsert after R=IN/put X=IN/put');
+        Observer.Expect('l8', 'd1 T.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l9', 'd1 T.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l10', 'd1 E.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l11', 'd1 E.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l12', 'd1 E.OnAfterInsert R=IN/put X=IN/put');
+        Observer.Expect('l13', 'd1 E.OnAfterInsert after R=IN/put X=IN/put');
+        Observer.Expect('l14', 'd1 M out IN/put');
+        Observer.Expect('l15', 'd1 R after IN/put');
+        Observer.Expect('l16', 'd0 T.OnModify after R=IN/put X=OLD/buf');
+        Observer.Expect('l17', 'd0 E.OnModify R=IN/put X=OLD/buf');
+        Observer.Expect('l18', 'd0 E.OnModify after R=IN/put X=OLD/buf');
+        Observer.Expect('l19', 'd0 E.OnAfterModify R=IN/put X=OLD/buf');
+        Observer.Expect('l20', 'd0 E.OnAfterModify after R=IN/put X=OLD/buf');
+        Observer.Expect('rows', 'IN/put;OLD/stored;OLD2/stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9088,7 +9286,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('TM', 2, false, true, 1, 3, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l3', 'd0 T.OnModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l4', 'd1 N before OLD2/stored2');
+        Observer.Expect('l5', 'd1 M in OLD2/stored2');
+        Observer.Expect('l6', 'd1 E.OnBeforeDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 E.OnBeforeDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 T.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 T.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 E.OnAfterDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 E.OnAfterDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 M out OLD2/put');
+        Observer.Expect('l15', 'd1 N after OLD2/put');
+        Observer.Expect('l16', 'd0 T.OnModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l17', 'd0 E.OnModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l18', 'd0 E.OnModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l19', 'd0 E.OnAfterModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l20', 'd0 E.OnAfterModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('rows', 'OLD/buf;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9099,7 +9320,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('TM', 2, true, true, 1, 3, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('err|text', 'The LT XRV Row does not exist. Identification fields and values: K=''OLD2''');
+        Observer.Expect('err|code', 'DB:RecordNotFound');
+        Observer.Expect('lines', '18');
+        Observer.Expect('l1', 'd0 E.OnBeforeModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l3', 'd0 T.OnModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l4', 'd1 R before OLD2/stored2');
+        Observer.Expect('l5', 'd1 M in OLD2/stored2');
+        Observer.Expect('l6', 'd1 E.OnBeforeDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 E.OnBeforeDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 T.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 T.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 E.OnAfterDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 E.OnAfterDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 M out OLD2/put');
+        Observer.Expect('l15', 'd1 R after OLD2/put');
+        Observer.Expect('l16', 'd0 T.OnModify after R=OLD2/put X=OLD/buf');
+        Observer.Expect('l17', 'd0 E.OnModify R=OLD2/put X=OLD/buf');
+        Observer.Expect('l18', 'd0 E.OnModify after R=OLD2/put X=OLD/buf');
+        Observer.Expect('rows', 'OLD/stored;OLD2/stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9110,7 +9354,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('TM', 2, false, true, 1, 4, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l3', 'd0 T.OnModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l4', 'd1 N before OLD2/stored2');
+        Observer.Expect('l5', 'd1 M in OLD2/stored2');
+        Observer.Expect('l6', 'd1 E.OnBeforeRename R=IN/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 E.OnBeforeRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 T.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 T.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 E.OnAfterRename R=IN/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 E.OnAfterRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 M out IN/put');
+        Observer.Expect('l15', 'd1 N after IN/put');
+        Observer.Expect('l16', 'd0 T.OnModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l17', 'd0 E.OnModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l18', 'd0 E.OnModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l19', 'd0 E.OnAfterModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l20', 'd0 E.OnAfterModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('rows', 'IN/put;OLD/buf;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9121,7 +9388,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('TM', 2, true, true, 1, 4, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l3', 'd0 T.OnModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l4', 'd1 R before OLD2/stored2');
+        Observer.Expect('l5', 'd1 M in OLD2/stored2');
+        Observer.Expect('l6', 'd1 E.OnBeforeRename R=IN/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 E.OnBeforeRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 T.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 T.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 E.OnAfterRename R=IN/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 E.OnAfterRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 M out IN/put');
+        Observer.Expect('l15', 'd1 R after IN/put');
+        Observer.Expect('l16', 'd0 T.OnModify after R=IN/put X=OLD2/put');
+        Observer.Expect('l17', 'd0 E.OnModify R=IN/put X=OLD2/put');
+        Observer.Expect('l18', 'd0 E.OnModify after R=IN/put X=OLD2/put');
+        Observer.Expect('l19', 'd0 E.OnAfterModify R=IN/put X=OLD2/put');
+        Observer.Expect('l20', 'd0 E.OnAfterModify after R=IN/put X=OLD2/put');
+        Observer.Expect('rows', 'IN/put;OLD/stored;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9132,7 +9422,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('TD', 3, false, true, 1, 1, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l3', 'd0 T.OnDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l4', 'd1 N before IN/inner');
+        Observer.Expect('l5', 'd1 M in IN/inner');
+        Observer.Expect('l6', 'd1 E.OnBeforeInsert R=IN/put X=IN/put');
+        Observer.Expect('l7', 'd1 E.OnBeforeInsert after R=IN/put X=IN/put');
+        Observer.Expect('l8', 'd1 T.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l9', 'd1 T.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l10', 'd1 E.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l11', 'd1 E.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l12', 'd1 E.OnAfterInsert R=IN/put X=IN/put');
+        Observer.Expect('l13', 'd1 E.OnAfterInsert after R=IN/put X=IN/put');
+        Observer.Expect('l14', 'd1 M out IN/put');
+        Observer.Expect('l15', 'd1 N after IN/put');
+        Observer.Expect('l16', 'd0 T.OnDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l17', 'd0 E.OnDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l18', 'd0 E.OnDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l19', 'd0 E.OnAfterDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l20', 'd0 E.OnAfterDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('rows', 'IN/put;OLD2/stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9143,7 +9456,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('TD', 3, true, true, 1, 1, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l3', 'd0 T.OnDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l4', 'd1 R before IN/inner');
+        Observer.Expect('l5', 'd1 M in IN/inner');
+        Observer.Expect('l6', 'd1 E.OnBeforeInsert R=IN/put X=IN/put');
+        Observer.Expect('l7', 'd1 E.OnBeforeInsert after R=IN/put X=IN/put');
+        Observer.Expect('l8', 'd1 T.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l9', 'd1 T.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l10', 'd1 E.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l11', 'd1 E.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l12', 'd1 E.OnAfterInsert R=IN/put X=IN/put');
+        Observer.Expect('l13', 'd1 E.OnAfterInsert after R=IN/put X=IN/put');
+        Observer.Expect('l14', 'd1 M out IN/put');
+        Observer.Expect('l15', 'd1 R after IN/put');
+        Observer.Expect('l16', 'd0 T.OnDelete after R=IN/put X=OLD/buf');
+        Observer.Expect('l17', 'd0 E.OnDelete R=IN/put X=OLD/buf');
+        Observer.Expect('l18', 'd0 E.OnDelete after R=IN/put X=OLD/buf');
+        Observer.Expect('l19', 'd0 E.OnAfterDelete R=IN/put X=OLD/buf');
+        Observer.Expect('l20', 'd0 E.OnAfterDelete after R=IN/put X=OLD/buf');
+        Observer.Expect('rows', 'OLD/stored;OLD2/stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9154,7 +9490,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('TD', 3, false, true, 1, 2, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l3', 'd0 T.OnDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l4', 'd1 N before OLD2/inner');
+        Observer.Expect('l5', 'd1 M in OLD2/inner');
+        Observer.Expect('l6', 'd1 E.OnBeforeModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 E.OnBeforeModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 T.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 T.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 E.OnAfterModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 E.OnAfterModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 M out OLD2/put');
+        Observer.Expect('l15', 'd1 N after OLD2/put');
+        Observer.Expect('l16', 'd0 T.OnDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l17', 'd0 E.OnDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l18', 'd0 E.OnDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l19', 'd0 E.OnAfterDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l20', 'd0 E.OnAfterDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('rows', 'OLD2/put;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9165,7 +9524,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('TD', 3, true, true, 1, 2, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l3', 'd0 T.OnDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l4', 'd1 R before OLD2/inner');
+        Observer.Expect('l5', 'd1 M in OLD2/inner');
+        Observer.Expect('l6', 'd1 E.OnBeforeModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 E.OnBeforeModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 T.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 T.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 E.OnAfterModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 E.OnAfterModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 M out OLD2/put');
+        Observer.Expect('l15', 'd1 R after OLD2/put');
+        Observer.Expect('l16', 'd0 T.OnDelete after R=OLD2/put X=OLD/buf');
+        Observer.Expect('l17', 'd0 E.OnDelete R=OLD2/put X=OLD/buf');
+        Observer.Expect('l18', 'd0 E.OnDelete after R=OLD2/put X=OLD/buf');
+        Observer.Expect('l19', 'd0 E.OnAfterDelete R=OLD2/put X=OLD/buf');
+        Observer.Expect('l20', 'd0 E.OnAfterDelete after R=OLD2/put X=OLD/buf');
+        Observer.Expect('rows', 'OLD/stored;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9176,7 +9558,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('TD', 3, false, true, 1, 4, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l3', 'd0 T.OnDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l4', 'd1 N before OLD2/stored2');
+        Observer.Expect('l5', 'd1 M in OLD2/stored2');
+        Observer.Expect('l6', 'd1 E.OnBeforeRename R=IN/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 E.OnBeforeRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 T.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 T.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 E.OnAfterRename R=IN/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 E.OnAfterRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 M out IN/put');
+        Observer.Expect('l15', 'd1 N after IN/put');
+        Observer.Expect('l16', 'd0 T.OnDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l17', 'd0 E.OnDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l18', 'd0 E.OnDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l19', 'd0 E.OnAfterDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l20', 'd0 E.OnAfterDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('rows', 'IN/put;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9187,7 +9592,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('TD', 3, true, true, 1, 4, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l3', 'd0 T.OnDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l4', 'd1 R before OLD2/stored2');
+        Observer.Expect('l5', 'd1 M in OLD2/stored2');
+        Observer.Expect('l6', 'd1 E.OnBeforeRename R=IN/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 E.OnBeforeRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 T.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 T.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 E.OnAfterRename R=IN/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 E.OnAfterRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 M out IN/put');
+        Observer.Expect('l15', 'd1 R after IN/put');
+        Observer.Expect('l16', 'd0 T.OnDelete after R=IN/put X=OLD2/put');
+        Observer.Expect('l17', 'd0 E.OnDelete R=IN/put X=OLD2/put');
+        Observer.Expect('l18', 'd0 E.OnDelete after R=IN/put X=OLD2/put');
+        Observer.Expect('l19', 'd0 E.OnAfterDelete R=IN/put X=OLD2/put');
+        Observer.Expect('l20', 'd0 E.OnAfterDelete after R=IN/put X=OLD2/put');
+        Observer.Expect('rows', 'OLD/stored;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9198,7 +9626,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('TR', 4, false, true, 1, 1, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l2', 'd0 E.OnBeforeRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l3', 'd0 T.OnRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l4', 'd1 N before IN/inner');
+        Observer.Expect('l5', 'd1 M in IN/inner');
+        Observer.Expect('l6', 'd1 E.OnBeforeInsert R=IN/put X=IN/put');
+        Observer.Expect('l7', 'd1 E.OnBeforeInsert after R=IN/put X=IN/put');
+        Observer.Expect('l8', 'd1 T.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l9', 'd1 T.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l10', 'd1 E.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l11', 'd1 E.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l12', 'd1 E.OnAfterInsert R=IN/put X=IN/put');
+        Observer.Expect('l13', 'd1 E.OnAfterInsert after R=IN/put X=IN/put');
+        Observer.Expect('l14', 'd1 M out IN/put');
+        Observer.Expect('l15', 'd1 N after IN/put');
+        Observer.Expect('l16', 'd0 T.OnRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l17', 'd0 E.OnRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l18', 'd0 E.OnRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l19', 'd0 E.OnAfterRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l20', 'd0 E.OnAfterRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('rows', 'IN/put;OLD2/stored2;REN/stored;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9209,7 +9660,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('TR', 4, true, true, 1, 1, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('err|text', 'The record in table LT XRV Row already exists. Identification fields and values: K=''IN''');
+        Observer.Expect('err|code', 'DB:RecordExists');
+        Observer.Expect('lines', '18');
+        Observer.Expect('l1', 'd0 E.OnBeforeRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l2', 'd0 E.OnBeforeRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l3', 'd0 T.OnRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l4', 'd1 R before IN/inner');
+        Observer.Expect('l5', 'd1 M in IN/inner');
+        Observer.Expect('l6', 'd1 E.OnBeforeInsert R=IN/put X=IN/put');
+        Observer.Expect('l7', 'd1 E.OnBeforeInsert after R=IN/put X=IN/put');
+        Observer.Expect('l8', 'd1 T.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l9', 'd1 T.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l10', 'd1 E.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l11', 'd1 E.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l12', 'd1 E.OnAfterInsert R=IN/put X=IN/put');
+        Observer.Expect('l13', 'd1 E.OnAfterInsert after R=IN/put X=IN/put');
+        Observer.Expect('l14', 'd1 M out IN/put');
+        Observer.Expect('l15', 'd1 R after IN/put');
+        Observer.Expect('l16', 'd0 T.OnRename after R=IN/put X=OLD/stored');
+        Observer.Expect('l17', 'd0 E.OnRename R=IN/put X=OLD/stored');
+        Observer.Expect('l18', 'd0 E.OnRename after R=IN/put X=OLD/stored');
+        Observer.Expect('rows', 'OLD/stored;OLD2/stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9220,7 +9694,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('TR', 4, false, true, 1, 2, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l2', 'd0 E.OnBeforeRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l3', 'd0 T.OnRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l4', 'd1 N before OLD2/inner');
+        Observer.Expect('l5', 'd1 M in OLD2/inner');
+        Observer.Expect('l6', 'd1 E.OnBeforeModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 E.OnBeforeModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 T.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 T.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 E.OnAfterModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 E.OnAfterModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 M out OLD2/put');
+        Observer.Expect('l15', 'd1 N after OLD2/put');
+        Observer.Expect('l16', 'd0 T.OnRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l17', 'd0 E.OnRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l18', 'd0 E.OnRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l19', 'd0 E.OnAfterRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l20', 'd0 E.OnAfterRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('rows', 'OLD2/put;REN/stored;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9231,7 +9728,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('TR', 4, true, true, 1, 2, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('err|text', 'The record in table LT XRV Row already exists. Identification fields and values: K=''OLD2''');
+        Observer.Expect('err|code', 'DB:RecordExists');
+        Observer.Expect('lines', '18');
+        Observer.Expect('l1', 'd0 E.OnBeforeRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l2', 'd0 E.OnBeforeRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l3', 'd0 T.OnRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l4', 'd1 R before OLD2/inner');
+        Observer.Expect('l5', 'd1 M in OLD2/inner');
+        Observer.Expect('l6', 'd1 E.OnBeforeModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 E.OnBeforeModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 T.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 T.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 E.OnAfterModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 E.OnAfterModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 M out OLD2/put');
+        Observer.Expect('l15', 'd1 R after OLD2/put');
+        Observer.Expect('l16', 'd0 T.OnRename after R=OLD2/put X=OLD/stored');
+        Observer.Expect('l17', 'd0 E.OnRename R=OLD2/put X=OLD/stored');
+        Observer.Expect('l18', 'd0 E.OnRename after R=OLD2/put X=OLD/stored');
+        Observer.Expect('rows', 'OLD/stored;OLD2/stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9242,7 +9762,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('TR', 4, false, true, 1, 3, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l2', 'd0 E.OnBeforeRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l3', 'd0 T.OnRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l4', 'd1 N before OLD2/stored2');
+        Observer.Expect('l5', 'd1 M in OLD2/stored2');
+        Observer.Expect('l6', 'd1 E.OnBeforeDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 E.OnBeforeDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 T.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 T.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 E.OnAfterDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 E.OnAfterDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 M out OLD2/put');
+        Observer.Expect('l15', 'd1 N after OLD2/put');
+        Observer.Expect('l16', 'd0 T.OnRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l17', 'd0 E.OnRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l18', 'd0 E.OnRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l19', 'd0 E.OnAfterRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l20', 'd0 E.OnAfterRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('rows', 'REN/stored;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9253,7 +9796,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('TR', 4, true, true, 1, 3, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l2', 'd0 E.OnBeforeRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l3', 'd0 T.OnRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l4', 'd1 R before OLD2/stored2');
+        Observer.Expect('l5', 'd1 M in OLD2/stored2');
+        Observer.Expect('l6', 'd1 E.OnBeforeDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 E.OnBeforeDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 T.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 T.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 E.OnAfterDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 E.OnAfterDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 M out OLD2/put');
+        Observer.Expect('l15', 'd1 R after OLD2/put');
+        Observer.Expect('l16', 'd0 T.OnRename after R=OLD2/put X=OLD/stored');
+        Observer.Expect('l17', 'd0 E.OnRename R=OLD2/put X=OLD/stored');
+        Observer.Expect('l18', 'd0 E.OnRename after R=OLD2/put X=OLD/stored');
+        Observer.Expect('l19', 'd0 E.OnAfterRename R=OLD2/put X=OLD/stored');
+        Observer.Expect('l20', 'd0 E.OnAfterRename after R=OLD2/put X=OLD/stored');
+        Observer.Expect('rows', 'OLD2/put;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9264,7 +9830,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EBI', 1, false, true, 1, 2, true, true, 'NEW');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l2', 'd1 N before OLD2/inner');
+        Observer.Expect('l3', 'd1 M in OLD2/inner');
+        Observer.Expect('l4', 'd1 E.OnBeforeModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l5', 'd1 E.OnBeforeModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l6', 'd1 T.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 T.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 E.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 E.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnAfterModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnAfterModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 M out OLD2/put');
+        Observer.Expect('l13', 'd1 N after OLD2/put');
+        Observer.Expect('l14', 'd0 E.OnBeforeInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l15', 'd0 T.OnInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l16', 'd0 T.OnInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l17', 'd0 E.OnInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l18', 'd0 E.OnInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l19', 'd0 E.OnAfterInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l20', 'd0 E.OnAfterInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('rows', 'NEW/buf;OLD/stored;OLD2/put;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9275,7 +9864,32 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EBI', 1, true, true, 1, 2, true, true, 'NEW');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('err|text', 'The record in table LT XRV Row already exists. Identification fields and values: K=''OLD2''');
+        Observer.Expect('err|code', 'DB:RecordExists');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l2', 'd1 R before OLD2/inner');
+        Observer.Expect('l3', 'd1 M in OLD2/inner');
+        Observer.Expect('l4', 'd1 E.OnBeforeModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l5', 'd1 E.OnBeforeModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l6', 'd1 T.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 T.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 E.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 E.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnAfterModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnAfterModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 M out OLD2/put');
+        Observer.Expect('l13', 'd1 R after OLD2/put');
+        Observer.Expect('l14', 'd0 E.OnBeforeInsert after R=OLD2/put X=NEW/buf');
+        Observer.Expect('l15', 'd0 T.OnInsert R=OLD2/put X=NEW/buf');
+        Observer.Expect('l16', 'd0 T.OnInsert after R=OLD2/put X=NEW/buf');
+        Observer.Expect('l17', 'd0 E.OnInsert R=OLD2/put X=NEW/buf');
+        Observer.Expect('l18', 'd0 E.OnInsert after R=OLD2/put X=NEW/buf');
+        Observer.Expect('l19', 'd0 E.OnAfterInsert R=OLD2/put X=NEW/buf');
+        Observer.Expect('l20', 'd0 E.OnAfterInsert after R=OLD2/put X=NEW/buf');
+        Observer.Expect('rows', 'OLD/stored;OLD2/stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9286,7 +9900,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EBI', 1, false, true, 1, 3, true, true, 'NEW');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l2', 'd1 N before OLD2/stored2');
+        Observer.Expect('l3', 'd1 M in OLD2/stored2');
+        Observer.Expect('l4', 'd1 E.OnBeforeDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l5', 'd1 E.OnBeforeDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l6', 'd1 T.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 T.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 E.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 E.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnAfterDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnAfterDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 M out OLD2/put');
+        Observer.Expect('l13', 'd1 N after OLD2/put');
+        Observer.Expect('l14', 'd0 E.OnBeforeInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l15', 'd0 T.OnInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l16', 'd0 T.OnInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l17', 'd0 E.OnInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l18', 'd0 E.OnInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l19', 'd0 E.OnAfterInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l20', 'd0 E.OnAfterInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('rows', 'NEW/buf;OLD/stored;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9297,7 +9934,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EBI', 1, true, true, 1, 3, true, true, 'NEW');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l2', 'd1 R before OLD2/stored2');
+        Observer.Expect('l3', 'd1 M in OLD2/stored2');
+        Observer.Expect('l4', 'd1 E.OnBeforeDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l5', 'd1 E.OnBeforeDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l6', 'd1 T.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 T.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 E.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 E.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnAfterDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnAfterDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 M out OLD2/put');
+        Observer.Expect('l13', 'd1 R after OLD2/put');
+        Observer.Expect('l14', 'd0 E.OnBeforeInsert after R=OLD2/put X=NEW/buf');
+        Observer.Expect('l15', 'd0 T.OnInsert R=OLD2/put X=NEW/buf');
+        Observer.Expect('l16', 'd0 T.OnInsert after R=OLD2/put X=NEW/buf');
+        Observer.Expect('l17', 'd0 E.OnInsert R=OLD2/put X=NEW/buf');
+        Observer.Expect('l18', 'd0 E.OnInsert after R=OLD2/put X=NEW/buf');
+        Observer.Expect('l19', 'd0 E.OnAfterInsert R=OLD2/put X=NEW/buf');
+        Observer.Expect('l20', 'd0 E.OnAfterInsert after R=OLD2/put X=NEW/buf');
+        Observer.Expect('rows', 'OLD/stored;OLD2/put;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9308,7 +9968,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EBI', 1, false, true, 1, 4, true, true, 'NEW');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l2', 'd1 N before OLD2/stored2');
+        Observer.Expect('l3', 'd1 M in OLD2/stored2');
+        Observer.Expect('l4', 'd1 E.OnBeforeRename R=IN/put X=OLD2/put');
+        Observer.Expect('l5', 'd1 E.OnBeforeRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l6', 'd1 T.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 T.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 E.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 E.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnAfterRename R=IN/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnAfterRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 M out IN/put');
+        Observer.Expect('l13', 'd1 N after IN/put');
+        Observer.Expect('l14', 'd0 E.OnBeforeInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l15', 'd0 T.OnInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l16', 'd0 T.OnInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l17', 'd0 E.OnInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l18', 'd0 E.OnInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l19', 'd0 E.OnAfterInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l20', 'd0 E.OnAfterInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('rows', 'IN/put;NEW/buf;OLD/stored;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9319,7 +10002,32 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EBI', 1, true, true, 1, 4, true, true, 'NEW');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('err|text', 'The record in table LT XRV Row already exists. Identification fields and values: K=''IN''');
+        Observer.Expect('err|code', 'DB:RecordExists');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l2', 'd1 R before OLD2/stored2');
+        Observer.Expect('l3', 'd1 M in OLD2/stored2');
+        Observer.Expect('l4', 'd1 E.OnBeforeRename R=IN/put X=OLD2/put');
+        Observer.Expect('l5', 'd1 E.OnBeforeRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l6', 'd1 T.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 T.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 E.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 E.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnAfterRename R=IN/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnAfterRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 M out IN/put');
+        Observer.Expect('l13', 'd1 R after IN/put');
+        Observer.Expect('l14', 'd0 E.OnBeforeInsert after R=IN/put X=OLD2/put');
+        Observer.Expect('l15', 'd0 T.OnInsert R=IN/put X=OLD2/put');
+        Observer.Expect('l16', 'd0 T.OnInsert after R=IN/put X=OLD2/put');
+        Observer.Expect('l17', 'd0 E.OnInsert R=IN/put X=OLD2/put');
+        Observer.Expect('l18', 'd0 E.OnInsert after R=IN/put X=OLD2/put');
+        Observer.Expect('l19', 'd0 E.OnAfterInsert R=IN/put X=OLD2/put');
+        Observer.Expect('l20', 'd0 E.OnAfterInsert after R=IN/put X=OLD2/put');
+        Observer.Expect('rows', 'OLD/stored;OLD2/stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9330,7 +10038,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EBM', 2, false, true, 1, 1, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd1 N before IN/inner');
+        Observer.Expect('l3', 'd1 M in IN/inner');
+        Observer.Expect('l4', 'd1 E.OnBeforeInsert R=IN/put X=IN/put');
+        Observer.Expect('l5', 'd1 E.OnBeforeInsert after R=IN/put X=IN/put');
+        Observer.Expect('l6', 'd1 T.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l7', 'd1 T.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l8', 'd1 E.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l9', 'd1 E.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l10', 'd1 E.OnAfterInsert R=IN/put X=IN/put');
+        Observer.Expect('l11', 'd1 E.OnAfterInsert after R=IN/put X=IN/put');
+        Observer.Expect('l12', 'd1 M out IN/put');
+        Observer.Expect('l13', 'd1 N after IN/put');
+        Observer.Expect('l14', 'd0 E.OnBeforeModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l15', 'd0 T.OnModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l16', 'd0 T.OnModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l17', 'd0 E.OnModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l18', 'd0 E.OnModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l19', 'd0 E.OnAfterModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l20', 'd0 E.OnAfterModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('rows', 'IN/put;OLD/buf;OLD2/stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9341,7 +10072,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EBM', 2, true, true, 1, 1, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd1 R before IN/inner');
+        Observer.Expect('l3', 'd1 M in IN/inner');
+        Observer.Expect('l4', 'd1 E.OnBeforeInsert R=IN/put X=IN/put');
+        Observer.Expect('l5', 'd1 E.OnBeforeInsert after R=IN/put X=IN/put');
+        Observer.Expect('l6', 'd1 T.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l7', 'd1 T.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l8', 'd1 E.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l9', 'd1 E.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l10', 'd1 E.OnAfterInsert R=IN/put X=IN/put');
+        Observer.Expect('l11', 'd1 E.OnAfterInsert after R=IN/put X=IN/put');
+        Observer.Expect('l12', 'd1 M out IN/put');
+        Observer.Expect('l13', 'd1 R after IN/put');
+        Observer.Expect('l14', 'd0 E.OnBeforeModify after R=IN/put X=OLD/buf');
+        Observer.Expect('l15', 'd0 T.OnModify R=IN/put X=OLD/buf');
+        Observer.Expect('l16', 'd0 T.OnModify after R=IN/put X=OLD/buf');
+        Observer.Expect('l17', 'd0 E.OnModify R=IN/put X=OLD/buf');
+        Observer.Expect('l18', 'd0 E.OnModify after R=IN/put X=OLD/buf');
+        Observer.Expect('l19', 'd0 E.OnAfterModify R=IN/put X=OLD/buf');
+        Observer.Expect('l20', 'd0 E.OnAfterModify after R=IN/put X=OLD/buf');
+        Observer.Expect('rows', 'IN/put;OLD/stored;OLD2/stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9352,7 +10106,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EBM', 2, false, true, 1, 3, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd1 N before OLD2/stored2');
+        Observer.Expect('l3', 'd1 M in OLD2/stored2');
+        Observer.Expect('l4', 'd1 E.OnBeforeDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l5', 'd1 E.OnBeforeDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l6', 'd1 T.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 T.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 E.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 E.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnAfterDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnAfterDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 M out OLD2/put');
+        Observer.Expect('l13', 'd1 N after OLD2/put');
+        Observer.Expect('l14', 'd0 E.OnBeforeModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l15', 'd0 T.OnModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l16', 'd0 T.OnModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l17', 'd0 E.OnModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l18', 'd0 E.OnModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l19', 'd0 E.OnAfterModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l20', 'd0 E.OnAfterModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('rows', 'OLD/buf;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9363,7 +10140,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EBM', 2, true, true, 1, 3, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('err|text', 'The LT XRV Row does not exist. Identification fields and values: K=''OLD2''');
+        Observer.Expect('err|code', 'DB:RecordNotFound');
+        Observer.Expect('lines', '18');
+        Observer.Expect('l1', 'd0 E.OnBeforeModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd1 R before OLD2/stored2');
+        Observer.Expect('l3', 'd1 M in OLD2/stored2');
+        Observer.Expect('l4', 'd1 E.OnBeforeDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l5', 'd1 E.OnBeforeDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l6', 'd1 T.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 T.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 E.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 E.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnAfterDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnAfterDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 M out OLD2/put');
+        Observer.Expect('l13', 'd1 R after OLD2/put');
+        Observer.Expect('l14', 'd0 E.OnBeforeModify after R=OLD2/put X=OLD/buf');
+        Observer.Expect('l15', 'd0 T.OnModify R=OLD2/put X=OLD/buf');
+        Observer.Expect('l16', 'd0 T.OnModify after R=OLD2/put X=OLD/buf');
+        Observer.Expect('l17', 'd0 E.OnModify R=OLD2/put X=OLD/buf');
+        Observer.Expect('l18', 'd0 E.OnModify after R=OLD2/put X=OLD/buf');
+        Observer.Expect('rows', 'OLD/stored;OLD2/stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9374,7 +10174,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EBM', 2, false, true, 1, 4, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd1 N before OLD2/stored2');
+        Observer.Expect('l3', 'd1 M in OLD2/stored2');
+        Observer.Expect('l4', 'd1 E.OnBeforeRename R=IN/put X=OLD2/put');
+        Observer.Expect('l5', 'd1 E.OnBeforeRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l6', 'd1 T.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 T.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 E.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 E.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnAfterRename R=IN/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnAfterRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 M out IN/put');
+        Observer.Expect('l13', 'd1 N after IN/put');
+        Observer.Expect('l14', 'd0 E.OnBeforeModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l15', 'd0 T.OnModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l16', 'd0 T.OnModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l17', 'd0 E.OnModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l18', 'd0 E.OnModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l19', 'd0 E.OnAfterModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l20', 'd0 E.OnAfterModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('rows', 'IN/put;OLD/buf;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9385,7 +10208,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EBM', 2, true, true, 1, 4, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd1 R before OLD2/stored2');
+        Observer.Expect('l3', 'd1 M in OLD2/stored2');
+        Observer.Expect('l4', 'd1 E.OnBeforeRename R=IN/put X=OLD2/put');
+        Observer.Expect('l5', 'd1 E.OnBeforeRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l6', 'd1 T.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 T.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 E.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 E.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnAfterRename R=IN/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnAfterRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 M out IN/put');
+        Observer.Expect('l13', 'd1 R after IN/put');
+        Observer.Expect('l14', 'd0 E.OnBeforeModify after R=IN/put X=OLD2/put');
+        Observer.Expect('l15', 'd0 T.OnModify R=IN/put X=OLD2/put');
+        Observer.Expect('l16', 'd0 T.OnModify after R=IN/put X=OLD2/put');
+        Observer.Expect('l17', 'd0 E.OnModify R=IN/put X=OLD2/put');
+        Observer.Expect('l18', 'd0 E.OnModify after R=IN/put X=OLD2/put');
+        Observer.Expect('l19', 'd0 E.OnAfterModify R=IN/put X=OLD2/put');
+        Observer.Expect('l20', 'd0 E.OnAfterModify after R=IN/put X=OLD2/put');
+        Observer.Expect('rows', 'IN/put;OLD/stored;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9396,7 +10242,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EBD', 3, false, true, 1, 1, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd1 N before IN/inner');
+        Observer.Expect('l3', 'd1 M in IN/inner');
+        Observer.Expect('l4', 'd1 E.OnBeforeInsert R=IN/put X=IN/put');
+        Observer.Expect('l5', 'd1 E.OnBeforeInsert after R=IN/put X=IN/put');
+        Observer.Expect('l6', 'd1 T.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l7', 'd1 T.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l8', 'd1 E.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l9', 'd1 E.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l10', 'd1 E.OnAfterInsert R=IN/put X=IN/put');
+        Observer.Expect('l11', 'd1 E.OnAfterInsert after R=IN/put X=IN/put');
+        Observer.Expect('l12', 'd1 M out IN/put');
+        Observer.Expect('l13', 'd1 N after IN/put');
+        Observer.Expect('l14', 'd0 E.OnBeforeDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l15', 'd0 T.OnDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l16', 'd0 T.OnDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l17', 'd0 E.OnDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l18', 'd0 E.OnDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l19', 'd0 E.OnAfterDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l20', 'd0 E.OnAfterDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('rows', 'IN/put;OLD2/stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9407,7 +10276,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EBD', 3, true, true, 1, 1, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd1 R before IN/inner');
+        Observer.Expect('l3', 'd1 M in IN/inner');
+        Observer.Expect('l4', 'd1 E.OnBeforeInsert R=IN/put X=IN/put');
+        Observer.Expect('l5', 'd1 E.OnBeforeInsert after R=IN/put X=IN/put');
+        Observer.Expect('l6', 'd1 T.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l7', 'd1 T.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l8', 'd1 E.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l9', 'd1 E.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l10', 'd1 E.OnAfterInsert R=IN/put X=IN/put');
+        Observer.Expect('l11', 'd1 E.OnAfterInsert after R=IN/put X=IN/put');
+        Observer.Expect('l12', 'd1 M out IN/put');
+        Observer.Expect('l13', 'd1 R after IN/put');
+        Observer.Expect('l14', 'd0 E.OnBeforeDelete after R=IN/put X=OLD/buf');
+        Observer.Expect('l15', 'd0 T.OnDelete R=IN/put X=OLD/buf');
+        Observer.Expect('l16', 'd0 T.OnDelete after R=IN/put X=OLD/buf');
+        Observer.Expect('l17', 'd0 E.OnDelete R=IN/put X=OLD/buf');
+        Observer.Expect('l18', 'd0 E.OnDelete after R=IN/put X=OLD/buf');
+        Observer.Expect('l19', 'd0 E.OnAfterDelete R=IN/put X=OLD/buf');
+        Observer.Expect('l20', 'd0 E.OnAfterDelete after R=IN/put X=OLD/buf');
+        Observer.Expect('rows', 'OLD/stored;OLD2/stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9418,7 +10310,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EBD', 3, false, true, 1, 2, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd1 N before OLD2/inner');
+        Observer.Expect('l3', 'd1 M in OLD2/inner');
+        Observer.Expect('l4', 'd1 E.OnBeforeModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l5', 'd1 E.OnBeforeModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l6', 'd1 T.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 T.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 E.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 E.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnAfterModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnAfterModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 M out OLD2/put');
+        Observer.Expect('l13', 'd1 N after OLD2/put');
+        Observer.Expect('l14', 'd0 E.OnBeforeDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l15', 'd0 T.OnDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l16', 'd0 T.OnDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l17', 'd0 E.OnDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l18', 'd0 E.OnDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l19', 'd0 E.OnAfterDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l20', 'd0 E.OnAfterDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('rows', 'OLD2/put;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9429,7 +10344,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EBD', 3, true, true, 1, 2, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd1 R before OLD2/inner');
+        Observer.Expect('l3', 'd1 M in OLD2/inner');
+        Observer.Expect('l4', 'd1 E.OnBeforeModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l5', 'd1 E.OnBeforeModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l6', 'd1 T.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 T.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 E.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 E.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnAfterModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnAfterModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 M out OLD2/put');
+        Observer.Expect('l13', 'd1 R after OLD2/put');
+        Observer.Expect('l14', 'd0 E.OnBeforeDelete after R=OLD2/put X=OLD/buf');
+        Observer.Expect('l15', 'd0 T.OnDelete R=OLD2/put X=OLD/buf');
+        Observer.Expect('l16', 'd0 T.OnDelete after R=OLD2/put X=OLD/buf');
+        Observer.Expect('l17', 'd0 E.OnDelete R=OLD2/put X=OLD/buf');
+        Observer.Expect('l18', 'd0 E.OnDelete after R=OLD2/put X=OLD/buf');
+        Observer.Expect('l19', 'd0 E.OnAfterDelete R=OLD2/put X=OLD/buf');
+        Observer.Expect('l20', 'd0 E.OnAfterDelete after R=OLD2/put X=OLD/buf');
+        Observer.Expect('rows', 'OLD/stored;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9440,7 +10378,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EBD', 3, false, true, 1, 4, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd1 N before OLD2/stored2');
+        Observer.Expect('l3', 'd1 M in OLD2/stored2');
+        Observer.Expect('l4', 'd1 E.OnBeforeRename R=IN/put X=OLD2/put');
+        Observer.Expect('l5', 'd1 E.OnBeforeRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l6', 'd1 T.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 T.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 E.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 E.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnAfterRename R=IN/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnAfterRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 M out IN/put');
+        Observer.Expect('l13', 'd1 N after IN/put');
+        Observer.Expect('l14', 'd0 E.OnBeforeDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l15', 'd0 T.OnDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l16', 'd0 T.OnDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l17', 'd0 E.OnDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l18', 'd0 E.OnDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l19', 'd0 E.OnAfterDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l20', 'd0 E.OnAfterDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('rows', 'IN/put;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9451,7 +10412,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EBD', 3, true, true, 1, 4, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd1 R before OLD2/stored2');
+        Observer.Expect('l3', 'd1 M in OLD2/stored2');
+        Observer.Expect('l4', 'd1 E.OnBeforeRename R=IN/put X=OLD2/put');
+        Observer.Expect('l5', 'd1 E.OnBeforeRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l6', 'd1 T.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 T.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 E.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 E.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnAfterRename R=IN/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnAfterRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 M out IN/put');
+        Observer.Expect('l13', 'd1 R after IN/put');
+        Observer.Expect('l14', 'd0 E.OnBeforeDelete after R=IN/put X=OLD2/put');
+        Observer.Expect('l15', 'd0 T.OnDelete R=IN/put X=OLD2/put');
+        Observer.Expect('l16', 'd0 T.OnDelete after R=IN/put X=OLD2/put');
+        Observer.Expect('l17', 'd0 E.OnDelete R=IN/put X=OLD2/put');
+        Observer.Expect('l18', 'd0 E.OnDelete after R=IN/put X=OLD2/put');
+        Observer.Expect('l19', 'd0 E.OnAfterDelete R=IN/put X=OLD2/put');
+        Observer.Expect('l20', 'd0 E.OnAfterDelete after R=IN/put X=OLD2/put');
+        Observer.Expect('rows', 'OLD/stored;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9462,7 +10446,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EBR', 4, false, true, 1, 1, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l2', 'd1 N before IN/inner');
+        Observer.Expect('l3', 'd1 M in IN/inner');
+        Observer.Expect('l4', 'd1 E.OnBeforeInsert R=IN/put X=IN/put');
+        Observer.Expect('l5', 'd1 E.OnBeforeInsert after R=IN/put X=IN/put');
+        Observer.Expect('l6', 'd1 T.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l7', 'd1 T.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l8', 'd1 E.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l9', 'd1 E.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l10', 'd1 E.OnAfterInsert R=IN/put X=IN/put');
+        Observer.Expect('l11', 'd1 E.OnAfterInsert after R=IN/put X=IN/put');
+        Observer.Expect('l12', 'd1 M out IN/put');
+        Observer.Expect('l13', 'd1 N after IN/put');
+        Observer.Expect('l14', 'd0 E.OnBeforeRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l15', 'd0 T.OnRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l16', 'd0 T.OnRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l17', 'd0 E.OnRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l18', 'd0 E.OnRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l19', 'd0 E.OnAfterRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l20', 'd0 E.OnAfterRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('rows', 'IN/put;OLD2/stored2;REN/stored;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9473,7 +10480,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EBR', 4, true, true, 1, 1, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('err|text', 'The record in table LT XRV Row already exists. Identification fields and values: K=''IN''');
+        Observer.Expect('err|code', 'DB:RecordExists');
+        Observer.Expect('lines', '18');
+        Observer.Expect('l1', 'd0 E.OnBeforeRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l2', 'd1 R before IN/inner');
+        Observer.Expect('l3', 'd1 M in IN/inner');
+        Observer.Expect('l4', 'd1 E.OnBeforeInsert R=IN/put X=IN/put');
+        Observer.Expect('l5', 'd1 E.OnBeforeInsert after R=IN/put X=IN/put');
+        Observer.Expect('l6', 'd1 T.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l7', 'd1 T.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l8', 'd1 E.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l9', 'd1 E.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l10', 'd1 E.OnAfterInsert R=IN/put X=IN/put');
+        Observer.Expect('l11', 'd1 E.OnAfterInsert after R=IN/put X=IN/put');
+        Observer.Expect('l12', 'd1 M out IN/put');
+        Observer.Expect('l13', 'd1 R after IN/put');
+        Observer.Expect('l14', 'd0 E.OnBeforeRename after R=IN/put X=OLD/stored');
+        Observer.Expect('l15', 'd0 T.OnRename R=IN/put X=OLD/stored');
+        Observer.Expect('l16', 'd0 T.OnRename after R=IN/put X=OLD/stored');
+        Observer.Expect('l17', 'd0 E.OnRename R=IN/put X=OLD/stored');
+        Observer.Expect('l18', 'd0 E.OnRename after R=IN/put X=OLD/stored');
+        Observer.Expect('rows', 'OLD/stored;OLD2/stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9484,7 +10514,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EBR', 4, false, true, 1, 2, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l2', 'd1 N before OLD2/inner');
+        Observer.Expect('l3', 'd1 M in OLD2/inner');
+        Observer.Expect('l4', 'd1 E.OnBeforeModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l5', 'd1 E.OnBeforeModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l6', 'd1 T.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 T.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 E.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 E.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnAfterModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnAfterModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 M out OLD2/put');
+        Observer.Expect('l13', 'd1 N after OLD2/put');
+        Observer.Expect('l14', 'd0 E.OnBeforeRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l15', 'd0 T.OnRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l16', 'd0 T.OnRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l17', 'd0 E.OnRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l18', 'd0 E.OnRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l19', 'd0 E.OnAfterRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l20', 'd0 E.OnAfterRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('rows', 'OLD2/put;REN/stored;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9495,7 +10548,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EBR', 4, true, true, 1, 2, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('err|text', 'The record in table LT XRV Row already exists. Identification fields and values: K=''OLD2''');
+        Observer.Expect('err|code', 'DB:RecordExists');
+        Observer.Expect('lines', '18');
+        Observer.Expect('l1', 'd0 E.OnBeforeRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l2', 'd1 R before OLD2/inner');
+        Observer.Expect('l3', 'd1 M in OLD2/inner');
+        Observer.Expect('l4', 'd1 E.OnBeforeModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l5', 'd1 E.OnBeforeModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l6', 'd1 T.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 T.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 E.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 E.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnAfterModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnAfterModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 M out OLD2/put');
+        Observer.Expect('l13', 'd1 R after OLD2/put');
+        Observer.Expect('l14', 'd0 E.OnBeforeRename after R=OLD2/put X=OLD/stored');
+        Observer.Expect('l15', 'd0 T.OnRename R=OLD2/put X=OLD/stored');
+        Observer.Expect('l16', 'd0 T.OnRename after R=OLD2/put X=OLD/stored');
+        Observer.Expect('l17', 'd0 E.OnRename R=OLD2/put X=OLD/stored');
+        Observer.Expect('l18', 'd0 E.OnRename after R=OLD2/put X=OLD/stored');
+        Observer.Expect('rows', 'OLD/stored;OLD2/stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9506,7 +10582,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EBR', 4, false, true, 1, 3, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l2', 'd1 N before OLD2/stored2');
+        Observer.Expect('l3', 'd1 M in OLD2/stored2');
+        Observer.Expect('l4', 'd1 E.OnBeforeDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l5', 'd1 E.OnBeforeDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l6', 'd1 T.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 T.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 E.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 E.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnAfterDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnAfterDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 M out OLD2/put');
+        Observer.Expect('l13', 'd1 N after OLD2/put');
+        Observer.Expect('l14', 'd0 E.OnBeforeRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l15', 'd0 T.OnRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l16', 'd0 T.OnRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l17', 'd0 E.OnRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l18', 'd0 E.OnRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l19', 'd0 E.OnAfterRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l20', 'd0 E.OnAfterRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('rows', 'REN/stored;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9517,7 +10616,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EBR', 4, true, true, 1, 3, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l2', 'd1 R before OLD2/stored2');
+        Observer.Expect('l3', 'd1 M in OLD2/stored2');
+        Observer.Expect('l4', 'd1 E.OnBeforeDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l5', 'd1 E.OnBeforeDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l6', 'd1 T.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l7', 'd1 T.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l8', 'd1 E.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l9', 'd1 E.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l10', 'd1 E.OnAfterDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnAfterDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 M out OLD2/put');
+        Observer.Expect('l13', 'd1 R after OLD2/put');
+        Observer.Expect('l14', 'd0 E.OnBeforeRename after R=OLD2/put X=OLD/stored');
+        Observer.Expect('l15', 'd0 T.OnRename R=OLD2/put X=OLD/stored');
+        Observer.Expect('l16', 'd0 T.OnRename after R=OLD2/put X=OLD/stored');
+        Observer.Expect('l17', 'd0 E.OnRename R=OLD2/put X=OLD/stored');
+        Observer.Expect('l18', 'd0 E.OnRename after R=OLD2/put X=OLD/stored');
+        Observer.Expect('l19', 'd0 E.OnAfterRename R=OLD2/put X=OLD/stored');
+        Observer.Expect('l20', 'd0 E.OnAfterRename after R=OLD2/put X=OLD/stored');
+        Observer.Expect('rows', 'OLD2/put;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9528,7 +10650,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EAI', 1, false, true, 1, 2, true, true, 'NEW');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l3', 'd0 T.OnInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l4', 'd0 T.OnInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l5', 'd0 E.OnInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l6', 'd0 E.OnInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l7', 'd0 E.OnAfterInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l8', 'd1 N before OLD2/inner');
+        Observer.Expect('l9', 'd1 M in OLD2/inner');
+        Observer.Expect('l10', 'd1 E.OnBeforeModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnBeforeModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 T.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 T.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 E.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l15', 'd1 E.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l16', 'd1 E.OnAfterModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l17', 'd1 E.OnAfterModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l18', 'd1 M out OLD2/put');
+        Observer.Expect('l19', 'd1 N after OLD2/put');
+        Observer.Expect('l20', 'd0 E.OnAfterInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('rows', 'NEW/buf;OLD/stored;OLD2/put;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9539,7 +10684,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EAI', 1, true, true, 1, 2, true, true, 'NEW');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l3', 'd0 T.OnInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l4', 'd0 T.OnInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l5', 'd0 E.OnInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l6', 'd0 E.OnInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l7', 'd0 E.OnAfterInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l8', 'd1 R before OLD2/inner');
+        Observer.Expect('l9', 'd1 M in OLD2/inner');
+        Observer.Expect('l10', 'd1 E.OnBeforeModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnBeforeModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 T.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 T.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 E.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l15', 'd1 E.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l16', 'd1 E.OnAfterModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l17', 'd1 E.OnAfterModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l18', 'd1 M out OLD2/put');
+        Observer.Expect('l19', 'd1 R after OLD2/put');
+        Observer.Expect('l20', 'd0 E.OnAfterInsert after R=OLD2/put X=NEW/buf');
+        Observer.Expect('rows', 'NEW/buf;OLD/stored;OLD2/put;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9550,7 +10718,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EAI', 1, false, true, 1, 3, true, true, 'NEW');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l3', 'd0 T.OnInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l4', 'd0 T.OnInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l5', 'd0 E.OnInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l6', 'd0 E.OnInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l7', 'd0 E.OnAfterInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l8', 'd1 N before OLD2/stored2');
+        Observer.Expect('l9', 'd1 M in OLD2/stored2');
+        Observer.Expect('l10', 'd1 E.OnBeforeDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnBeforeDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 T.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 T.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 E.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l15', 'd1 E.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l16', 'd1 E.OnAfterDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l17', 'd1 E.OnAfterDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l18', 'd1 M out OLD2/put');
+        Observer.Expect('l19', 'd1 N after OLD2/put');
+        Observer.Expect('l20', 'd0 E.OnAfterInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('rows', 'NEW/buf;OLD/stored;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9561,7 +10752,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EAI', 1, true, true, 1, 3, true, true, 'NEW');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l3', 'd0 T.OnInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l4', 'd0 T.OnInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l5', 'd0 E.OnInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l6', 'd0 E.OnInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l7', 'd0 E.OnAfterInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l8', 'd1 R before OLD2/stored2');
+        Observer.Expect('l9', 'd1 M in OLD2/stored2');
+        Observer.Expect('l10', 'd1 E.OnBeforeDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnBeforeDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 T.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 T.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 E.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l15', 'd1 E.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l16', 'd1 E.OnAfterDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l17', 'd1 E.OnAfterDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l18', 'd1 M out OLD2/put');
+        Observer.Expect('l19', 'd1 R after OLD2/put');
+        Observer.Expect('l20', 'd0 E.OnAfterInsert after R=OLD2/put X=NEW/buf');
+        Observer.Expect('rows', 'NEW/buf;OLD/stored;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9572,7 +10786,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EAI', 1, false, true, 1, 4, true, true, 'NEW');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l3', 'd0 T.OnInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l4', 'd0 T.OnInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l5', 'd0 E.OnInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l6', 'd0 E.OnInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l7', 'd0 E.OnAfterInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l8', 'd1 N before OLD2/stored2');
+        Observer.Expect('l9', 'd1 M in OLD2/stored2');
+        Observer.Expect('l10', 'd1 E.OnBeforeRename R=IN/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnBeforeRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 T.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 T.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 E.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l15', 'd1 E.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l16', 'd1 E.OnAfterRename R=IN/put X=OLD2/put');
+        Observer.Expect('l17', 'd1 E.OnAfterRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l18', 'd1 M out IN/put');
+        Observer.Expect('l19', 'd1 N after IN/put');
+        Observer.Expect('l20', 'd0 E.OnAfterInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('rows', 'IN/put;NEW/buf;OLD/stored;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9583,7 +10820,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EAI', 1, true, true, 1, 4, true, true, 'NEW');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l3', 'd0 T.OnInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l4', 'd0 T.OnInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l5', 'd0 E.OnInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l6', 'd0 E.OnInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('l7', 'd0 E.OnAfterInsert R=NEW/buf X=NEW/buf');
+        Observer.Expect('l8', 'd1 R before OLD2/stored2');
+        Observer.Expect('l9', 'd1 M in OLD2/stored2');
+        Observer.Expect('l10', 'd1 E.OnBeforeRename R=IN/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnBeforeRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 T.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 T.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 E.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l15', 'd1 E.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l16', 'd1 E.OnAfterRename R=IN/put X=OLD2/put');
+        Observer.Expect('l17', 'd1 E.OnAfterRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l18', 'd1 M out IN/put');
+        Observer.Expect('l19', 'd1 R after IN/put');
+        Observer.Expect('l20', 'd0 E.OnAfterInsert after R=IN/put X=OLD2/put');
+        Observer.Expect('rows', 'IN/put;NEW/buf;OLD/stored;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9594,7 +10854,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EAM', 2, false, true, 1, 1, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l3', 'd0 T.OnModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l4', 'd0 T.OnModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l5', 'd0 E.OnModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l6', 'd0 E.OnModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l7', 'd0 E.OnAfterModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l8', 'd1 N before IN/inner');
+        Observer.Expect('l9', 'd1 M in IN/inner');
+        Observer.Expect('l10', 'd1 E.OnBeforeInsert R=IN/put X=IN/put');
+        Observer.Expect('l11', 'd1 E.OnBeforeInsert after R=IN/put X=IN/put');
+        Observer.Expect('l12', 'd1 T.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l13', 'd1 T.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l14', 'd1 E.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l15', 'd1 E.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l16', 'd1 E.OnAfterInsert R=IN/put X=IN/put');
+        Observer.Expect('l17', 'd1 E.OnAfterInsert after R=IN/put X=IN/put');
+        Observer.Expect('l18', 'd1 M out IN/put');
+        Observer.Expect('l19', 'd1 N after IN/put');
+        Observer.Expect('l20', 'd0 E.OnAfterModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('rows', 'IN/put;OLD/buf;OLD2/stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9605,7 +10888,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EAM', 2, true, true, 1, 1, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l3', 'd0 T.OnModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l4', 'd0 T.OnModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l5', 'd0 E.OnModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l6', 'd0 E.OnModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l7', 'd0 E.OnAfterModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l8', 'd1 R before IN/inner');
+        Observer.Expect('l9', 'd1 M in IN/inner');
+        Observer.Expect('l10', 'd1 E.OnBeforeInsert R=IN/put X=IN/put');
+        Observer.Expect('l11', 'd1 E.OnBeforeInsert after R=IN/put X=IN/put');
+        Observer.Expect('l12', 'd1 T.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l13', 'd1 T.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l14', 'd1 E.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l15', 'd1 E.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l16', 'd1 E.OnAfterInsert R=IN/put X=IN/put');
+        Observer.Expect('l17', 'd1 E.OnAfterInsert after R=IN/put X=IN/put');
+        Observer.Expect('l18', 'd1 M out IN/put');
+        Observer.Expect('l19', 'd1 R after IN/put');
+        Observer.Expect('l20', 'd0 E.OnAfterModify after R=IN/put X=OLD/buf');
+        Observer.Expect('rows', 'IN/put;OLD/buf;OLD2/stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9616,7 +10922,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EAM', 2, false, true, 1, 3, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l3', 'd0 T.OnModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l4', 'd0 T.OnModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l5', 'd0 E.OnModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l6', 'd0 E.OnModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l7', 'd0 E.OnAfterModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l8', 'd1 N before OLD2/stored2');
+        Observer.Expect('l9', 'd1 M in OLD2/stored2');
+        Observer.Expect('l10', 'd1 E.OnBeforeDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnBeforeDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 T.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 T.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 E.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l15', 'd1 E.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l16', 'd1 E.OnAfterDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l17', 'd1 E.OnAfterDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l18', 'd1 M out OLD2/put');
+        Observer.Expect('l19', 'd1 N after OLD2/put');
+        Observer.Expect('l20', 'd0 E.OnAfterModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('rows', 'OLD/buf;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9627,7 +10956,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EAM', 2, true, true, 1, 3, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l3', 'd0 T.OnModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l4', 'd0 T.OnModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l5', 'd0 E.OnModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l6', 'd0 E.OnModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l7', 'd0 E.OnAfterModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l8', 'd1 R before OLD2/stored2');
+        Observer.Expect('l9', 'd1 M in OLD2/stored2');
+        Observer.Expect('l10', 'd1 E.OnBeforeDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnBeforeDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 T.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 T.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 E.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l15', 'd1 E.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l16', 'd1 E.OnAfterDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l17', 'd1 E.OnAfterDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l18', 'd1 M out OLD2/put');
+        Observer.Expect('l19', 'd1 R after OLD2/put');
+        Observer.Expect('l20', 'd0 E.OnAfterModify after R=OLD2/put X=OLD/buf');
+        Observer.Expect('rows', 'OLD/buf;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9638,7 +10990,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EAM', 2, false, true, 1, 4, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l3', 'd0 T.OnModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l4', 'd0 T.OnModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l5', 'd0 E.OnModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l6', 'd0 E.OnModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l7', 'd0 E.OnAfterModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l8', 'd1 N before OLD2/stored2');
+        Observer.Expect('l9', 'd1 M in OLD2/stored2');
+        Observer.Expect('l10', 'd1 E.OnBeforeRename R=IN/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnBeforeRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 T.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 T.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 E.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l15', 'd1 E.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l16', 'd1 E.OnAfterRename R=IN/put X=OLD2/put');
+        Observer.Expect('l17', 'd1 E.OnAfterRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l18', 'd1 M out IN/put');
+        Observer.Expect('l19', 'd1 N after IN/put');
+        Observer.Expect('l20', 'd0 E.OnAfterModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('rows', 'IN/put;OLD/buf;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9649,7 +11024,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EAM', 2, true, true, 1, 4, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l3', 'd0 T.OnModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l4', 'd0 T.OnModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l5', 'd0 E.OnModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l6', 'd0 E.OnModify after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l7', 'd0 E.OnAfterModify R=OLD/buf X=OLD/buf');
+        Observer.Expect('l8', 'd1 R before OLD2/stored2');
+        Observer.Expect('l9', 'd1 M in OLD2/stored2');
+        Observer.Expect('l10', 'd1 E.OnBeforeRename R=IN/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnBeforeRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 T.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 T.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 E.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l15', 'd1 E.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l16', 'd1 E.OnAfterRename R=IN/put X=OLD2/put');
+        Observer.Expect('l17', 'd1 E.OnAfterRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l18', 'd1 M out IN/put');
+        Observer.Expect('l19', 'd1 R after IN/put');
+        Observer.Expect('l20', 'd0 E.OnAfterModify after R=IN/put X=OLD2/put');
+        Observer.Expect('rows', 'IN/put;OLD/buf;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9660,7 +11058,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EAD', 3, false, true, 1, 1, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l3', 'd0 T.OnDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l4', 'd0 T.OnDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l5', 'd0 E.OnDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l6', 'd0 E.OnDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l7', 'd0 E.OnAfterDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l8', 'd1 N before IN/inner');
+        Observer.Expect('l9', 'd1 M in IN/inner');
+        Observer.Expect('l10', 'd1 E.OnBeforeInsert R=IN/put X=IN/put');
+        Observer.Expect('l11', 'd1 E.OnBeforeInsert after R=IN/put X=IN/put');
+        Observer.Expect('l12', 'd1 T.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l13', 'd1 T.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l14', 'd1 E.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l15', 'd1 E.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l16', 'd1 E.OnAfterInsert R=IN/put X=IN/put');
+        Observer.Expect('l17', 'd1 E.OnAfterInsert after R=IN/put X=IN/put');
+        Observer.Expect('l18', 'd1 M out IN/put');
+        Observer.Expect('l19', 'd1 N after IN/put');
+        Observer.Expect('l20', 'd0 E.OnAfterDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('rows', 'IN/put;OLD2/stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9671,7 +11092,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EAD', 3, true, true, 1, 1, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l3', 'd0 T.OnDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l4', 'd0 T.OnDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l5', 'd0 E.OnDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l6', 'd0 E.OnDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l7', 'd0 E.OnAfterDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l8', 'd1 R before IN/inner');
+        Observer.Expect('l9', 'd1 M in IN/inner');
+        Observer.Expect('l10', 'd1 E.OnBeforeInsert R=IN/put X=IN/put');
+        Observer.Expect('l11', 'd1 E.OnBeforeInsert after R=IN/put X=IN/put');
+        Observer.Expect('l12', 'd1 T.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l13', 'd1 T.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l14', 'd1 E.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l15', 'd1 E.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l16', 'd1 E.OnAfterInsert R=IN/put X=IN/put');
+        Observer.Expect('l17', 'd1 E.OnAfterInsert after R=IN/put X=IN/put');
+        Observer.Expect('l18', 'd1 M out IN/put');
+        Observer.Expect('l19', 'd1 R after IN/put');
+        Observer.Expect('l20', 'd0 E.OnAfterDelete after R=IN/put X=OLD/buf');
+        Observer.Expect('rows', 'IN/put;OLD2/stored2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9682,7 +11126,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EAD', 3, false, true, 1, 2, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l3', 'd0 T.OnDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l4', 'd0 T.OnDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l5', 'd0 E.OnDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l6', 'd0 E.OnDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l7', 'd0 E.OnAfterDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l8', 'd1 N before OLD2/inner');
+        Observer.Expect('l9', 'd1 M in OLD2/inner');
+        Observer.Expect('l10', 'd1 E.OnBeforeModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnBeforeModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 T.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 T.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 E.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l15', 'd1 E.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l16', 'd1 E.OnAfterModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l17', 'd1 E.OnAfterModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l18', 'd1 M out OLD2/put');
+        Observer.Expect('l19', 'd1 N after OLD2/put');
+        Observer.Expect('l20', 'd0 E.OnAfterDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('rows', 'OLD2/put;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9693,7 +11160,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EAD', 3, true, true, 1, 2, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l3', 'd0 T.OnDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l4', 'd0 T.OnDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l5', 'd0 E.OnDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l6', 'd0 E.OnDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l7', 'd0 E.OnAfterDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l8', 'd1 R before OLD2/inner');
+        Observer.Expect('l9', 'd1 M in OLD2/inner');
+        Observer.Expect('l10', 'd1 E.OnBeforeModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnBeforeModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 T.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 T.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 E.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l15', 'd1 E.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l16', 'd1 E.OnAfterModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l17', 'd1 E.OnAfterModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l18', 'd1 M out OLD2/put');
+        Observer.Expect('l19', 'd1 R after OLD2/put');
+        Observer.Expect('l20', 'd0 E.OnAfterDelete after R=OLD2/put X=OLD/buf');
+        Observer.Expect('rows', 'OLD2/put;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9704,7 +11194,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EAD', 3, false, true, 1, 4, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l3', 'd0 T.OnDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l4', 'd0 T.OnDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l5', 'd0 E.OnDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l6', 'd0 E.OnDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l7', 'd0 E.OnAfterDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l8', 'd1 N before OLD2/stored2');
+        Observer.Expect('l9', 'd1 M in OLD2/stored2');
+        Observer.Expect('l10', 'd1 E.OnBeforeRename R=IN/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnBeforeRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 T.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 T.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 E.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l15', 'd1 E.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l16', 'd1 E.OnAfterRename R=IN/put X=OLD2/put');
+        Observer.Expect('l17', 'd1 E.OnAfterRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l18', 'd1 M out IN/put');
+        Observer.Expect('l19', 'd1 N after IN/put');
+        Observer.Expect('l20', 'd0 E.OnAfterDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('rows', 'IN/put;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9715,7 +11228,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EAD', 3, true, true, 1, 4, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l2', 'd0 E.OnBeforeDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l3', 'd0 T.OnDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l4', 'd0 T.OnDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l5', 'd0 E.OnDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l6', 'd0 E.OnDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('l7', 'd0 E.OnAfterDelete R=OLD/buf X=OLD/buf');
+        Observer.Expect('l8', 'd1 R before OLD2/stored2');
+        Observer.Expect('l9', 'd1 M in OLD2/stored2');
+        Observer.Expect('l10', 'd1 E.OnBeforeRename R=IN/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnBeforeRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 T.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 T.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 E.OnRename R=IN/put X=OLD2/put');
+        Observer.Expect('l15', 'd1 E.OnRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l16', 'd1 E.OnAfterRename R=IN/put X=OLD2/put');
+        Observer.Expect('l17', 'd1 E.OnAfterRename after R=IN/put X=OLD2/put');
+        Observer.Expect('l18', 'd1 M out IN/put');
+        Observer.Expect('l19', 'd1 R after IN/put');
+        Observer.Expect('l20', 'd0 E.OnAfterDelete after R=IN/put X=OLD2/put');
+        Observer.Expect('rows', 'IN/put;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9726,7 +11262,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EAR', 4, false, true, 1, 1, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l2', 'd0 E.OnBeforeRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l3', 'd0 T.OnRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l4', 'd0 T.OnRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l5', 'd0 E.OnRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l6', 'd0 E.OnRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l7', 'd0 E.OnAfterRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l8', 'd1 N before IN/inner');
+        Observer.Expect('l9', 'd1 M in IN/inner');
+        Observer.Expect('l10', 'd1 E.OnBeforeInsert R=IN/put X=IN/put');
+        Observer.Expect('l11', 'd1 E.OnBeforeInsert after R=IN/put X=IN/put');
+        Observer.Expect('l12', 'd1 T.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l13', 'd1 T.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l14', 'd1 E.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l15', 'd1 E.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l16', 'd1 E.OnAfterInsert R=IN/put X=IN/put');
+        Observer.Expect('l17', 'd1 E.OnAfterInsert after R=IN/put X=IN/put');
+        Observer.Expect('l18', 'd1 M out IN/put');
+        Observer.Expect('l19', 'd1 N after IN/put');
+        Observer.Expect('l20', 'd0 E.OnAfterRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('rows', 'IN/put;OLD2/stored2;REN/stored;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9737,7 +11296,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EAR', 4, true, true, 1, 1, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l2', 'd0 E.OnBeforeRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l3', 'd0 T.OnRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l4', 'd0 T.OnRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l5', 'd0 E.OnRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l6', 'd0 E.OnRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l7', 'd0 E.OnAfterRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l8', 'd1 R before IN/inner');
+        Observer.Expect('l9', 'd1 M in IN/inner');
+        Observer.Expect('l10', 'd1 E.OnBeforeInsert R=IN/put X=IN/put');
+        Observer.Expect('l11', 'd1 E.OnBeforeInsert after R=IN/put X=IN/put');
+        Observer.Expect('l12', 'd1 T.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l13', 'd1 T.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l14', 'd1 E.OnInsert R=IN/put X=IN/put');
+        Observer.Expect('l15', 'd1 E.OnInsert after R=IN/put X=IN/put');
+        Observer.Expect('l16', 'd1 E.OnAfterInsert R=IN/put X=IN/put');
+        Observer.Expect('l17', 'd1 E.OnAfterInsert after R=IN/put X=IN/put');
+        Observer.Expect('l18', 'd1 M out IN/put');
+        Observer.Expect('l19', 'd1 R after IN/put');
+        Observer.Expect('l20', 'd0 E.OnAfterRename after R=IN/put X=OLD/stored');
+        Observer.Expect('rows', 'IN/put;OLD2/stored2;REN/stored;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9748,7 +11330,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EAR', 4, false, true, 1, 2, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l2', 'd0 E.OnBeforeRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l3', 'd0 T.OnRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l4', 'd0 T.OnRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l5', 'd0 E.OnRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l6', 'd0 E.OnRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l7', 'd0 E.OnAfterRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l8', 'd1 N before OLD2/inner');
+        Observer.Expect('l9', 'd1 M in OLD2/inner');
+        Observer.Expect('l10', 'd1 E.OnBeforeModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnBeforeModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 T.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 T.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 E.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l15', 'd1 E.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l16', 'd1 E.OnAfterModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l17', 'd1 E.OnAfterModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l18', 'd1 M out OLD2/put');
+        Observer.Expect('l19', 'd1 N after OLD2/put');
+        Observer.Expect('l20', 'd0 E.OnAfterRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('rows', 'OLD2/put;REN/stored;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9759,7 +11364,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EAR', 4, true, true, 1, 2, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l2', 'd0 E.OnBeforeRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l3', 'd0 T.OnRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l4', 'd0 T.OnRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l5', 'd0 E.OnRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l6', 'd0 E.OnRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l7', 'd0 E.OnAfterRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l8', 'd1 R before OLD2/inner');
+        Observer.Expect('l9', 'd1 M in OLD2/inner');
+        Observer.Expect('l10', 'd1 E.OnBeforeModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnBeforeModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 T.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 T.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 E.OnModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l15', 'd1 E.OnModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l16', 'd1 E.OnAfterModify R=OLD2/put X=OLD2/put');
+        Observer.Expect('l17', 'd1 E.OnAfterModify after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l18', 'd1 M out OLD2/put');
+        Observer.Expect('l19', 'd1 R after OLD2/put');
+        Observer.Expect('l20', 'd0 E.OnAfterRename after R=OLD2/put X=OLD/stored');
+        Observer.Expect('rows', 'OLD2/put;REN/stored;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9770,7 +11398,30 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EAR', 4, false, true, 1, 3, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l2', 'd0 E.OnBeforeRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l3', 'd0 T.OnRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l4', 'd0 T.OnRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l5', 'd0 E.OnRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l6', 'd0 E.OnRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l7', 'd0 E.OnAfterRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l8', 'd1 N before OLD2/stored2');
+        Observer.Expect('l9', 'd1 M in OLD2/stored2');
+        Observer.Expect('l10', 'd1 E.OnBeforeDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnBeforeDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 T.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 T.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 E.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l15', 'd1 E.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l16', 'd1 E.OnAfterDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l17', 'd1 E.OnAfterDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l18', 'd1 M out OLD2/put');
+        Observer.Expect('l19', 'd1 N after OLD2/put');
+        Observer.Expect('l20', 'd0 E.OnAfterRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('rows', 'REN/stored;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -9781,6 +11432,29 @@ codeunit 86476 "LT XRV Var Tests"
         Start();
         Setup.Arm('EAR', 4, true, true, 1, 3, true, true, 'OLD');
         Observe(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('lines', '20');
+        Observer.Expect('l1', 'd0 E.OnBeforeRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l2', 'd0 E.OnBeforeRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l3', 'd0 T.OnRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l4', 'd0 T.OnRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l5', 'd0 E.OnRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l6', 'd0 E.OnRename after R=REN/stored X=OLD/stored');
+        Observer.Expect('l7', 'd0 E.OnAfterRename R=REN/stored X=OLD/stored');
+        Observer.Expect('l8', 'd1 R before OLD2/stored2');
+        Observer.Expect('l9', 'd1 M in OLD2/stored2');
+        Observer.Expect('l10', 'd1 E.OnBeforeDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l11', 'd1 E.OnBeforeDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l12', 'd1 T.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l13', 'd1 T.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l14', 'd1 E.OnDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l15', 'd1 E.OnDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l16', 'd1 E.OnAfterDelete R=OLD2/put X=OLD2/put');
+        Observer.Expect('l17', 'd1 E.OnAfterDelete after R=OLD2/put X=OLD2/put');
+        Observer.Expect('l18', 'd1 M out OLD2/put');
+        Observer.Expect('l19', 'd1 R after OLD2/put');
+        Observer.Expect('l20', 'd0 E.OnAfterRename after R=OLD2/put X=OLD/stored');
+        Observer.Expect('rows', 'REN/stored;');
+        Observer.Verify();
     end;
 }
