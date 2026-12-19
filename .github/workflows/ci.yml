@@ -167,6 +167,10 @@ jobs:
       # when an object is added there (CONTRIBUTING.md, standing rule 10).
       - run: python3 .github/scripts/check-id-ranges.py .
 
+      # Every `// version change: <id>` guard comment in tests/ has its page docs/content/changes/<id>.md
+      # (CONTRIBUTING.md, "Version changes site"). Its self-test runs in the job .github/scripts self-tests.
+      - run: python3 .github/scripts/check-version-change-docs.py .
+
       # The support app compiles alone: none of its objects names an object of tests/al-language (CONTRIBUTING.md, "Support app").
       - run: python3 .github/scripts/support-app.py check --repo .
 
