@@ -20,7 +20,7 @@ table 56240 "MNC Moved 5535"
     }
 }
 
-codeunit 56241 "MNC CU 5535"
+codeunit 59989 "MNC CU 5535"
 {
     var
         R: Record "MNC Moved 5535";

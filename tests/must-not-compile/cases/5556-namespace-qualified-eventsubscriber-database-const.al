@@ -22,7 +22,7 @@ table 56870 "MNC Moved 5556"
     }
 }
 
-codeunit 56871 "MNC CU 5556"
+codeunit 59979 "MNC CU 5556"
 {
     [EventSubscriber(ObjectType::Table, Database::MNCMovedNs."MNC Moved 5556", OnAfterInsertEvent, '', false, false)]
     local procedure S()

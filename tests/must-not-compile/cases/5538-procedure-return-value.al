@@ -20,7 +20,7 @@ table 56330 "MNC Moved 5538"
     }
 }
 
-codeunit 56331 "MNC CU 5538"
+codeunit 59986 "MNC CU 5538"
 {
     procedure P() R: Record "MNC Moved 5538"
     begin

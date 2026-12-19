@@ -20,7 +20,7 @@ table 56570 "MNC Moved 5546"
     }
 }
 
-codeunit 56571 "MNC CU 5546"
+codeunit 59983 "MNC CU 5546"
 {
     TableNo = "MNC Moved 5546";
 

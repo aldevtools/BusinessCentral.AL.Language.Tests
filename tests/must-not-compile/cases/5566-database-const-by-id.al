@@ -23,7 +23,7 @@ table 57170 "MNC Moved 5566"
     }
 }
 
-codeunit 57171 "MNC CU 5566"
+codeunit 59975 "MNC CU 5566"
 {
     procedure P(): Integer
     begin

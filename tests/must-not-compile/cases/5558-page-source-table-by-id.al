@@ -1,7 +1,7 @@
 // @expect AL0797 | Table 'MNC Moved 5558' is moved. Reason: Moved to another app.. Tag: 1.0.
 // SourceTable names the Moved table by its object id.
 // Found for al-runner issue 10956 (the compiler checks every site that names a Moved table, not only TableRelation).
-table 56930 "MNC Moved 5558"
+table 59996 "MNC Moved 5558"
 {
     ObsoleteState = Moved;
     ObsoleteReason = 'Moved to another app.';
@@ -20,10 +20,10 @@ table 56930 "MNC Moved 5558"
     }
 }
 
-page 56931 "MNC Page 5558"
+page 59997 "MNC Page 5558"
 {
     PageType = Card;
-    SourceTable = 56930;
+    SourceTable = 59996;
 
     layout
     {

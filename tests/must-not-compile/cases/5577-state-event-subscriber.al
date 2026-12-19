@@ -1,7 +1,7 @@
 // @expect AL0797 | Table 'MNC Moved 5577' is moved. Reason: Moved to another app.. Tag: 1.0.
 // The EventSubscriber procedure of a Moved table is Pending.
 // Found for al-runner issue 10956 (the compiler checks every site that names a Moved table, not only TableRelation).
-table 57500 "MNC Moved 5577"
+table 59998 "MNC Moved 5577"
 {
     ObsoleteState = Moved;
     ObsoleteReason = 'Moved to another app.';

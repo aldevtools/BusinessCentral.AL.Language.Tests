@@ -20,7 +20,7 @@ table 56630 "MNC Moved 5548"
     }
 }
 
-codeunit 56631 "MNC CU 5548"
+codeunit 59982 "MNC CU 5548"
 {
     Permissions = tabledata "MNC Moved 5548" = R;
 

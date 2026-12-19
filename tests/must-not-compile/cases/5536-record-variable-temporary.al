@@ -20,7 +20,7 @@ table 56270 "MNC Moved 5536"
     }
 }
 
-codeunit 56271 "MNC CU 5536"
+codeunit 59988 "MNC CU 5536"
 {
     procedure P()
     var

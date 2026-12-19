@@ -21,7 +21,7 @@ table 57140 "MNC Moved 5565"
     }
 }
 
-table 57141 "MNC Host 5565"
+table 59999 "MNC Host 5565"
 {
     fields
     {
