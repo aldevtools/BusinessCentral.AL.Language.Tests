@@ -8,7 +8,7 @@
 // Probe (al-runner issue 6924, a partner suite): a local record of a codeunit runs a Find('-')/Next loop on a descending secondary key
 //   with five SetRange and one SetFilter; in the loop it is handed BY VALUE to a local procedure, and then a procedure of its own table
 //   sets ReadIsolation on it, sets the FlowFilter and runs CalcFields (Base App "Bin Content".CalcQtyAvailToTake). So from the second
-//   row on the hand-off gives a record with a ReadIsolation level and seven group-0 filters. The local procedure hands its copy by var
+//   row on the record handed off carries a ReadIsolation level and seven group-0 filters. The local procedure hands its copy by var
 //   to a second one that runs CalcFields on the FlowField.
 // Area: what a by-value Record parameter holds of the caller's ReadIsolation, next to the view facts of ByValueHandOnView.al group D
 //   (a global record, UpdLock, ReadCommitted, none). Cells ByValueCopy_<Shape>_<Level>_ReadIsolationAndView, 15 in all:
@@ -19,7 +19,10 @@
 //   the level and filters of a copy of the copy (handed by value again); the level and filters through RecordRef.GetTable of the copy;
 //   the FlowField after CalcFields on the copy handed on by var, and the copy's level after it; the caller's level and filters after
 //   the hand-off; in the loop shape also the caller's FlowField and the rows the loop visited.
-// Result: predicted (the copy, the copy of the copy and the RecordRef read Default; the caller keeps its level); measuring with Observer.Finish.
+// Result (measured on 27.5, 28.5 and 29.0, all 15 cells alike): at every level and in every shape the by-value copy reads
+//   ReadIsolation Default, no filters, the primary key ascending and the caller's row; so do the copy of the copy and
+//   RecordRef.GetTable of the copy. CalcFields on the copy handed on by var works and leaves its level Default. The caller
+//   keeps its level, its filters (seven in the loop shape) and its row; the loop visits all rows.
 // Not measured: a level set directly on the variable instead of through a table procedure, a temporary record, LockTable, a record
 //   handed by var first and by value after, an event subscriber parameter (ByValueEventView.al has the view facts there).
 // BC versions: 27, 28, 29
@@ -247,7 +250,22 @@ codeunit 82732 "REC BVI Isolation Copy Tests"
     begin
         Initialize();
         NoFilter(0);
-        Observer.Finish();
+        Observer.Expect('caller iso before', 'Default');
+        Observer.Expect('caller filters before', '');
+        Observer.Expect('copy iso', 'Default');
+        Observer.Expect('copy filters', '');
+        Observer.Expect('copy key', 'Id asc=Yes');
+        Observer.Expect('copy row', '1');
+        Observer.Expect('copy of copy iso', 'Default');
+        Observer.Expect('copy of copy filters', '');
+        Observer.Expect('recref iso', 'Default');
+        Observer.Expect('recref filters', '');
+        Observer.Expect('copy CalcFields Quantity', '12');
+        Observer.Expect('copy iso after CalcFields', 'Default');
+        Observer.Expect('caller iso after', 'Default');
+        Observer.Expect('caller filters after', '');
+        Observer.Expect('caller row after', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -255,7 +273,22 @@ codeunit 82732 "REC BVI Isolation Copy Tests"
     begin
         Initialize();
         NoFilter(1);
-        Observer.Finish();
+        Observer.Expect('caller iso before', 'ReadCommitted');
+        Observer.Expect('caller filters before', '');
+        Observer.Expect('copy iso', 'Default');
+        Observer.Expect('copy filters', '');
+        Observer.Expect('copy key', 'Id asc=Yes');
+        Observer.Expect('copy row', '1');
+        Observer.Expect('copy of copy iso', 'Default');
+        Observer.Expect('copy of copy filters', '');
+        Observer.Expect('recref iso', 'Default');
+        Observer.Expect('recref filters', '');
+        Observer.Expect('copy CalcFields Quantity', '12');
+        Observer.Expect('copy iso after CalcFields', 'Default');
+        Observer.Expect('caller iso after', 'ReadCommitted');
+        Observer.Expect('caller filters after', '');
+        Observer.Expect('caller row after', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -263,7 +296,22 @@ codeunit 82732 "REC BVI Isolation Copy Tests"
     begin
         Initialize();
         NoFilter(2);
-        Observer.Finish();
+        Observer.Expect('caller iso before', 'UpdLock');
+        Observer.Expect('caller filters before', '');
+        Observer.Expect('copy iso', 'Default');
+        Observer.Expect('copy filters', '');
+        Observer.Expect('copy key', 'Id asc=Yes');
+        Observer.Expect('copy row', '1');
+        Observer.Expect('copy of copy iso', 'Default');
+        Observer.Expect('copy of copy filters', '');
+        Observer.Expect('recref iso', 'Default');
+        Observer.Expect('recref filters', '');
+        Observer.Expect('copy CalcFields Quantity', '12');
+        Observer.Expect('copy iso after CalcFields', 'Default');
+        Observer.Expect('caller iso after', 'UpdLock');
+        Observer.Expect('caller filters after', '');
+        Observer.Expect('caller row after', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -271,7 +319,22 @@ codeunit 82732 "REC BVI Isolation Copy Tests"
     begin
         Initialize();
         NoFilter(3);
-        Observer.Finish();
+        Observer.Expect('caller iso before', 'RepeatableRead');
+        Observer.Expect('caller filters before', '');
+        Observer.Expect('copy iso', 'Default');
+        Observer.Expect('copy filters', '');
+        Observer.Expect('copy key', 'Id asc=Yes');
+        Observer.Expect('copy row', '1');
+        Observer.Expect('copy of copy iso', 'Default');
+        Observer.Expect('copy of copy filters', '');
+        Observer.Expect('recref iso', 'Default');
+        Observer.Expect('recref filters', '');
+        Observer.Expect('copy CalcFields Quantity', '12');
+        Observer.Expect('copy iso after CalcFields', 'Default');
+        Observer.Expect('caller iso after', 'RepeatableRead');
+        Observer.Expect('caller filters after', '');
+        Observer.Expect('caller row after', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -279,7 +342,22 @@ codeunit 82732 "REC BVI Isolation Copy Tests"
     begin
         Initialize();
         NoFilter(4);
-        Observer.Finish();
+        Observer.Expect('caller iso before', 'ReadUncommitted');
+        Observer.Expect('caller filters before', '');
+        Observer.Expect('copy iso', 'Default');
+        Observer.Expect('copy filters', '');
+        Observer.Expect('copy key', 'Id asc=Yes');
+        Observer.Expect('copy row', '1');
+        Observer.Expect('copy of copy iso', 'Default');
+        Observer.Expect('copy of copy filters', '');
+        Observer.Expect('recref iso', 'Default');
+        Observer.Expect('recref filters', '');
+        Observer.Expect('copy CalcFields Quantity', '12');
+        Observer.Expect('copy iso after CalcFields', 'Default');
+        Observer.Expect('caller iso after', 'ReadUncommitted');
+        Observer.Expect('caller filters after', '');
+        Observer.Expect('caller row after', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -287,7 +365,22 @@ codeunit 82732 "REC BVI Isolation Copy Tests"
     begin
         Initialize();
         OneFilter(0);
-        Observer.Finish();
+        Observer.Expect('caller iso before', 'Default');
+        Observer.Expect('caller filters before', 'Location Code: L1');
+        Observer.Expect('copy iso', 'Default');
+        Observer.Expect('copy filters', '');
+        Observer.Expect('copy key', 'Id asc=Yes');
+        Observer.Expect('copy row', '1');
+        Observer.Expect('copy of copy iso', 'Default');
+        Observer.Expect('copy of copy filters', '');
+        Observer.Expect('recref iso', 'Default');
+        Observer.Expect('recref filters', '');
+        Observer.Expect('copy CalcFields Quantity', '12');
+        Observer.Expect('copy iso after CalcFields', 'Default');
+        Observer.Expect('caller iso after', 'Default');
+        Observer.Expect('caller filters after', 'Location Code: L1');
+        Observer.Expect('caller row after', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -295,7 +388,22 @@ codeunit 82732 "REC BVI Isolation Copy Tests"
     begin
         Initialize();
         OneFilter(1);
-        Observer.Finish();
+        Observer.Expect('caller iso before', 'ReadCommitted');
+        Observer.Expect('caller filters before', 'Location Code: L1');
+        Observer.Expect('copy iso', 'Default');
+        Observer.Expect('copy filters', '');
+        Observer.Expect('copy key', 'Id asc=Yes');
+        Observer.Expect('copy row', '1');
+        Observer.Expect('copy of copy iso', 'Default');
+        Observer.Expect('copy of copy filters', '');
+        Observer.Expect('recref iso', 'Default');
+        Observer.Expect('recref filters', '');
+        Observer.Expect('copy CalcFields Quantity', '12');
+        Observer.Expect('copy iso after CalcFields', 'Default');
+        Observer.Expect('caller iso after', 'ReadCommitted');
+        Observer.Expect('caller filters after', 'Location Code: L1');
+        Observer.Expect('caller row after', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -303,7 +411,22 @@ codeunit 82732 "REC BVI Isolation Copy Tests"
     begin
         Initialize();
         OneFilter(2);
-        Observer.Finish();
+        Observer.Expect('caller iso before', 'UpdLock');
+        Observer.Expect('caller filters before', 'Location Code: L1');
+        Observer.Expect('copy iso', 'Default');
+        Observer.Expect('copy filters', '');
+        Observer.Expect('copy key', 'Id asc=Yes');
+        Observer.Expect('copy row', '1');
+        Observer.Expect('copy of copy iso', 'Default');
+        Observer.Expect('copy of copy filters', '');
+        Observer.Expect('recref iso', 'Default');
+        Observer.Expect('recref filters', '');
+        Observer.Expect('copy CalcFields Quantity', '12');
+        Observer.Expect('copy iso after CalcFields', 'Default');
+        Observer.Expect('caller iso after', 'UpdLock');
+        Observer.Expect('caller filters after', 'Location Code: L1');
+        Observer.Expect('caller row after', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -311,7 +434,22 @@ codeunit 82732 "REC BVI Isolation Copy Tests"
     begin
         Initialize();
         OneFilter(3);
-        Observer.Finish();
+        Observer.Expect('caller iso before', 'RepeatableRead');
+        Observer.Expect('caller filters before', 'Location Code: L1');
+        Observer.Expect('copy iso', 'Default');
+        Observer.Expect('copy filters', '');
+        Observer.Expect('copy key', 'Id asc=Yes');
+        Observer.Expect('copy row', '1');
+        Observer.Expect('copy of copy iso', 'Default');
+        Observer.Expect('copy of copy filters', '');
+        Observer.Expect('recref iso', 'Default');
+        Observer.Expect('recref filters', '');
+        Observer.Expect('copy CalcFields Quantity', '12');
+        Observer.Expect('copy iso after CalcFields', 'Default');
+        Observer.Expect('caller iso after', 'RepeatableRead');
+        Observer.Expect('caller filters after', 'Location Code: L1');
+        Observer.Expect('caller row after', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -319,7 +457,22 @@ codeunit 82732 "REC BVI Isolation Copy Tests"
     begin
         Initialize();
         OneFilter(4);
-        Observer.Finish();
+        Observer.Expect('caller iso before', 'ReadUncommitted');
+        Observer.Expect('caller filters before', 'Location Code: L1');
+        Observer.Expect('copy iso', 'Default');
+        Observer.Expect('copy filters', '');
+        Observer.Expect('copy key', 'Id asc=Yes');
+        Observer.Expect('copy row', '1');
+        Observer.Expect('copy of copy iso', 'Default');
+        Observer.Expect('copy of copy filters', '');
+        Observer.Expect('recref iso', 'Default');
+        Observer.Expect('recref filters', '');
+        Observer.Expect('copy CalcFields Quantity', '12');
+        Observer.Expect('copy iso after CalcFields', 'Default');
+        Observer.Expect('caller iso after', 'ReadUncommitted');
+        Observer.Expect('caller filters after', 'Location Code: L1');
+        Observer.Expect('caller row after', '1');
+        Observer.Verify();
     end;
 
     [Test]
@@ -327,7 +480,24 @@ codeunit 82732 "REC BVI Isolation Copy Tests"
     begin
         Initialize();
         BinContentLoop(0);
-        Observer.Finish();
+        Observer.Expect('caller iso before', 'Default');
+        Observer.Expect('caller filters before', 'Location Code: L1, Item No.: I1, Variant Code: '''', Cross-Dock Bin: No, Qty. per Unit of Measure: 1, Bin Ranking: <100, Unit of Measure Filter: PCS');
+        Observer.Expect('copy iso', 'Default');
+        Observer.Expect('copy filters', '');
+        Observer.Expect('copy key', 'Id asc=Yes');
+        Observer.Expect('copy row', '2');
+        Observer.Expect('copy of copy iso', 'Default');
+        Observer.Expect('copy of copy filters', '');
+        Observer.Expect('recref iso', 'Default');
+        Observer.Expect('recref filters', '');
+        Observer.Expect('copy CalcFields Quantity', '12');
+        Observer.Expect('copy iso after CalcFields', 'Default');
+        Observer.Expect('caller iso after', 'Default');
+        Observer.Expect('caller filters after', 'Location Code: L1, Item No.: I1, Variant Code: '''', Cross-Dock Bin: No, Qty. per Unit of Measure: 1, Bin Ranking: <100, Unit of Measure Filter: PCS');
+        Observer.Expect('caller row after', '2');
+        Observer.Expect('caller CalcQtyLike', '5');
+        Observer.Expect('loop rows', '3;2;1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -335,7 +505,24 @@ codeunit 82732 "REC BVI Isolation Copy Tests"
     begin
         Initialize();
         BinContentLoop(1);
-        Observer.Finish();
+        Observer.Expect('caller iso before', 'ReadCommitted');
+        Observer.Expect('caller filters before', 'Location Code: L1, Item No.: I1, Variant Code: '''', Cross-Dock Bin: No, Qty. per Unit of Measure: 1, Bin Ranking: <100, Unit of Measure Filter: PCS');
+        Observer.Expect('copy iso', 'Default');
+        Observer.Expect('copy filters', '');
+        Observer.Expect('copy key', 'Id asc=Yes');
+        Observer.Expect('copy row', '2');
+        Observer.Expect('copy of copy iso', 'Default');
+        Observer.Expect('copy of copy filters', '');
+        Observer.Expect('recref iso', 'Default');
+        Observer.Expect('recref filters', '');
+        Observer.Expect('copy CalcFields Quantity', '12');
+        Observer.Expect('copy iso after CalcFields', 'Default');
+        Observer.Expect('caller iso after', 'ReadCommitted');
+        Observer.Expect('caller filters after', 'Location Code: L1, Item No.: I1, Variant Code: '''', Cross-Dock Bin: No, Qty. per Unit of Measure: 1, Bin Ranking: <100, Unit of Measure Filter: PCS');
+        Observer.Expect('caller row after', '2');
+        Observer.Expect('caller CalcQtyLike', '5');
+        Observer.Expect('loop rows', '3;2;1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -343,7 +530,24 @@ codeunit 82732 "REC BVI Isolation Copy Tests"
     begin
         Initialize();
         BinContentLoop(2);
-        Observer.Finish();
+        Observer.Expect('caller iso before', 'UpdLock');
+        Observer.Expect('caller filters before', 'Location Code: L1, Item No.: I1, Variant Code: '''', Cross-Dock Bin: No, Qty. per Unit of Measure: 1, Bin Ranking: <100, Unit of Measure Filter: PCS');
+        Observer.Expect('copy iso', 'Default');
+        Observer.Expect('copy filters', '');
+        Observer.Expect('copy key', 'Id asc=Yes');
+        Observer.Expect('copy row', '2');
+        Observer.Expect('copy of copy iso', 'Default');
+        Observer.Expect('copy of copy filters', '');
+        Observer.Expect('recref iso', 'Default');
+        Observer.Expect('recref filters', '');
+        Observer.Expect('copy CalcFields Quantity', '12');
+        Observer.Expect('copy iso after CalcFields', 'Default');
+        Observer.Expect('caller iso after', 'UpdLock');
+        Observer.Expect('caller filters after', 'Location Code: L1, Item No.: I1, Variant Code: '''', Cross-Dock Bin: No, Qty. per Unit of Measure: 1, Bin Ranking: <100, Unit of Measure Filter: PCS');
+        Observer.Expect('caller row after', '2');
+        Observer.Expect('caller CalcQtyLike', '5');
+        Observer.Expect('loop rows', '3;2;1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -351,7 +555,24 @@ codeunit 82732 "REC BVI Isolation Copy Tests"
     begin
         Initialize();
         BinContentLoop(3);
-        Observer.Finish();
+        Observer.Expect('caller iso before', 'RepeatableRead');
+        Observer.Expect('caller filters before', 'Location Code: L1, Item No.: I1, Variant Code: '''', Cross-Dock Bin: No, Qty. per Unit of Measure: 1, Bin Ranking: <100, Unit of Measure Filter: PCS');
+        Observer.Expect('copy iso', 'Default');
+        Observer.Expect('copy filters', '');
+        Observer.Expect('copy key', 'Id asc=Yes');
+        Observer.Expect('copy row', '2');
+        Observer.Expect('copy of copy iso', 'Default');
+        Observer.Expect('copy of copy filters', '');
+        Observer.Expect('recref iso', 'Default');
+        Observer.Expect('recref filters', '');
+        Observer.Expect('copy CalcFields Quantity', '12');
+        Observer.Expect('copy iso after CalcFields', 'Default');
+        Observer.Expect('caller iso after', 'RepeatableRead');
+        Observer.Expect('caller filters after', 'Location Code: L1, Item No.: I1, Variant Code: '''', Cross-Dock Bin: No, Qty. per Unit of Measure: 1, Bin Ranking: <100, Unit of Measure Filter: PCS');
+        Observer.Expect('caller row after', '2');
+        Observer.Expect('caller CalcQtyLike', '5');
+        Observer.Expect('loop rows', '3;2;1;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -359,6 +580,23 @@ codeunit 82732 "REC BVI Isolation Copy Tests"
     begin
         Initialize();
         BinContentLoop(4);
-        Observer.Finish();
+        Observer.Expect('caller iso before', 'ReadUncommitted');
+        Observer.Expect('caller filters before', 'Location Code: L1, Item No.: I1, Variant Code: '''', Cross-Dock Bin: No, Qty. per Unit of Measure: 1, Bin Ranking: <100, Unit of Measure Filter: PCS');
+        Observer.Expect('copy iso', 'Default');
+        Observer.Expect('copy filters', '');
+        Observer.Expect('copy key', 'Id asc=Yes');
+        Observer.Expect('copy row', '2');
+        Observer.Expect('copy of copy iso', 'Default');
+        Observer.Expect('copy of copy filters', '');
+        Observer.Expect('recref iso', 'Default');
+        Observer.Expect('recref filters', '');
+        Observer.Expect('copy CalcFields Quantity', '12');
+        Observer.Expect('copy iso after CalcFields', 'Default');
+        Observer.Expect('caller iso after', 'ReadUncommitted');
+        Observer.Expect('caller filters after', 'Location Code: L1, Item No.: I1, Variant Code: '''', Cross-Dock Bin: No, Qty. per Unit of Measure: 1, Bin Ranking: <100, Unit of Measure Filter: PCS');
+        Observer.Expect('caller row after', '2');
+        Observer.Expect('caller CalcQtyLike', '5');
+        Observer.Expect('loop rows', '3;2;1;');
+        Observer.Verify();
     end;
 }
