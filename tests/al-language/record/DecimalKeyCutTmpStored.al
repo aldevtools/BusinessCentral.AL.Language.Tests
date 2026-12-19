@@ -4,7 +4,12 @@
 // Probe: written against local BC 27.5, 28.5 and 29.0 service tiers (standalone app); every literal asserted below is what those tiers produced.
 // Facts: a Decimal key on a TEMPORARY table, with the stored value S of 20, 21 or 28 decimals and the lookup or new value L of 20, 21, 28 decimals or the 28-decimal value with another tail (L28Alt:
 //   same first 20 decimals as L28). Values are shown as head+tail as in DecimalKeyCutRefTmp.al. Per cell: the rows after seeding, Get (Pk, on a record with all fields cleared first), Find("="), SetRange and
-//   SetFilter("=") with Count and FindFirst, and the Boolean forms of Insert, Modify, Rename and Delete with the rows left afterwards. The cells of RefTmp (S28, all L) are measured again here with the same steps.
+//   SetFilter("=") with Count and FindFirst, and the Boolean forms of Insert, Modify and Delete (Rename through a TryFunction, Pk only) with the rows left afterwards. The cells of RefTmp (S28, all L) are measured again here with the same steps.
+// Results (every cell, all three versions): a Decimal key on a temporary table is compared by its full value. A cell matches (Get, Find("="), SetRange and SetFilter("=") Count 1, Modify and Delete find the
+//   row, Insert and Rename onto it raise or return No) only when the lookup has exactly the stored value; with any other lookup, including L28Alt (the same 20 decimals as L28, another tail) and a
+//   shorter lookup of a longer stored value, nothing matches (Count 0, Modify and Delete No) and Insert and Rename to the lookup value succeed, so a temporary table keeps a second row that differs only after the
+//   20th decimal. Rename of a row onto the identical stored value fails with the already-exists error (seen through a TryFunction). Pk and RecordRef cells agree; for Uq the unique index
+//   follows the same rule (Insert, or Modify of another row to the lookup value, returns No only for the identical value and Yes for every other value, so a second row that differs only after the 20th decimal is allowed). Clear(R) on a temporary record keeps the rows and sets the fields to their defaults.
 // Version differences: none.
 // BC versions: 27, 28, 29
 // local object: the probe uses the tables of DecimalKeyCutTables.al.
@@ -86,6 +91,12 @@ codeunit 76124 "DKC Tmp Stored Tests"
         exit(Result);
     end;
 
+    [TryFunction]
+    local procedure TryRename(var R: Record "DKC Pk" temporary; NewValue: Decimal)
+    begin
+        R.Rename(NewValue);
+    end;
+
     local procedure PkCell(Stored: Integer; Lookup: Integer)
     var
         R: Record "DKC Pk" temporary;
@@ -125,8 +136,11 @@ codeunit 76124 "DKC Tmp Stored Tests"
         Observer.Observe('modify', Format(Ok) + '|' + PkRows(R));
         PkSeed(R, Stored);
         R.Get(Val(20) - 0.00000000000000000001);
-        Ok := R.Rename(V);
-        Observer.Observe('rename', Format(Ok) + '|' + PkRows(R));
+        Ok := TryRename(R, V);
+        if Ok then
+            Observer.Observe('rename', Format(Ok) + '|' + PkRows(R))
+        else
+            Observer.Observe('rename', Format(Ok) + '|' + GetLastErrorText() + '|' + PkRows(R));
         PkSeed(R, Stored);
         R.Init();
         R.Dc := V;
@@ -327,258 +341,525 @@ codeunit 76124 "DKC Tmp Stored Tests"
         Clear(R);
         Observer.Observe('count after Clear', Format(R.Count()));
         Observer.Observe('Dc after Clear', Scaled(R.Dc));
-        Observer.Finish();
+        Observer.Expect('count before', '3');
+        Observer.Expect('count after Clear', '3');
+        Observer.Expect('Dc after Clear', '0+0e-20');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredPk_S20_L20()
     begin
         PkCell(20, 20);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Expect('get', 'Yes|hit|0+1234567891e-20');
+        Observer.Expect('find_eq', 'Yes|hit|0+1234567891e-20');
+        Observer.Expect('range', '1|Yes|hit');
+        Observer.Expect('filter_eq', '1|Yes|hit');
+        Observer.Expect('insert', 'No|lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify', 'Yes|lo=0+1234567890e-20,mod=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Expect('rename', 'No|The record in table DKC Pk already exists. Identification fields and values: Dc=''0.000000000012345679''|lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Expect('delete', 'Yes|lo=0+1234567890e-20,hi=0+1234567892e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredPk_S20_L21()
     begin
         PkCell(20, 21);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Expect('get', 'No|untouched|0+0e-20');
+        Observer.Expect('find_eq', 'No|untouched|0+1234567891.9e-20');
+        Observer.Expect('range', '0|No|untouched');
+        Observer.Expect('filter_eq', '0|No|untouched');
+        Observer.Expect('insert', 'Yes|lo=0+1234567890e-20,hit=0+1234567891e-20,new=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify', 'No|lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Expect('rename', 'Yes|hit=0+1234567891e-20,lo=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('delete', 'No|lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredPk_S20_L28()
     begin
         PkCell(20, 28);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Expect('get', 'No|untouched|0+0e-20');
+        Observer.Expect('find_eq', 'No|untouched|0+1234567891.99999999e-20');
+        Observer.Expect('range', '0|No|untouched');
+        Observer.Expect('filter_eq', '0|No|untouched');
+        Observer.Expect('insert', 'Yes|lo=0+1234567890e-20,hit=0+1234567891e-20,new=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify', 'No|lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Expect('rename', 'Yes|hit=0+1234567891e-20,lo=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('delete', 'No|lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredPk_S20_L28Alt()
     begin
         PkCell(20, 29);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Expect('get', 'No|untouched|0+0e-20');
+        Observer.Expect('find_eq', 'No|untouched|0+1234567891.88888888e-20');
+        Observer.Expect('range', '0|No|untouched');
+        Observer.Expect('filter_eq', '0|No|untouched');
+        Observer.Expect('insert', 'Yes|lo=0+1234567890e-20,hit=0+1234567891e-20,new=0+1234567891.88888888e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify', 'No|lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Expect('rename', 'Yes|hit=0+1234567891e-20,lo=0+1234567891.88888888e-20,hi=0+1234567892e-20,');
+        Observer.Expect('delete', 'No|lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredPk_S21_L20()
     begin
         PkCell(21, 20);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('get', 'No|untouched|0+0e-20');
+        Observer.Expect('find_eq', 'No|untouched|0+1234567891e-20');
+        Observer.Expect('range', '0|No|untouched');
+        Observer.Expect('filter_eq', '0|No|untouched');
+        Observer.Expect('insert', 'Yes|lo=0+1234567890e-20,new=0+1234567891e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify', 'No|lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('rename', 'Yes|lo=0+1234567891e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('delete', 'No|lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredPk_S21_L21()
     begin
         PkCell(21, 21);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('get', 'Yes|hit|0+1234567891.9e-20');
+        Observer.Expect('find_eq', 'Yes|hit|0+1234567891.9e-20');
+        Observer.Expect('range', '1|Yes|hit');
+        Observer.Expect('filter_eq', '1|Yes|hit');
+        Observer.Expect('insert', 'No|lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify', 'Yes|lo=0+1234567890e-20,mod=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('rename', 'No|The record in table DKC Pk already exists. Identification fields and values: Dc=''0.000000000012345679''|lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('delete', 'Yes|lo=0+1234567890e-20,hi=0+1234567892e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredPk_S21_L28()
     begin
         PkCell(21, 28);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('get', 'No|untouched|0+0e-20');
+        Observer.Expect('find_eq', 'No|untouched|0+1234567891.99999999e-20');
+        Observer.Expect('range', '0|No|untouched');
+        Observer.Expect('filter_eq', '0|No|untouched');
+        Observer.Expect('insert', 'Yes|lo=0+1234567890e-20,hit=0+1234567891.9e-20,new=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify', 'No|lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('rename', 'Yes|hit=0+1234567891.9e-20,lo=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('delete', 'No|lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredPk_S21_L28Alt()
     begin
         PkCell(21, 29);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('get', 'No|untouched|0+0e-20');
+        Observer.Expect('find_eq', 'No|untouched|0+1234567891.88888888e-20');
+        Observer.Expect('range', '0|No|untouched');
+        Observer.Expect('filter_eq', '0|No|untouched');
+        Observer.Expect('insert', 'Yes|lo=0+1234567890e-20,new=0+1234567891.88888888e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify', 'No|lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('rename', 'Yes|lo=0+1234567891.88888888e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('delete', 'No|lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredPk_S28_L20()
     begin
         PkCell(28, 20);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('get', 'No|untouched|0+0e-20');
+        Observer.Expect('find_eq', 'No|untouched|0+1234567891e-20');
+        Observer.Expect('range', '0|No|untouched');
+        Observer.Expect('filter_eq', '0|No|untouched');
+        Observer.Expect('insert', 'Yes|lo=0+1234567890e-20,new=0+1234567891e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify', 'No|lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('rename', 'Yes|lo=0+1234567891e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('delete', 'No|lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredPk_S28_L21()
     begin
         PkCell(28, 21);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('get', 'No|untouched|0+0e-20');
+        Observer.Expect('find_eq', 'No|untouched|0+1234567891.9e-20');
+        Observer.Expect('range', '0|No|untouched');
+        Observer.Expect('filter_eq', '0|No|untouched');
+        Observer.Expect('insert', 'Yes|lo=0+1234567890e-20,new=0+1234567891.9e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify', 'No|lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('rename', 'Yes|lo=0+1234567891.9e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('delete', 'No|lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredPk_S28_L28()
     begin
         PkCell(28, 28);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('get', 'Yes|hit|0+1234567891.99999999e-20');
+        Observer.Expect('find_eq', 'Yes|hit|0+1234567891.99999999e-20');
+        Observer.Expect('range', '1|Yes|hit');
+        Observer.Expect('filter_eq', '1|Yes|hit');
+        Observer.Expect('insert', 'No|lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify', 'Yes|lo=0+1234567890e-20,mod=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('rename', 'No|The record in table DKC Pk already exists. Identification fields and values: Dc=''0.000000000012345679''|lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('delete', 'Yes|lo=0+1234567890e-20,hi=0+1234567892e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredPk_S28_L28Alt()
     begin
         PkCell(28, 29);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('get', 'No|untouched|0+0e-20');
+        Observer.Expect('find_eq', 'No|untouched|0+1234567891.88888888e-20');
+        Observer.Expect('range', '0|No|untouched');
+        Observer.Expect('filter_eq', '0|No|untouched');
+        Observer.Expect('insert', 'Yes|lo=0+1234567890e-20,new=0+1234567891.88888888e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify', 'No|lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('rename', 'Yes|lo=0+1234567891.88888888e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('delete', 'No|lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredUq_S20_L20()
     begin
         UqCell(20, 20);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Expect('range', '1|Yes|hit');
+        Observer.Expect('filter_eq', '1|Yes|hit');
+        Observer.Expect('insert', 'No|lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify', 'No|lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify_hi', 'No|lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredUq_S20_L21()
     begin
         UqCell(20, 21);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Expect('range', '0|No|untouched');
+        Observer.Expect('filter_eq', '0|No|untouched');
+        Observer.Expect('insert', 'Yes|lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,new=0+1234567891.9e-20,');
+        Observer.Expect('modify', 'Yes|mod=0+1234567891.9e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify_hi', 'Yes|lo=0+1234567890e-20,hit=0+1234567891e-20,mod3=0+1234567891.9e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredUq_S20_L28()
     begin
         UqCell(20, 28);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Expect('range', '0|No|untouched');
+        Observer.Expect('filter_eq', '0|No|untouched');
+        Observer.Expect('insert', 'Yes|lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,new=0+1234567891.99999999e-20,');
+        Observer.Expect('modify', 'Yes|mod=0+1234567891.99999999e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify_hi', 'Yes|lo=0+1234567890e-20,hit=0+1234567891e-20,mod3=0+1234567891.99999999e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredUq_S20_L28Alt()
     begin
         UqCell(20, 29);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Expect('range', '0|No|untouched');
+        Observer.Expect('filter_eq', '0|No|untouched');
+        Observer.Expect('insert', 'Yes|lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,new=0+1234567891.88888888e-20,');
+        Observer.Expect('modify', 'Yes|mod=0+1234567891.88888888e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify_hi', 'Yes|lo=0+1234567890e-20,hit=0+1234567891e-20,mod3=0+1234567891.88888888e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredUq_S21_L20()
     begin
         UqCell(21, 20);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('range', '0|No|untouched');
+        Observer.Expect('filter_eq', '0|No|untouched');
+        Observer.Expect('insert', 'Yes|lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,new=0+1234567891e-20,');
+        Observer.Expect('modify', 'Yes|mod=0+1234567891e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify_hi', 'Yes|lo=0+1234567890e-20,hit=0+1234567891.9e-20,mod3=0+1234567891e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredUq_S21_L21()
     begin
         UqCell(21, 21);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('range', '1|Yes|hit');
+        Observer.Expect('filter_eq', '1|Yes|hit');
+        Observer.Expect('insert', 'No|lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify', 'No|lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify_hi', 'No|lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredUq_S21_L28()
     begin
         UqCell(21, 28);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('range', '0|No|untouched');
+        Observer.Expect('filter_eq', '0|No|untouched');
+        Observer.Expect('insert', 'Yes|lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,new=0+1234567891.99999999e-20,');
+        Observer.Expect('modify', 'Yes|mod=0+1234567891.99999999e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify_hi', 'Yes|lo=0+1234567890e-20,hit=0+1234567891.9e-20,mod3=0+1234567891.99999999e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredUq_S21_L28Alt()
     begin
         UqCell(21, 29);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('range', '0|No|untouched');
+        Observer.Expect('filter_eq', '0|No|untouched');
+        Observer.Expect('insert', 'Yes|lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,new=0+1234567891.88888888e-20,');
+        Observer.Expect('modify', 'Yes|mod=0+1234567891.88888888e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify_hi', 'Yes|lo=0+1234567890e-20,hit=0+1234567891.9e-20,mod3=0+1234567891.88888888e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredUq_S28_L20()
     begin
         UqCell(28, 20);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('range', '0|No|untouched');
+        Observer.Expect('filter_eq', '0|No|untouched');
+        Observer.Expect('insert', 'Yes|lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,new=0+1234567891e-20,');
+        Observer.Expect('modify', 'Yes|mod=0+1234567891e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify_hi', 'Yes|lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,mod3=0+1234567891e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredUq_S28_L21()
     begin
         UqCell(28, 21);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('range', '0|No|untouched');
+        Observer.Expect('filter_eq', '0|No|untouched');
+        Observer.Expect('insert', 'Yes|lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,new=0+1234567891.9e-20,');
+        Observer.Expect('modify', 'Yes|mod=0+1234567891.9e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify_hi', 'Yes|lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,mod3=0+1234567891.9e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredUq_S28_L28()
     begin
         UqCell(28, 28);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('range', '1|Yes|hit');
+        Observer.Expect('filter_eq', '1|Yes|hit');
+        Observer.Expect('insert', 'No|lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify', 'No|lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify_hi', 'No|lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredUq_S28_L28Alt()
     begin
         UqCell(28, 29);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('range', '0|No|untouched');
+        Observer.Expect('filter_eq', '0|No|untouched');
+        Observer.Expect('insert', 'Yes|lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,new=0+1234567891.88888888e-20,');
+        Observer.Expect('modify', 'Yes|mod=0+1234567891.88888888e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify_hi', 'Yes|lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,mod3=0+1234567891.88888888e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredRef_S20_L20()
     begin
         RefCell(20, 20);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Expect('find_eq', 'Yes|hit|0+1234567891e-20');
+        Observer.Expect('range', '1|Yes|hit');
+        Observer.Expect('filter_eq', '1|Yes|hit');
+        Observer.Expect('insert', 'No|lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify', 'Yes|lo=0+1234567890e-20,mod=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Expect('delete', 'Yes|lo=0+1234567890e-20,hi=0+1234567892e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredRef_S20_L21()
     begin
         RefCell(20, 21);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Expect('find_eq', 'No|untouched|0+1234567891.9e-20');
+        Observer.Expect('range', '0|No|untouched');
+        Observer.Expect('filter_eq', '0|No|untouched');
+        Observer.Expect('insert', 'Yes|lo=0+1234567890e-20,hit=0+1234567891e-20,new=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify', 'No|lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Expect('delete', 'No|lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredRef_S20_L28()
     begin
         RefCell(20, 28);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Expect('find_eq', 'No|untouched|0+1234567891.99999999e-20');
+        Observer.Expect('range', '0|No|untouched');
+        Observer.Expect('filter_eq', '0|No|untouched');
+        Observer.Expect('insert', 'Yes|lo=0+1234567890e-20,hit=0+1234567891e-20,new=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify', 'No|lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Expect('delete', 'No|lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredRef_S20_L28Alt()
     begin
         RefCell(20, 29);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Expect('find_eq', 'No|untouched|0+1234567891.88888888e-20');
+        Observer.Expect('range', '0|No|untouched');
+        Observer.Expect('filter_eq', '0|No|untouched');
+        Observer.Expect('insert', 'Yes|lo=0+1234567890e-20,hit=0+1234567891e-20,new=0+1234567891.88888888e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify', 'No|lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Expect('delete', 'No|lo=0+1234567890e-20,hit=0+1234567891e-20,hi=0+1234567892e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredRef_S21_L20()
     begin
         RefCell(21, 20);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('find_eq', 'No|untouched|0+1234567891e-20');
+        Observer.Expect('range', '0|No|untouched');
+        Observer.Expect('filter_eq', '0|No|untouched');
+        Observer.Expect('insert', 'Yes|lo=0+1234567890e-20,new=0+1234567891e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify', 'No|lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('delete', 'No|lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredRef_S21_L21()
     begin
         RefCell(21, 21);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('find_eq', 'Yes|hit|0+1234567891.9e-20');
+        Observer.Expect('range', '1|Yes|hit');
+        Observer.Expect('filter_eq', '1|Yes|hit');
+        Observer.Expect('insert', 'No|lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify', 'Yes|lo=0+1234567890e-20,mod=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('delete', 'Yes|lo=0+1234567890e-20,hi=0+1234567892e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredRef_S21_L28()
     begin
         RefCell(21, 28);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('find_eq', 'No|untouched|0+1234567891.99999999e-20');
+        Observer.Expect('range', '0|No|untouched');
+        Observer.Expect('filter_eq', '0|No|untouched');
+        Observer.Expect('insert', 'Yes|lo=0+1234567890e-20,hit=0+1234567891.9e-20,new=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify', 'No|lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('delete', 'No|lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredRef_S21_L28Alt()
     begin
         RefCell(21, 29);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('find_eq', 'No|untouched|0+1234567891.88888888e-20');
+        Observer.Expect('range', '0|No|untouched');
+        Observer.Expect('filter_eq', '0|No|untouched');
+        Observer.Expect('insert', 'Yes|lo=0+1234567890e-20,new=0+1234567891.88888888e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify', 'No|lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Expect('delete', 'No|lo=0+1234567890e-20,hit=0+1234567891.9e-20,hi=0+1234567892e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredRef_S28_L20()
     begin
         RefCell(28, 20);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('find_eq', 'No|untouched|0+1234567891e-20');
+        Observer.Expect('range', '0|No|untouched');
+        Observer.Expect('filter_eq', '0|No|untouched');
+        Observer.Expect('insert', 'Yes|lo=0+1234567890e-20,new=0+1234567891e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify', 'No|lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('delete', 'No|lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredRef_S28_L21()
     begin
         RefCell(28, 21);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('find_eq', 'No|untouched|0+1234567891.9e-20');
+        Observer.Expect('range', '0|No|untouched');
+        Observer.Expect('filter_eq', '0|No|untouched');
+        Observer.Expect('insert', 'Yes|lo=0+1234567890e-20,new=0+1234567891.9e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify', 'No|lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('delete', 'No|lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredRef_S28_L28()
     begin
         RefCell(28, 28);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('find_eq', 'Yes|hit|0+1234567891.99999999e-20');
+        Observer.Expect('range', '1|Yes|hit');
+        Observer.Expect('filter_eq', '1|Yes|hit');
+        Observer.Expect('insert', 'No|lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify', 'Yes|lo=0+1234567890e-20,mod=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('delete', 'Yes|lo=0+1234567890e-20,hi=0+1234567892e-20,');
+        Observer.Verify();
     end;
 
     [Test]
     procedure TmpStoredRef_S28_L28Alt()
     begin
         RefCell(28, 29);
-        Observer.Finish();
+        Observer.Expect('rows', 'lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('find_eq', 'No|untouched|0+1234567891.88888888e-20');
+        Observer.Expect('range', '0|No|untouched');
+        Observer.Expect('filter_eq', '0|No|untouched');
+        Observer.Expect('insert', 'Yes|lo=0+1234567890e-20,new=0+1234567891.88888888e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('modify', 'No|lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Expect('delete', 'No|lo=0+1234567890e-20,hit=0+1234567891.99999999e-20,hi=0+1234567892e-20,');
+        Observer.Verify();
     end;
 }

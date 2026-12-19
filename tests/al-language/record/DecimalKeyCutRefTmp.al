@@ -5,8 +5,9 @@
 // Facts: the same Decimal key cut seen through RecordRef and FieldRef, and on a temporary table (Record and RecordRef): Find, SetRange and SetFilter with a lookup value of 20, 21 and 28 decimals against rows stored with 28 decimals.
 //   - RecordRef and FieldRef on the stored tables (DKC Pk, DKC Uq) give what Record gives: Find, SetRange and SetFilter see a row stored with 28 decimals cut to 20 decimals; with a lookup of 21 or 28 decimals
 //     Pk SetRange and SetFilter("=") count 1 but FindFirst, FindLast and FindSet find nothing; Uq Find("=") with the Id filled finds nothing for 21 or 28 decimals.
-//   - A temporary table does not cut: the row keeps all 28 decimals (Pk and Uq alike, Record and RecordRef) and "=" matches only the identical value (lookup of 28 decimals); a lookup of 20 or 21 decimals finds
-//     nothing with Get, Find("=") and SetRange/SetFilter("=") (Count 0), and the other filters compare the full value.
+//   - A temporary table does not cut: a row keeps all its decimals (Pk and Uq alike, Record and RecordRef), "=" matches only the identical value, and a lookup of any other length finds
+//     nothing with Get, Find("=") and SetRange/SetFilter("=") (Count 0). The other filters compare the full value. This file stores 28 decimals; DecimalKeyCutTmpStored.al measures stored 20 and 21 decimals,
+//     the same lookups, and Insert, Modify, Rename and Delete on the temporary record. A failed Get on a cleared temporary record leaves the record as it was (Dc stays 0).
 // Version differences: none.
 // BC versions: 27, 28, 29
 // local object: the probe uses the tables of DecimalKeyCutTables.al.
@@ -667,7 +668,7 @@ codeunit 76123 "DKC Ref Tests"
     begin
         TmpPkObserve(20);
         Observer.Expect('value', '0+1234567891e-20');
-        Observer.Expect('get', 'No|untouched|0+1234567892e-20');
+        Observer.Expect('get', 'No|untouched|0+0e-20');
         Observer.Expect('find_eq', 'No|untouched|0+1234567891e-20');
         Observer.Expect('find_ge', 'Yes|hit|0+1234567891.99999999e-20');
         Observer.Expect('find_le', 'Yes|lo|0+1234567890e-20');
@@ -691,7 +692,7 @@ codeunit 76123 "DKC Ref Tests"
     begin
         TmpPkObserve(21);
         Observer.Expect('value', '0+1234567891.9e-20');
-        Observer.Expect('get', 'No|untouched|0+1234567892e-20');
+        Observer.Expect('get', 'No|untouched|0+0e-20');
         Observer.Expect('find_eq', 'No|untouched|0+1234567891.9e-20');
         Observer.Expect('find_ge', 'Yes|hit|0+1234567891.99999999e-20');
         Observer.Expect('find_le', 'Yes|lo|0+1234567890e-20');

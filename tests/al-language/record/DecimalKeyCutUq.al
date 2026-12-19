@@ -8,7 +8,8 @@
 //   - A key value is stored cut to 20 decimals toward zero, not rounded; S20, S21 and S28 store the same row (insert of a longer new value too).
 //   - Get, Modify, Delete, Rename, Insert and every filter that needs more than "=" use the cut value for any L.
 //   - Pk: SetRange or SetFilter with "=" and L21 or L28 has Count 1, but FindFirst, FindLast and FindSet find nothing; Uq finds the row. Uq Find("=") with the Id filled
-//     does not find the row for L21 and L28 either; Pk Find("=") does. Find(">=") and Find("<=") skip an equal row for every precision.
+//     does not find the row for L21 and L28 either; Pk Find("=") does. Find(">=") and Find("<=") skip an equal row for every precision;
+//     this is not Decimal-specific: RcAGetFind.al Find_SearchStrings_Neighbours pins it for an Integer key (geExact: Find(">=") on key 40 gives 50), Control.al has it at 2 decimals.
 //   - The duplicate-key errors of Insert, Rename and Modify show the value rounded at 18 decimals.
 // Version differences: none.
 // BC versions: 27, 28, 29
