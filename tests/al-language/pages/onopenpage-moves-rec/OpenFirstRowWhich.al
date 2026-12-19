@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects tables 68770 - 68775, codeunit 68771 (log), pages 68772 - 68774 and 68776 - 68786, test
+// Fixtures used: Probe Observer (69160); own objects tables 68770 - 68778, codeunit 68771 (log), pages 68772 - 68774 and 68776 - 68786, test
 //   codeunit 68775
 //   (writer OFR)
 // local object: the pages' own OnOpenPage, OnFindRecord, OnNextRecord and OnAfterGetRecord are under test; the log must be a SingleInstance codeunit of its own
@@ -116,6 +116,39 @@
 //   reads the part twice. The part's Previous after Last and after two Next answers Yes and leaves the part on R2, the step
 //   reading nothing. SetValue of HostNo to 'K' and to 'ABCDEFGHIJK' succeeds with no error, and HostNo still reads H. No write
 //   of the test changes the read or the reopen, on any of the tables and row counts above.
+//   Self-review of al-runner PR 10673 (from corpus PR 2157): on 68784 after the reopen, a read of PartUpdate after each write
+//   kind with RunTrigger true into 68772 (Insert, Modify, Delete, ModifyAll, DeleteAll); an Insert into 68776, whose Name is
+//   NotBlank; a RecordRef Insert, Delete and DeleteAll of 68772; an Insert(true) into 68777, whose OnInsert inserts the stored
+//   row T of 68770; ModifyAll and DeleteAll of 68772 on three and fifty rows; a SetValue of HostNo to '' and to 'ABCDEFGHIJ'
+//   (its full length), each observing whether it failed and its error; three rounds of Visible of HostNo, the part's Next and
+//   Caption of PartUpdate; and an Insert into 68778, a table of 68772's fields under another name and id. Each observes the
+//   log of the step and of the read, and then opens the page once more.
+//   Not measured by these cells: another host or part, another open route than OpenView, more than one read of PartUpdate after
+//   the step, another order of the three rounds' calls, tables with other key or field types, and a failed SetValue (none of the
+//   SetValue cells of this file fails).
+//   The cells of the self-review (27.5, 28.5, 29.0 alike): every 'first', 'open' and 'again' reads the part twice from '=>' at
+//   R1 with P:Update first, each step's log is empty, and PartUpdate then reads U with an empty log. That holds after each write
+//   with RunTrigger true into 68772, the Insert into 68776, the RecordRef Insert, Delete and DeleteAll of 68772, the Insert(true)
+//   into 68777 (whose OnInsert leaves the stored row T: Yes), ModifyAll and DeleteAll of 68772 on three and fifty rows, and the
+//   Insert into 68778; the part stays on R1. SetValue of HostNo to '' and to 'ABCDEFGHIJ' succeeds with no error text or code,
+//   HostNo still reads H, and the part stays on R1. In the three rounds, Visible of HostNo is Yes, Caption of PartUpdate is Part
+//   Update, and the part's Next answers Yes, Yes, No, the part then on R3.
+//   Review round 7 of al-runner PR 10673 (from corpus PR 2191's first round): on 68784 after the reopen, a read of
+//   PartUpdate after a ModifyAll of Name and a DeleteAll of 68770 and 68774, and a DeleteAll of 68771 and 68775, on no row,
+//   one, two and ten rows, one of two through a filter and one of two marked; a ModifyAll and a DeleteAll of 68772 on one
+//   marked row of two; and a ModifyAll of 68772's key field on two rows that fails (asserterror, observing its error), alone
+//   and after an Insert into 68771. Each observes the rows left (but the two that fail), the log of the step and of the
+//   read, and then opens the page once more.
+//   Not measured by these cells: a bulk write that fails otherwise (a trigger's error, a DeleteAll), a failed bulk write
+//   caught without a rollback, more than ten rows on these tables, a filter on another field, and the other write kinds on
+//   a filtered or marked record.
+//   The cells of round 7 (27.5, 28.5, 29.0 alike): after each ModifyAll and DeleteAll above, on every table, row count,
+//   filter and mark, the step's log is empty, PartUpdate reads U with an empty log, the part stays on R1 and 'again' reads
+//   the part twice; the rows left are those the selection did not take (ModifyAll keeps every row, DeleteAll leaves none, or
+//   the one row the filter or mark left out). The ModifyAll of 68772's key field fails with 'The MODIFYALL function cannot
+//   be used on the No. field in the LT OFR Other Wide table because it is part of the primary key.' (DB:Ok), with or without
+//   the Insert before it, and the read and the reopen are the same. Under the codeunit isolation the asserterror takes the
+//   database back to the codeunit's start, so the rows left there depend on the tests before it and are not observed.
 // BC versions: 27, 28, 29
 
 table 68770 "LT OFR Row"
@@ -212,6 +245,63 @@ table 68775 "LT OFR Other Flow"
             FieldClass = FlowField;
             CalcFormula = count("LT OFR Other");
         }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+// A table whose Name is NotBlank, for the test's Insert.
+table 68776 "LT OFR Other Props"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[10]) { }
+        field(2; Name; Text[30]) { NotBlank = true; }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+// A table whose OnInsert writes a row of the page's table (stored), for the test's Insert(true).
+table 68777 "LT OFR Other Row Trigger"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[10]) { }
+        field(2; Name; Text[30]) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+
+    trigger OnInsert()
+    var
+        Row: Record "LT OFR Row";
+    begin
+        Row.Init();
+        Row."No." := 'T';
+        Row.Insert();
+    end;
+}
+
+// The shape of 68772 under another name and id, for the test's Insert.
+table 68778 "LT OFR Other Wide Two"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[10]) { }
+        field(2; Name; Text[30]) { }
     }
     keys
     {
@@ -904,8 +994,24 @@ codeunit 68775 "LT OFR Tests"
     local procedure Initialize()
     var
         Row: Record "LT OFR Row";
+        Other: Record "LT OFR Other";
+        Wide: Record "LT OFR Other Wide";
+        TriggerTable: Record "LT OFR Other Trigger";
+        Auto: Record "LT OFR Other AutoInc";
+        Flow: Record "LT OFR Other Flow";
+        Props: Record "LT OFR Other Props";
+        RowTrigger: Record "LT OFR Other Row Trigger";
+        WideTwo: Record "LT OFR Other Wide Two";
     begin
         Row.DeleteAll();
+        Other.DeleteAll();
+        Wide.DeleteAll();
+        TriggerTable.DeleteAll();
+        Auto.DeleteAll();
+        Flow.DeleteAll();
+        Props.DeleteAll();
+        RowTrigger.DeleteAll();
+        WideTwo.DeleteAll();
         Log.Clear();
         Log.SetMode(Mode::FirstRow);
         Clear(Observer);
@@ -5196,6 +5302,2843 @@ codeunit 68775 "LT OFR Tests"
         Observer.Expect('first', 'Yes');
         Observer.Expect('first_log', '');
         Observer.Expect('first_current', 'R1');
+        Observer.Verify();
+    end;
+
+    // Self-review of al-runner PR 10673 (from corpus PR 2157): on the field host after the reopen, a read of PartUpdate
+    // after each write kind with RunTrigger true into 68772 (no code); an Insert into 68776, whose Name is NotBlank; a
+    // RecordRef Insert, Delete and DeleteAll of 68772; an Insert(true) into 68777, whose OnInsert inserts a row of the page's
+    // table 68770 (stored; the host and part show temporary rows); a ModifyAll and a DeleteAll of 68772 on three and fifty
+    // rows; a SetValue of HostNo to '' and to 'ABCDEFGHIJ' (the field's length), through TrySetHostNo; three rounds of
+    // Visible of HostNo, the part's Next and Caption of PartUpdate; and an Insert into 68778, a table of 68772's shape under
+    // another name. Each observes the log of the step and of the read, and then opens the page once more ('again').
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_WideInsertRunTrigger_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Wide: Record "LT OFR Other Wide";
+    begin
+        Initialize();
+        Wide.DeleteAll();
+        Wide.Init();
+        Wide."No." := 'X';
+        Wide.Insert();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Wide.Init();
+        Wide."No." := 'Y';
+        Wide.Insert(true);
+        Observer.Observe('step', Log.Dump());
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_WideModifyRunTrigger_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Wide: Record "LT OFR Other Wide";
+    begin
+        Initialize();
+        Wide.DeleteAll();
+        Wide.Init();
+        Wide."No." := 'X';
+        Wide.Insert();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Wide.Get('X');
+        Wide.Name := 'Z';
+        Wide.Modify(true);
+        Observer.Observe('step', Log.Dump());
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_WideDeleteRunTrigger_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Wide: Record "LT OFR Other Wide";
+    begin
+        Initialize();
+        Wide.DeleteAll();
+        Wide.Init();
+        Wide."No." := 'X';
+        Wide.Insert();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Wide.Get('X');
+        Wide.Delete(true);
+        Observer.Observe('step', Log.Dump());
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_WideModifyAllRunTrigger_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Wide: Record "LT OFR Other Wide";
+    begin
+        Initialize();
+        Wide.DeleteAll();
+        Wide.Init();
+        Wide."No." := 'X';
+        Wide.Insert();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Wide.ModifyAll(Name, 'Z', true);
+        Observer.Observe('step', Log.Dump());
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_WideDeleteAllRunTrigger_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Wide: Record "LT OFR Other Wide";
+    begin
+        Initialize();
+        Wide.DeleteAll();
+        Wide.Init();
+        Wide."No." := 'X';
+        Wide.Insert();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Wide.DeleteAll(true);
+        Observer.Observe('step', Log.Dump());
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_PropsInsert_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Props: Record "LT OFR Other Props";
+    begin
+        Initialize();
+        Props.DeleteAll();
+        Props.Init();
+        Props."No." := 'X';
+        Props.Name := 'N';
+        Props.Insert();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Props.Init();
+        Props."No." := 'Y';
+        Props.Name := 'N';
+        Props.Insert();
+        Observer.Observe('step', Log.Dump());
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_RecRefInsert_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Wide: Record "LT OFR Other Wide";
+        RecRef: RecordRef;
+    begin
+        Initialize();
+        Wide.DeleteAll();
+        Wide.Init();
+        Wide."No." := 'X';
+        Wide.Insert();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        RecRef.Open(Database::"LT OFR Other Wide");
+        RecRef.Init();
+        RecRef.Field(1).Value := 'Y';
+        RecRef.Insert();
+        RecRef.Close();
+        Observer.Observe('step', Log.Dump());
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_RecRefDelete_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Wide: Record "LT OFR Other Wide";
+        RecRef: RecordRef;
+    begin
+        Initialize();
+        Wide.DeleteAll();
+        Wide.Init();
+        Wide."No." := 'X';
+        Wide.Insert();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        RecRef.Open(Database::"LT OFR Other Wide");
+        RecRef.FindFirst();
+        RecRef.Delete();
+        RecRef.Close();
+        Observer.Observe('step', Log.Dump());
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_RecRefDeleteAll_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Wide: Record "LT OFR Other Wide";
+        RecRef: RecordRef;
+    begin
+        Initialize();
+        Wide.DeleteAll();
+        Wide.Init();
+        Wide."No." := 'X';
+        Wide.Insert();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        RecRef.Open(Database::"LT OFR Other Wide");
+        RecRef.DeleteAll();
+        RecRef.Close();
+        Observer.Observe('step', Log.Dump());
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_TriggerRowInsert_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        TRow: Record "LT OFR Other Row Trigger";
+        Row: Record "LT OFR Row";
+    begin
+        Initialize();
+        TRow.DeleteAll();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        TRow.Init();
+        TRow."No." := 'Y';
+        TRow.Insert(true);
+        Observer.Observe('stored', Format(Row.Get('T')));
+        Observer.Observe('step', Log.Dump());
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('stored', 'Yes');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_WideModifyAllThreeRows_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Wide: Record "LT OFR Other Wide";
+        i: Integer;
+    begin
+        Initialize();
+        Wide.DeleteAll();
+        for i := 0 to 2 do begin
+            Wide.Init();
+            Wide."No." := 'X' + Format(i);
+            Wide.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Wide.ModifyAll(Name, 'Z');
+        Observer.Observe('step', Log.Dump());
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_WideModifyAllFiftyRows_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Wide: Record "LT OFR Other Wide";
+        i: Integer;
+    begin
+        Initialize();
+        Wide.DeleteAll();
+        for i := 0 to 49 do begin
+            Wide.Init();
+            Wide."No." := 'X' + Format(i);
+            Wide.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Wide.ModifyAll(Name, 'Z');
+        Observer.Observe('step', Log.Dump());
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_WideDeleteAllThreeRows_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Wide: Record "LT OFR Other Wide";
+        i: Integer;
+    begin
+        Initialize();
+        Wide.DeleteAll();
+        for i := 0 to 2 do begin
+            Wide.Init();
+            Wide."No." := 'X' + Format(i);
+            Wide.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Wide.DeleteAll();
+        Observer.Observe('step', Log.Dump());
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_WideDeleteAllFiftyRows_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Wide: Record "LT OFR Other Wide";
+        i: Integer;
+    begin
+        Initialize();
+        Wide.DeleteAll();
+        for i := 0 to 49 do begin
+            Wide.Init();
+            Wide."No." := 'X' + Format(i);
+            Wide.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Wide.DeleteAll();
+        Observer.Observe('step', Log.Dump());
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_HostSetValueEmpty_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+    begin
+        Initialize();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('set', Format(TrySetHostNo(H, '')));
+        Observer.ObserveError('set');
+        Observer.Observe('host', H.HostNo.Value());
+        Observer.Observe('step', Log.Dump());
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('set', 'Yes');
+        Observer.Expect('set|text', '');
+        Observer.Expect('set|code', '');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_HostSetValueMaxLength_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+    begin
+        Initialize();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('set', Format(TrySetHostNo(H, 'ABCDEFGHIJ')));
+        Observer.ObserveError('set');
+        Observer.Observe('host', H.HostNo.Value());
+        Observer.Observe('step', Log.Dump());
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('set', 'Yes');
+        Observer.Expect('set|text', '');
+        Observer.Expect('set|code', '');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_ThreeRounds_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        i: Integer;
+    begin
+        Initialize();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        for i := 1 to 3 do begin
+            Observer.Observe('visible ' + Format(i), Format(H.HostNo.Visible()));
+            Observer.Observe('next ' + Format(i), Format(H.Lines.Next()));
+            Observer.Observe('caption ' + Format(i), H.PartUpdate.Caption());
+        end;
+        Observer.Observe('step', Log.Dump());
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('visible 1', 'Yes');
+        Observer.Expect('next 1', 'Yes');
+        Observer.Expect('caption 1', 'Part Update');
+        Observer.Expect('visible 2', 'Yes');
+        Observer.Expect('next 2', 'Yes');
+        Observer.Expect('caption 2', 'Part Update');
+        Observer.Expect('visible 3', 'Yes');
+        Observer.Expect('next 3', 'No');
+        Observer.Expect('caption 3', 'Part Update');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R3');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_WideTwoInsert_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        WideTwo: Record "LT OFR Other Wide Two";
+    begin
+        Initialize();
+        WideTwo.DeleteAll();
+        WideTwo.Init();
+        WideTwo."No." := 'X';
+        WideTwo.Insert();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        WideTwo.Init();
+        WideTwo."No." := 'Y';
+        WideTwo.Insert();
+        Observer.Observe('step', Log.Dump());
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    // Review round 7 of al-runner PR 10673 (HIGH 2 and HIGH 3), on the field host after the reopen: a read of PartUpdate
+    // after a ModifyAll of Name and a DeleteAll of the page's table 68770 and of the AutoIncrement table 68774, and a
+    // DeleteAll of 68771 and of the FlowField table 68775, each on no row, one row, two rows and ten rows, on one row of two
+    // through a filter, and on one row of two marked (MarkedOnly); a ModifyAll and a DeleteAll of 68772 on one marked row of
+    // two; and a ModifyAll of 68772's primary key field on two rows, which fails (asserterror), alone and after an Insert
+    // into 68771 in the same gap. Each observes the rows left ('rows'), the log of the step and of the read, and then opens
+    // the page once more ('again').
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_PageTableModifyAllNoRow_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Row: Record "LT OFR Row";
+        i: Integer;
+    begin
+        Initialize();
+        Row.DeleteAll();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Row.ModifyAll(Name, 'Z');
+        Observer.Observe('step', Log.Dump());
+        Row.Reset();
+        Observer.Observe('rows', Format(Row.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '0');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_PageTableModifyAllOneRow_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Row: Record "LT OFR Row";
+        i: Integer;
+    begin
+        Initialize();
+        Row.DeleteAll();
+        for i := 0 to 0 do begin
+            Row.Init();
+            Row."No." := 'X' + Format(i);
+            Row.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Row.ModifyAll(Name, 'Z');
+        Observer.Observe('step', Log.Dump());
+        Row.Reset();
+        Observer.Observe('rows', Format(Row.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '1');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_PageTableModifyAllTwoRows_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Row: Record "LT OFR Row";
+        i: Integer;
+    begin
+        Initialize();
+        Row.DeleteAll();
+        for i := 0 to 1 do begin
+            Row.Init();
+            Row."No." := 'X' + Format(i);
+            Row.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Row.ModifyAll(Name, 'Z');
+        Observer.Observe('step', Log.Dump());
+        Row.Reset();
+        Observer.Observe('rows', Format(Row.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '2');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_PageTableModifyAllTenRows_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Row: Record "LT OFR Row";
+        i: Integer;
+    begin
+        Initialize();
+        Row.DeleteAll();
+        for i := 0 to 9 do begin
+            Row.Init();
+            Row."No." := 'X' + Format(i);
+            Row.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Row.ModifyAll(Name, 'Z');
+        Observer.Observe('step', Log.Dump());
+        Row.Reset();
+        Observer.Observe('rows', Format(Row.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '10');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_PageTableModifyAllFiltered_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Row: Record "LT OFR Row";
+        i: Integer;
+    begin
+        Initialize();
+        Row.DeleteAll();
+        for i := 0 to 1 do begin
+            Row.Init();
+            Row."No." := 'X' + Format(i);
+            Row.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Row.SetRange("No.", 'X0');
+        Row.ModifyAll(Name, 'Z');
+        Observer.Observe('step', Log.Dump());
+        Row.Reset();
+        Observer.Observe('rows', Format(Row.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '2');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_PageTableModifyAllMarked_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Row: Record "LT OFR Row";
+        i: Integer;
+    begin
+        Initialize();
+        Row.DeleteAll();
+        for i := 0 to 1 do begin
+            Row.Init();
+            Row."No." := 'X' + Format(i);
+            Row.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Row.SetRange("No.", 'X0');
+        Row.FindFirst();
+        Row.Mark(true);
+        Row.SetRange("No.");
+        Row.MarkedOnly(true);
+        Row.ModifyAll(Name, 'Z');
+        Observer.Observe('step', Log.Dump());
+        Row.Reset();
+        Observer.Observe('rows', Format(Row.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '2');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_PageTableDeleteAllNoRow_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Row: Record "LT OFR Row";
+        i: Integer;
+    begin
+        Initialize();
+        Row.DeleteAll();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Row.DeleteAll();
+        Observer.Observe('step', Log.Dump());
+        Row.Reset();
+        Observer.Observe('rows', Format(Row.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '0');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_PageTableDeleteAllOneRow_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Row: Record "LT OFR Row";
+        i: Integer;
+    begin
+        Initialize();
+        Row.DeleteAll();
+        for i := 0 to 0 do begin
+            Row.Init();
+            Row."No." := 'X' + Format(i);
+            Row.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Row.DeleteAll();
+        Observer.Observe('step', Log.Dump());
+        Row.Reset();
+        Observer.Observe('rows', Format(Row.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '0');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_PageTableDeleteAllTwoRows_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Row: Record "LT OFR Row";
+        i: Integer;
+    begin
+        Initialize();
+        Row.DeleteAll();
+        for i := 0 to 1 do begin
+            Row.Init();
+            Row."No." := 'X' + Format(i);
+            Row.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Row.DeleteAll();
+        Observer.Observe('step', Log.Dump());
+        Row.Reset();
+        Observer.Observe('rows', Format(Row.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '0');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_PageTableDeleteAllTenRows_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Row: Record "LT OFR Row";
+        i: Integer;
+    begin
+        Initialize();
+        Row.DeleteAll();
+        for i := 0 to 9 do begin
+            Row.Init();
+            Row."No." := 'X' + Format(i);
+            Row.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Row.DeleteAll();
+        Observer.Observe('step', Log.Dump());
+        Row.Reset();
+        Observer.Observe('rows', Format(Row.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '0');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_PageTableDeleteAllFiltered_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Row: Record "LT OFR Row";
+        i: Integer;
+    begin
+        Initialize();
+        Row.DeleteAll();
+        for i := 0 to 1 do begin
+            Row.Init();
+            Row."No." := 'X' + Format(i);
+            Row.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Row.SetRange("No.", 'X0');
+        Row.DeleteAll();
+        Observer.Observe('step', Log.Dump());
+        Row.Reset();
+        Observer.Observe('rows', Format(Row.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '1');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_PageTableDeleteAllMarked_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Row: Record "LT OFR Row";
+        i: Integer;
+    begin
+        Initialize();
+        Row.DeleteAll();
+        for i := 0 to 1 do begin
+            Row.Init();
+            Row."No." := 'X' + Format(i);
+            Row.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Row.SetRange("No.", 'X0');
+        Row.FindFirst();
+        Row.Mark(true);
+        Row.SetRange("No.");
+        Row.MarkedOnly(true);
+        Row.DeleteAll();
+        Observer.Observe('step', Log.Dump());
+        Row.Reset();
+        Observer.Observe('rows', Format(Row.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '1');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_AutoIncModifyAllNoRow_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Auto: Record "LT OFR Other AutoInc";
+        i: Integer;
+    begin
+        Initialize();
+        Auto.DeleteAll();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Auto.ModifyAll(Name, 'Z');
+        Observer.Observe('step', Log.Dump());
+        Auto.Reset();
+        Observer.Observe('rows', Format(Auto.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '0');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_AutoIncModifyAllOneRow_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Auto: Record "LT OFR Other AutoInc";
+        i: Integer;
+    begin
+        Initialize();
+        Auto.DeleteAll();
+        for i := 0 to 0 do begin
+            Auto.Init();
+            // Init keeps the key: 0 lets AutoIncrement give each row its own Entry No.
+            Auto."Entry No." := 0;
+            Auto.Name := 'X' + Format(i);
+            Auto.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Auto.ModifyAll(Name, 'Z');
+        Observer.Observe('step', Log.Dump());
+        Auto.Reset();
+        Observer.Observe('rows', Format(Auto.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '1');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_AutoIncModifyAllTwoRows_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Auto: Record "LT OFR Other AutoInc";
+        i: Integer;
+    begin
+        Initialize();
+        Auto.DeleteAll();
+        for i := 0 to 1 do begin
+            Auto.Init();
+            // Init keeps the key: 0 lets AutoIncrement give each row its own Entry No.
+            Auto."Entry No." := 0;
+            Auto.Name := 'X' + Format(i);
+            Auto.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Auto.ModifyAll(Name, 'Z');
+        Observer.Observe('step', Log.Dump());
+        Auto.Reset();
+        Observer.Observe('rows', Format(Auto.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '2');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_AutoIncModifyAllTenRows_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Auto: Record "LT OFR Other AutoInc";
+        i: Integer;
+    begin
+        Initialize();
+        Auto.DeleteAll();
+        for i := 0 to 9 do begin
+            Auto.Init();
+            // Init keeps the key: 0 lets AutoIncrement give each row its own Entry No.
+            Auto."Entry No." := 0;
+            Auto.Name := 'X' + Format(i);
+            Auto.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Auto.ModifyAll(Name, 'Z');
+        Observer.Observe('step', Log.Dump());
+        Auto.Reset();
+        Observer.Observe('rows', Format(Auto.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '10');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_AutoIncModifyAllFiltered_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Auto: Record "LT OFR Other AutoInc";
+        i: Integer;
+    begin
+        Initialize();
+        Auto.DeleteAll();
+        for i := 0 to 1 do begin
+            Auto.Init();
+            // Init keeps the key: 0 lets AutoIncrement give each row its own Entry No.
+            Auto."Entry No." := 0;
+            Auto.Name := 'X' + Format(i);
+            Auto.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Auto.SetRange(Name, 'X0');
+        Auto.ModifyAll(Name, 'Z');
+        Observer.Observe('step', Log.Dump());
+        Auto.Reset();
+        Observer.Observe('rows', Format(Auto.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '2');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_AutoIncModifyAllMarked_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Auto: Record "LT OFR Other AutoInc";
+        i: Integer;
+    begin
+        Initialize();
+        Auto.DeleteAll();
+        for i := 0 to 1 do begin
+            Auto.Init();
+            // Init keeps the key: 0 lets AutoIncrement give each row its own Entry No.
+            Auto."Entry No." := 0;
+            Auto.Name := 'X' + Format(i);
+            Auto.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Auto.SetRange(Name, 'X0');
+        Auto.FindFirst();
+        Auto.Mark(true);
+        Auto.SetRange(Name);
+        Auto.MarkedOnly(true);
+        Auto.ModifyAll(Name, 'Z');
+        Observer.Observe('step', Log.Dump());
+        Auto.Reset();
+        Observer.Observe('rows', Format(Auto.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '2');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_AutoIncDeleteAllNoRow_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Auto: Record "LT OFR Other AutoInc";
+        i: Integer;
+    begin
+        Initialize();
+        Auto.DeleteAll();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Auto.DeleteAll();
+        Observer.Observe('step', Log.Dump());
+        Auto.Reset();
+        Observer.Observe('rows', Format(Auto.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '0');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_AutoIncDeleteAllOneRow_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Auto: Record "LT OFR Other AutoInc";
+        i: Integer;
+    begin
+        Initialize();
+        Auto.DeleteAll();
+        for i := 0 to 0 do begin
+            Auto.Init();
+            // Init keeps the key: 0 lets AutoIncrement give each row its own Entry No.
+            Auto."Entry No." := 0;
+            Auto.Name := 'X' + Format(i);
+            Auto.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Auto.DeleteAll();
+        Observer.Observe('step', Log.Dump());
+        Auto.Reset();
+        Observer.Observe('rows', Format(Auto.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '0');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_AutoIncDeleteAllTwoRows_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Auto: Record "LT OFR Other AutoInc";
+        i: Integer;
+    begin
+        Initialize();
+        Auto.DeleteAll();
+        for i := 0 to 1 do begin
+            Auto.Init();
+            // Init keeps the key: 0 lets AutoIncrement give each row its own Entry No.
+            Auto."Entry No." := 0;
+            Auto.Name := 'X' + Format(i);
+            Auto.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Auto.DeleteAll();
+        Observer.Observe('step', Log.Dump());
+        Auto.Reset();
+        Observer.Observe('rows', Format(Auto.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '0');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_AutoIncDeleteAllTenRows_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Auto: Record "LT OFR Other AutoInc";
+        i: Integer;
+    begin
+        Initialize();
+        Auto.DeleteAll();
+        for i := 0 to 9 do begin
+            Auto.Init();
+            // Init keeps the key: 0 lets AutoIncrement give each row its own Entry No.
+            Auto."Entry No." := 0;
+            Auto.Name := 'X' + Format(i);
+            Auto.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Auto.DeleteAll();
+        Observer.Observe('step', Log.Dump());
+        Auto.Reset();
+        Observer.Observe('rows', Format(Auto.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '0');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_AutoIncDeleteAllFiltered_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Auto: Record "LT OFR Other AutoInc";
+        i: Integer;
+    begin
+        Initialize();
+        Auto.DeleteAll();
+        for i := 0 to 1 do begin
+            Auto.Init();
+            // Init keeps the key: 0 lets AutoIncrement give each row its own Entry No.
+            Auto."Entry No." := 0;
+            Auto.Name := 'X' + Format(i);
+            Auto.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Auto.SetRange(Name, 'X0');
+        Auto.DeleteAll();
+        Observer.Observe('step', Log.Dump());
+        Auto.Reset();
+        Observer.Observe('rows', Format(Auto.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '1');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_AutoIncDeleteAllMarked_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Auto: Record "LT OFR Other AutoInc";
+        i: Integer;
+    begin
+        Initialize();
+        Auto.DeleteAll();
+        for i := 0 to 1 do begin
+            Auto.Init();
+            // Init keeps the key: 0 lets AutoIncrement give each row its own Entry No.
+            Auto."Entry No." := 0;
+            Auto.Name := 'X' + Format(i);
+            Auto.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Auto.SetRange(Name, 'X0');
+        Auto.FindFirst();
+        Auto.Mark(true);
+        Auto.SetRange(Name);
+        Auto.MarkedOnly(true);
+        Auto.DeleteAll();
+        Observer.Observe('step', Log.Dump());
+        Auto.Reset();
+        Observer.Observe('rows', Format(Auto.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '1');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_OtherDeleteAllNoRow_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Other: Record "LT OFR Other";
+        i: Integer;
+    begin
+        Initialize();
+        Other.DeleteAll();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Other.DeleteAll();
+        Observer.Observe('step', Log.Dump());
+        Other.Reset();
+        Observer.Observe('rows', Format(Other.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '0');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_OtherDeleteAllOneRow_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Other: Record "LT OFR Other";
+        i: Integer;
+    begin
+        Initialize();
+        Other.DeleteAll();
+        for i := 0 to 0 do begin
+            Other.Init();
+            Other."No." := 'X' + Format(i);
+            Other.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Other.DeleteAll();
+        Observer.Observe('step', Log.Dump());
+        Other.Reset();
+        Observer.Observe('rows', Format(Other.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '0');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_OtherDeleteAllTwoRows_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Other: Record "LT OFR Other";
+        i: Integer;
+    begin
+        Initialize();
+        Other.DeleteAll();
+        for i := 0 to 1 do begin
+            Other.Init();
+            Other."No." := 'X' + Format(i);
+            Other.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Other.DeleteAll();
+        Observer.Observe('step', Log.Dump());
+        Other.Reset();
+        Observer.Observe('rows', Format(Other.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '0');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_OtherDeleteAllTenRows_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Other: Record "LT OFR Other";
+        i: Integer;
+    begin
+        Initialize();
+        Other.DeleteAll();
+        for i := 0 to 9 do begin
+            Other.Init();
+            Other."No." := 'X' + Format(i);
+            Other.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Other.DeleteAll();
+        Observer.Observe('step', Log.Dump());
+        Other.Reset();
+        Observer.Observe('rows', Format(Other.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '0');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_OtherDeleteAllFiltered_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Other: Record "LT OFR Other";
+        i: Integer;
+    begin
+        Initialize();
+        Other.DeleteAll();
+        for i := 0 to 1 do begin
+            Other.Init();
+            Other."No." := 'X' + Format(i);
+            Other.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Other.SetRange("No.", 'X0');
+        Other.DeleteAll();
+        Observer.Observe('step', Log.Dump());
+        Other.Reset();
+        Observer.Observe('rows', Format(Other.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '1');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_OtherDeleteAllMarked_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Other: Record "LT OFR Other";
+        i: Integer;
+    begin
+        Initialize();
+        Other.DeleteAll();
+        for i := 0 to 1 do begin
+            Other.Init();
+            Other."No." := 'X' + Format(i);
+            Other.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Other.SetRange("No.", 'X0');
+        Other.FindFirst();
+        Other.Mark(true);
+        Other.SetRange("No.");
+        Other.MarkedOnly(true);
+        Other.DeleteAll();
+        Observer.Observe('step', Log.Dump());
+        Other.Reset();
+        Observer.Observe('rows', Format(Other.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '1');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_FlowFieldDeleteAllNoRow_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Flow: Record "LT OFR Other Flow";
+        i: Integer;
+    begin
+        Initialize();
+        Flow.DeleteAll();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Flow.DeleteAll();
+        Observer.Observe('step', Log.Dump());
+        Flow.Reset();
+        Observer.Observe('rows', Format(Flow.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '0');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_FlowFieldDeleteAllOneRow_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Flow: Record "LT OFR Other Flow";
+        i: Integer;
+    begin
+        Initialize();
+        Flow.DeleteAll();
+        for i := 0 to 0 do begin
+            Flow.Init();
+            Flow."No." := 'X' + Format(i);
+            Flow.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Flow.DeleteAll();
+        Observer.Observe('step', Log.Dump());
+        Flow.Reset();
+        Observer.Observe('rows', Format(Flow.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '0');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_FlowFieldDeleteAllTwoRows_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Flow: Record "LT OFR Other Flow";
+        i: Integer;
+    begin
+        Initialize();
+        Flow.DeleteAll();
+        for i := 0 to 1 do begin
+            Flow.Init();
+            Flow."No." := 'X' + Format(i);
+            Flow.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Flow.DeleteAll();
+        Observer.Observe('step', Log.Dump());
+        Flow.Reset();
+        Observer.Observe('rows', Format(Flow.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '0');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_FlowFieldDeleteAllTenRows_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Flow: Record "LT OFR Other Flow";
+        i: Integer;
+    begin
+        Initialize();
+        Flow.DeleteAll();
+        for i := 0 to 9 do begin
+            Flow.Init();
+            Flow."No." := 'X' + Format(i);
+            Flow.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Flow.DeleteAll();
+        Observer.Observe('step', Log.Dump());
+        Flow.Reset();
+        Observer.Observe('rows', Format(Flow.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '0');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_FlowFieldDeleteAllFiltered_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Flow: Record "LT OFR Other Flow";
+        i: Integer;
+    begin
+        Initialize();
+        Flow.DeleteAll();
+        for i := 0 to 1 do begin
+            Flow.Init();
+            Flow."No." := 'X' + Format(i);
+            Flow.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Flow.SetRange("No.", 'X0');
+        Flow.DeleteAll();
+        Observer.Observe('step', Log.Dump());
+        Flow.Reset();
+        Observer.Observe('rows', Format(Flow.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '1');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_FlowFieldDeleteAllMarked_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Flow: Record "LT OFR Other Flow";
+        i: Integer;
+    begin
+        Initialize();
+        Flow.DeleteAll();
+        for i := 0 to 1 do begin
+            Flow.Init();
+            Flow."No." := 'X' + Format(i);
+            Flow.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Flow.SetRange("No.", 'X0');
+        Flow.FindFirst();
+        Flow.Mark(true);
+        Flow.SetRange("No.");
+        Flow.MarkedOnly(true);
+        Flow.DeleteAll();
+        Observer.Observe('step', Log.Dump());
+        Flow.Reset();
+        Observer.Observe('rows', Format(Flow.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '1');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_WideModifyAllMarked_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Wide: Record "LT OFR Other Wide";
+        i: Integer;
+    begin
+        Initialize();
+        Wide.DeleteAll();
+        for i := 0 to 1 do begin
+            Wide.Init();
+            Wide."No." := 'X' + Format(i);
+            Wide.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Wide.SetRange("No.", 'X0');
+        Wide.FindFirst();
+        Wide.Mark(true);
+        Wide.SetRange("No.");
+        Wide.MarkedOnly(true);
+        Wide.ModifyAll(Name, 'Z');
+        Observer.Observe('step', Log.Dump());
+        Wide.Reset();
+        Observer.Observe('rows', Format(Wide.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '2');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_WideDeleteAllMarked_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Wide: Record "LT OFR Other Wide";
+        i: Integer;
+    begin
+        Initialize();
+        Wide.DeleteAll();
+        for i := 0 to 1 do begin
+            Wide.Init();
+            Wide."No." := 'X' + Format(i);
+            Wide.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Wide.SetRange("No.", 'X0');
+        Wide.FindFirst();
+        Wide.Mark(true);
+        Wide.SetRange("No.");
+        Wide.MarkedOnly(true);
+        Wide.DeleteAll();
+        Observer.Observe('step', Log.Dump());
+        Wide.Reset();
+        Observer.Observe('rows', Format(Wide.Count()));
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('step', '');
+        Observer.Expect('rows', '1');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_WideModifyAllKeyFails_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Wide: Record "LT OFR Other Wide";
+        i: Integer;
+    begin
+        Initialize();
+        Wide.DeleteAll();
+        for i := 0 to 1 do begin
+            Wide.Init();
+            Wide."No." := 'X' + Format(i);
+            Wide.Insert();
+        end;
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        // The rows left after the asserterror are not observed: under the codeunit isolation it takes the database back to
+        // the codeunit's start, so they depend on the tests before this one.
+        asserterror Wide.ModifyAll("No.", 'Z');
+        Observer.ObserveError('modifyall');
+        Observer.Observe('step', Log.Dump());
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('modifyall|text', 'The MODIFYALL function cannot be used on the No. field in the LT OFR Other Wide table because it is part of the primary key.');
+        Observer.Expect('modifyall|code', 'DB:Ok');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure HostFieldUpdatesPart_Reopen_OtherInsertWideModifyAllKeyFails_FieldRead()
+    var
+        H: TestPage "LT OFR Host Field Update";
+        Wide: Record "LT OFR Other Wide";
+        Other: Record "LT OFR Other";
+        i: Integer;
+    begin
+        Initialize();
+        Wide.DeleteAll();
+        for i := 0 to 1 do begin
+            Wide.Init();
+            Wide."No." := 'X' + Format(i);
+            Wide.Insert();
+        end;
+        Other.DeleteAll();
+        Log.SetMode(Mode::FirstRow);
+        H.OpenView();
+        Observer.Observe('first', Log.Dump());
+        H.Close();
+        Log.SetMode(Mode::FirstRow);
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('open', Log.Dump());
+        Log.Clear();
+        Observer.Observe('host', H.HostNo.Value());
+        Other.Init();
+        Other."No." := 'Y';
+        Other.Insert();
+        // The rows left after the asserterror are not observed: under the codeunit isolation it takes the database back to
+        // the codeunit's start, so they depend on the tests before this one.
+        asserterror Wide.ModifyAll("No.", 'Z');
+        Observer.ObserveError('modifyall');
+        Observer.Observe('step', Log.Dump());
+        Log.Clear();
+        Observer.Observe('value 1', H.PartUpdate.Value());
+        Observer.Observe('read 1', Log.Dump());
+        Observer.Observe('current 1', H.Lines.NoCtl.Value());
+        H.Close();
+        Log.Clear();
+        H.OpenView();
+        Observer.Observe('again', Log.Dump());
+        H.Close();
+        Observer.Expect('first', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('open', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
+        Observer.Expect('host', 'H');
+        Observer.Expect('modifyall|text', 'The MODIFYALL function cannot be used on the No. field in the LT OFR Other Wide table because it is part of the primary key.');
+        Observer.Expect('modifyall|code', 'DB:Ok');
+        Observer.Expect('step', '');
+        Observer.Expect('value 1', 'U');
+        Observer.Expect('read 1', '');
+        Observer.Expect('current 1', 'R1');
+        Observer.Expect('again', 'P:Update;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;');
         Observer.Verify();
     end;
 }
