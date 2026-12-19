@@ -17,9 +17,11 @@
 //   - Form: Try (Report.SaveAs as a statement in a TryFunction), TryOk (Ok := Report.SaveAs in a TryFunction);
 //   - controls ColumnSource_<Route>_NoError_Try: the same column without an error writes its value.
 //   Each cell reads the error text and code after the TryFunction (or the Column lines and, for TryOk, the return value).
-// Result: not measured yet; the cells observe with Observer.Finish (predicted: the error leaves Report.SaveAs wrapped as
-//   "The SourceExpr for report control '<column>' is not valid. The following error occurred: <message>", code
-//   ReportSourceExpression, as for the conversion error of LTQWTernColumnTests.Codeunit.al).
+// Result (measured on BC 27.5, 28.5 and 29.0, all alike): every error kind, on both routes, leaves Report.SaveAs
+//   with the text "The SourceExpr for report control '<column>' is not valid. The following error occurred: <message>"
+//   and code ReportSourceExpression (Error('') gives the message "Exception of type ...NavNCLDialogException was thrown.").
+//   As a statement, Report.SaveAs raises it; Ok := Report.SaveAs raises nothing, returns false, writes no column and
+//   leaves the same text and code as the last error.
 // Not measured: other formats (Pdf, Word, Excel), Report.Run and Report.Execute, the error on a later row than the first,
 //   Error(ErrorInfo), a report extension column, GetLastErrorCallStack.
 // BC versions: 27-29
@@ -232,7 +234,8 @@ codeunit 82745 "RPT ColErr Tests"
     // CLAIM: a column whose source is a procedure of the report itself and raises no error writes its value (Report.SaveAs as a statement in a TryFunction).
     begin
         RunTry(Report::"RPT ColErr Direct", 0);
-        Observer.Finish();
+        Observer.Expect('columns', '[<Column name="Val">Value 1</Column>]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -240,7 +243,8 @@ codeunit 82745 "RPT ColErr Tests"
     // CLAIM: a column whose source is a table procedure on a global record of the report that calls a codeunit, under a nested Integer data item and raises no error writes its value (Report.SaveAs as a statement in a TryFunction).
     begin
         RunTry(Report::"RPT ColErr Via Table", 0);
-        Observer.Finish();
+        Observer.Expect('columns', '[<Column name="Title">Title 1</Column>]');
+        Observer.Verify();
     end;
 
     [Test]
@@ -249,7 +253,9 @@ codeunit 82745 "RPT ColErr Tests"
     //   Report.SaveAs as a statement in a TryFunction with the error text and code observed here.
     begin
         RunTry(Report::"RPT ColErr Direct", 1);
-        Observer.Finish();
+        Observer.Expect('saveas|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RPT ColErr Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('saveas|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -258,7 +264,11 @@ codeunit 82745 "RPT ColErr Tests"
     //   Ok := Report.SaveAs in a TryFunction with the error text and code observed here.
     begin
         RunTryOk(Report::"RPT ColErr Direct", 1);
-        Observer.Finish();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('columns', '');
+        Observer.Expect('after ok|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RPT ColErr Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('after ok|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -267,7 +277,9 @@ codeunit 82745 "RPT ColErr Tests"
     //   Report.SaveAs as a statement in a TryFunction with the error text and code observed here.
     begin
         RunTry(Report::"RPT ColErr Direct", 2);
-        Observer.Finish();
+        Observer.Expect('saveas|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Column source failed for 1');
+        Observer.Expect('saveas|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -276,7 +288,11 @@ codeunit 82745 "RPT ColErr Tests"
     //   Ok := Report.SaveAs in a TryFunction with the error text and code observed here.
     begin
         RunTryOk(Report::"RPT ColErr Direct", 2);
-        Observer.Finish();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('columns', '');
+        Observer.Expect('after ok|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Column source failed for 1');
+        Observer.Expect('after ok|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -285,7 +301,9 @@ codeunit 82745 "RPT ColErr Tests"
     //   Report.SaveAs as a statement in a TryFunction with the error text and code observed here.
     begin
         RunTry(Report::"RPT ColErr Direct", 3);
-        Observer.Finish();
+        Observer.Expect('saveas|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be set in RPT ColErr Row Id=''0''.');
+        Observer.Expect('saveas|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -294,7 +312,11 @@ codeunit 82745 "RPT ColErr Tests"
     //   Ok := Report.SaveAs in a TryFunction with the error text and code observed here.
     begin
         RunTryOk(Report::"RPT ColErr Direct", 3);
-        Observer.Finish();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('columns', '');
+        Observer.Expect('after ok|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be set in RPT ColErr Row Id=''0''.');
+        Observer.Expect('after ok|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -303,7 +325,9 @@ codeunit 82745 "RPT ColErr Tests"
     //   Report.SaveAs as a statement in a TryFunction with the error text and code observed here.
     begin
         RunTry(Report::"RPT ColErr Direct", 4);
-        Observer.Finish();
+        Observer.Expect('saveas|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RPT ColErr Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('saveas|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -312,7 +336,11 @@ codeunit 82745 "RPT ColErr Tests"
     //   Ok := Report.SaveAs in a TryFunction with the error text and code observed here.
     begin
         RunTryOk(Report::"RPT ColErr Direct", 4);
-        Observer.Finish();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('columns', '');
+        Observer.Expect('after ok|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RPT ColErr Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('after ok|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -321,7 +349,9 @@ codeunit 82745 "RPT ColErr Tests"
     //   Report.SaveAs as a statement in a TryFunction with the error text and code observed here.
     begin
         RunTry(Report::"RPT ColErr Direct", 5);
-        Observer.Finish();
+        Observer.Expect('saveas|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('saveas|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -330,7 +360,11 @@ codeunit 82745 "RPT ColErr Tests"
     //   Ok := Report.SaveAs in a TryFunction with the error text and code observed here.
     begin
         RunTryOk(Report::"RPT ColErr Direct", 5);
-        Observer.Finish();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('columns', '');
+        Observer.Expect('after ok|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('after ok|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -339,7 +373,9 @@ codeunit 82745 "RPT ColErr Tests"
     //   Report.SaveAs as a statement in a TryFunction with the error text and code observed here.
     begin
         RunTry(Report::"RPT ColErr Direct", 6);
-        Observer.Finish();
+        Observer.Expect('saveas|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException'' was thrown.');
+        Observer.Expect('saveas|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -348,7 +384,11 @@ codeunit 82745 "RPT ColErr Tests"
     //   Ok := Report.SaveAs in a TryFunction with the error text and code observed here.
     begin
         RunTryOk(Report::"RPT ColErr Direct", 6);
-        Observer.Finish();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('columns', '');
+        Observer.Expect('after ok|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException'' was thrown.');
+        Observer.Expect('after ok|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -357,7 +397,9 @@ codeunit 82745 "RPT ColErr Tests"
     //   Report.SaveAs as a statement in a TryFunction with the error text and code observed here.
     begin
         RunTry(Report::"RPT ColErr Via Table", 1);
-        Observer.Finish();
+        Observer.Expect('saveas|text', 'The SourceExpr for report control ''Title'' is not valid. The following error occurred: Report Id must have a value in RPT ColErr Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('saveas|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -366,7 +408,11 @@ codeunit 82745 "RPT ColErr Tests"
     //   Ok := Report.SaveAs in a TryFunction with the error text and code observed here.
     begin
         RunTryOk(Report::"RPT ColErr Via Table", 1);
-        Observer.Finish();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('columns', '');
+        Observer.Expect('after ok|text', 'The SourceExpr for report control ''Title'' is not valid. The following error occurred: Report Id must have a value in RPT ColErr Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('after ok|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -375,7 +421,9 @@ codeunit 82745 "RPT ColErr Tests"
     //   Report.SaveAs as a statement in a TryFunction with the error text and code observed here.
     begin
         RunTry(Report::"RPT ColErr Via Table", 2);
-        Observer.Finish();
+        Observer.Expect('saveas|text', 'The SourceExpr for report control ''Title'' is not valid. The following error occurred: Column source failed for 1');
+        Observer.Expect('saveas|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -384,7 +432,11 @@ codeunit 82745 "RPT ColErr Tests"
     //   Ok := Report.SaveAs in a TryFunction with the error text and code observed here.
     begin
         RunTryOk(Report::"RPT ColErr Via Table", 2);
-        Observer.Finish();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('columns', '');
+        Observer.Expect('after ok|text', 'The SourceExpr for report control ''Title'' is not valid. The following error occurred: Column source failed for 1');
+        Observer.Expect('after ok|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -393,7 +445,9 @@ codeunit 82745 "RPT ColErr Tests"
     //   Report.SaveAs as a statement in a TryFunction with the error text and code observed here.
     begin
         RunTry(Report::"RPT ColErr Via Table", 3);
-        Observer.Finish();
+        Observer.Expect('saveas|text', 'The SourceExpr for report control ''Title'' is not valid. The following error occurred: Report Id must be set in RPT ColErr Row Id=''0''.');
+        Observer.Expect('saveas|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -402,7 +456,11 @@ codeunit 82745 "RPT ColErr Tests"
     //   Ok := Report.SaveAs in a TryFunction with the error text and code observed here.
     begin
         RunTryOk(Report::"RPT ColErr Via Table", 3);
-        Observer.Finish();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('columns', '');
+        Observer.Expect('after ok|text', 'The SourceExpr for report control ''Title'' is not valid. The following error occurred: Report Id must be set in RPT ColErr Row Id=''0''.');
+        Observer.Expect('after ok|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -411,7 +469,9 @@ codeunit 82745 "RPT ColErr Tests"
     //   Report.SaveAs as a statement in a TryFunction with the error text and code observed here.
     begin
         RunTry(Report::"RPT ColErr Via Table", 4);
-        Observer.Finish();
+        Observer.Expect('saveas|text', 'The SourceExpr for report control ''Title'' is not valid. The following error occurred: The RPT ColErr Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('saveas|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -420,7 +480,11 @@ codeunit 82745 "RPT ColErr Tests"
     //   Ok := Report.SaveAs in a TryFunction with the error text and code observed here.
     begin
         RunTryOk(Report::"RPT ColErr Via Table", 4);
-        Observer.Finish();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('columns', '');
+        Observer.Expect('after ok|text', 'The SourceExpr for report control ''Title'' is not valid. The following error occurred: The RPT ColErr Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('after ok|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -429,7 +493,9 @@ codeunit 82745 "RPT ColErr Tests"
     //   Report.SaveAs as a statement in a TryFunction with the error text and code observed here.
     begin
         RunTry(Report::"RPT ColErr Via Table", 5);
-        Observer.Finish();
+        Observer.Expect('saveas|text', 'The SourceExpr for report control ''Title'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('saveas|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -438,7 +504,11 @@ codeunit 82745 "RPT ColErr Tests"
     //   Ok := Report.SaveAs in a TryFunction with the error text and code observed here.
     begin
         RunTryOk(Report::"RPT ColErr Via Table", 5);
-        Observer.Finish();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('columns', '');
+        Observer.Expect('after ok|text', 'The SourceExpr for report control ''Title'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('after ok|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -447,7 +517,9 @@ codeunit 82745 "RPT ColErr Tests"
     //   Report.SaveAs as a statement in a TryFunction with the error text and code observed here.
     begin
         RunTry(Report::"RPT ColErr Via Table", 6);
-        Observer.Finish();
+        Observer.Expect('saveas|text', 'The SourceExpr for report control ''Title'' is not valid. The following error occurred: Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException'' was thrown.');
+        Observer.Expect('saveas|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -456,6 +528,10 @@ codeunit 82745 "RPT ColErr Tests"
     //   Ok := Report.SaveAs in a TryFunction with the error text and code observed here.
     begin
         RunTryOk(Report::"RPT ColErr Via Table", 6);
-        Observer.Finish();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('columns', '');
+        Observer.Expect('after ok|text', 'The SourceExpr for report control ''Title'' is not valid. The following error occurred: Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException'' was thrown.');
+        Observer.Expect('after ok|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 }
