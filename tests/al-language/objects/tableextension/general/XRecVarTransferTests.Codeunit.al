@@ -8991,4 +8991,796 @@ codeunit 86476 "LT XRV Var Tests"
         Observer.Expect('rows', '');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure TI_L1V_ModOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('TI', 1, false, true, 1, 2, true, true, 'NEW');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TI_R1V_ModOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('TI', 1, true, true, 1, 2, true, true, 'NEW');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TI_L1V_DelOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('TI', 1, false, true, 1, 3, true, true, 'NEW');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TI_R1V_DelOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('TI', 1, true, true, 1, 3, true, true, 'NEW');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TI_L1V_RenOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('TI', 1, false, true, 1, 4, true, true, 'NEW');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TI_R1V_RenOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('TI', 1, true, true, 1, 4, true, true, 'NEW');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TM_L1V_InsOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('TM', 2, false, true, 1, 1, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TM_R1V_InsOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('TM', 2, true, true, 1, 1, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TM_L1V_DelOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('TM', 2, false, true, 1, 3, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TM_R1V_DelOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('TM', 2, true, true, 1, 3, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TM_L1V_RenOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('TM', 2, false, true, 1, 4, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TM_R1V_RenOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('TM', 2, true, true, 1, 4, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TD_L1V_InsOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('TD', 3, false, true, 1, 1, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TD_R1V_InsOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('TD', 3, true, true, 1, 1, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TD_L1V_ModOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('TD', 3, false, true, 1, 2, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TD_R1V_ModOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('TD', 3, true, true, 1, 2, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TD_L1V_RenOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('TD', 3, false, true, 1, 4, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TD_R1V_RenOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('TD', 3, true, true, 1, 4, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TR_L1V_InsOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('TR', 4, false, true, 1, 1, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TR_R1V_InsOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('TR', 4, true, true, 1, 1, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TR_L1V_ModOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('TR', 4, false, true, 1, 2, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TR_R1V_ModOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('TR', 4, true, true, 1, 2, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TR_L1V_DelOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('TR', 4, false, true, 1, 3, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure TR_R1V_DelOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('TR', 4, true, true, 1, 3, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EBI_L1V_ModOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EBI', 1, false, true, 1, 2, true, true, 'NEW');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EBI_R1V_ModOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EBI', 1, true, true, 1, 2, true, true, 'NEW');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EBI_L1V_DelOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EBI', 1, false, true, 1, 3, true, true, 'NEW');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EBI_R1V_DelOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EBI', 1, true, true, 1, 3, true, true, 'NEW');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EBI_L1V_RenOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EBI', 1, false, true, 1, 4, true, true, 'NEW');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EBI_R1V_RenOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EBI', 1, true, true, 1, 4, true, true, 'NEW');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EBM_L1V_InsOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EBM', 2, false, true, 1, 1, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EBM_R1V_InsOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EBM', 2, true, true, 1, 1, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EBM_L1V_DelOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EBM', 2, false, true, 1, 3, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EBM_R1V_DelOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EBM', 2, true, true, 1, 3, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EBM_L1V_RenOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EBM', 2, false, true, 1, 4, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EBM_R1V_RenOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EBM', 2, true, true, 1, 4, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EBD_L1V_InsOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EBD', 3, false, true, 1, 1, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EBD_R1V_InsOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EBD', 3, true, true, 1, 1, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EBD_L1V_ModOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EBD', 3, false, true, 1, 2, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EBD_R1V_ModOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EBD', 3, true, true, 1, 2, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EBD_L1V_RenOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EBD', 3, false, true, 1, 4, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EBD_R1V_RenOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EBD', 3, true, true, 1, 4, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EBR_L1V_InsOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EBR', 4, false, true, 1, 1, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EBR_R1V_InsOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EBR', 4, true, true, 1, 1, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EBR_L1V_ModOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EBR', 4, false, true, 1, 2, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EBR_R1V_ModOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EBR', 4, true, true, 1, 2, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EBR_L1V_DelOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EBR', 4, false, true, 1, 3, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EBR_R1V_DelOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EBR', 4, true, true, 1, 3, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EAI_L1V_ModOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EAI', 1, false, true, 1, 2, true, true, 'NEW');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EAI_R1V_ModOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EAI', 1, true, true, 1, 2, true, true, 'NEW');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EAI_L1V_DelOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EAI', 1, false, true, 1, 3, true, true, 'NEW');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EAI_R1V_DelOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EAI', 1, true, true, 1, 3, true, true, 'NEW');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EAI_L1V_RenOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EAI', 1, false, true, 1, 4, true, true, 'NEW');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EAI_R1V_RenOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EAI', 1, true, true, 1, 4, true, true, 'NEW');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EAM_L1V_InsOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EAM', 2, false, true, 1, 1, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EAM_R1V_InsOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EAM', 2, true, true, 1, 1, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EAM_L1V_DelOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EAM', 2, false, true, 1, 3, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EAM_R1V_DelOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EAM', 2, true, true, 1, 3, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EAM_L1V_RenOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EAM', 2, false, true, 1, 4, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EAM_R1V_RenOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EAM', 2, true, true, 1, 4, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EAD_L1V_InsOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EAD', 3, false, true, 1, 1, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EAD_R1V_InsOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EAD', 3, true, true, 1, 1, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EAD_L1V_ModOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EAD', 3, false, true, 1, 2, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EAD_R1V_ModOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EAD', 3, true, true, 1, 2, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EAD_L1V_RenOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EAD', 3, false, true, 1, 4, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EAD_R1V_RenOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EAD', 3, true, true, 1, 4, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EAR_L1V_InsOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EAR', 4, false, true, 1, 1, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EAR_R1V_InsOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EAR', 4, true, true, 1, 1, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EAR_L1V_ModOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EAR', 4, false, true, 1, 2, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EAR_R1V_ModOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EAR', 4, true, true, 1, 2, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EAR_L1V_DelOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EAR', 4, false, true, 1, 3, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EAR_R1V_DelOther()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        Setup.Arm('EAR', 4, true, true, 1, 3, true, true, 'OLD');
+        Observe(Observer);
+        Observer.Finish();
+    end;
 }
