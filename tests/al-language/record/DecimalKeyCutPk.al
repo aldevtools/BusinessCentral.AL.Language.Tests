@@ -285,6 +285,9 @@ codeunit 76119 "DKC Pk Tests"
         R.Get(Val(20));
         Observer.Observe('rename_long', RunOp('rename', R, Val(20) + 0.000000000000000000059));
         Observer.Observe('rename_long_rows', Rows());
+        R.Reset();
+        R.DeleteAll();
+        Commit();
     end;
 
     [Test]

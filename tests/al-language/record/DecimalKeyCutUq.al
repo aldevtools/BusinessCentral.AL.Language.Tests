@@ -293,6 +293,9 @@ codeunit 76120 "DKC Uq Tests"
         R.Info := 'dc_long';
         Observer.Observe('modify_dc_long', RunOp('modify', R));
         Observer.Observe('modify_dc_long_rows', Rows());
+        R.Reset();
+        R.DeleteAll();
+        Commit();
     end;
 
     [Test]
