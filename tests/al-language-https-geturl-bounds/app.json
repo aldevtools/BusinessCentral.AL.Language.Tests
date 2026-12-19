@@ -1,10 +1,10 @@
 {
-  "id": "5ad6b5cf-e571-5d96-a23b-67ee441ab47c",
-  "name": "AL Language Coverage Tests (GetUrl Bounds C)",
+  "id": "d640173d-aedd-5115-bc20-d5dbf32c5dc9",
+  "name": "AL Language Coverage Tests (GetUrl Bounds)",
   "publisher": "AL Language",
   "version": "1.0.0.0",
-  "brief": "Probe of GetUrl with public base addresses: IPv4 octets above 255 and other shapes of four numbers.",
-  "description": "Probe of GetUrl with public base addresses: IPv4 octets above 255 and other shapes of four numbers.",
+  "brief": "Probe of GetUrl with public base addresses: a label of 256 and 257 characters, IPv4 shorthand and a fourth number above 255.",
+  "description": "Probe of GetUrl with public base addresses: a label of 256 and 257 characters, IPv4 shorthand and a fourth number above 255.",
   "privacyStatement": "",
   "EULA": "",
   "help": "",
@@ -35,8 +35,8 @@
   "screenshots": [],
   "idRanges": [
     {
-      "from": 200160,
-      "to": 200169
+      "from": 200140,
+      "to": 200149
     }
   ],
   "features": [],

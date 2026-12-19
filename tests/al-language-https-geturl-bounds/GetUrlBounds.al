@@ -2,16 +2,25 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/administration/configure-server-instance
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160)
-// Probe (al-runner issue 6924, runner pull request 10703): GetUrl with public base addresses whose host is on a limit: a host with an empty label next to another label that is odd by itself (a hyphen at the edge). This app runs only in its own
-//   CI job "BC GetUrl Bounds D", which sets through bc-linux's server_settings input (a run of 'a' is written as <N a>):
-//     PublicWebBaseUrl=https://a-..test/
-//     PublicWinBaseUrl=https://-a..test/
-//     PublicSOAPBaseUrl=https://a..-b.test/
-//     PublicODataBaseUrl=https://a-..test/
+// Probe (al-runner issue 6924, runner pull request 10703): GetUrl with public base addresses whose host is on a limit. This app runs only in its own CI job
+//   "BC GetUrl Bounds", which sets through bc-linux's server_settings input (a run of 'a' is shown as <N a>):
+//     PublicWebBaseUrl=https://<256 a>/        a label of 256 characters: the last length BC serves
+//     PublicWinBaseUrl=https://<257 a>/        a label of 257 characters: the first length for which every client of the setting gets the empty text
+//     PublicSOAPBaseUrl=https://1.2.3.256/     a fourth number above 255: not an address, served as written (no octet bound)
+//     PublicODataBaseUrl=https://127.1/        an IPv4 shorthand: BC writes it as 127.0.0.1
 //   One cell is the address of GetUrl for each of the 11 client types, with no argument, with a company and with Page 21, so each setting is read by its own client types.
+//   The settings are independent: a refused Win address does not change the Web, SOAP or OData ones.
+//   Measured locally on BC 27.5 and 28.5 (more values, each as its own set of four settings; every value on both, unless a version is named) and not asserted here, to keep this to one CI job:
+//     labels served as written: 63, 64, 255 characters; hosts served as written: 253, 254, 256 (one label), about 1900 and 4000 characters (labels of 63; the 4000 on Web);
+//     labels of 257, 264, 280, 290, 300, 512, 999 and 1000 characters: empty, set on each of the four settings (28.5);
+//     dotted quads as written: 0.0.0.0, 255.255.255.255, 1.2.3.0, 1.2.3.255, and 256.2.3.4 and 1.2.3.4.5 too;
+//     IPv4 shorthands written as a dotted quad: 1.2.3 -> 1.2.0.3, 1.2 -> 1.0.0.2, 1 -> 0.0.0.1, 0x7f.0.0.1 -> 127.0.0.1, 16909060 -> 1.2.3.4;
+//     a hyphen at the edge of a label (a-.test, -a.test) and an underscore (a_b.test): as written;
+//     hosts with an empty label next to another odd label (a-..test, -a..test, a..-b.test): empty on every client on 28.5 and 29.0 (the empty label decides, as in
+//     tests/al-language-https-geturl-shapes-b, which asserts it); on BC 27 the test runner does not start with such an OData address (measured on 27.5).
 // BC versions: 27, 28, 29
 
-codeunit 200170 "LT HBD Lib"
+codeunit 200140 "LT HB Lib"
 {
     procedure ClientOf(Index: Integer): ClientType
     begin
@@ -161,13 +170,13 @@ codeunit 200170 "LT HBD Lib"
     end;
 }
 
-codeunit 200171 "LT HBD Base"
+codeunit 200141 "LT HB Base"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
-        Lib: Codeunit "LT HBD Lib";
+        Lib: Codeunit "LT HB Lib";
 
     [Test]
     procedure Base_Default_To_Web()
