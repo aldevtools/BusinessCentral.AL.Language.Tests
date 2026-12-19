@@ -8,20 +8,30 @@
 //   Variants of the bad rows: 1 undeclared attribute, 2 and 3 element name that differs in case or in one letter, 4 foreign namespace prefix on the row,
 //   5 extra child element, 6 missing field element, 7 element nested in a field, 8 text child in the row, 9 clean rows, 10 value too long for the field,
 //   11 empty field element, 12 duplicate key. Break at row 1, 2 and 5 of 3 or 10 rows, and only the last row bad.
-//   Malformed tails (the XML parser, not the schema, finds the error; 10 tests, each with Break from OnBeforeInsertRecord at row 1 of 3 and of 10 rows and at row 5 of 10,
-//   from OnAfterInsertRecord at row 1 and 5 of 10, and a control without Break): end tag that does not match, in the last row or in the row after the
-//   Break; element not closed; document truncated in the last row or in the row after the Break; root end tag missing; text after the root end tag; a second
-//   root element; and, as controls that are well formed, a comment and blanks after the root end tag.
+//   Malformed tails (the XML parser, not the schema, finds the error). 10 tests; each has Break from OnBeforeInsertRecord at row 1 of 3 and of 10 rows and at row 5 of 10,
+//   Break from OnAfterInsertRecord at row 1 and 5 of 10, and a control without Break. The tails:
+//   - end tag that does not match, in the last row (mm_last) or in the row after the Break row (mm_next)
+//   - element not closed (unc_last)
+//   - document truncated in the last row (trunc_last) or in the row after the Break row (trunc_next)
+//   - root end tag missing (noroot)
+//   - text after the root end tag (text_after)
+//   - a second root element (root_after)
+//   - controls that are well formed: a comment (comment_after) and blanks (ws_after) after the root end tag
+//   Controls without Break (BreakNo 99): the 10/5 document of every tail; the 10/1 document of mm_next and trunc_next; the 3/1 document of variants 10, 11 and 12.
 // Results: Break stops the inserts but not the scan of the document. The import keeps reading the rest of the document after Break and validates it against the
 //   schema: a schema error in any later row (variants 1 to 8) raises (result No, the schema message of that row) and rolls back every row of the import, including
 //   the rows inserted before the Break; this holds when only the last row is bad and when Break is called from OnAfterInsertRecord. Without a schema error the
 //   import ends with Yes: with Break from OnBeforeInsertRecord of row N the rows before N are stored, row N is not stored and no later trigger runs; with Break from
-//   OnAfterInsertRecord row N is stored. Errors about the data of a later row (value too long, empty field, duplicate key; variants 10 to 12) do not raise,
-//   because no later row is inserted.
-//   A document that is not well formed after Break raises too, with the same result and parser message as the cell without Break (the control of each
-//   test), and rolls back every row of the import: every Break cell gives the message of the control for the document it reads (the bad row of the document is the one after the Break row in the next-row tests). The triggers up to the Break run and no
-//   later one, so the parser reads the document as a stream and Break stops the inserts, not the reading. A comment or blanks after the root end tag are
-//   well formed and end with Yes like a clean tail. See LTP170FlowTests.Codeunit.al (datatypes/xmlport/break) for Break and Quit inside OnAfterGetRecord.
+//   OnAfterInsertRecord row N is stored. Errors about the data of a later row (value too long, empty field, duplicate key; variants 10 to 12) do not raise with
+//   Break. The controls without Break (the same 3/1 document, Break never called) show that the same rows do raise when they are inserted: result No, value too long
+//   "The length of the string is 12, but it must be less than or equal to 10 characters. Value: TOOLONGCODE2" (row 2), and for the empty field and the duplicate key
+//   "The record in table XP BK Item already exists" (Code='' for the empty field, Code='C1' for the duplicate key), each with no row left. With the empty field the
+//   import raises as well: BC treats the empty field element as the empty key, and the second such row repeats it. So variant 11 raises without Break.
+//   A document that is not well formed after Break raises too and rolls back every row of the import. The message is the one of the cell without Break that reads the
+//   same document: the 10/5 document for every tail, and the 10/1 document for mm_next and trunc_next (the cells 3/1 and 10/1 of those two read the same text up to
+//   the bad row as the 10/1 control). The 3/1 and 10/1 cells of the other tails read a different document (other position in the message) and have no own control.
+//   The triggers up to the Break run and no later one, so the parser reads the document as a stream and Break stops the inserts, not the reading. A comment or blanks after the
+//   root end tag are well formed and end with Yes like a clean tail. See LTP170FlowTests.Codeunit.al (datatypes/xmlport/break) for Break and Quit inside OnAfterGetRecord.
 // BC versions: 27, 28, 29
 
 // local object: the table the import fills; no shared fixture logs its OnInsert for the test.
@@ -321,6 +331,18 @@ codeunit 75546 "XP BK Tests"
         CellDoc(Mode + ' no break 10', DocMalformed(10, 5, Mode), 99, 0, 0);
     end;
 
+    // The same document as the cell 3/1 of Variant(V), imported without a Break (BreakNo 99, no Break mode): shows what the later rows do without Break.
+    local procedure NoBreakControl(V: Integer)
+    begin
+        CellDoc('v' + Format(V) + ' no break 3/1', Doc(3, 1, V, false), 99, 0, 0);
+    end;
+
+    // The same document as the cell 10/1 of Malformed(Mode), imported without a Break.
+    local procedure NoBreakNextRow(Mode: Text)
+    begin
+        CellDoc(Mode + ' no break 10/1', DocMalformed(10, 1, Mode), 99, 0, 0);
+    end;
+
     local procedure Variant(V: Integer)
     var
         N: Text;
@@ -442,6 +464,8 @@ codeunit 75546 "XP BK Tests"
     procedure Import_BreakThenSiblings_ValueTooLong()
     begin
         Variant(10);
+        NoBreakControl(10);
+        Observer.Expect('v10 no break 3/1', 'No|The length of the string is 12, but it must be less than or equal to 10 characters. Value: TOOLONGCODE2|rows=|log=B:C1;T:C1;A:C1;');
         Observer.Expect('v10 3/1', 'Yes||rows=|log=B:C1;');
         Observer.Expect('v10 3/2', 'Yes||rows=C1,|log=B:C1;T:C1;A:C1;B:C2;');
         Observer.Expect('v10 10/1', 'Yes||rows=|log=B:C1;');
@@ -455,6 +479,8 @@ codeunit 75546 "XP BK Tests"
     procedure Import_BreakThenSiblings_EmptyField()
     begin
         Variant(11);
+        NoBreakControl(11);
+        Observer.Expect('v11 no break 3/1', 'No|The record in table XP BK Item already exists. Identification fields and values: Code=''''|rows=|log=B:C1;T:C1;A:C1;B:;T:;A:;B:;T:;A:;');
         Observer.Expect('v11 3/1', 'Yes||rows=|log=B:C1;');
         Observer.Expect('v11 3/2', 'Yes||rows=C1,|log=B:C1;T:C1;A:C1;B:C2;');
         Observer.Expect('v11 10/1', 'Yes||rows=|log=B:C1;');
@@ -468,6 +494,8 @@ codeunit 75546 "XP BK Tests"
     procedure Import_BreakThenSiblings_DuplicateKey()
     begin
         Variant(12);
+        NoBreakControl(12);
+        Observer.Expect('v12 no break 3/1', 'No|The record in table XP BK Item already exists. Identification fields and values: Code=''C1''|rows=|log=B:C1;T:C1;A:C1;B:C1;T:C1;A:C1;B:C1;T:C1;A:C1;');
         Observer.Expect('v12 3/1', 'Yes||rows=|log=B:C1;');
         Observer.Expect('v12 3/2', 'Yes||rows=C1,|log=B:C1;T:C1;A:C1;B:C2;');
         Observer.Expect('v12 10/1', 'Yes||rows=|log=B:C1;');
@@ -539,6 +567,8 @@ codeunit 75546 "XP BK Tests"
     procedure Import_BreakThenMalformed_MismatchedEndTagNextRow()
     begin
         Malformed('mm_next');
+        NoBreakNextRow('mm_next');
+        Observer.Expect('mm_next no break 10/1', 'No|The ''Item'' start tag on line 1 position 52 does not match the end tag of ''Itm''. Line 1, position 89.|rows=|log=B:C1;T:C1;A:C1;');
         Observer.Expect('mm_next 3/1 before', 'No|The ''Item'' start tag on line 1 position 52 does not match the end tag of ''Itm''. Line 1, position 89.|rows=|log=B:C1;');
         Observer.Expect('mm_next 10/1 before', 'No|The ''Item'' start tag on line 1 position 52 does not match the end tag of ''Itm''. Line 1, position 89.|rows=|log=B:C1;');
         Observer.Expect('mm_next 10/5 before', 'No|The ''Item'' start tag on line 1 position 224 does not match the end tag of ''Itm''. Line 1, position 261.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;');
@@ -578,6 +608,8 @@ codeunit 75546 "XP BK Tests"
     procedure Import_BreakThenMalformed_TruncatedInNextRow()
     begin
         Malformed('trunc_next');
+        NoBreakNextRow('trunc_next');
+        Observer.Expect('trunc_next no break 10/1', 'No|Unexpected end of file while parsing Name has occurred. Line 1, position 75.|rows=|log=B:C1;T:C1;A:C1;');
         Observer.Expect('trunc_next 3/1 before', 'No|Unexpected end of file while parsing Name has occurred. Line 1, position 75.|rows=|log=B:C1;');
         Observer.Expect('trunc_next 10/1 before', 'No|Unexpected end of file while parsing Name has occurred. Line 1, position 75.|rows=|log=B:C1;');
         Observer.Expect('trunc_next 10/5 before', 'No|Unexpected end of file while parsing Name has occurred. Line 1, position 247.|rows=|log=B:C1;T:C1;A:C1;B:C2;T:C2;A:C2;B:C3;T:C3;A:C3;B:C4;T:C4;A:C4;B:C5;');
