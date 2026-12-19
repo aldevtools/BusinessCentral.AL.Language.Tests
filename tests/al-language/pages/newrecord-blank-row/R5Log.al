@@ -21,6 +21,7 @@ codeunit 54302 "BRX Log"
         AssignFlag: Boolean;
         ClosedFlag: Boolean;
         RaiseMode: Integer;
+        Side: Record "BRX Side";
         NewErr: Label 'BRX new raised';
 
     procedure Start(Hide: Boolean; Raise: Integer; Assign: Boolean; Ops: Text)
@@ -33,6 +34,7 @@ codeunit 54302 "BRX Log"
         AssignFlag := Assign;
         OpsT := Ops;
         ClosedFlag := false;
+        Side.DeleteAll();
     end;
 
     procedure Hide(): Boolean
@@ -77,6 +79,12 @@ codeunit 54302 "BRX Log"
                 Error(NewErr);
             2:
                 Error('');
+            7:
+                begin
+                    Side.Id := Side.Count() + 1;
+                    Side.Insert();
+                    Error(NewErr);
+                end;
             3:
                 Rec.TestField(Id);
             4:
@@ -97,6 +105,12 @@ codeunit 54302 "BRX Log"
         end;
     end;
 
+    procedure SideFact(Tag: Text)
+    begin
+        if RaiseMode = 7 then
+            Fact('side.' + Tag, Format(Side.Count()));
+    end;
+
     procedure Fact(Name: Text; Value: Text)
     begin
         FactN.Add(Name);
@@ -107,6 +121,7 @@ codeunit 54302 "BRX Log"
     var
         I: Integer;
     begin
+        SideFact('end');
         Obs.Observe('trail', TrailText);
         for I := 1 to FactN.Count() do
             Obs.Observe(FactN.Get(I), FactV.Get(I));

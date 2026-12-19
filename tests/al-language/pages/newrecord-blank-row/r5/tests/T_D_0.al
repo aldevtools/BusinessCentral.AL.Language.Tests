@@ -1383,4 +1383,302 @@ codeunit 54315 "BRX T D_0"
         Observer.Expect('rows', '0');
         Observer.Verify();
     end;
+
+    [Test]
+    procedure C042_Edit_ok_s0_INS_F_F()
+    var
+        Ok: Boolean;
+    begin
+        Setup(0, true, 0, false, 'INS,F,F');
+        OpenAndRun('Edit');
+        Dump();
+        Observer.Expect('trail', 'Init;Open;New(0|);AGCR(0|);|;<INS>;<F>;AGR(150|ins);AGCR(150|ins);<F>;AGR(150|ins);AGCR(150|ins);<close>;QClose(150|ins);Close(150|ins);');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', '');
+        Observer.Expect('open.last', '');
+        Observer.Expect('o.id', '');
+        Observer.Expect('o.name', '');
+        Observer.Expect('o.edId', 'No');
+        Observer.Expect('1INS', 'ok');
+        Observer.Expect('1INS.id', '');
+        Observer.Expect('1INS.name', '');
+        Observer.Expect('2F', 'Yes');
+        Observer.Expect('2F.id', '150');
+        Observer.Expect('2F.name', 'ins');
+        Observer.Expect('3F', 'Yes');
+        Observer.Expect('3F.id', '150');
+        Observer.Expect('3F.name', 'ins');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('end.last', '');
+        Observer.Expect('end.code', '');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C043_Edit_err_s0_INS_F_F()
+    var
+        Ok: Boolean;
+    begin
+        Setup(0, true, 1, false, 'INS,F,F');
+        OpenAndRun('Edit');
+        Dump();
+        Observer.Expect('trail', 'Init;Open;New(0|);|;<INS>;<F>;AGR(150|ins);AGCR(150|ins);<F>;AGR(150|ins);AGCR(150|ins);<close>;QClose(150|ins);Close(150|ins);');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', 'Dialog:TargetInvocation');
+        Observer.Expect('open.last', 'BRX new raised');
+        Observer.Expect('o.id', '');
+        Observer.Expect('o.name', '');
+        Observer.Expect('o.edId', 'No');
+        Observer.Expect('1INS', 'ok');
+        Observer.Expect('1INS.id', '');
+        Observer.Expect('1INS.name', '');
+        Observer.Expect('2F', 'Yes');
+        Observer.Expect('2F.id', '150');
+        Observer.Expect('2F.name', 'ins');
+        Observer.Expect('3F', 'Yes');
+        Observer.Expect('3F.id', '150');
+        Observer.Expect('3F.name', 'ins');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('end.last', 'BRX new raised');
+        Observer.Expect('end.code', 'Dialog:TargetInvocation');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C044_Edit_ok_s0_PVAL_PSET_PVAL_F()
+    var
+        Ok: Boolean;
+    begin
+        Setup(0, true, 0, false, 'PVAL,PSET,PVAL,F');
+        OpenAndRun('Edit');
+        Dump();
+        Observer.Expect('trail', 'Init;Open;New(0|);AGCR(0|);|;<PVAL>;<PSET>;<PVAL>;<F>;New(0|);AGCR(0|);<close>;QClose(0|);Close(0|);');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', '');
+        Observer.Expect('open.last', '');
+        Observer.Expect('o.id', '');
+        Observer.Expect('o.name', '');
+        Observer.Expect('o.edId', 'No');
+        Observer.Expect('1PVAL', '');
+        Observer.Expect('1PVAL.id', '');
+        Observer.Expect('1PVAL.name', '');
+        Observer.Expect('2PSET', 'ok');
+        Observer.Expect('2PSET.id', '');
+        Observer.Expect('2PSET.name', '');
+        Observer.Expect('3PVAL', 'pv');
+        Observer.Expect('3PVAL.id', '');
+        Observer.Expect('3PVAL.name', '');
+        Observer.Expect('4F', 'No');
+        Observer.Expect('4F.id', '');
+        Observer.Expect('4F.name', '');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('end.last', '');
+        Observer.Expect('end.code', '');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C045_Edit_err_s0_PVAL_PSET_PVAL_F()
+    var
+        Ok: Boolean;
+    begin
+        Setup(0, true, 1, false, 'PVAL,PSET,PVAL,F');
+        OpenAndRun('Edit');
+        Dump();
+        Observer.Expect('trail', 'Init;Open;New(0|);|;<PVAL>;<PSET>;<PVAL>;<F>;New(0|);<close>;QClose(0|);Close(0|);');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', 'Dialog:TargetInvocation');
+        Observer.Expect('open.last', 'BRX new raised');
+        Observer.Expect('o.id', '');
+        Observer.Expect('o.name', '');
+        Observer.Expect('o.edId', 'No');
+        Observer.Expect('1PVAL', '');
+        Observer.Expect('1PVAL.id', '');
+        Observer.Expect('1PVAL.name', '');
+        Observer.Expect('2PSET', 'ok');
+        Observer.Expect('2PSET.id', '');
+        Observer.Expect('2PSET.name', '');
+        Observer.Expect('3PVAL', 'pv');
+        Observer.Expect('3PVAL.id', '');
+        Observer.Expect('3PVAL.name', '');
+        Observer.Expect('4F', 'No');
+        Observer.Expect('4F.id', '');
+        Observer.Expect('4F.name', '');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('end.last', 'BRX new raised');
+        Observer.Expect('end.code', 'Dialog:TargetInvocation');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C046_Edit_ok_s0_FILT_F_F()
+    var
+        Ok: Boolean;
+    begin
+        Setup(0, true, 0, false, 'FILT,F,F');
+        OpenAndRun('Edit');
+        Dump();
+        Observer.Expect('trail', 'Init;Open;New(0|);AGCR(0|);|;<FILT>;New(0|);AGCR(0|);<F>;New(0|);AGCR(0|);<F>;New(0|);AGCR(0|);<close>;QClose(0|);Close(0|);');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', '');
+        Observer.Expect('open.last', '');
+        Observer.Expect('o.id', '');
+        Observer.Expect('o.name', '');
+        Observer.Expect('o.edId', 'No');
+        Observer.Expect('1FILT', 'ok');
+        Observer.Expect('1FILT.id', '');
+        Observer.Expect('1FILT.name', '');
+        Observer.Expect('2F', 'No');
+        Observer.Expect('2F.id', '');
+        Observer.Expect('2F.name', '');
+        Observer.Expect('3F', 'No');
+        Observer.Expect('3F.id', '');
+        Observer.Expect('3F.name', '');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('end.last', '');
+        Observer.Expect('end.code', '');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C047_Edit_err_s0_FILT_F_F()
+    var
+        Ok: Boolean;
+    begin
+        Setup(0, true, 1, false, 'FILT,F,F');
+        OpenAndRun('Edit');
+        Dump();
+        Observer.Expect('trail', 'Init;Open;New(0|);|;<FILT>;New(0|);<F>;New(0|);<F>;New(0|);<close>;QClose(0|);Close(0|);');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', 'Dialog:TargetInvocation');
+        Observer.Expect('open.last', 'BRX new raised');
+        Observer.Expect('o.id', '');
+        Observer.Expect('o.name', '');
+        Observer.Expect('o.edId', 'No');
+        Observer.Expect('1FILT', 'ok');
+        Observer.Expect('1FILT.id', '');
+        Observer.Expect('1FILT.name', '');
+        Observer.Expect('2F', 'No');
+        Observer.Expect('2F.id', '');
+        Observer.Expect('2F.name', '');
+        Observer.Expect('3F', 'No');
+        Observer.Expect('3F.id', '');
+        Observer.Expect('3F.name', '');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('end.last', 'BRX new raised');
+        Observer.Expect('end.code', 'Dialog:TargetInvocation');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C048_Edit_ok_s0_F_CLOSE()
+    var
+        Ok: Boolean;
+    begin
+        Setup(0, true, 0, false, 'F,CLOSE');
+        OpenAndRun('Edit');
+        Dump();
+        Observer.Expect('trail', 'Init;Open;New(0|);AGCR(0|);|;<F>;New(0|);AGCR(0|);<CLOSE>;QClose(0|);Close(0|);');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', '');
+        Observer.Expect('open.last', '');
+        Observer.Expect('o.id', '');
+        Observer.Expect('o.name', '');
+        Observer.Expect('o.edId', 'No');
+        Observer.Expect('1F', 'No');
+        Observer.Expect('1F.id', '');
+        Observer.Expect('1F.name', '');
+        Observer.Expect('2CLOSE', 'ok');
+        Observer.Expect('end.last', '');
+        Observer.Expect('end.code', '');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C049_Edit_err_s0_F_CLOSE()
+    var
+        Ok: Boolean;
+    begin
+        Setup(0, true, 1, false, 'F,CLOSE');
+        OpenAndRun('Edit');
+        Dump();
+        Observer.Expect('trail', 'Init;Open;New(0|);|;<F>;New(0|);<CLOSE>;QClose(0|);Close(0|);');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', 'Dialog:TargetInvocation');
+        Observer.Expect('open.last', 'BRX new raised');
+        Observer.Expect('o.id', '');
+        Observer.Expect('o.name', '');
+        Observer.Expect('o.edId', 'No');
+        Observer.Expect('1F', 'No');
+        Observer.Expect('1F.id', '');
+        Observer.Expect('1F.name', '');
+        Observer.Expect('2CLOSE', 'ok');
+        Observer.Expect('end.last', 'BRX new raised');
+        Observer.Expect('end.code', 'Dialog:TargetInvocation');
+        Observer.Expect('rows', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C050_Edit_ok_s2_GOTO_F()
+    var
+        Ok: Boolean;
+    begin
+        Setup(2, true, 0, false, 'GOTO,F');
+        OpenAndRun('Edit');
+        Dump();
+        Observer.Expect('trail', 'Init;Open;New(0|);AGCR(0|);|;<GOTO>;New(0|);AGCR(0|);<F>;New(0|);AGCR(0|);<close>;QClose(0|);Close(0|);');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', '');
+        Observer.Expect('open.last', '');
+        Observer.Expect('o.id', '');
+        Observer.Expect('o.name', '');
+        Observer.Expect('o.edId', 'No');
+        Observer.Expect('1GOTO', 'ERR:The row does not exist on the TestPage.');
+        Observer.Expect('1GOTO.id', '');
+        Observer.Expect('1GOTO.name', '');
+        Observer.Expect('2F', 'No');
+        Observer.Expect('2F.id', '');
+        Observer.Expect('2F.name', '');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('end.last', 'The row does not exist on the TestPage.');
+        Observer.Expect('end.code', 'TestRowNotFound');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C051_Edit_err_s2_GOTO_F()
+    var
+        Ok: Boolean;
+    begin
+        Setup(2, true, 1, false, 'GOTO,F');
+        OpenAndRun('Edit');
+        Dump();
+        Observer.Expect('trail', 'Init;Open;New(0|);|;<GOTO>;New(0|);<F>;New(0|);<close>;QClose(0|);Close(0|);');
+        Observer.Expect('open', 'ok');
+        Observer.Expect('open.code', 'Dialog:TargetInvocation');
+        Observer.Expect('open.last', 'BRX new raised');
+        Observer.Expect('o.id', '');
+        Observer.Expect('o.name', '');
+        Observer.Expect('o.edId', 'No');
+        Observer.Expect('1GOTO', 'ERR:The row does not exist on the TestPage.');
+        Observer.Expect('1GOTO.id', '');
+        Observer.Expect('1GOTO.name', '');
+        Observer.Expect('2F', 'No');
+        Observer.Expect('2F.id', '');
+        Observer.Expect('2F.name', '');
+        Observer.Expect('close', 'ok');
+        Observer.Expect('end.last', 'BRX new raised');
+        Observer.Expect('end.code', 'Dialog:TargetInvocation');
+        Observer.Expect('rows', '2');
+        Observer.Verify();
+    end;
 }
