@@ -2,7 +2,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-gotokey-method
 // Scope: in-scope (Cloud). TestPage; ModalPageHandler and PageHandler with a TestPage.
 // local object: the call or table write between TestPage.Last() and the next step, the page shape and the route decide the read log of the step
-// Fixtures used: Probe Observer (codeunit 69160); own table 53640, log codeunit 53641, part page 53642, list pages 53643 to 53654, test codeunit 53655
+// Fixtures used: Probe Observer (codeunit 69160); own table 53687, log codeunit 53641, part page 53642, list pages 53643 to 53653 and 53688, test codeunit 53655
 // Probe (al-runtime-rs issue 6924): neighbors of LastOnLongListStepsAfterLast.al and LastOnLongListGoToAfterLast.al. Each test opens a list of 20 to 41
 //   rows, calls Last() (s1), then the chain in the test name (s2, s3). Chain: L Last, P Previous, F First, N Next, E Editable, Gk3/Gk5/Gk7 GoToKey,
 //   Gr5 GoToRecord(row 5), Ff5 FindFirstField(Id,'5'), Ins/ModN/DelN/Del7 a table write by the test, GkNew/GkN GoToKey(N+100)/(N).
@@ -18,7 +18,7 @@
 // CLAIM: After Last(), GoToKey and GoToRecord read rows 1 to 5 whatever call came between; a second Last() reads nothing after Last, Next, Editable or a failed FindFirstField and only the last row after Previous, First or GoToKey; a table write between changes none of this.
 // BC versions: 27, 28, 29
 
-table 53640 "LAL Row"
+table 53687 "LAL Row"
 {
     DataClassification = SystemMetadata;
     fields
@@ -492,7 +492,7 @@ page 53653 "LAL Edit Fn"
         Log: Codeunit "LAL Log";
 }
 
-page 53654 "LAL Edit Pl"
+page 53688 "LAL Edit Pl"
 {
     PageType = List;
     SourceTable = "LAL Row";
