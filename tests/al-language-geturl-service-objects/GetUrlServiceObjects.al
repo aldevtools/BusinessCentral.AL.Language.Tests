@@ -164,7 +164,19 @@ codeunit 200181 "LT SO Svc Records"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 1, 22);
-        Observer.Finish();
+        Observer.Expect('SOAP form1', 'ok|<empty>');
+        Observer.Expect('SOAP form2', 'ok|<empty>');
+        Observer.Expect('SOAP form3', 'ok|<empty>');
+        Observer.Expect('OData form1', 'ok|<empty>');
+        Observer.Expect('OData form2', 'ok|<empty>');
+        Observer.Expect('OData form3', 'ok|<empty>');
+        Observer.Expect('ODataV4 form1', 'ok|<empty>');
+        Observer.Expect('ODataV4 form2', 'ok|<empty>');
+        Observer.Expect('ODataV4 form3', 'ok|<empty>');
+        Observer.Expect('Api form1', 'ok|<empty>');
+        Observer.Expect('Api form2', 'ok|<empty>');
+        Observer.Expect('Api form3', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -173,7 +185,19 @@ codeunit 200181 "LT SO Svc Records"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 2, 22);
-        Observer.Finish();
+        Observer.Expect('SOAP form1', 'ok|<empty>');
+        Observer.Expect('SOAP form2', 'ok|<empty>');
+        Observer.Expect('SOAP form3', 'ok|<empty>');
+        Observer.Expect('OData form1', 'ok|<empty>');
+        Observer.Expect('OData form2', 'ok|<empty>');
+        Observer.Expect('OData form3', 'ok|<empty>');
+        Observer.Expect('ODataV4 form1', 'ok|<empty>');
+        Observer.Expect('ODataV4 form2', 'ok|<empty>');
+        Observer.Expect('ODataV4 form3', 'ok|<empty>');
+        Observer.Expect('Api form1', 'ok|<empty>');
+        Observer.Expect('Api form2', 'ok|<empty>');
+        Observer.Expect('Api form3', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -182,7 +206,19 @@ codeunit 200181 "LT SO Svc Records"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 3, 22);
-        Observer.Finish();
+        Observer.Expect('SOAP form1', 'ok|<empty>');
+        Observer.Expect('SOAP form2', 'ok|<empty>');
+        Observer.Expect('SOAP form3', 'ok|<empty>');
+        Observer.Expect('OData form1', 'ok|<empty>');
+        Observer.Expect('OData form2', 'ok|<empty>');
+        Observer.Expect('OData form3', 'ok|<empty>');
+        Observer.Expect('ODataV4 form1', 'ok|<empty>');
+        Observer.Expect('ODataV4 form2', 'ok|<empty>');
+        Observer.Expect('ODataV4 form3', 'ok|<empty>');
+        Observer.Expect('Api form1', 'ok|<empty>');
+        Observer.Expect('Api form2', 'ok|<empty>');
+        Observer.Expect('Api form3', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -191,7 +227,19 @@ codeunit 200181 "LT SO Svc Records"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 4, 22);
-        Observer.Finish();
+        Observer.Expect('SOAP form1', 'ok|<empty>');
+        Observer.Expect('SOAP form2', 'ok|<empty>');
+        Observer.Expect('SOAP form3', 'ok|<empty>');
+        Observer.Expect('OData form1', 'ok|<empty>');
+        Observer.Expect('OData form2', 'ok|<empty>');
+        Observer.Expect('OData form3', 'ok|<empty>');
+        Observer.Expect('ODataV4 form1', 'ok|<empty>');
+        Observer.Expect('ODataV4 form2', 'ok|<empty>');
+        Observer.Expect('ODataV4 form3', 'ok|<empty>');
+        Observer.Expect('Api form1', 'ok|<empty>');
+        Observer.Expect('Api form2', 'ok|<empty>');
+        Observer.Expect('Api form3', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -200,7 +248,19 @@ codeunit 200181 "LT SO Svc Records"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 5, 22);
-        Observer.Finish();
+        Observer.Expect('SOAP form1', 'ok|<empty>');
+        Observer.Expect('SOAP form2', 'ok|<empty>');
+        Observer.Expect('SOAP form3', 'ok|<empty>');
+        Observer.Expect('OData form1', 'ok|<empty>');
+        Observer.Expect('OData form2', 'ok|<empty>');
+        Observer.Expect('OData form3', 'ok|<empty>');
+        Observer.Expect('ODataV4 form1', 'ok|<empty>');
+        Observer.Expect('ODataV4 form2', 'ok|<empty>');
+        Observer.Expect('ODataV4 form3', 'ok|<empty>');
+        Observer.Expect('Api form1', 'ok|<empty>');
+        Observer.Expect('Api form2', 'ok|<empty>');
+        Observer.Expect('Api form3', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -209,7 +269,19 @@ codeunit 200181 "LT SO Svc Records"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 6, 22);
-        Observer.Finish();
+        Observer.Expect('SOAP form1', 'ok|<empty>');
+        Observer.Expect('SOAP form2', 'ok|<empty>');
+        Observer.Expect('SOAP form3', 'ok|<empty>');
+        Observer.Expect('OData form1', 'ok|<empty>');
+        Observer.Expect('OData form2', 'ok|<empty>');
+        Observer.Expect('OData form3', 'ok|<empty>');
+        Observer.Expect('ODataV4 form1', 'ok|<empty>');
+        Observer.Expect('ODataV4 form2', 'ok|<empty>');
+        Observer.Expect('ODataV4 form3', 'ok|<empty>');
+        Observer.Expect('Api form1', 'ok|<empty>');
+        Observer.Expect('Api form2', 'ok|<empty>');
+        Observer.Expect('Api form3', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -218,7 +290,19 @@ codeunit 200181 "LT SO Svc Records"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 1, 21);
-        Observer.Finish();
+        Observer.Expect('SOAP form1', 'ok|<empty>');
+        Observer.Expect('SOAP form2', 'ok|<empty>');
+        Observer.Expect('SOAP form3', 'ok|<empty>');
+        Observer.Expect('OData form1', 'ok|<empty>');
+        Observer.Expect('OData form2', 'ok|<empty>');
+        Observer.Expect('OData form3', 'ok|<empty>');
+        Observer.Expect('ODataV4 form1', 'ok|<empty>');
+        Observer.Expect('ODataV4 form2', 'ok|<empty>');
+        Observer.Expect('ODataV4 form3', 'ok|<empty>');
+        Observer.Expect('Api form1', 'ok|<empty>');
+        Observer.Expect('Api form2', 'ok|<empty>');
+        Observer.Expect('Api form3', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -227,7 +311,19 @@ codeunit 200181 "LT SO Svc Records"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 2, 21);
-        Observer.Finish();
+        Observer.Expect('SOAP form1', 'ok|<empty>');
+        Observer.Expect('SOAP form2', 'ok|<empty>');
+        Observer.Expect('SOAP form3', 'ok|<empty>');
+        Observer.Expect('OData form1', 'ok|<empty>');
+        Observer.Expect('OData form2', 'ok|<empty>');
+        Observer.Expect('OData form3', 'ok|<empty>');
+        Observer.Expect('ODataV4 form1', 'ok|<empty>');
+        Observer.Expect('ODataV4 form2', 'ok|<empty>');
+        Observer.Expect('ODataV4 form3', 'ok|<empty>');
+        Observer.Expect('Api form1', 'ok|<empty>');
+        Observer.Expect('Api form2', 'ok|<empty>');
+        Observer.Expect('Api form3', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -236,7 +332,19 @@ codeunit 200181 "LT SO Svc Records"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 3, 21);
-        Observer.Finish();
+        Observer.Expect('SOAP form1', 'ok|<empty>');
+        Observer.Expect('SOAP form2', 'ok|<empty>');
+        Observer.Expect('SOAP form3', 'ok|<empty>');
+        Observer.Expect('OData form1', 'ok|<empty>');
+        Observer.Expect('OData form2', 'ok|<empty>');
+        Observer.Expect('OData form3', 'ok|<empty>');
+        Observer.Expect('ODataV4 form1', 'ok|<empty>');
+        Observer.Expect('ODataV4 form2', 'ok|<empty>');
+        Observer.Expect('ODataV4 form3', 'ok|<empty>');
+        Observer.Expect('Api form1', 'ok|<empty>');
+        Observer.Expect('Api form2', 'ok|<empty>');
+        Observer.Expect('Api form3', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -245,7 +353,19 @@ codeunit 200181 "LT SO Svc Records"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 4, 21);
-        Observer.Finish();
+        Observer.Expect('SOAP form1', 'ok|<empty>');
+        Observer.Expect('SOAP form2', 'ok|<empty>');
+        Observer.Expect('SOAP form3', 'ok|<empty>');
+        Observer.Expect('OData form1', 'ok|<empty>');
+        Observer.Expect('OData form2', 'ok|<empty>');
+        Observer.Expect('OData form3', 'ok|<empty>');
+        Observer.Expect('ODataV4 form1', 'ok|<empty>');
+        Observer.Expect('ODataV4 form2', 'ok|<empty>');
+        Observer.Expect('ODataV4 form3', 'ok|<empty>');
+        Observer.Expect('Api form1', 'ok|<empty>');
+        Observer.Expect('Api form2', 'ok|<empty>');
+        Observer.Expect('Api form3', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -254,7 +374,19 @@ codeunit 200181 "LT SO Svc Records"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 5, 21);
-        Observer.Finish();
+        Observer.Expect('SOAP form1', 'ok|<empty>');
+        Observer.Expect('SOAP form2', 'ok|<empty>');
+        Observer.Expect('SOAP form3', 'ok|<empty>');
+        Observer.Expect('OData form1', 'ok|<empty>');
+        Observer.Expect('OData form2', 'ok|<empty>');
+        Observer.Expect('OData form3', 'ok|<empty>');
+        Observer.Expect('ODataV4 form1', 'ok|<empty>');
+        Observer.Expect('ODataV4 form2', 'ok|<empty>');
+        Observer.Expect('ODataV4 form3', 'ok|<empty>');
+        Observer.Expect('Api form1', 'ok|<empty>');
+        Observer.Expect('Api form2', 'ok|<empty>');
+        Observer.Expect('Api form3', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -263,7 +395,19 @@ codeunit 200181 "LT SO Svc Records"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 6, 21);
-        Observer.Finish();
+        Observer.Expect('SOAP form1', 'ok|<empty>');
+        Observer.Expect('SOAP form2', 'ok|<empty>');
+        Observer.Expect('SOAP form3', 'ok|<empty>');
+        Observer.Expect('OData form1', 'ok|<empty>');
+        Observer.Expect('OData form2', 'ok|<empty>');
+        Observer.Expect('OData form3', 'ok|<empty>');
+        Observer.Expect('ODataV4 form1', 'ok|<empty>');
+        Observer.Expect('ODataV4 form2', 'ok|<empty>');
+        Observer.Expect('ODataV4 form3', 'ok|<empty>');
+        Observer.Expect('Api form1', 'ok|<empty>');
+        Observer.Expect('Api form2', 'ok|<empty>');
+        Observer.Expect('Api form3', 'ok|<empty>');
+        Observer.Verify();
     end;
 }
 
@@ -366,7 +510,12 @@ codeunit 200182 "LT SO Svc Published"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 0, ObjectType::Page, 42);
-        Observer.Finish();
+        Observer.Expect('Web form0', 'ok|http://<host>:48900/BC/?company=My%20Company&page=42');
+        Observer.Expect('SOAP form0', 'ok|http://<host>:7047/BC/WS/My%20Company/Page/SalesOrder');
+        Observer.Expect('OData form0', 'ok|http://<host>:7048/BC/ODataV4/Company(''My%20Company'')/SalesOrder');
+        Observer.Expect('ODataV4 form0', 'ok|http://<host>:7048/BC/ODataV4/Company(''My%20Company'')/SalesOrder');
+        Observer.Expect('Api form0', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -375,7 +524,22 @@ codeunit 200182 "LT SO Svc Published"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 1, ObjectType::Page, 42);
-        Observer.Finish();
+        Observer.Expect('Web form1', 'ok|<empty>');
+        Observer.Expect('Web form2', 'ok|<empty>');
+        Observer.Expect('Web form3', 'ok|<empty>');
+        Observer.Expect('SOAP form1', 'ok|<empty>');
+        Observer.Expect('SOAP form2', 'ok|<empty>');
+        Observer.Expect('SOAP form3', 'ok|<empty>');
+        Observer.Expect('OData form1', 'ok|<empty>');
+        Observer.Expect('OData form2', 'ok|<empty>');
+        Observer.Expect('OData form3', 'ok|<empty>');
+        Observer.Expect('ODataV4 form1', 'ok|<empty>');
+        Observer.Expect('ODataV4 form2', 'ok|<empty>');
+        Observer.Expect('ODataV4 form3', 'ok|<empty>');
+        Observer.Expect('Api form1', 'ok|<empty>');
+        Observer.Expect('Api form2', 'ok|<empty>');
+        Observer.Expect('Api form3', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -384,7 +548,22 @@ codeunit 200182 "LT SO Svc Published"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 2, ObjectType::Page, 42);
-        Observer.Finish();
+        Observer.Expect('Web form1', 'ok|<empty>');
+        Observer.Expect('Web form2', 'ok|<empty>');
+        Observer.Expect('Web form3', 'ok|<empty>');
+        Observer.Expect('SOAP form1', 'ok|<empty>');
+        Observer.Expect('SOAP form2', 'ok|<empty>');
+        Observer.Expect('SOAP form3', 'ok|<empty>');
+        Observer.Expect('OData form1', 'ok|<empty>');
+        Observer.Expect('OData form2', 'ok|<empty>');
+        Observer.Expect('OData form3', 'ok|<empty>');
+        Observer.Expect('ODataV4 form1', 'ok|<empty>');
+        Observer.Expect('ODataV4 form2', 'ok|<empty>');
+        Observer.Expect('ODataV4 form3', 'ok|<empty>');
+        Observer.Expect('Api form1', 'ok|<empty>');
+        Observer.Expect('Api form2', 'ok|<empty>');
+        Observer.Expect('Api form3', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -393,7 +572,22 @@ codeunit 200182 "LT SO Svc Published"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 3, ObjectType::Page, 42);
-        Observer.Finish();
+        Observer.Expect('Web form1', 'ok|http://<host>:48900/BC/?company=My%20Company&page=42&bookmark=17%3bJAAAAACLAAAAAAJ7');
+        Observer.Expect('Web form2', 'ok|http://<host>:48900/BC/?company=My%20Company&page=42&bookmark=17%3bJAAAAACLAAAAAAJ7');
+        Observer.Expect('Web form3', 'ok|http://<host>:48900/BC/?company=My%20Company&page=42');
+        Observer.Expect('SOAP form1', 'ok|<empty>');
+        Observer.Expect('SOAP form2', 'ok|<empty>');
+        Observer.Expect('SOAP form3', 'ok|<empty>');
+        Observer.Expect('OData form1', 'ok|http://<host>:7048/BC/ODataV4/Company(''My%20Company'')/SalesOrder(Document_Type=''Quote'',No='''')');
+        Observer.Expect('OData form2', 'ok|http://<host>:7048/BC/ODataV4/Company(''My%20Company'')/SalesOrder(Document_Type=''Quote'',No='''')');
+        Observer.Expect('OData form3', 'ok|http://<host>:7048/BC/ODataV4/Company(''My%20Company'')/SalesOrder(Document_Type=''Quote'',No='''')?$filter=');
+        Observer.Expect('ODataV4 form1', 'ok|http://<host>:7048/BC/ODataV4/Company(''My%20Company'')/SalesOrder(Document_Type=''Quote'',No='''')');
+        Observer.Expect('ODataV4 form2', 'ok|http://<host>:7048/BC/ODataV4/Company(''My%20Company'')/SalesOrder(Document_Type=''Quote'',No='''')');
+        Observer.Expect('ODataV4 form3', 'ok|http://<host>:7048/BC/ODataV4/Company(''My%20Company'')/SalesOrder(Document_Type=''Quote'',No='''')?$filter=');
+        Observer.Expect('Api form1', 'ok|<empty>');
+        Observer.Expect('Api form2', 'ok|<empty>');
+        Observer.Expect('Api form3', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -402,7 +596,22 @@ codeunit 200182 "LT SO Svc Published"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 4, ObjectType::Page, 42);
-        Observer.Finish();
+        Observer.Expect('Web form1', 'ok|http://<host>:48900/BC/?company=My%20Company&page=42&bookmark=17%3bJAAAAACLAAAAAAJ7');
+        Observer.Expect('Web form2', 'ok|http://<host>:48900/BC/?company=My%20Company&page=42&bookmark=17%3bJAAAAACLAAAAAAJ7');
+        Observer.Expect('Web form3', 'ok|http://<host>:48900/BC/?company=My%20Company&page=42');
+        Observer.Expect('SOAP form1', 'ok|<empty>');
+        Observer.Expect('SOAP form2', 'ok|<empty>');
+        Observer.Expect('SOAP form3', 'ok|<empty>');
+        Observer.Expect('OData form1', 'ok|http://<host>:7048/BC/ODataV4/Company(''My%20Company'')/SalesOrder(Document_Type=''Quote'',No='''')');
+        Observer.Expect('OData form2', 'ok|http://<host>:7048/BC/ODataV4/Company(''My%20Company'')/SalesOrder(Document_Type=''Quote'',No='''')');
+        Observer.Expect('OData form3', 'ok|http://<host>:7048/BC/ODataV4/Company(''My%20Company'')/SalesOrder(Document_Type=''Quote'',No='''')?$filter=');
+        Observer.Expect('ODataV4 form1', 'ok|http://<host>:7048/BC/ODataV4/Company(''My%20Company'')/SalesOrder(Document_Type=''Quote'',No='''')');
+        Observer.Expect('ODataV4 form2', 'ok|http://<host>:7048/BC/ODataV4/Company(''My%20Company'')/SalesOrder(Document_Type=''Quote'',No='''')');
+        Observer.Expect('ODataV4 form3', 'ok|http://<host>:7048/BC/ODataV4/Company(''My%20Company'')/SalesOrder(Document_Type=''Quote'',No='''')?$filter=');
+        Observer.Expect('Api form1', 'ok|<empty>');
+        Observer.Expect('Api form2', 'ok|<empty>');
+        Observer.Expect('Api form3', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -411,7 +620,22 @@ codeunit 200182 "LT SO Svc Published"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 5, ObjectType::Page, 42);
-        Observer.Finish();
+        Observer.Expect('Web form1', 'ok|http://<host>:48900/BC/?company=My%20Company&page=42&bookmark=21%3bJAAAAACLAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web form2', 'ok|http://<host>:48900/BC/?company=My%20Company&page=42&bookmark=21%3bJAAAAACLAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web form3', 'ok|http://<host>:48900/BC/?company=My%20Company&page=42');
+        Observer.Expect('SOAP form1', 'ok|<empty>');
+        Observer.Expect('SOAP form2', 'ok|<empty>');
+        Observer.Expect('SOAP form3', 'ok|<empty>');
+        Observer.Expect('OData form1', 'ok|http://<host>:7048/BC/ODataV4/Company(''My%20Company'')/SalesOrder(Document_Type=''Quote'',No=''A1'')');
+        Observer.Expect('OData form2', 'ok|http://<host>:7048/BC/ODataV4/Company(''My%20Company'')/SalesOrder(Document_Type=''Quote'',No=''A1'')');
+        Observer.Expect('OData form3', 'ok|http://<host>:7048/BC/ODataV4/Company(''My%20Company'')/SalesOrder(Document_Type=''Quote'',No=''A1'')?$filter=');
+        Observer.Expect('ODataV4 form1', 'ok|http://<host>:7048/BC/ODataV4/Company(''My%20Company'')/SalesOrder(Document_Type=''Quote'',No=''A1'')');
+        Observer.Expect('ODataV4 form2', 'ok|http://<host>:7048/BC/ODataV4/Company(''My%20Company'')/SalesOrder(Document_Type=''Quote'',No=''A1'')');
+        Observer.Expect('ODataV4 form3', 'ok|http://<host>:7048/BC/ODataV4/Company(''My%20Company'')/SalesOrder(Document_Type=''Quote'',No=''A1'')?$filter=');
+        Observer.Expect('Api form1', 'ok|<empty>');
+        Observer.Expect('Api form2', 'ok|<empty>');
+        Observer.Expect('Api form3', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -420,7 +644,22 @@ codeunit 200182 "LT SO Svc Published"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 6, ObjectType::Page, 42);
-        Observer.Finish();
+        Observer.Expect('Web form1', 'ok|http://<host>:48900/BC/?company=My%20Company&page=42&bookmark=21%3bJAAAAACLAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web form2', 'ok|http://<host>:48900/BC/?company=My%20Company&page=42&bookmark=21%3bJAAAAACLAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web form3', 'ok|http://<host>:48900/BC/?company=My%20Company&page=42');
+        Observer.Expect('SOAP form1', 'ok|<empty>');
+        Observer.Expect('SOAP form2', 'ok|<empty>');
+        Observer.Expect('SOAP form3', 'ok|<empty>');
+        Observer.Expect('OData form1', 'ok|http://<host>:7048/BC/ODataV4/Company(''My%20Company'')/SalesOrder(Document_Type=''Quote'',No=''A1'')');
+        Observer.Expect('OData form2', 'ok|http://<host>:7048/BC/ODataV4/Company(''My%20Company'')/SalesOrder(Document_Type=''Quote'',No=''A1'')');
+        Observer.Expect('OData form3', 'ok|http://<host>:7048/BC/ODataV4/Company(''My%20Company'')/SalesOrder(Document_Type=''Quote'',No=''A1'')?$filter=');
+        Observer.Expect('ODataV4 form1', 'ok|http://<host>:7048/BC/ODataV4/Company(''My%20Company'')/SalesOrder(Document_Type=''Quote'',No=''A1'')');
+        Observer.Expect('ODataV4 form2', 'ok|http://<host>:7048/BC/ODataV4/Company(''My%20Company'')/SalesOrder(Document_Type=''Quote'',No=''A1'')');
+        Observer.Expect('ODataV4 form3', 'ok|http://<host>:7048/BC/ODataV4/Company(''My%20Company'')/SalesOrder(Document_Type=''Quote'',No=''A1'')?$filter=');
+        Observer.Expect('Api form1', 'ok|<empty>');
+        Observer.Expect('Api form2', 'ok|<empty>');
+        Observer.Expect('Api form3', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -429,7 +668,12 @@ codeunit 200182 "LT SO Svc Published"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 0, ObjectType::Page, 43);
-        Observer.Finish();
+        Observer.Expect('Web form0', 'ok|http://<host>:48900/BC/?company=My%20Company&page=43');
+        Observer.Expect('SOAP form0', 'ok|<empty>');
+        Observer.Expect('OData form0', 'ok|<empty>');
+        Observer.Expect('ODataV4 form0', 'ok|<empty>');
+        Observer.Expect('Api form0', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -438,7 +682,22 @@ codeunit 200182 "LT SO Svc Published"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 1, ObjectType::Page, 43);
-        Observer.Finish();
+        Observer.Expect('Web form1', 'ok|<empty>');
+        Observer.Expect('Web form2', 'ok|<empty>');
+        Observer.Expect('Web form3', 'ok|<empty>');
+        Observer.Expect('SOAP form1', 'ok|<empty>');
+        Observer.Expect('SOAP form2', 'ok|<empty>');
+        Observer.Expect('SOAP form3', 'ok|<empty>');
+        Observer.Expect('OData form1', 'ok|<empty>');
+        Observer.Expect('OData form2', 'ok|<empty>');
+        Observer.Expect('OData form3', 'ok|<empty>');
+        Observer.Expect('ODataV4 form1', 'ok|<empty>');
+        Observer.Expect('ODataV4 form2', 'ok|<empty>');
+        Observer.Expect('ODataV4 form3', 'ok|<empty>');
+        Observer.Expect('Api form1', 'ok|<empty>');
+        Observer.Expect('Api form2', 'ok|<empty>');
+        Observer.Expect('Api form3', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -447,7 +706,22 @@ codeunit 200182 "LT SO Svc Published"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 2, ObjectType::Page, 43);
-        Observer.Finish();
+        Observer.Expect('Web form1', 'ok|<empty>');
+        Observer.Expect('Web form2', 'ok|<empty>');
+        Observer.Expect('Web form3', 'ok|<empty>');
+        Observer.Expect('SOAP form1', 'ok|<empty>');
+        Observer.Expect('SOAP form2', 'ok|<empty>');
+        Observer.Expect('SOAP form3', 'ok|<empty>');
+        Observer.Expect('OData form1', 'ok|<empty>');
+        Observer.Expect('OData form2', 'ok|<empty>');
+        Observer.Expect('OData form3', 'ok|<empty>');
+        Observer.Expect('ODataV4 form1', 'ok|<empty>');
+        Observer.Expect('ODataV4 form2', 'ok|<empty>');
+        Observer.Expect('ODataV4 form3', 'ok|<empty>');
+        Observer.Expect('Api form1', 'ok|<empty>');
+        Observer.Expect('Api form2', 'ok|<empty>');
+        Observer.Expect('Api form3', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -456,7 +730,22 @@ codeunit 200182 "LT SO Svc Published"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 3, ObjectType::Page, 43);
-        Observer.Finish();
+        Observer.Expect('Web form1', 'ok|http://<host>:48900/BC/?company=My%20Company&page=43&bookmark=17%3bJAAAAACLAAAAAAJ7');
+        Observer.Expect('Web form2', 'ok|http://<host>:48900/BC/?company=My%20Company&page=43&bookmark=17%3bJAAAAACLAAAAAAJ7');
+        Observer.Expect('Web form3', 'ok|http://<host>:48900/BC/?company=My%20Company&page=43');
+        Observer.Expect('SOAP form1', 'ok|<empty>');
+        Observer.Expect('SOAP form2', 'ok|<empty>');
+        Observer.Expect('SOAP form3', 'ok|<empty>');
+        Observer.Expect('OData form1', 'ok|<empty>');
+        Observer.Expect('OData form2', 'ok|<empty>');
+        Observer.Expect('OData form3', 'ok|<empty>');
+        Observer.Expect('ODataV4 form1', 'ok|<empty>');
+        Observer.Expect('ODataV4 form2', 'ok|<empty>');
+        Observer.Expect('ODataV4 form3', 'ok|<empty>');
+        Observer.Expect('Api form1', 'ok|<empty>');
+        Observer.Expect('Api form2', 'ok|<empty>');
+        Observer.Expect('Api form3', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -465,7 +754,22 @@ codeunit 200182 "LT SO Svc Published"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 4, ObjectType::Page, 43);
-        Observer.Finish();
+        Observer.Expect('Web form1', 'ok|http://<host>:48900/BC/?company=My%20Company&page=43&bookmark=17%3bJAAAAACLAAAAAAJ7');
+        Observer.Expect('Web form2', 'ok|http://<host>:48900/BC/?company=My%20Company&page=43&bookmark=17%3bJAAAAACLAAAAAAJ7');
+        Observer.Expect('Web form3', 'ok|http://<host>:48900/BC/?company=My%20Company&page=43');
+        Observer.Expect('SOAP form1', 'ok|<empty>');
+        Observer.Expect('SOAP form2', 'ok|<empty>');
+        Observer.Expect('SOAP form3', 'ok|<empty>');
+        Observer.Expect('OData form1', 'ok|<empty>');
+        Observer.Expect('OData form2', 'ok|<empty>');
+        Observer.Expect('OData form3', 'ok|<empty>');
+        Observer.Expect('ODataV4 form1', 'ok|<empty>');
+        Observer.Expect('ODataV4 form2', 'ok|<empty>');
+        Observer.Expect('ODataV4 form3', 'ok|<empty>');
+        Observer.Expect('Api form1', 'ok|<empty>');
+        Observer.Expect('Api form2', 'ok|<empty>');
+        Observer.Expect('Api form3', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -474,7 +778,22 @@ codeunit 200182 "LT SO Svc Published"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 5, ObjectType::Page, 43);
-        Observer.Finish();
+        Observer.Expect('Web form1', 'ok|http://<host>:48900/BC/?company=My%20Company&page=43&bookmark=21%3bJAAAAACLAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web form2', 'ok|http://<host>:48900/BC/?company=My%20Company&page=43&bookmark=21%3bJAAAAACLAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web form3', 'ok|http://<host>:48900/BC/?company=My%20Company&page=43');
+        Observer.Expect('SOAP form1', 'ok|<empty>');
+        Observer.Expect('SOAP form2', 'ok|<empty>');
+        Observer.Expect('SOAP form3', 'ok|<empty>');
+        Observer.Expect('OData form1', 'ok|<empty>');
+        Observer.Expect('OData form2', 'ok|<empty>');
+        Observer.Expect('OData form3', 'ok|<empty>');
+        Observer.Expect('ODataV4 form1', 'ok|<empty>');
+        Observer.Expect('ODataV4 form2', 'ok|<empty>');
+        Observer.Expect('ODataV4 form3', 'ok|<empty>');
+        Observer.Expect('Api form1', 'ok|<empty>');
+        Observer.Expect('Api form2', 'ok|<empty>');
+        Observer.Expect('Api form3', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -483,7 +802,22 @@ codeunit 200182 "LT SO Svc Published"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 6, ObjectType::Page, 43);
-        Observer.Finish();
+        Observer.Expect('Web form1', 'ok|http://<host>:48900/BC/?company=My%20Company&page=43&bookmark=21%3bJAAAAACLAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web form2', 'ok|http://<host>:48900/BC/?company=My%20Company&page=43&bookmark=21%3bJAAAAACLAAAAAAJ7%2f0EAMQ%3d%3d');
+        Observer.Expect('Web form3', 'ok|http://<host>:48900/BC/?company=My%20Company&page=43');
+        Observer.Expect('SOAP form1', 'ok|<empty>');
+        Observer.Expect('SOAP form2', 'ok|<empty>');
+        Observer.Expect('SOAP form3', 'ok|<empty>');
+        Observer.Expect('OData form1', 'ok|<empty>');
+        Observer.Expect('OData form2', 'ok|<empty>');
+        Observer.Expect('OData form3', 'ok|<empty>');
+        Observer.Expect('ODataV4 form1', 'ok|<empty>');
+        Observer.Expect('ODataV4 form2', 'ok|<empty>');
+        Observer.Expect('ODataV4 form3', 'ok|<empty>');
+        Observer.Expect('Api form1', 'ok|<empty>');
+        Observer.Expect('Api form2', 'ok|<empty>');
+        Observer.Expect('Api form3', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -492,7 +826,12 @@ codeunit 200182 "LT SO Svc Published"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 0, ObjectType::Codeunit, 1801);
-        Observer.Finish();
+        Observer.Expect('Web form0', 'ok|<empty>');
+        Observer.Expect('SOAP form0', 'ok|http://<host>:7047/BC/WS/My%20Company/Codeunit/CompanySetupService');
+        Observer.Expect('OData form0', 'ok|<empty>');
+        Observer.Expect('ODataV4 form0', 'ok|<empty>');
+        Observer.Expect('Api form0', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -501,7 +840,22 @@ codeunit 200182 "LT SO Svc Published"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 1, ObjectType::Codeunit, 1801);
-        Observer.Finish();
+        Observer.Expect('Web form1', 'ok|<empty>');
+        Observer.Expect('Web form2', 'ok|<empty>');
+        Observer.Expect('Web form3', 'ok|<empty>');
+        Observer.Expect('SOAP form1', 'ok|<empty>');
+        Observer.Expect('SOAP form2', 'ok|<empty>');
+        Observer.Expect('SOAP form3', 'ok|<empty>');
+        Observer.Expect('OData form1', 'ok|<empty>');
+        Observer.Expect('OData form2', 'ok|<empty>');
+        Observer.Expect('OData form3', 'ok|<empty>');
+        Observer.Expect('ODataV4 form1', 'ok|<empty>');
+        Observer.Expect('ODataV4 form2', 'ok|<empty>');
+        Observer.Expect('ODataV4 form3', 'ok|<empty>');
+        Observer.Expect('Api form1', 'ok|<empty>');
+        Observer.Expect('Api form2', 'ok|<empty>');
+        Observer.Expect('Api form3', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -510,7 +864,22 @@ codeunit 200182 "LT SO Svc Published"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 2, ObjectType::Codeunit, 1801);
-        Observer.Finish();
+        Observer.Expect('Web form1', 'ok|<empty>');
+        Observer.Expect('Web form2', 'ok|<empty>');
+        Observer.Expect('Web form3', 'ok|<empty>');
+        Observer.Expect('SOAP form1', 'ok|<empty>');
+        Observer.Expect('SOAP form2', 'ok|<empty>');
+        Observer.Expect('SOAP form3', 'ok|<empty>');
+        Observer.Expect('OData form1', 'ok|<empty>');
+        Observer.Expect('OData form2', 'ok|<empty>');
+        Observer.Expect('OData form3', 'ok|<empty>');
+        Observer.Expect('ODataV4 form1', 'ok|<empty>');
+        Observer.Expect('ODataV4 form2', 'ok|<empty>');
+        Observer.Expect('ODataV4 form3', 'ok|<empty>');
+        Observer.Expect('Api form1', 'ok|<empty>');
+        Observer.Expect('Api form2', 'ok|<empty>');
+        Observer.Expect('Api form3', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -519,7 +888,12 @@ codeunit 200182 "LT SO Svc Published"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 0, ObjectType::Query, 100);
-        Observer.Finish();
+        Observer.Expect('Web form0', 'ok|http://<host>:48900/BC/?company=My%20Company&query=100');
+        Observer.Expect('SOAP form0', 'ok|<empty>');
+        Observer.Expect('OData form0', 'ok|http://<host>:7048/BC/ODataV4/Company(''My%20Company'')/TopCustomerOverview');
+        Observer.Expect('ODataV4 form0', 'ok|http://<host>:7048/BC/ODataV4/Company(''My%20Company'')/TopCustomerOverview');
+        Observer.Expect('Api form0', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -528,7 +902,22 @@ codeunit 200182 "LT SO Svc Published"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 1, ObjectType::Query, 100);
-        Observer.Finish();
+        Observer.Expect('Web form1', 'ok|<empty>');
+        Observer.Expect('Web form2', 'ok|<empty>');
+        Observer.Expect('Web form3', 'ok|<empty>');
+        Observer.Expect('SOAP form1', 'ok|<empty>');
+        Observer.Expect('SOAP form2', 'ok|<empty>');
+        Observer.Expect('SOAP form3', 'ok|<empty>');
+        Observer.Expect('OData form1', 'ok|<empty>');
+        Observer.Expect('OData form2', 'ok|<empty>');
+        Observer.Expect('OData form3', 'ok|<empty>');
+        Observer.Expect('ODataV4 form1', 'ok|<empty>');
+        Observer.Expect('ODataV4 form2', 'ok|<empty>');
+        Observer.Expect('ODataV4 form3', 'ok|<empty>');
+        Observer.Expect('Api form1', 'ok|<empty>');
+        Observer.Expect('Api form2', 'ok|<empty>');
+        Observer.Expect('Api form3', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -537,6 +926,21 @@ codeunit 200182 "LT SO Svc Published"
         Observer: Codeunit "Probe Observer";
     begin
         Run(Observer, 2, ObjectType::Query, 100);
-        Observer.Finish();
+        Observer.Expect('Web form1', 'ok|<empty>');
+        Observer.Expect('Web form2', 'ok|<empty>');
+        Observer.Expect('Web form3', 'ok|<empty>');
+        Observer.Expect('SOAP form1', 'ok|<empty>');
+        Observer.Expect('SOAP form2', 'ok|<empty>');
+        Observer.Expect('SOAP form3', 'ok|<empty>');
+        Observer.Expect('OData form1', 'ok|<empty>');
+        Observer.Expect('OData form2', 'ok|<empty>');
+        Observer.Expect('OData form3', 'ok|<empty>');
+        Observer.Expect('ODataV4 form1', 'ok|<empty>');
+        Observer.Expect('ODataV4 form2', 'ok|<empty>');
+        Observer.Expect('ODataV4 form3', 'ok|<empty>');
+        Observer.Expect('Api form1', 'ok|<empty>');
+        Observer.Expect('Api form2', 'ok|<empty>');
+        Observer.Expect('Api form3', 'ok|<empty>');
+        Observer.Verify();
     end;
 }

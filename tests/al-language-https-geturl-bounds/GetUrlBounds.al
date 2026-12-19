@@ -184,7 +184,10 @@ codeunit 200141 "LT HB Base"
         Observer: Codeunit "Probe Observer";
     begin
         Lib.Bases(Observer, 1, 3);
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|<empty>');
+        Observer.Expect('Windows', 'ok|<empty>');
+        Observer.Expect('Web', 'ok|https://<256 a>:443/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -193,7 +196,11 @@ codeunit 200141 "LT HB Base"
         Observer: Codeunit "Probe Observer";
     begin
         Lib.Bases(Observer, 4, 7);
-        Observer.Finish();
+        Observer.Expect('SOAP', 'ok|https://1.2.3.256:443/BC/WS/Services');
+        Observer.Expect('OData', 'ok|https://127.0.0.1:443/BC/ODataV4');
+        Observer.Expect('ODataV4', 'ok|https://127.0.0.1:443/BC/ODataV4');
+        Observer.Expect('Api', 'ok|https://127.0.0.1:443/BC/api/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -202,7 +209,11 @@ codeunit 200141 "LT HB Base"
         Observer: Codeunit "Probe Observer";
     begin
         Lib.Bases(Observer, 8, 11);
-        Observer.Finish();
+        Observer.Expect('Current', 'ok|https://<256 a>:443/');
+        Observer.Expect('Tablet', 'ok|ms-dynamicsnav://<256 a>:443/');
+        Observer.Expect('Phone', 'ok|ms-dynamicsnav://<256 a>:443/');
+        Observer.Expect('Desktop', 'ok|ms-dynamicsnav://<256 a>:443/');
+        Observer.Verify();
     end;
 
     [Test]
@@ -211,7 +222,10 @@ codeunit 200141 "LT HB Base"
         Observer: Codeunit "Probe Observer";
     begin
         Lib.Companies(Observer, 1, 3, 'My Company');
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|<empty>');
+        Observer.Expect('Windows', 'ok|<empty>');
+        Observer.Expect('Web', 'ok|https://<256 a>:443/?company=My%20Company');
+        Observer.Verify();
     end;
 
     [Test]
@@ -220,7 +234,11 @@ codeunit 200141 "LT HB Base"
         Observer: Codeunit "Probe Observer";
     begin
         Lib.Companies(Observer, 4, 7, 'My Company');
-        Observer.Finish();
+        Observer.Expect('SOAP', 'ok|https://1.2.3.256:443/BC/WS/My%20Company/Services');
+        Observer.Expect('OData', 'ok|https://127.0.0.1:443/BC/ODataV4/Company(''My%20Company'')');
+        Observer.Expect('ODataV4', 'ok|https://127.0.0.1:443/BC/ODataV4/Company(''My%20Company'')');
+        Observer.Expect('Api', 'ok|https://127.0.0.1:443/BC/api//companies(<guid>)');
+        Observer.Verify();
     end;
 
     [Test]
@@ -229,7 +247,11 @@ codeunit 200141 "LT HB Base"
         Observer: Codeunit "Probe Observer";
     begin
         Lib.Companies(Observer, 8, 11, 'My Company');
-        Observer.Finish();
+        Observer.Expect('Current', 'ok|https://<256 a>:443/?company=My%20Company');
+        Observer.Expect('Tablet', 'ok|ms-dynamicsnav://<256 a>:443/?company=My%20Company');
+        Observer.Expect('Phone', 'ok|ms-dynamicsnav://<256 a>:443/?company=My%20Company');
+        Observer.Expect('Desktop', 'ok|ms-dynamicsnav://<256 a>:443/?company=My%20Company');
+        Observer.Verify();
     end;
 
     [Test]
@@ -238,7 +260,10 @@ codeunit 200141 "LT HB Base"
         Observer: Codeunit "Probe Observer";
     begin
         Lib.Objects(Observer, 1, 3, 'My Company', ObjectType::Page, 21);
-        Observer.Finish();
+        Observer.Expect('Default', 'ok|<empty>');
+        Observer.Expect('Windows', 'ok|<empty>');
+        Observer.Expect('Web', 'ok|https://<256 a>:443/?company=My%20Company&page=21');
+        Observer.Verify();
     end;
 
     [Test]
@@ -247,7 +272,11 @@ codeunit 200141 "LT HB Base"
         Observer: Codeunit "Probe Observer";
     begin
         Lib.Objects(Observer, 4, 7, 'My Company', ObjectType::Page, 21);
-        Observer.Finish();
+        Observer.Expect('SOAP', 'ok|<empty>');
+        Observer.Expect('OData', 'ok|<empty>');
+        Observer.Expect('ODataV4', 'ok|<empty>');
+        Observer.Expect('Api', 'ok|<empty>');
+        Observer.Verify();
     end;
 
     [Test]
@@ -256,6 +285,10 @@ codeunit 200141 "LT HB Base"
         Observer: Codeunit "Probe Observer";
     begin
         Lib.Objects(Observer, 8, 11, 'My Company', ObjectType::Page, 21);
-        Observer.Finish();
+        Observer.Expect('Current', 'ok|https://<256 a>:443/?company=My%20Company&page=21');
+        Observer.Expect('Tablet', 'ok|ms-dynamicsnav://<256 a>:443/?company=My%20Company&page=21');
+        Observer.Expect('Phone', 'ok|ms-dynamicsnav://<256 a>:443/?company=My%20Company&page=21');
+        Observer.Expect('Desktop', 'ok|ms-dynamicsnav://<256 a>:443/?company=My%20Company&page=21');
+        Observer.Verify();
     end;
 }
