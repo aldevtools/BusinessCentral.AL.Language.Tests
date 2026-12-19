@@ -2,30 +2,8 @@
 // Scope: in-scope
 // Probe: written against BC 29 (observation only; the literals are measured later). Tag P91 (GitHub issue 91).
 // BC versions: 29
-// Fixtures used: tables and helper of P91Fix.al; SingleInstance log 71594 is used only by test codeunit 71610
+// Fixtures used: tables and helper of P91Fix.al; SingleInstance log 71594 is used only by test codeunit 71610; SH Trace (codeunit 53001)
 // Facts: report instance members used from report triggers (CreateTotals, TotalsCausedBy, NewPage, ShowOutput, PrintOnlyIfDetail) and Run / RunModal on a report variable
-
-codeunit 71594 "LT P91 Inst Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 report 71595 "LT P91 Totals"
 {
@@ -66,7 +44,7 @@ report 71595 "LT P91 Totals"
     end;
 
     var
-        L: Codeunit "LT P91 Inst Log";
+        L: Codeunit "SH Trace";
         TotVal: Decimal;
 }
 
@@ -98,7 +76,7 @@ report 71596 "LT P91 NewPage"
     end;
 
     var
-        L: Codeunit "LT P91 Inst Log";
+        L: Codeunit "SH Trace";
 }
 
 codeunit 71610 "LT P91 Inst Tests"
@@ -107,7 +85,7 @@ codeunit 71610 "LT P91 Inst Tests"
     TestPermissions = Disabled;
 
     var
-        L: Codeunit "LT P91 Inst Log";
+        L: Codeunit "SH Trace";
         Helper: Codeunit "LT P91 Helper";
         Observer: Codeunit "Probe Observer";
 
@@ -116,6 +94,7 @@ codeunit 71610 "LT P91 Inst Tests"
     var
         Rpt: Report "LT P91 Totals";
     begin
+        L.Reset();
         Helper.Seed();
         L.Take();
         Rpt.Run();
@@ -129,6 +108,7 @@ codeunit 71610 "LT P91 Inst Tests"
     var
         Rpt: Report "LT P91 Totals";
     begin
+        L.Reset();
         Helper.Seed();
         L.Take();
         Rpt.RunModal();
@@ -140,6 +120,7 @@ codeunit 71610 "LT P91 Inst Tests"
     [Test]
     procedure Totals_StaticRunAndRunModal()
     begin
+        L.Reset();
         Helper.Seed();
         L.Take();
         Report.Run(Report::"LT P91 Totals");
@@ -156,6 +137,7 @@ codeunit 71610 "LT P91 Inst Tests"
     var
         Row: Record "LT P91 Row";
     begin
+        L.Reset();
         Helper.Seed();
         Row.DeleteAll();
         L.Take();
@@ -171,6 +153,7 @@ codeunit 71610 "LT P91 Inst Tests"
         Rpt: Report "LT P91 Totals";
         Row: Record "LT P91 Row";
     begin
+        L.Reset();
         Helper.Seed();
         Row.SetRange(Grp, 2);
         L.Take();
@@ -186,6 +169,7 @@ codeunit 71610 "LT P91 Inst Tests"
     var
         Rpt: Report "LT P91 NewPage";
     begin
+        L.Reset();
         Helper.Seed();
         L.Take();
         Rpt.Run();
@@ -199,6 +183,7 @@ codeunit 71610 "LT P91 Inst Tests"
     var
         Rpt: Report "LT P91 NewPage";
     begin
+        L.Reset();
         Helper.Seed();
         L.Take();
         Rpt.Run();
