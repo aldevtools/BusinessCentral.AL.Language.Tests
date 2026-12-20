@@ -1,5 +1,5 @@
 // @expect AL0169 | The option value 'Removed' is not valid.
-// A page extension: the OnAfterValidate trigger of a modify of a control (base member with ObsoleteState = Removed) holds `Database::` of the Moved table.
+// A page extension: the OnAfterValidate trigger of a modify of a control (base member with ObsoleteState = Removed) holds `Database::` of the Moved table. No AL0797 appears beside it: the compiler gives only AL0169 for the Removed control.
 // Found for al-runner issue 10956 (the compiler checks every site that names a Moved table, not only TableRelation).
 table 53660 "MNC Moved 5656"
 {
