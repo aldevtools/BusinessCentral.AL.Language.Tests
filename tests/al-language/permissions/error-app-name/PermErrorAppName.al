@@ -80,7 +80,17 @@ codeunit 99644 "LT PEN Helper"
         A.DeleteAll();
         B.DeleteAll();
         C.DeleteAll();
+        DeletePaymentMethodRows();
         Mock.Start();
+    end;
+
+    // The cases never write to Payment Method: a runner that did not deny the operation would leave A1 or A2 in the shared database.
+    procedure DeletePaymentMethodRows()
+    var
+        PaymentMethod: Record "Payment Method";
+    begin
+        PaymentMethod.SetFilter(Code, 'A1|A2');
+        PaymentMethod.DeleteAll();
     end;
 
     // Observes the four operations on the table, done by the code of the caller app (Main, A, B or C).
@@ -125,6 +135,7 @@ codeunit 99644 "LT PEN Helper"
             R.Close();
         end;
         Mock.Stop();
+        DeletePaymentMethodRows();
     end;
 
     local procedure Position(var R: RecordRef)
@@ -767,7 +778,7 @@ codeunit 99649 "LT PEN Typed"
             Helper.Reset();
             Rec.Init();
             Rec.Code := 'A1';
-            
+
             Rec.Init();
             Rec.Code := 'A2';
             case Op of
@@ -800,6 +811,7 @@ codeunit 99649 "LT PEN Typed"
             Mock.ClearAssignments();
         end;
         Mock.Stop();
+        Helper.DeletePaymentMethodRows();
         Observer.Expect('op1|text', 'Sorry, the current permissions prevented the action. (TableData 289 Payment Method Read: AL Language Coverage Tests)');
         Observer.Expect('op1|code', 'DB:ClientReadDenied');
         Observer.Expect('op2|text', 'Sorry, the current permissions prevented the action. (TableData 289 Payment Method Insert: AL Language Coverage Tests)');

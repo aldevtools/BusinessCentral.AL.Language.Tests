@@ -171,7 +171,7 @@ codeunit 64683 "REC DecKeyOps Delete Find"
         SeedPk();
         Rows := R.Count();
         Clear(R);
-        
+
         R.Dc := 0.00012345678901234567891;
         Observer.Observe('delete', Format(R.Delete()));
         Observer.Observe('rows_before_after', Format(Rows) + '>' + Format(R.Count()));
@@ -193,7 +193,7 @@ codeunit 64683 "REC DecKeyOps Delete Find"
         SeedPk();
         Rows := R.Count();
         Clear(R);
-        
+
         R.Dc := 0.00012345678901234567;
         Observer.Observe('delete', Format(R.Delete()));
         Observer.Observe('rows_before_after', Format(Rows) + '>' + Format(R.Count()));
@@ -215,7 +215,7 @@ codeunit 64683 "REC DecKeyOps Delete Find"
         SeedPk();
         Rows := R.Count();
         Clear(R);
-        
+
         R.Dc := 0.00012345678901234567999;
         Observer.Observe('delete', Format(R.Delete()));
         Observer.Observe('rows_before_after', Format(Rows) + '>' + Format(R.Count()));
@@ -237,7 +237,7 @@ codeunit 64683 "REC DecKeyOps Delete Find"
         SeedPk();
         Rows := R.Count();
         Clear(R);
-        
+
         R.Dc := 0.000000000000000000019;
         Observer.Observe('delete', Format(R.Delete()));
         Observer.Observe('rows_before_after', Format(Rows) + '>' + Format(R.Count()));
@@ -259,7 +259,7 @@ codeunit 64683 "REC DecKeyOps Delete Find"
         SeedPk();
         Rows := R.Count();
         Clear(R);
-        
+
         R.Dc := 0.0000000000000000000099;
         Observer.Observe('delete', Format(R.Delete()));
         Observer.Observe('rows_before_after', Format(Rows) + '>' + Format(R.Count()));
@@ -279,7 +279,7 @@ codeunit 64683 "REC DecKeyOps Delete Find"
     begin
         SeedPk();
         Clear(R);
-        
+
         R.Dc := 2.5;
         Observer.Observe('delete', Format(R.Delete()));
         Observer.Observe('left', InfosPk());
@@ -404,7 +404,7 @@ codeunit 64683 "REC DecKeyOps Delete Find"
     var
         R: Record "REC DecKeyOps Pk";
     begin
-        
+
         R.Dc := Value;
         R.Info := 'untouched';
         exit(Format(R.Find(Mode)) + '|' + R.Info + '|' + Scaled(R.Dc));

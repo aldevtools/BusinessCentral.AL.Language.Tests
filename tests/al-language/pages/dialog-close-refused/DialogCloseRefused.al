@@ -349,6 +349,7 @@ codeunit 64657 "CRD Close Tests"
         Log.Reset();
         Dialog.SetDetails('hello');
         Dialog.SetCloseAllowed(false);
+        ModalResult := Action::LookupOK;
         if not TryRunModal(Dialog) then
             Observer.ObserveError('run')
         else
@@ -374,6 +375,7 @@ codeunit 64657 "CRD Close Tests"
         Log.Reset();
         Dialog.SetDetails('hello');
         Dialog.SetCloseAllowed(false);
+        ModalResult := Action::LookupOK;
         if not TryRunModal(Dialog) then
             Observer.ObserveError('run')
         else
@@ -399,6 +401,7 @@ codeunit 64657 "CRD Close Tests"
         Log.Reset();
         Dialog.SetDetails('hello');
         Dialog.SetCloseAllowed(false);
+        ModalResult := Action::LookupOK;
         if not TryRunModal(Dialog) then
             Observer.ObserveError('run')
         else
@@ -424,6 +427,7 @@ codeunit 64657 "CRD Close Tests"
         Log.Reset();
         Dialog.SetDetails('hello');
         Dialog.SetCloseAllowed(false);
+        ModalResult := Action::LookupOK;
         if not TryRunModal(Dialog) then
             Observer.ObserveError('run')
         else
@@ -450,6 +454,7 @@ codeunit 64657 "CRD Close Tests"
         Log.Reset();
         Dialog.SetDetails('hello');
         Dialog.SetCloseAllowed(true);
+        ModalResult := Action::LookupOK;
         if not TryRunModal(Dialog) then
             Observer.ObserveError('run')
         else
@@ -475,6 +480,7 @@ codeunit 64657 "CRD Close Tests"
         Log.Reset();
         Dialog.SetDetails('hello');
         Dialog.SetCloseAllowed(true);
+        ModalResult := Action::LookupOK;
         if not TryRunModal(Dialog) then
             Observer.ObserveError('run')
         else
@@ -500,6 +506,7 @@ codeunit 64657 "CRD Close Tests"
         Log.Reset();
         Dialog.SetDetails('hello');
         Dialog.SetCloseAllowed(true);
+        ModalResult := Action::LookupOK;
         if not TryRunModal(Dialog) then
             Observer.ObserveError('run')
         else
@@ -525,6 +532,7 @@ codeunit 64657 "CRD Close Tests"
         Log.Reset();
         Dialog.SetDetails('hello');
         Dialog.SetCloseAllowed(true);
+        ModalResult := Action::LookupOK;
         if not TryRunModal(Dialog) then
             Observer.ObserveError('run')
         else
@@ -572,6 +580,7 @@ codeunit 64657 "CRD Close Tests"
         Log.Reset();
         Dialog.SetDetails('hello');
         Dialog.SetCloseAllowed(false);
+        ModalResult := Action::LookupOK;
         ModalResult := Dialog.RunModal();
         Observer.Observe('run', 'returned');
         Observer.Observe('modalresult', Format(ModalResult));
@@ -641,6 +650,7 @@ codeunit 64657 "CRD Close Tests"
         Log.Reset();
         Dialog.SetDetails('hello');
         Dialog.SetCloseAllowed(true);
+        ModalResult := Action::LookupOK;
         if not TryRunModalCard(Dialog) then
             Observer.ObserveError('run')
         else
@@ -690,9 +700,11 @@ codeunit 64657 "CRD Close Tests"
         Log.Reset();
         Dialog.SetDetails('hello');
         Dialog.SetCloseAllowed(false);
+        ModalResult := Action::LookupOK;
         if not TryRunModal(Dialog) then
             Observer.ObserveError('run1');
         Observer.Observe('events1', Log.Get());
+        ModalResult := Action::LookupOK;
         if not TryRunModal(Dialog) then
             Observer.ObserveError('run2');
         Observer.Observe('events2', Log.Get());
@@ -806,6 +818,7 @@ codeunit 64657 "CRD Close Tests"
     [TryFunction]
     local procedure TryRunModal(var Dialog: Page "CRD Dialog")
     begin
+        ModalResult := Action::LookupOK;
         ModalResult := Dialog.RunModal();
     end;
 
@@ -818,6 +831,7 @@ codeunit 64657 "CRD Close Tests"
     [TryFunction]
     local procedure TryRunModalCard(var Dialog: Page "CRD Card")
     begin
+        ModalResult := Action::LookupOK;
         ModalResult := Dialog.RunModal();
     end;
 

@@ -7,7 +7,7 @@ The Record type: insert, modify, delete, get and find; filters; keys and sorting
 - (area folder itself): 293 AL files that are about the area as a whole or were not given a topic yet.
 - `builtin-name-procedures/`: procedures named like built-in methods (2 AL files).
 - `captions/`: captions and CaptionClass of fields and records (2 AL files).
-- `crud/`: Insert, Modify, Delete, Rename, Get, Find*, TransferFields, Copy and Init (47 AL files).
+- `crud/`: Insert, Modify, Delete, Rename, Get, Find*, TransferFields, Copy and Init (45 AL files).
 - `curr-field-no/`: CurrFieldNo passed on (1 AL file).
 - `events/`: record and table events seen from the record (2 AL files).
 - `filters/`: SetRange, SetFilter, filter syntax and GetFilter(s) (72 AL files).
