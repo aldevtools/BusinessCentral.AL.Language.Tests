@@ -105,7 +105,7 @@ tableextension 93974 "FIX XA Ext AAB Low" extends "FIX XA Host AAB"
 }
 
 // Extended twice by fixture B, the lower id with the higher field number (corpus pull request 2369, review round 1, MED 2).
-table 93978 "FIX XA Host BB2"
+table 93968 "FIX XA Host BB2"
 {
     DataClassification = SystemMetadata;
 
