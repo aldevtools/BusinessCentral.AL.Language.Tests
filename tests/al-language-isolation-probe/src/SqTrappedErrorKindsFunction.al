@@ -21,8 +21,10 @@
 //   N2X F: A: Range(3), Next, a row, a trapped Insert of the row's key again, a trapped division by zero.
 //   NM C: A: Range(3), Next, a row, four trapped errors: an Error, a TestField, a Get without a row, a FieldError.
 //   NMK F: A: Range(3), Next, a row, Commit(), the four trapped errors of NM C.
-// PREDICTED (not measured yet), as in SqTrappedErrorFunction.al: no trapped error undoes a draw, whatever its kind and however many; a trapped
-//   error undoes the rows since the last Commit(), and the end of a test all rows.
+// PREDICTED (not measured yet), as in SqTrappedErrorFunction.al: no trapped error undoes a draw, for each kind and count in the cells above;
+//   a trapped error undoes the rows since the last Commit(), and the end of a test all rows. Each kind runs in the flavor (C or F) its cell
+//   names only. A Modify without a row (E3, C) and a FindSet without rows (E4, F) are read in one flavor, and a FieldError alone in C
+//   (E1; in F only among the four errors of NMK), so a claim for another flavor needs its own cell.
 // Not measured: a trapped error in a TestPage, a report or an XMLport; a nested asserterror; a collectible error; another isolation than Function.
 // Object ids 55819-55829 (a free block of the app's range 55800-55899; 55750-55799 is full with corpus PRs 2342 and 2346): the cells in
 //   the order above.
