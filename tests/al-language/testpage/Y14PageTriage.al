@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testpage-class
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained tables 91660-91661 and 91666, pages 91662, 91664 and 91667, codeunits 91663 and 91670
+// Fixtures used: Probe Observer (codeunit 69160); self-contained tables 91660-91661 and 91666, pages 91662, 91664 and 91667, codeunits 53001 and 91670; SH Trace (codeunit 53001)
 // Probe: observe probe (writer Y14, 2026-10-31, runtime asks from partner-app triage); every literal asserted below is what the BC service tier produced.
 // Facts: (1) FindFirstField and Next on a list page taken with TestPage.Trap() after Page.Run, with a control whose value comes from a function that reads
 //   a second table through the RecordId of a page-level record that is never inserted; the same page opened with OpenView is the reference.
@@ -34,28 +34,6 @@ table 91661 "LT Y14 PG U"
     keys { key(PK; Code) { Clustered = true; } }
 }
 
-codeunit 91663 "LT Y14 PG Log"
-{
-    SingleInstance = true;
-
-    var
-        Text: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Text += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Text;
-        Text := '';
-        exit(Result);
-    end;
-}
-
 page 91662 "LT Y14 PG Expr"
 {
     PageType = List;
@@ -78,7 +56,7 @@ page 91662 "LT Y14 PG Expr"
 
     var
         Link: Record "LT Y14 PG U";
-        Log: Codeunit "LT Y14 PG Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Describe(): Text
     var
@@ -123,7 +101,7 @@ page 91664 "LT Y14 PG Temp"
         CopyA: Record "LT Y14 PG T" temporary;
         CopyB: Record "LT Y14 PG T" temporary;
         CopyOnOpen: Boolean;
-        Log: Codeunit "LT Y14 PG Log";
+        Log: Codeunit "SH Trace";
 
     procedure SetSourceTables(var TempA: Record "LT Y14 PG T" temporary; var TempB: Record "LT Y14 PG T" temporary; OnOpen: Boolean)
     begin
@@ -168,7 +146,7 @@ table 91666 "LT Y14 PG C"
         {
             trigger OnValidate()
             var
-                Log: Codeunit "LT Y14 PG Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('validate(' + Name + ')');
                 if Name = 'bad' then begin
@@ -207,7 +185,7 @@ codeunit 91670 "LT Y14 PG Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT Y14 PG Log";
+        Log: Codeunit "SH Trace";
 
     local procedure SeedExpr()
     var
@@ -244,6 +222,7 @@ codeunit 91670 "LT Y14 PG Tests"
         T: Record "LT Y14 PG T";
         P: TestPage "LT Y14 PG Expr";
     begin
+        Log.Reset();
         SeedExpr();
         T.SetFilter(Code, 'A|B');
         P.Trap();
@@ -276,6 +255,7 @@ codeunit 91670 "LT Y14 PG Tests"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT Y14 PG Expr";
     begin
+        Log.Reset();
         SeedExpr();
         P.OpenView();
         Observer.Observe('open log', Log.Take());
@@ -344,6 +324,7 @@ codeunit 91670 "LT Y14 PG Tests"
         P: Page "LT Y14 PG Temp";
         Result: Action;
     begin
+        Log.Reset();
         Log.Take();
         TempRows(A, B);
         P.SetSourceTables(A, B, true);
@@ -366,6 +347,7 @@ codeunit 91670 "LT Y14 PG Tests"
         P: Page "LT Y14 PG Temp";
         Result: Action;
     begin
+        Log.Reset();
         Log.Take();
         TempRows(A, B);
         P.SetSourceTables(A, B, false);
@@ -384,6 +366,7 @@ codeunit 91670 "LT Y14 PG Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         Page.Run(Page::"LT Y14 PG Temp");
         Observer.Observe('log', Log.Take());
@@ -431,6 +414,7 @@ codeunit 91670 "LT Y14 PG Tests"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT Y14 PG Card";
     begin
+        Log.Reset();
         SeedCard();
         P.OpenEdit();
         Observer.Observe('try', Format(TrySetValue(P, 'bad')));
@@ -455,6 +439,7 @@ codeunit 91670 "LT Y14 PG Tests"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT Y14 PG Card";
     begin
+        Log.Reset();
         SeedCard();
         P.OpenEdit();
         P.Name.SetValue('bad');

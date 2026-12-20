@@ -18,7 +18,7 @@ codeunit 90751 "LT WD Scheduled Task Get"
         Task: Record "Scheduled Task";
         TaskId: Guid;
     begin
-        TaskId := TaskScheduler.CreateTask(Codeunit::"SQFI Empty", 0, false);
+        TaskId := TaskScheduler.CreateTask(Codeunit::"NTC Plain Codeunit", 0, false);
         Observer.Observe('Get after CreateTask', Format(Task.Get(TaskId)));
         Observer.Observe('CancelTask', Format(TaskScheduler.CancelTask(TaskId)));
         Clear(Task);
@@ -52,7 +52,7 @@ codeunit 90751 "LT WD Scheduled Task Get"
         Task: Record "Scheduled Task";
         TaskId: Guid;
     begin
-        TaskId := TaskScheduler.CreateTask(Codeunit::"SQFI Empty", 0, false);
+        TaskId := TaskScheduler.CreateTask(Codeunit::"NTC Plain Codeunit", 0, false);
         Task.SetRange(ID, TaskId);
         Observer.Observe('Count', Format(Task.Count()));
         Observer.Observe('IsEmpty', Format(Task.IsEmpty()));

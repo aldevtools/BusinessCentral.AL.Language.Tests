@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/xmlelement/xmlelement-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), table LT P104 Blob where an OutStream is written
+// Fixtures used: Probe Observer (codeunit 69160), table LT Y71 Blob Row where an OutStream is written
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: XmlElement.Create(Name, Content) (the open overload) next to Create(Name), RemoveAttribute(XmlAttribute) and every WriteTo overload
 // BC versions: 29 (27 and 28 by CI)
@@ -167,7 +167,7 @@ codeunit 71828 "LT P104 Element"
     procedure P104_WriteTo_AllOverloads()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT P104 Blob";
+        Rec: Record "LT Y71 Blob Row";
         E: XmlElement;
         Opt: XmlWriteOptions;
         OutS: OutStream;
@@ -247,7 +247,7 @@ codeunit 71828 "LT P104 Element"
     procedure P104_WriteTo_Variants()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT P104 Blob";
+        Rec: Record "LT Y71 Blob Row";
         E: XmlElement;
         Doc: XmlDocument;
         Opt: XmlWriteOptions;

@@ -1,33 +1,11 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-saveas-method
 // Scope: in-scope
-// Fixtures used: tables and helper of PnH1Fix.al; SingleInstance log 70670 is used only by test codeunit 70679
+// Fixtures used: tables and helper of PnH1Fix.al; SingleInstance log 70670 is used only by test codeunit 70679; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Probes-needed rows: Report.SaveAs dataset | Only Xml is produced; Pdf, Html, Word and Excel of a ProcessingOnly report and of a report with no layout
 // (result, last error, triggers run, size of the stream), the ReportFormat ordinals; and: a report that is not ProcessingOnly or declares no layout when its run
 // reaches the output (Run, RunModal, Execute).
 // BC versions: 29 (27 and 28 by CI)
-
-codeunit 70670 "LT PnH SaveAs Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 report 70671 "LT PnH SaveAsPO"
 {
@@ -66,7 +44,7 @@ report 70671 "LT PnH SaveAsPO"
     end;
 
     var
-        L: Codeunit "LT PnH SaveAs Log";
+        L: Codeunit "SH Trace";
 }
 
 report 70672 "LT PnH SaveAsCols"
@@ -103,7 +81,7 @@ report 70672 "LT PnH SaveAsCols"
     end;
 
     var
-        L: Codeunit "LT PnH SaveAs Log";
+        L: Codeunit "SH Trace";
 }
 
 codeunit 70679 "LT PnH SaveAs Tests"
@@ -112,7 +90,7 @@ codeunit 70679 "LT PnH SaveAs Tests"
     TestPermissions = Disabled;
 
     var
-        L: Codeunit "LT PnH SaveAs Log";
+        L: Codeunit "SH Trace";
         Helper: Codeunit "LT PnH Helper";
 
     local procedure Start()
@@ -197,6 +175,7 @@ codeunit 70679 "LT PnH SaveAs Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Start();
         Each(Report::"LT PnH SaveAsPO", 1, 2, Observer);
         Observer.Expect('Pdf try', 'Yes');
@@ -219,6 +198,7 @@ codeunit 70679 "LT PnH SaveAs Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Start();
         Each(Report::"LT PnH SaveAsPO", 3, 5, Observer);
         Observer.Expect('Excel try', 'Yes');
@@ -247,6 +227,7 @@ codeunit 70679 "LT PnH SaveAs Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Start();
         Each(Report::"LT PnH SaveAsCols", 1, 2, Observer);
         Observer.Expect('Pdf try', 'Yes');
@@ -269,6 +250,7 @@ codeunit 70679 "LT PnH SaveAs Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Start();
         Each(Report::"LT PnH SaveAsCols", 3, 5, Observer);
         Observer.Expect('Excel try', 'Yes');
@@ -298,6 +280,7 @@ codeunit 70679 "LT PnH SaveAs Tests"
         Observer: Codeunit "Probe Observer";
         Fmt: ReportFormat;
     begin
+        L.Reset();
         Fmt := ReportFormat::Pdf;
         Observer.Observe('Pdf', Format(Fmt) + '|' + Format(Fmt, 0, 2));
         Fmt := ReportFormat::Word;
@@ -325,6 +308,7 @@ codeunit 70679 "LT PnH SaveAs Tests"
         OutS: OutStream;
         Ok: Boolean;
     begin
+        L.Reset();
         Start();
         TempBlob.CreateOutStream(OutS);
         Ok := Rpt.SaveAs('', ReportFormat::Pdf, OutS);
@@ -349,6 +333,7 @@ codeunit 70679 "LT PnH SaveAs Tests"
         Line: Text;
         Whole: Text;
     begin
+        L.Reset();
         Start();
         TempBlob.CreateOutStream(OutS);
         Observer.Observe('result', Format(Report.SaveAs(Report::"LT PnH SaveAsPO", '', ReportFormat::Xml, OutS)));
@@ -374,6 +359,7 @@ codeunit 70679 "LT PnH SaveAs Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Start();
         Observer.Observe('run', Format(TryRunNo()));
         Observer.ObserveError('run');

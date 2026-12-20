@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
 // local object: the objects of ListNoRowUpdateObjects.al are what is under test
-// Fixtures used: Probe Observer (69160); own objects enum 63100, tables 63101 and 63114, log codeunit 63102, pages 63103 to 63113 and
+// Fixtures used: Probe Observer (69160); own objects enum 87574, tables 63101 and 63114, log codeunit 63102, pages 63103 to 63113 and
 //   63120, codeunit 63121, test codeunit 63130
 // Probe (al-runner issue 10169, with 10024 and 10111 to 10116): CurrPage.Update on a List page that shows no stored row (its new line
 //   after New(), or an empty view at open) while its view has rows when the Update runs. Which row does the page show next, which page

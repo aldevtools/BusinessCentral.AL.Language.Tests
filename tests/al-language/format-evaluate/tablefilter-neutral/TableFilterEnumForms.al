@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-evaluate-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own enums 95450 and 95451, tables 95452, 95453 and 95456, test codeunit 95454, page 95455,
+// Fixtures used: Probe Observer (69160); own enums 95450 and 69003, tables 95452, 95453 and 95456, test codeunit 95454, page 95455,
 // log codeunit 95457; Base Application
 // page "Table Filter" and table "Table Filter"
 // Probe: (al-runner issue 6951) Evaluate of a text into a TableFilter field whose condition is on an Enum field (names, captions,
@@ -31,15 +31,6 @@ enum 95450 "LT R6951 Cost Kind"
     value(5; Travel) { Caption = 'Travel Cap'; }
 }
 
-enum 95451 "LT R6951 Config Kind"
-{
-    Extensible = false;
-
-    value(0; Item) { }
-    value(1; Variant) { }
-    value(2; Service) { }
-}
-
 table 95452 "LT R6951 Target"
 {
     Caption = 'LT R6951 Target';
@@ -49,7 +40,7 @@ table 95452 "LT R6951 Target"
     {
         field(1; "Code"; Code[20]) { DataClassification = SystemMetadata; }
         field(2; "Cost Type"; Enum "LT R6951 Cost Kind") { Caption = 'Cost Type Cap'; DataClassification = SystemMetadata; }
-        field(3; "Config Type"; Enum "LT R6951 Config Kind") { DataClassification = SystemMetadata; }
+        field(3; "Config Type"; Enum "FMT Config Kind") { DataClassification = SystemMetadata; }
         field(4; "Employee No."; Code[20]) { DataClassification = SystemMetadata; }
         field(5; Status; Option)
         {
