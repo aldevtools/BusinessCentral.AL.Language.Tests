@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-runmodal-integer-table-fieldref-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own table 95662, list page 95663 (its LookupPageId), SingleInstance log 95664 (used only by test
+// Fixtures used: Probe Observer (69160); own table 95662, list page 95663 (its LookupPageId), SingleInstance log 95664 (used only by test; SH Trace (codeunit 53001)
 //   codeunit 95665)
 // Probe (al-runner issue 6992): the static Page.RunModal(0, Rec) and Page.RunModal(Page::"..", Rec) of a list page that serves its rows
 //   from OnFindRecord/OnNextRecord (the shape of Base Application's "Item Variants"), with a record that is filtered (FilterGroup 2) but not
@@ -50,7 +50,7 @@ page 95663 "LT SRF List"
 
     trigger OnFindRecord(Which: Text): Boolean
     var
-        Log: Codeunit "LT SRF Log";
+        Log: Codeunit "SH Trace";
         Found: Boolean;
     begin
         Found := Rec.Find(Which);
@@ -60,7 +60,7 @@ page 95663 "LT SRF List"
 
     trigger OnNextRecord(Steps: Integer): Integer
     var
-        Log: Codeunit "LT SRF Log";
+        Log: Codeunit "SH Trace";
         Moved: Integer;
     begin
         Moved := Rec.Next(Steps);
@@ -70,32 +70,9 @@ page 95663 "LT SRF List"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT SRF Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('R:' + Rec.Code);
-    end;
-}
-
-codeunit 95664 "LT SRF Log"
-{
-    SingleInstance = true;
-
-    var
-        Lines: Text;
-
-    procedure Reset()
-    begin
-        Lines := '';
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        Lines += Line + ';';
-    end;
-
-    procedure Dump(): Text
-    begin
-        exit(Lines);
     end;
 }
 
@@ -104,7 +81,7 @@ codeunit 95665 "LT SRF Tests"
     Subtype = Test;
 
     var
-        Log: Codeunit "LT SRF Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Start()
     var
@@ -141,6 +118,7 @@ codeunit 95665 "LT SRF Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT SRF Row";
     begin
+        Log.Reset();
         Start();
         Filtered(Row);
         Observer.Observe('action', Format(Page.RunModal(0, Row)));
@@ -159,6 +137,7 @@ codeunit 95665 "LT SRF Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT SRF Row";
     begin
+        Log.Reset();
         Start();
         Filtered(Row);
         Observer.Observe('action', Format(Page.RunModal(Page::"LT SRF List", Row)));
@@ -177,6 +156,7 @@ codeunit 95665 "LT SRF Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT SRF Row";
     begin
+        Log.Reset();
         Start();
         Filtered(Row);
         Row.Get('V3');
@@ -196,6 +176,7 @@ codeunit 95665 "LT SRF Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT SRF Row";
     begin
+        Log.Reset();
         Start();
         Observer.Observe('action', Format(Page.RunModal(0, Row)));
         Observer.Observe('log', Log.Dump());
@@ -213,6 +194,7 @@ codeunit 95665 "LT SRF Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT SRF Row";
     begin
+        Log.Reset();
         Start();
         Filtered(Row);
         Observer.Observe('action', Format(Page.RunModal(0, Row)));

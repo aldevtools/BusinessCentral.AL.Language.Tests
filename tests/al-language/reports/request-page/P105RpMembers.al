@@ -2,30 +2,8 @@
 // Scope: in-scope
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 29 (27 and 28 by CI)
-// Fixtures used: tables and helper of P105Fix.al; SingleInstance log 72239 is used only by test codeunit 72241
+// Fixtures used: tables and helper of P105Fix.al; SingleInstance log 72239 is used only by test codeunit 72241; SH Trace (codeunit 53001)
 // Facts: RequestPage.Activate, Editable (get, set false, restore), LookupMode (get, set), ObjectId (names and ids) inside a request page field OnValidate that the handler triggers with SetValue; OnOpenPage reads the same members too
-
-codeunit 72239 "LT P105 RpMemLog"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 report 72240 "LT P105 RpMem"
 {
@@ -92,7 +70,7 @@ report 72240 "LT P105 RpMem"
 
     var
         IntVal: Integer;
-        L: Codeunit "LT P105 RpMemLog";
+        L: Codeunit "SH Trace";
 }
 
 codeunit 72241 "LT P105 RpMem Tests"
@@ -101,7 +79,7 @@ codeunit 72241 "LT P105 RpMem Tests"
     TestPermissions = Disabled;
 
     var
-        L: Codeunit "LT P105 RpMemLog";
+        L: Codeunit "SH Trace";
         Helper: Codeunit "LT P105 Helper";
 
     [Test]
@@ -110,6 +88,7 @@ codeunit 72241 "LT P105 RpMem Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Helper.Seed();
         L.Take();
         Report.Run(Report::"LT P105 RpMem");
@@ -131,6 +110,7 @@ codeunit 72241 "LT P105 RpMem Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Helper.Seed();
         L.Take();
         Report.Run(Report::"LT P105 RpMem");
@@ -152,6 +132,7 @@ codeunit 72241 "LT P105 RpMem Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Helper.Seed();
         L.Take();
         Report.Run(Report::"LT P105 RpMem");
@@ -173,6 +154,7 @@ codeunit 72241 "LT P105 RpMem Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Helper.Seed();
         L.Take();
         asserterror Report.Run(Report::"LT P105 RpMem");

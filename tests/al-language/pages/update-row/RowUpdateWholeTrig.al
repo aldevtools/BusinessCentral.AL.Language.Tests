@@ -1,29 +1,6 @@
-codeunit 91050 "PGU Whole Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ' ';
-    end;
-
-    procedure Reset()
-    begin
-        Entries := '';
-    end;
-
-    procedure Text(): Text
-    begin
-        exit(Entries);
-    end;
-}
-
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects tables 91001 and 91003, pages 91010 and 91011 (RowUpdateWholeObjects.al), test codeunit 91053
+// Fixtures used: Probe Observer (69160); own objects tables 91001 and 91003, pages 91010 and 91011 (RowUpdateWholeObjects.al), test codeunit 91053; SH Trace (codeunit 53001)
 // local object: the page's own row, filter and key behavior is under test
 // Probe: al-runner issues 10563 and 10564; written against BC on the corpus CI matrix (27.5, 28.5, 29.0); every literal asserted below is what that tier produced.
 // Facts: an editable List over an own table with rows 1, 2, 3 (names N1, N2, N3), no filter, opened on row 1. The action "Go" changes Rec and then calls
@@ -88,12 +65,13 @@ codeunit 91053 "PGU Whole Trig Test"
     var
         Cfg: Record "PGU Cfg2";
         Row: Record "PGU Row";
-        Log: Codeunit "PGU Whole Log";
+        Log: Codeunit "SH Trace";
         Result: Text;
         Ok: Boolean;
         Moved: Boolean;
     begin
         Log.Reset();
+        Log.SetSeparator(' ', false);
         Ok := TryGo(TP);
         if not Ok then
             Result := 'err=' + GetLastErrorText() + ' ';
@@ -115,22 +93,24 @@ codeunit 91053 "PGU Whole Trig Test"
     local procedure ReadView(Mode: Integer; Upd: Integer): Text
     var
         TP: TestPage "PGU Whole Trig";
-        Log: Codeunit "PGU Whole Log";
+        Log: Codeunit "SH Trace";
     begin
         Setup(Mode, Upd);
         TP.OpenView();
         Log.Reset();
+        Log.SetSeparator(' ', false);
         exit(Drive(TP));
     end;
 
     local procedure ReadEdit(Mode: Integer; Upd: Integer): Text
     var
         TP: TestPage "PGU Whole Trig";
-        Log: Codeunit "PGU Whole Log";
+        Log: Codeunit "SH Trace";
     begin
         Setup(Mode, Upd);
         TP.OpenEdit();
         Log.Reset();
+        Log.SetSeparator(' ', false);
         exit(Drive(TP));
     end;
 
