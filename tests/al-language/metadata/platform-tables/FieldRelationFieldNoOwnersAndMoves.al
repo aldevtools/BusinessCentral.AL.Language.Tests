@@ -5,11 +5,14 @@
 //   tests measure.
 // Probe (AL Runner issue 10396): Field.RelationTableNo and Field.RelationFieldNo of TableRelation shapes that corpus pull requests 2274, 2287,
 //   2291 and 2324 do not have. A companion of the FieldRelationFieldNo*.al files in this folder.
-// Each test reads one field with Record.Get on the Field table and asserts three readings:
+// Each test reads one field with Record.Get on the Field table and asserts three readings (the two Moved-source tests at the end read
+//   otherwise, as their comments say):
 //     <cell>_reltable    Field.RelationTableNo
 //     <cell>_relfield    Field.RelationFieldNo
 //     <cell>_database    Database::<related table>
-// PREDICTED, not measured yet; the expected values are the predictions.
+// MEASURED by the CI run of head 4cd92e93, the same on BC 27.5, 28.5 and 29.0: the nine cells that read a Field row pass as predicted;
+//   a table with ObsoleteState = Moved has no Field row (FieldTable_Move_MovedSource_HasNoFieldRow). FieldTable_Move_MovedSource_FieldRows
+//   observes the Field rows of that table and the code of the error; it is not measured yet.
 // Cells, by the name of the test FieldTable_<Group>_<Cell>:
 //   Owner     a table extension of this app adds the field to a table of XApp A, onto an Internal table of this app; the controls are onto a
 //             Public table of this app and onto a table of XApp A. Predicted: the related table and 0. Ground: FieldRelationFieldNoAppCombinations.al
@@ -20,7 +23,8 @@
 //             if branch without an else with modify(); the control names no field. Predicted: the base relation's table and the field it names.
 //             Ground: FieldTable_Modify_VendorThenConditional (FieldRelationFieldNoMoreShapes.al), no field named: the base table and 0.
 //   Move      the related table or the source table has ObsoleteState PendingMove or Moved, with a Code[20] and a MediaSet source field.
-//             Predicted: the related table and 0. Ground: Pending and Removed tables (FieldRelationFieldNoMoreShapes.al).
+//             The related table and 0, for the PendingMove cells. A Moved source table has no Field row. Ground: Pending and Removed tables
+//             (FieldRelationFieldNoMoreShapes.al).
 // The obsolete tables are named by number in the code, so that only their declarations meet the obsolete checks.
 // A cell whose objects do not compile is named here after the compile, with its diagnostic, and taken out: a TableRelation onto a table
 //   with ObsoleteState = Moved does not compile (AL0797 "Table '...' is moved", AL 18 on BC 27, 28 and 29), so the Code[20] and MediaSet
@@ -212,6 +216,7 @@ codeunit 57211 "MD RelOwn Tests"
     // Code[20], TableRelation = "MD RelOwn Internal" (Access = Internal, this app); a field of table extension 57159 of XApp A's table.
     [Test]
     procedure FieldTable_Owner_Internal()
+    // CLAIM: RelationTableNo is Database::"MD RelOwn Internal", RelationFieldNo is 0 (measured on BC 27.5, 28.5 and 29.0).
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT LM XA Setup";
@@ -226,6 +231,7 @@ codeunit 57211 "MD RelOwn Tests"
     // Code[20], TableRelation = "MD RelOwn Target" (Public, this app); the control.
     [Test]
     procedure FieldTable_Owner_Public()
+    // CLAIM: RelationTableNo is Database::"MD RelOwn Target", RelationFieldNo is 0 (measured on BC 27.5, 28.5 and 29.0).
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT LM XA Setup";
@@ -240,6 +246,7 @@ codeunit 57211 "MD RelOwn Tests"
     // Code[20], TableRelation = "LT BW XA Base" (XApp A, as the source table); the control.
     [Test]
     procedure FieldTable_Owner_Host()
+    // CLAIM: RelationTableNo is Database::"LT BW XA Base", RelationFieldNo is 0 (measured on BC 27.5, 28.5 and 29.0).
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT LM XA Setup";
@@ -254,6 +261,7 @@ codeunit 57211 "MD RelOwn Tests"
     // Code[20], TableRelation = "MD RelOwn Target"."Code" (its primary-key field), then modify(): if (Kind = const(A)) "MD RelOwn Other".
     [Test]
     procedure FieldTable_Conditional_KeyField()
+    // CLAIM: RelationTableNo is Database::"MD RelOwn Target", RelationFieldNo is 1 (measured on BC 27.5, 28.5 and 29.0).
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "MD RelOwn Base";
@@ -268,6 +276,7 @@ codeunit 57211 "MD RelOwn Tests"
     // Code[20], TableRelation = "MD RelOwn Target".Aisle (not in its key), then modify(): if (Kind = const(A)) "MD RelOwn Other".
     [Test]
     procedure FieldTable_Conditional_OtherField()
+    // CLAIM: RelationTableNo is Database::"MD RelOwn Target", RelationFieldNo is 2 (measured on BC 27.5, 28.5 and 29.0).
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "MD RelOwn Base";
@@ -282,6 +291,7 @@ codeunit 57211 "MD RelOwn Tests"
     // Code[20], TableRelation = "MD RelOwn Target", then modify(): if (Kind = const(A)) "MD RelOwn Other"; the control.
     [Test]
     procedure FieldTable_Conditional_NoField()
+    // CLAIM: RelationTableNo is Database::"MD RelOwn Target", RelationFieldNo is 0 (measured on BC 27.5, 28.5 and 29.0).
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "MD RelOwn Base";
@@ -296,6 +306,7 @@ codeunit 57211 "MD RelOwn Tests"
     // Code[20] onto a PendingMove table of this app.
     [Test]
     procedure FieldTable_Move_CodeToPendingMove()
+    // CLAIM: RelationTableNo is 57154, RelationFieldNo is 0 (measured on BC 27.5, 28.5 and 29.0).
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "MD RelOwn Base";
@@ -311,6 +322,7 @@ codeunit 57211 "MD RelOwn Tests"
     // MediaSet onto a PendingMove table of this app.
     [Test]
     procedure FieldTable_Move_MediaSetToPendingMove()
+    // CLAIM: RelationTableNo is 57154, RelationFieldNo is 0 (measured on BC 27.5, 28.5 and 29.0).
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "MD RelOwn Base";
@@ -326,6 +338,7 @@ codeunit 57211 "MD RelOwn Tests"
     // Code[20] of a PendingMove source table onto a live table.
     [Test]
     procedure FieldTable_Move_PendingMoveSource()
+    // CLAIM: RelationTableNo is Database::"MD RelOwn Target", RelationFieldNo is 0 (measured on BC 27.5, 28.5 and 29.0).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -336,16 +349,33 @@ codeunit 57211 "MD RelOwn Tests"
         Observer.Verify();
     end;
 
-    // Code[20] of a Moved source table onto a live table.
+    // Code[20] of a Moved source table onto a live table. BC has no Field row for it: Record.Get on the Field table raises (the CI run of head
+    //   4cd92e93 of this pull request, BC 27.5, 28.5 and 29.0).
     [Test]
-    procedure FieldTable_Move_MovedSource()
+    procedure FieldTable_Move_MovedSource_HasNoFieldRow()
+    // CLAIM: Get of the Field row of table 57157, field 10 raises "The Field does not exist. Identification fields and values: TableNo='57157',No.='10'"
+    //   (measured on BC 27.5, 28.5 and 29.0).
     var
         Observer: Codeunit "Probe Observer";
+        FieldRec: Record Field;
     begin
-        ObserveRelation(Observer, 'move_movedsource', 57157, 10, Database::"MD RelOwn Target");
-        Observer.Expect('move_movedsource_reltable', Format(Database::"MD RelOwn Target"));
-        Observer.Expect('move_movedsource_relfield', '0');
-        Observer.Expect('move_movedsource_database', Format(Database::"MD RelOwn Target"));
+        asserterror FieldRec.Get(57157, 10);
+        Observer.Observe('move_movedsource_get_text', GetLastErrorText());
+        Observer.Expect('move_movedsource_get_text', 'The Field does not exist. Identification fields and values: TableNo=''57157'',No.=''10''');
         Observer.Verify();
+    end;
+
+    // The Field rows of the Moved table 57157, and the code of the error of the Get above: not measured yet.
+    [Test]
+    procedure FieldTable_Move_MovedSource_FieldRows()
+    var
+        Observer: Codeunit "Probe Observer";
+        FieldRec: Record Field;
+    begin
+        FieldRec.SetRange(TableNo, 57157);
+        Observer.Observe('move_movedsource_rows', Format(FieldRec.Count()));
+        asserterror FieldRec.Get(57157, 10);
+        Observer.Observe('move_movedsource_get_code', GetLastErrorCode());
+        Observer.Finish();
     end;
 }
