@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/xmlport/xmlport-skip-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects: codeunit 95340 (log), xmlport 95341, test codeunit 95342.
+// Fixtures used: Probe Observer (codeunit 69160); own objects: codeunit 95340 (log), xmlport 95341, test codeunit 95342; SH Trace (codeunit 53001)
 // Probe: al-runner issue 6924 (Microsoft's PEPPOL 3.0 export ports). Export of a container text element right below a table element
 //   that has no trigger of its own and no trigger on the container below it, whose leaves have triggers: the TaxCategory of a
 //   TaxSubtotal (ID, Percent, TaxExemptionReason that skips when empty, TaxScheme > ID) below an Integer table element inside a
@@ -14,28 +14,6 @@
 // Neighbours: streams/Y72XpEInvoiceShapes.al (TaxCategory of leaves only, containers with triggers),
 //   xmlports/shapes-properties/Y60XpContainerSkip.al (a container two levels below a table element).
 // BC versions: all (CI)
-
-codeunit 95340 "LT R6924e Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 xmlport 95341 "LT R6924e Tax Tree"
 {
@@ -209,7 +187,7 @@ xmlport 95341 "LT R6924e Tax Tree"
     }
 
     var
-        Log: Codeunit "LT R6924e Log";
+        Log: Codeunit "SH Trace";
         Mode: Integer;
         SubCount: Integer;
         PctText: Text;
@@ -247,7 +225,7 @@ codeunit 95342 "LT R6924e Tree In Table"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT R6924e Log";
+        Log: Codeunit "SH Trace";
 
     local procedure ReadLines(var TempBlob: Codeunit "Temp Blob"): Text
     var
@@ -283,6 +261,7 @@ codeunit 95342 "LT R6924e Tree In Table"
     [Test]
     procedure TreeInTable_AllFilled()
     begin
+        Log.Reset();
         Export('all filled', 1);
         Observer.Expect('all filled xml', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Invoice xmlns:cac="urn:p:cac" xmlns:cbc="urn:p:cbc" xmlns="urn:p:inv">|<cbc:ID>INV1</cbc:ID>|<cac:AllowanceCharge>|<cbc:Amount>5</cbc:Amount>|<cac:TaxCategory>|<cbc:ID>S</cbc:ID>|<cbc:Percent>21</cbc:Percent>|<cac:TaxScheme>|<cbc:ID>VAT</cbc:ID>|</cac:TaxScheme>|</cac:TaxCategory>|</cac:AllowanceCharge>|<cac:TaxTotal>|<cbc:TaxAmount>30</cbc:TaxAmount>|<cac:TaxSubtotal>|<cbc:TaxableAmount>101</cbc:TaxableAmount>|<cac:TaxCategory>|<cbc:ID>S1</cbc:ID>|<cbc:Percent>25</cbc:Percent>|<cac:TaxScheme>|<cbc:ID>VAT</cbc:ID>|</cac:TaxScheme>|</cac:TaxCategory>|</cac:TaxSubtotal>|<cac:TaxSubtotal>|<cbc:TaxableAmount>102</cbc:TaxableAmount>|<cac:TaxCategory>|<cbc:ID>S2</cbc:ID>|<cbc:Percent>25</cbc:Percent>|<cbc:TaxExemptionReason>exempt</cbc:TaxExemptionReason>|<cac:TaxScheme>|<cbc:ID>VAT</cbc:ID>|</cac:TaxScheme>|</cac:TaxCategory>|</cac:TaxSubtotal>|</cac:TaxTotal>|<cbc:After>t</cbc:After>|</Invoice>|');
         Observer.Expect('all filled log', 'agr hdr;agr charge 1;chargepct[21];agr charge 2;taxtotal;agr subloop 1;reason[];agr subloop 2;reason[exempt];agr subloop 3;');
@@ -292,6 +271,7 @@ codeunit 95342 "LT R6924e Tree In Table"
     [Test]
     procedure TreeInTable_LeavesSkipped()
     begin
+        Log.Reset();
         Export('leaves skipped', 2);
         Observer.Expect('leaves skipped xml', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Invoice xmlns:cac="urn:p:cac" xmlns:cbc="urn:p:cbc" xmlns="urn:p:inv">|<cbc:ID>INV1</cbc:ID>|<cac:AllowanceCharge>|<cbc:Amount>5</cbc:Amount>|<cac:TaxCategory>|<cbc:ID>S</cbc:ID>|<cac:TaxScheme>|<cbc:ID>VAT</cbc:ID>|</cac:TaxScheme>|</cac:TaxCategory>|</cac:AllowanceCharge>|<cac:TaxTotal>|<cbc:TaxAmount>30</cbc:TaxAmount>|<cac:TaxSubtotal>|<cbc:TaxableAmount>101</cbc:TaxableAmount>|<cac:TaxCategory>|<cbc:ID>S1</cbc:ID>|<cbc:Percent>25</cbc:Percent>|<cac:TaxScheme>|<cbc:ID>VAT</cbc:ID>|</cac:TaxScheme>|</cac:TaxCategory>|</cac:TaxSubtotal>|</cac:TaxTotal>|<cbc:After>t</cbc:After>|</Invoice>|');
         Observer.Expect('leaves skipped log', 'agr hdr;agr charge 1;chargepct[];agr charge 2;taxtotal;agr subloop 1;reason[];agr subloop 2;');
@@ -301,6 +281,7 @@ codeunit 95342 "LT R6924e Tree In Table"
     [Test]
     procedure TreeInTable_InnerLeafEmpty()
     begin
+        Log.Reset();
         Export('inner leaf empty', 3);
         Observer.Expect('inner leaf empty xml', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Invoice xmlns:cac="urn:p:cac" xmlns:cbc="urn:p:cbc" xmlns="urn:p:inv">|<cbc:ID>INV1</cbc:ID>|<cac:AllowanceCharge>|<cbc:Amount>5</cbc:Amount>|<cac:TaxCategory>|<cbc:ID>S</cbc:ID>|<cbc:Percent>21</cbc:Percent>|<cac:TaxScheme>|<cbc:ID />|</cac:TaxScheme>|</cac:TaxCategory>|</cac:AllowanceCharge>|<cac:TaxTotal>|<cbc:TaxAmount>30</cbc:TaxAmount>|<cac:TaxSubtotal>|<cbc:TaxableAmount>101</cbc:TaxableAmount>|<cac:TaxCategory>|<cbc:ID>S1</cbc:ID>|<cbc:Percent>25</cbc:Percent>|<cac:TaxScheme>|<cbc:ID />|</cac:TaxScheme>|</cac:TaxCategory>|</cac:TaxSubtotal>|<cac:TaxSubtotal>|<cbc:TaxableAmount>102</cbc:TaxableAmount>|<cac:TaxCategory>|<cbc:ID>S2</cbc:ID>|<cbc:Percent>25</cbc:Percent>|<cbc:TaxExemptionReason>exempt</cbc:TaxExemptionReason>|<cac:TaxScheme>|<cbc:ID />|</cac:TaxScheme>|</cac:TaxCategory>|</cac:TaxSubtotal>|</cac:TaxTotal>|<cbc:After>t</cbc:After>|</Invoice>|');
         Observer.Expect('inner leaf empty log', 'agr hdr;agr charge 1;chargepct[21];agr charge 2;taxtotal;agr subloop 1;reason[];agr subloop 2;reason[exempt];agr subloop 3;');
@@ -310,6 +291,7 @@ codeunit 95342 "LT R6924e Tree In Table"
     [Test]
     procedure TreeInTable_ContainerOwnText()
     begin
+        Log.Reset();
         Export('own text', 4);
         Observer.Expect('own text xml', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Invoice xmlns:cac="urn:p:cac" xmlns:cbc="urn:p:cbc" xmlns="urn:p:inv">|<cbc:ID>INV1</cbc:ID>|<cac:AllowanceCharge>|<cbc:Amount>5</cbc:Amount>|<cac:TaxCategory>|<cbc:ID>S</cbc:ID>|<cbc:Percent>21</cbc:Percent>|<cac:TaxScheme>|<cbc:ID>VAT</cbc:ID>|</cac:TaxScheme>own</cac:TaxCategory>|</cac:AllowanceCharge>|<cac:TaxTotal>|<cbc:TaxAmount>30</cbc:TaxAmount>|<cac:TaxSubtotal>|<cbc:TaxableAmount>101</cbc:TaxableAmount>|<cac:TaxCategory>|<cbc:ID>S1</cbc:ID>|<cbc:Percent>25</cbc:Percent>|<cac:TaxScheme>|<cbc:ID>VAT</cbc:ID>|</cac:TaxScheme>own</cac:TaxCategory>|</cac:TaxSubtotal>|<cac:TaxSubtotal>|<cbc:TaxableAmount>102</cbc:TaxableAmount>|<cac:TaxCategory>|<cbc:ID>S2</cbc:ID>|<cbc:Percent>25</cbc:Percent>|<cbc:TaxExemptionReason>exempt</cbc:TaxExemptionReason>|<cac:TaxScheme>|<cbc:ID>VAT</cbc:ID>|</cac:TaxScheme>own</cac:TaxCategory>|</cac:TaxSubtotal>|</cac:TaxTotal>|<cbc:After>t</cbc:After>|</Invoice>|');
         Observer.Expect('own text log', 'agr hdr;agr charge 1;chargepct[21];agr charge 2;taxtotal;agr subloop 1;reason[];agr subloop 2;reason[exempt];agr subloop 3;');

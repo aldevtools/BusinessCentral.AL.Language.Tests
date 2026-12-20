@@ -1,35 +1,3 @@
-// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/xmldocument/xmldocument-readfrom-instream-xmldocument-method
-//   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/xmldocument/xmldocument-readfrom-instream-xmlreadoptions-xmldocument-method
-// Scope: in-scope
-// Fixtures used: codeunit 69160 "Probe Observer"; own table 77580 "XML StreamState Row".
-// Probe (al-runner issues 10094, 10084), written against BC 29.0, 28.5 and 27.5 (same values on all three):
-//   XmlDocument.ReadFrom(InStream) in four forms (return value, return value with XmlReadOptions, statement in a TryFunction,
-//   statement with options in a TryFunction) over InStreams in different states: never opened, opened on an empty Temp Blob,
-//   from a Blob field with no value, read to the end by ReadText, partly read (1 byte into '<r>a</r>', 2 bytes before it, one
-//   line before it), after a first successful ReadFrom, assigned from an opened or a never-opened InStream, unread.
-//   Each cell records the result, the error text and code, the document (also when it held '<old/>' before), and EOS, Position,
-//   Length and the text left in the stream before (without the text left) and after the call.
-//   Facts: ReadFrom parses from the current position and leaves Position and EOS as they were; a failed ReadFrom keeps the old
-//   document. A never-opened InStream gives NotInitialized for ReadFrom and for EOS, Position and Length. Cells of corpus
-//   XmlReadFromUntouchedInStream.al (SShadowS) are not repeated here except as part of a wider form matrix.
-// BC versions: 27, 28, 29
-// local object: a record with a Blob field, so a stream can come from a Blob that holds no value.
-table 77580 "XML StreamState Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Data; Blob) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 codeunit 77581 "XML ReadFrom States"
 {
     Subtype = Test;
@@ -47,7 +15,7 @@ codeunit 77581 "XML ReadFrom States"
     local procedure Cell(Name: Text; State: Integer; Form: Integer; Prefill: Boolean)
     var
         TempBlob: Codeunit "Temp Blob";
-        Row: Record "XML StreamState Row";
+        Row: Record "LT Y71 Blob Row";
         Source: InStream;
         InS: InStream;
         OutS: OutStream;
