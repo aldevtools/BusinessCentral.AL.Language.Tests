@@ -1,3 +1,48 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/option/option-data-type
+// Scope: in-scope
+// Fixtures used: Probe Observer (codeunit 69160); own objects 79040..79049 and 79065..79069 (OVHP Row, OVHP Card, OVHP Subscribers,
+//   OVHP Page Publisher Tests, OVHP Manual Subscribers, OVHP Load, OVHP Amount Type, OVHP Load Subscribers,
+//   OVHP Manual Card, OVHP Manual Card Subscribers, OVHP Page Route Tests, OVHP Action Card, OVHP Action Card Subscribers,
+//   OVHP More Card, OVHP More Card Subscribers)
+// local object: an event publisher of a page, with a var Option parameter, that the page raises itself and a subscriber
+//   hears, is what is under test.
+// Probe (al-runner issue 9838, follow-up of OptionVarMemberlessHeard.al, which measured a codeunit publisher raised from a
+//   codeunit's procedure): the publisher and the caller are a page. Base Application's shape: page 99000887 "Work Center
+//   Load" declares the memberless local PeriodTypeInt in its OnOpenPage trigger, hands it to its own local
+//   IntegrationEvent OnBeforeOpenPage(var PeriodType: Option Day,Week,Month,Quarter,Year,Period; var AmountType: Enum
+//   "Analysis Amount Type") and reads it back on the next statement; page 99000889 "Machine Center Load" does the same.
+//   Publishers: three IntegrationEvent(false, false) local procedures of page OVHP Card with a var parameter P,Q,R. One
+//   subscriber of each, in a codeunit: one takes only the other var parameter (the Option not at all), one reads the
+//   Option, one reads it and stores R.
+//   Raised from: the page's OnOpenPage trigger, its OnAfterGetRecord trigger, an action's OnAction trigger, a local
+//   procedure the OnOpenPage trigger calls, and a global procedure of the page that a codeunit calls on a page variable
+//   that is not open.
+//   Callers in each: a memberless local holding 1, a local First,Second,Third holding Second; in OnOpenPage also a
+//   memberless local holding 7 (past the publisher's members), a memberless page global holding 1 and a page global
+//   First,Second,Third holding Second. In OnOpenPage too: two more publishers whose only subscribers are in a codeunit with
+//   EventSubscriberInstance = Manual (one takes only the other var parameter, one reads the Option and stores R), raised
+//   with the subscriber bound by BindSubscription and with it not bound.
+//   Routes and page types (OVHP Page Route Tests, review of the pull request): the Card opened by OpenEdit, by Page.Run
+//   behind TestPage.Trap, by Page.Run under a PageHandler and by Page.RunModal under a ModalPageHandler (its OnOpenPage,
+//   OnAfterGetRecord, local procedure, action, page globals and manual cells); page OVHP Manual Card, whose publishers
+//   only manual subscribers hear (one ignoring, one reading, one storing R), raised from OnOpenPage, OnAfterGetRecord and
+//   an action with both callers, by each of those routes and OpenView, bound and not bound; and page OVHP Load, a
+//   ListPlus page with the shape of Work Center Load (a memberless local holding 3, a second var parameter of an Enum, a
+//   manual subscriber that takes only the Enum), by each route, bound and not bound. And al-runner issue 9838's repro
+//   shape: page OVHP Action Card, whose action calls a local procedure that raises, heard by static subscribers.
+//   Follow-up (al-runner pull request 9867's review): the same Page.Run and Page.RunModal routes with a record of the
+//   page's table (Page.Run(Page::X, Row), as the partner runs Work Center Load), the record-less tests kept as they were;
+//   OnAfterGetRecord after TestPage.Next on the Card and the Manual Card, which keep Rec.Id in GetRecordId; page OVHP
+//   More Card, one test per claim: a caller A,B,C,D,E holding D, memberless callers holding 0 and 100, a subscriber that
+//   stores the Integer 0, and two subscribers on one event.
+// Facts: values are Format|ordinal, 'seen>after' is what the subscriber saw, then the caller's variable after the call.
+//   Expected literals are what BC returned (see BC versions). A bound manual subscriber answers as a static one; while it
+//   is not bound nothing runs and the caller keeps its value. Every route and both page types give the same answers.
+// Skipped cells: a page publisher raised from a codeunit (a page's event publisher is called only through a page
+//   variable, which is the global-procedure cell), a page subscriber, OpenNew, the page's procedures called from other
+//   triggers than OnOpenPage, other page types than Card and ListPlus, and the other event contracts (BusinessEvent,
+//   IncludeSender, GlobalVarAccess, Isolated), which OptionVarMemberlessHeard.al keeps for a codeunit.
+// BC versions: measured on 29.0 (local Windows BC tier, OnPrem w1). The corpus CI run of the pull request measures 27.5, 28.5 and 29.0.
 // Raises its own publishers from its triggers and procedures, and shows what each caller saw.
 
 page 79041 "OVHP Card"

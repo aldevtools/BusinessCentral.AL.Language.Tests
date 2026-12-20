@@ -1,3 +1,20 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/reportinstance-runmodal-method
+// Scope: in-scope
+// Fixtures used: Probe Observer (69160); SingleInstance log 92721 is used only by test codeunit 92725; SH Trace (codeunit 53001)
+// Writer Y40 (2026-10-31): Report methods that RUN the report, called bare (no CurrReport., no variable) in the report's own
+// procedure and trigger: a procedure that does UseRequestPage(false); RunModal(); exit(Found) (a processing-only report that runs
+// itself to look for rows), bare Run(), a second call on the same variable, the bare RunModal() with the request page (handler typed
+// on the report), a bare RunModal() inside OnPreReport while the report runs, and the bare RequestOptionsPage.Caption (get and set)
+// on a variable never run and inside OnPreReport (CurrReport.RequestOptionsPage gives AL0161: must-not-compile case 2514). The getters and setters of the bare form
+// (UseRequestPage, SetTableView, ObjectId, ...) are report/lt-y36-bare-report-member/Y36BareReportMember.al (writer Y36).
+// BC (CI 27.5/28.5/29.0, same values): the bare form runs the instance whose procedure runs, the same as the variable would:
+//   UseRequestPage(false); RunModal() runs the triggers once without the page, and the globals the triggers set are read back
+//   through the variable; a SetTableView on the variable before the call applies. A second call on the same variable, and a bare
+//   RunModal() inside OnPreReport of the running instance, raise 'The object has been run. Use the function CLEAR(Report).'
+//   (ObjectHasAlreadyBeenRun); inside OnPreReport the error is caught and the run goes on. Bare RunModal() with the request page opens
+//   it (the handler typed on the report runs, its value reaches the run). Bare RequestOptionsPage.Caption reads the request page's
+//   Caption on a variable never run, and a set Caption is read back, also inside the run.
+// BC versions: 27 - 29
 report 92722 "LT Y40 BRR Finder"
 {
     UsageCategory = None;
