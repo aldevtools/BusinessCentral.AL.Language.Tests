@@ -3,7 +3,7 @@
 // Fixtures used: tests/al-language/permissions/PermErrorAppName.al (the tests). A table and a codeunit that do one operation on a record reference.
 // Probe: al-runner permission error text, "which app name does BC print"; see PermErrorAppName.al.
 
-table 99710 "LT PEN C Row"
+table 99725 "LT PEN C Row"
 {
     DataClassification = SystemMetadata;
 
@@ -16,7 +16,7 @@ table 99710 "LT PEN C Row"
 }
 
 // Runs one operation on the record reference it gets, so the operation is done by code of this app.
-codeunit 99711 "LT PEN C Ops"
+codeunit 99726 "LT PEN C Ops"
 {
     procedure Exec(var R: RecordRef; Op: Integer)
     begin

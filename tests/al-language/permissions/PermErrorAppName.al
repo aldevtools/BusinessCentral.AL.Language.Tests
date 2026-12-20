@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-permissions-property
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); Permissions Mock (131006) from the dependency; the tables and operation codeunits of XApp A, B and C
-//   (tests/al-language-xapp-*/PaXa*.al, 99660-99714); own table 99640 and permission sets "LT PEN R" and "LT PEN None" below.
+//   (tests/al-language-xapp-*/PaXa*.al, 99660-99729); own table 99640 and permission sets "LT PEN R" and "LT PEN None" below.
 // Probe: al-runtime-rs, planned move of tables into a second app (corpus support app). Which app name does the permission error print:
 //   "Sorry, the current permissions prevented the action. (TableData <id> <table> <Read|Insert|Modify|Delete>: <app name>)"?
 //   The table of the error is one of: a table of this app, of XApp A (same publisher as this app), of XApp B or C (other publishers,
@@ -215,13 +215,13 @@ codeunit 99645 "LT PEN Caller Main"
         Observer: Codeunit "Probe Observer";
     begin
         Helper.Cases(Observer, 'Main', Database::"LT PEN C Row");
-        Observer.Expect('op1|text', 'Sorry, the current permissions prevented the action. (TableData 99710 LT PEN C Row Read: AL Language Coverage Tests)');
+        Observer.Expect('op1|text', 'Sorry, the current permissions prevented the action. (TableData 99725 LT PEN C Row Read: AL Language Coverage Tests)');
         Observer.Expect('op1|code', 'DB:ClientReadDenied');
-        Observer.Expect('op2|text', 'Sorry, the current permissions prevented the action. (TableData 99710 LT PEN C Row Insert: AL Language Coverage Tests)');
+        Observer.Expect('op2|text', 'Sorry, the current permissions prevented the action. (TableData 99725 LT PEN C Row Insert: AL Language Coverage Tests)');
         Observer.Expect('op2|code', 'DB:ClientInsertDenied');
-        Observer.Expect('op3|text', 'Sorry, the current permissions prevented the action. (TableData 99710 LT PEN C Row Modify: AL Language Coverage Tests)');
+        Observer.Expect('op3|text', 'Sorry, the current permissions prevented the action. (TableData 99725 LT PEN C Row Modify: AL Language Coverage Tests)');
         Observer.Expect('op3|code', 'DB:ClientModifyDenied');
-        Observer.Expect('op4|text', 'Sorry, the current permissions prevented the action. (TableData 99710 LT PEN C Row Delete: AL Language Coverage Tests)');
+        Observer.Expect('op4|text', 'Sorry, the current permissions prevented the action. (TableData 99725 LT PEN C Row Delete: AL Language Coverage Tests)');
         Observer.Expect('op4|code', 'DB:ClientDeleteDenied');
         Observer.Verify();
     end;
@@ -309,13 +309,13 @@ codeunit 99646 "LT PEN Caller A"
         Observer: Codeunit "Probe Observer";
     begin
         Helper.Cases(Observer, 'A', Database::"LT PEN C Row");
-        Observer.Expect('op1|text', 'Sorry, the current permissions prevented the action. (TableData 99710 LT PEN C Row Read: AL Language XApp A)');
+        Observer.Expect('op1|text', 'Sorry, the current permissions prevented the action. (TableData 99725 LT PEN C Row Read: AL Language XApp A)');
         Observer.Expect('op1|code', 'DB:ClientReadDenied');
-        Observer.Expect('op2|text', 'Sorry, the current permissions prevented the action. (TableData 99710 LT PEN C Row Insert: AL Language XApp A)');
+        Observer.Expect('op2|text', 'Sorry, the current permissions prevented the action. (TableData 99725 LT PEN C Row Insert: AL Language XApp A)');
         Observer.Expect('op2|code', 'DB:ClientInsertDenied');
-        Observer.Expect('op3|text', 'Sorry, the current permissions prevented the action. (TableData 99710 LT PEN C Row Modify: AL Language XApp A)');
+        Observer.Expect('op3|text', 'Sorry, the current permissions prevented the action. (TableData 99725 LT PEN C Row Modify: AL Language XApp A)');
         Observer.Expect('op3|code', 'DB:ClientModifyDenied');
-        Observer.Expect('op4|text', 'Sorry, the current permissions prevented the action. (TableData 99710 LT PEN C Row Delete: AL Language XApp A)');
+        Observer.Expect('op4|text', 'Sorry, the current permissions prevented the action. (TableData 99725 LT PEN C Row Delete: AL Language XApp A)');
         Observer.Expect('op4|code', 'DB:ClientDeleteDenied');
         Observer.Verify();
     end;
@@ -403,13 +403,13 @@ codeunit 99647 "LT PEN Caller B"
         Observer: Codeunit "Probe Observer";
     begin
         Helper.Cases(Observer, 'B', Database::"LT PEN C Row");
-        Observer.Expect('op1|text', 'Sorry, the current permissions prevented the action. (TableData 99710 LT PEN C Row Read: AL Language XApp B)');
+        Observer.Expect('op1|text', 'Sorry, the current permissions prevented the action. (TableData 99725 LT PEN C Row Read: AL Language XApp B)');
         Observer.Expect('op1|code', 'DB:ClientReadDenied');
-        Observer.Expect('op2|text', 'Sorry, the current permissions prevented the action. (TableData 99710 LT PEN C Row Insert: AL Language XApp B)');
+        Observer.Expect('op2|text', 'Sorry, the current permissions prevented the action. (TableData 99725 LT PEN C Row Insert: AL Language XApp B)');
         Observer.Expect('op2|code', 'DB:ClientInsertDenied');
-        Observer.Expect('op3|text', 'Sorry, the current permissions prevented the action. (TableData 99710 LT PEN C Row Modify: AL Language XApp B)');
+        Observer.Expect('op3|text', 'Sorry, the current permissions prevented the action. (TableData 99725 LT PEN C Row Modify: AL Language XApp B)');
         Observer.Expect('op3|code', 'DB:ClientModifyDenied');
-        Observer.Expect('op4|text', 'Sorry, the current permissions prevented the action. (TableData 99710 LT PEN C Row Delete: AL Language XApp B)');
+        Observer.Expect('op4|text', 'Sorry, the current permissions prevented the action. (TableData 99725 LT PEN C Row Delete: AL Language XApp B)');
         Observer.Expect('op4|code', 'DB:ClientDeleteDenied');
         Observer.Verify();
     end;
@@ -497,13 +497,13 @@ codeunit 99648 "LT PEN Caller C"
         Observer: Codeunit "Probe Observer";
     begin
         Helper.Cases(Observer, 'C', Database::"LT PEN C Row");
-        Observer.Expect('op1|text', 'Sorry, the current permissions prevented the action. (TableData 99710 LT PEN C Row Read: AL Language XApp C)');
+        Observer.Expect('op1|text', 'Sorry, the current permissions prevented the action. (TableData 99725 LT PEN C Row Read: AL Language XApp C)');
         Observer.Expect('op1|code', 'DB:ClientReadDenied');
-        Observer.Expect('op2|text', 'Sorry, the current permissions prevented the action. (TableData 99710 LT PEN C Row Insert: AL Language XApp C)');
+        Observer.Expect('op2|text', 'Sorry, the current permissions prevented the action. (TableData 99725 LT PEN C Row Insert: AL Language XApp C)');
         Observer.Expect('op2|code', 'DB:ClientInsertDenied');
-        Observer.Expect('op3|text', 'Sorry, the current permissions prevented the action. (TableData 99710 LT PEN C Row Modify: AL Language XApp C)');
+        Observer.Expect('op3|text', 'Sorry, the current permissions prevented the action. (TableData 99725 LT PEN C Row Modify: AL Language XApp C)');
         Observer.Expect('op3|code', 'DB:ClientModifyDenied');
-        Observer.Expect('op4|text', 'Sorry, the current permissions prevented the action. (TableData 99710 LT PEN C Row Delete: AL Language XApp C)');
+        Observer.Expect('op4|text', 'Sorry, the current permissions prevented the action. (TableData 99725 LT PEN C Row Delete: AL Language XApp C)');
         Observer.Expect('op4|code', 'DB:ClientDeleteDenied');
         Observer.Verify();
     end;
@@ -744,13 +744,13 @@ codeunit 99649 "LT PEN Typed"
             Mock.ClearAssignments();
         end;
         Mock.Stop();
-        Observer.Expect('op1|text', 'Sorry, the current permissions prevented the action. (TableData 99710 LT PEN C Row Read: AL Language Coverage Tests)');
+        Observer.Expect('op1|text', 'Sorry, the current permissions prevented the action. (TableData 99725 LT PEN C Row Read: AL Language Coverage Tests)');
         Observer.Expect('op1|code', 'DB:ClientReadDenied');
-        Observer.Expect('op2|text', 'Sorry, the current permissions prevented the action. (TableData 99710 LT PEN C Row Insert: AL Language Coverage Tests)');
+        Observer.Expect('op2|text', 'Sorry, the current permissions prevented the action. (TableData 99725 LT PEN C Row Insert: AL Language Coverage Tests)');
         Observer.Expect('op2|code', 'DB:ClientInsertDenied');
-        Observer.Expect('op3|text', 'Sorry, the current permissions prevented the action. (TableData 99710 LT PEN C Row Modify: AL Language Coverage Tests)');
+        Observer.Expect('op3|text', 'Sorry, the current permissions prevented the action. (TableData 99725 LT PEN C Row Modify: AL Language Coverage Tests)');
         Observer.Expect('op3|code', 'DB:ClientModifyDenied');
-        Observer.Expect('op4|text', 'Sorry, the current permissions prevented the action. (TableData 99710 LT PEN C Row Delete: AL Language Coverage Tests)');
+        Observer.Expect('op4|text', 'Sorry, the current permissions prevented the action. (TableData 99725 LT PEN C Row Delete: AL Language Coverage Tests)');
         Observer.Expect('op4|code', 'DB:ClientDeleteDenied');
         Observer.Verify();
     end;
