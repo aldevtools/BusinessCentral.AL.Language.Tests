@@ -1,7 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-permissions-property
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); LT Y19 Perm Helper (codeunit 91935, record/Y19PermObjects.al); Permissions Mock (codeunit 131006) from
-//   the dependencies; permission set "LT PC Only B" (97347, Y19PermExtAndCompose.al), which grants Read on table "LT PC B" only; own table 64634, codeunits 64637 to 64640 and 64642, page 64641
+//   the dependencies; permission set "LT PC Only B" (97347, objects/permissionset/properties/permissions/LTPCProbes.Codeunit.al), which grants
+//   Read on table "LT PC B" only; own table 64634, codeunits 64637 to 64640 and 64642, page 64641
 // local object: the Permissions property of the reading object and the kind of that object are what the cells vary
 // Probe (AL Runner issue 7854): a session has no Read permission on a table that has rows, and the Permissions property of the object whose code reads
 //   grants it. Corpus pull request 2294 measured this for a codeunit with rm: FindSet with a filter that matches no row raises DB:ClientReadDenied and names
