@@ -1768,6 +1768,560 @@ codeunit 97205 "LT OR RpExt Own Record"
         XLog.Add('open: perZone=[' + RP.OrxPerZoneCtl.Value() + '] maxLines=[' + RP.OrxMaxLinesCtl.Value() + '] base=[' + RP.OrxBaseCtl.Value() + ']');
         RP.OK().Invoke();
     end;
+
+    // ---- The letter head shape (al-runner issue 6924, runner pull request 10995): a base report with RDLCLayout and WordLayout,
+    // DefaultLayout, EnableExternalImages = true and a request page whose OnInit sets a control, extended with RDLCLayout from a
+    // dependent app, run on a report variable after Commit with a RequestPageHandler that reads the control ----
+    // Objects: reports 87870 to 87873 and log codeunit 87874 in XApp A (tests/al-language-xapp-a/RhlXaObjects.al), report 87880 and
+    // reportextensions 87881 to 87884 in this app (RhlExtObjects.al). The log holds the handler mode, the triggers of base and
+    // extension in order, and what the handler read. Cells RHL_<shape>_<route>, 20 in all:
+    //   shape: XCols (base RDLC + Word, DefaultLayout = RDLC; extension of this app with RDLCLayout, an added column on Lines and
+    //   modify(Lines) OnBeforePreDataItem and OnAfterAfterGetRecord: the partner shape), XLayoutOnly (extension with only RDLCLayout),
+    //   XWordDefault (XCols with DefaultLayout = Word), XNoExt (no extension), SameApp (XCols with base and extension in this app).
+    //   route: Read (the handler reads the control and returns without an action: the partner shape), OK, Cancel, NoPage
+    //   (UseRequestPage(false), no handler).
+    // Observed: run (ok, or the error text and code), log, default (Report.DefaultLayout). The rendered output is not read.
+//   Result: measuring (Observer.Finish); each cell lists its observations.
+
+    // 20. RHL_XCols_Read: base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); the handler reads the request page control and returns without an action (the partner shape).
+    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); the handler reads the request page control and returns without an action (the partner shape): the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    [Test]
+    [HandlerFunctions('RhlHandlerXCols')]
+    procedure RHL_XCols_Read()
+    var
+        Rep: Report "XA RHL Base Rdlc Ext";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(1);
+        Commit();
+        ClearLastError();
+        if RhlTryXCols(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Rdlc Ext")));
+        Observer.Finish();
+    end;
+
+    // 21. RHL_XCols_OK: base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); the handler reads the control and invokes OK.
+    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); the handler reads the control and invokes OK: the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    [Test]
+    [HandlerFunctions('RhlHandlerXCols')]
+    procedure RHL_XCols_OK()
+    var
+        Rep: Report "XA RHL Base Rdlc Ext";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(2);
+        Commit();
+        ClearLastError();
+        if RhlTryXCols(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Rdlc Ext")));
+        Observer.Finish();
+    end;
+
+    // 22. RHL_XCols_Cancel: base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); the handler reads the control and invokes Cancel.
+    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); the handler reads the control and invokes Cancel: the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    [Test]
+    [HandlerFunctions('RhlHandlerXCols')]
+    procedure RHL_XCols_Cancel()
+    var
+        Rep: Report "XA RHL Base Rdlc Ext";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(3);
+        Commit();
+        ClearLastError();
+        if RhlTryXCols(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Rdlc Ext")));
+        Observer.Finish();
+    end;
+
+    // 23. RHL_XCols_NoPage: base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); UseRequestPage(false) before Run, no handler.
+    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); UseRequestPage(false) before Run, no handler: the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    [Test]
+    procedure RHL_XCols_NoPage()
+    var
+        Rep: Report "XA RHL Base Rdlc Ext";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(0);
+        Commit();
+        Rep.UseRequestPage(false);
+        ClearLastError();
+        if RhlTryXCols(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Rdlc Ext")));
+        Observer.Finish();
+    end;
+
+    // 24. RHL_XLayoutOnly_Read: base in XApp A, extension in this app with only RDLCLayout; the handler reads the request page control and returns without an action (the partner shape).
+    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with only RDLCLayout; the handler reads the request page control and returns without an action (the partner shape): the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    [Test]
+    [HandlerFunctions('RhlHandlerXLayoutOnly')]
+    procedure RHL_XLayoutOnly_Read()
+    var
+        Rep: Report "XA RHL Base Rdlc LayoutOnly";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(1);
+        Commit();
+        ClearLastError();
+        if RhlTryXLayoutOnly(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Rdlc LayoutOnly")));
+        Observer.Finish();
+    end;
+
+    // 25. RHL_XLayoutOnly_OK: base in XApp A, extension in this app with only RDLCLayout; the handler reads the control and invokes OK.
+    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with only RDLCLayout; the handler reads the control and invokes OK: the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    [Test]
+    [HandlerFunctions('RhlHandlerXLayoutOnly')]
+    procedure RHL_XLayoutOnly_OK()
+    var
+        Rep: Report "XA RHL Base Rdlc LayoutOnly";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(2);
+        Commit();
+        ClearLastError();
+        if RhlTryXLayoutOnly(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Rdlc LayoutOnly")));
+        Observer.Finish();
+    end;
+
+    // 26. RHL_XLayoutOnly_Cancel: base in XApp A, extension in this app with only RDLCLayout; the handler reads the control and invokes Cancel.
+    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with only RDLCLayout; the handler reads the control and invokes Cancel: the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    [Test]
+    [HandlerFunctions('RhlHandlerXLayoutOnly')]
+    procedure RHL_XLayoutOnly_Cancel()
+    var
+        Rep: Report "XA RHL Base Rdlc LayoutOnly";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(3);
+        Commit();
+        ClearLastError();
+        if RhlTryXLayoutOnly(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Rdlc LayoutOnly")));
+        Observer.Finish();
+    end;
+
+    // 27. RHL_XLayoutOnly_NoPage: base in XApp A, extension in this app with only RDLCLayout; UseRequestPage(false) before Run, no handler.
+    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with only RDLCLayout; UseRequestPage(false) before Run, no handler: the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    [Test]
+    procedure RHL_XLayoutOnly_NoPage()
+    var
+        Rep: Report "XA RHL Base Rdlc LayoutOnly";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(0);
+        Commit();
+        Rep.UseRequestPage(false);
+        ClearLastError();
+        if RhlTryXLayoutOnly(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Rdlc LayoutOnly")));
+        Observer.Finish();
+    end;
+
+    // 28. RHL_XWordDefault_Read: as XCols with DefaultLayout = Word on the base; the handler reads the request page control and returns without an action (the partner shape).
+    // CLAIM: Report.Run on a report variable, as XCols with DefaultLayout = Word on the base; the handler reads the request page control and returns without an action (the partner shape): the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    [Test]
+    [HandlerFunctions('RhlHandlerXWordDefault')]
+    procedure RHL_XWordDefault_Read()
+    var
+        Rep: Report "XA RHL Base Word Ext";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(1);
+        Commit();
+        ClearLastError();
+        if RhlTryXWordDefault(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Word Ext")));
+        Observer.Finish();
+    end;
+
+    // 29. RHL_XWordDefault_OK: as XCols with DefaultLayout = Word on the base; the handler reads the control and invokes OK.
+    // CLAIM: Report.Run on a report variable, as XCols with DefaultLayout = Word on the base; the handler reads the control and invokes OK: the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    [Test]
+    [HandlerFunctions('RhlHandlerXWordDefault')]
+    procedure RHL_XWordDefault_OK()
+    var
+        Rep: Report "XA RHL Base Word Ext";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(2);
+        Commit();
+        ClearLastError();
+        if RhlTryXWordDefault(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Word Ext")));
+        Observer.Finish();
+    end;
+
+    // 30. RHL_XWordDefault_Cancel: as XCols with DefaultLayout = Word on the base; the handler reads the control and invokes Cancel.
+    // CLAIM: Report.Run on a report variable, as XCols with DefaultLayout = Word on the base; the handler reads the control and invokes Cancel: the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    [Test]
+    [HandlerFunctions('RhlHandlerXWordDefault')]
+    procedure RHL_XWordDefault_Cancel()
+    var
+        Rep: Report "XA RHL Base Word Ext";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(3);
+        Commit();
+        ClearLastError();
+        if RhlTryXWordDefault(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Word Ext")));
+        Observer.Finish();
+    end;
+
+    // 31. RHL_XWordDefault_NoPage: as XCols with DefaultLayout = Word on the base; UseRequestPage(false) before Run, no handler.
+    // CLAIM: Report.Run on a report variable, as XCols with DefaultLayout = Word on the base; UseRequestPage(false) before Run, no handler: the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    [Test]
+    procedure RHL_XWordDefault_NoPage()
+    var
+        Rep: Report "XA RHL Base Word Ext";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(0);
+        Commit();
+        Rep.UseRequestPage(false);
+        ClearLastError();
+        if RhlTryXWordDefault(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Word Ext")));
+        Observer.Finish();
+    end;
+
+    // 32. RHL_XNoExt_Read: base in XApp A without an extension (control); the handler reads the request page control and returns without an action (the partner shape).
+    // CLAIM: Report.Run on a report variable, base in XApp A without an extension (control); the handler reads the request page control and returns without an action (the partner shape): the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    [Test]
+    [HandlerFunctions('RhlHandlerXNoExt')]
+    procedure RHL_XNoExt_Read()
+    var
+        Rep: Report "XA RHL Base No Ext";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(1);
+        Commit();
+        ClearLastError();
+        if RhlTryXNoExt(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base No Ext")));
+        Observer.Finish();
+    end;
+
+    // 33. RHL_XNoExt_OK: base in XApp A without an extension (control); the handler reads the control and invokes OK.
+    // CLAIM: Report.Run on a report variable, base in XApp A without an extension (control); the handler reads the control and invokes OK: the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    [Test]
+    [HandlerFunctions('RhlHandlerXNoExt')]
+    procedure RHL_XNoExt_OK()
+    var
+        Rep: Report "XA RHL Base No Ext";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(2);
+        Commit();
+        ClearLastError();
+        if RhlTryXNoExt(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base No Ext")));
+        Observer.Finish();
+    end;
+
+    // 34. RHL_XNoExt_Cancel: base in XApp A without an extension (control); the handler reads the control and invokes Cancel.
+    // CLAIM: Report.Run on a report variable, base in XApp A without an extension (control); the handler reads the control and invokes Cancel: the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    [Test]
+    [HandlerFunctions('RhlHandlerXNoExt')]
+    procedure RHL_XNoExt_Cancel()
+    var
+        Rep: Report "XA RHL Base No Ext";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(3);
+        Commit();
+        ClearLastError();
+        if RhlTryXNoExt(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base No Ext")));
+        Observer.Finish();
+    end;
+
+    // 35. RHL_XNoExt_NoPage: base in XApp A without an extension (control); UseRequestPage(false) before Run, no handler.
+    // CLAIM: Report.Run on a report variable, base in XApp A without an extension (control); UseRequestPage(false) before Run, no handler: the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    [Test]
+    procedure RHL_XNoExt_NoPage()
+    var
+        Rep: Report "XA RHL Base No Ext";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(0);
+        Commit();
+        Rep.UseRequestPage(false);
+        ClearLastError();
+        if RhlTryXNoExt(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base No Ext")));
+        Observer.Finish();
+    end;
+
+    // 36. RHL_SameApp_Read: as XCols with base and extension both in this app (control for the app boundary); the handler reads the request page control and returns without an action (the partner shape).
+    // CLAIM: Report.Run on a report variable, as XCols with base and extension both in this app (control for the app boundary); the handler reads the request page control and returns without an action (the partner shape): the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    [Test]
+    [HandlerFunctions('RhlHandlerSameApp')]
+    procedure RHL_SameApp_Read()
+    var
+        Rep: Report "LT RHL Base Rdlc Same App";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(1);
+        Commit();
+        ClearLastError();
+        if RhlTrySameApp(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"LT RHL Base Rdlc Same App")));
+        Observer.Finish();
+    end;
+
+    // 37. RHL_SameApp_OK: as XCols with base and extension both in this app (control for the app boundary); the handler reads the control and invokes OK.
+    // CLAIM: Report.Run on a report variable, as XCols with base and extension both in this app (control for the app boundary); the handler reads the control and invokes OK: the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    [Test]
+    [HandlerFunctions('RhlHandlerSameApp')]
+    procedure RHL_SameApp_OK()
+    var
+        Rep: Report "LT RHL Base Rdlc Same App";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(2);
+        Commit();
+        ClearLastError();
+        if RhlTrySameApp(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"LT RHL Base Rdlc Same App")));
+        Observer.Finish();
+    end;
+
+    // 38. RHL_SameApp_Cancel: as XCols with base and extension both in this app (control for the app boundary); the handler reads the control and invokes Cancel.
+    // CLAIM: Report.Run on a report variable, as XCols with base and extension both in this app (control for the app boundary); the handler reads the control and invokes Cancel: the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    [Test]
+    [HandlerFunctions('RhlHandlerSameApp')]
+    procedure RHL_SameApp_Cancel()
+    var
+        Rep: Report "LT RHL Base Rdlc Same App";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(3);
+        Commit();
+        ClearLastError();
+        if RhlTrySameApp(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"LT RHL Base Rdlc Same App")));
+        Observer.Finish();
+    end;
+
+    // 39. RHL_SameApp_NoPage: as XCols with base and extension both in this app (control for the app boundary); UseRequestPage(false) before Run, no handler.
+    // CLAIM: Report.Run on a report variable, as XCols with base and extension both in this app (control for the app boundary); UseRequestPage(false) before Run, no handler: the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    [Test]
+    procedure RHL_SameApp_NoPage()
+    var
+        Rep: Report "LT RHL Base Rdlc Same App";
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Take();
+        RhlLog.SetMode(0);
+        Commit();
+        Rep.UseRequestPage(false);
+        ClearLastError();
+        if RhlTrySameApp(Rep) then
+            Observer.Observe('run', 'ok')
+        else
+            Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
+        Observer.Observe('log', RhlLog.Take());
+        Observer.Observe('default', Format(Report.DefaultLayout(Report::"LT RHL Base Rdlc Same App")));
+        Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure RhlTryXCols(var Rep: Report "XA RHL Base Rdlc Ext")
+    begin
+        Rep.Run();
+    end;
+
+    [RequestPageHandler]
+    procedure RhlHandlerXCols(var RP: TestRequestPage "XA RHL Base Rdlc Ext")
+    var
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Add('handler letter=' + RP.RhlLetterCtl.Value());
+        case RhlLog.Mode() of
+            2:
+                RP.OK().Invoke();
+            3:
+                RP.Cancel().Invoke();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure RhlTryXLayoutOnly(var Rep: Report "XA RHL Base Rdlc LayoutOnly")
+    begin
+        Rep.Run();
+    end;
+
+    [RequestPageHandler]
+    procedure RhlHandlerXLayoutOnly(var RP: TestRequestPage "XA RHL Base Rdlc LayoutOnly")
+    var
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Add('handler letter=' + RP.RhlLetterCtl.Value());
+        case RhlLog.Mode() of
+            2:
+                RP.OK().Invoke();
+            3:
+                RP.Cancel().Invoke();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure RhlTryXWordDefault(var Rep: Report "XA RHL Base Word Ext")
+    begin
+        Rep.Run();
+    end;
+
+    [RequestPageHandler]
+    procedure RhlHandlerXWordDefault(var RP: TestRequestPage "XA RHL Base Word Ext")
+    var
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Add('handler letter=' + RP.RhlLetterCtl.Value());
+        case RhlLog.Mode() of
+            2:
+                RP.OK().Invoke();
+            3:
+                RP.Cancel().Invoke();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure RhlTryXNoExt(var Rep: Report "XA RHL Base No Ext")
+    begin
+        Rep.Run();
+    end;
+
+    [RequestPageHandler]
+    procedure RhlHandlerXNoExt(var RP: TestRequestPage "XA RHL Base No Ext")
+    var
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Add('handler letter=' + RP.RhlLetterCtl.Value());
+        case RhlLog.Mode() of
+            2:
+                RP.OK().Invoke();
+            3:
+                RP.Cancel().Invoke();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure RhlTrySameApp(var Rep: Report "LT RHL Base Rdlc Same App")
+    begin
+        Rep.Run();
+    end;
+
+    [RequestPageHandler]
+    procedure RhlHandlerSameApp(var RP: TestRequestPage "LT RHL Base Rdlc Same App")
+    var
+        RhlLog: Codeunit "XA RHL Log";
+    begin
+        RhlLog.Add('handler letter=' + RP.RhlLetterCtl.Value());
+        case RhlLog.Mode() of
+            2:
+                RP.OK().Invoke();
+            3:
+                RP.Cancel().Invoke();
+        end;
+    end;
 }
 
 // local object: the report and the reportextension are under test (triggers on the request page of a reportextension that
