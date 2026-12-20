@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods/devenv-eventsubscriber-attribute
 // Scope: in-scope
-// Fixtures used: SbiFixtures.al (tables 76250, 76253, 74981, 90397, pages 76254 and 76268, report 76255, log 76256, publisher 76257, subscribers 76258 - 76267 and 76269,
+// Fixtures used: SbiFixtures.al (tables 76250 - 76253, pages 76254 and 76268, report 76255, log 76256, publisher 76257, subscribers 76258 - 76267 and 76269,
 //   enum extension 76270), Probe Observer (69160).
 // Probe (al-runner issue 8470 part 1): is a subscriber that names its publisher by object id ([EventSubscriber(ObjectType::Codeunit, 76257, ...)],
 //   ObjectType::Table, 76250 and so on) called when the event is raised, and in what order next to subscribers that name the same publisher by
@@ -143,8 +143,8 @@ codeunit 76271 "LT SBI Subscriber By Id Tests"
     [Test]
     procedure ById_GlobalTriggers_SetupAndDatabaseInsert()
     var
-        A: Record "LT UJ Bg Row";
-        B: Record "LT TS Row C";
+        A: Record "LT SBI GT Row A";
+        B: Record "LT SBI GT Row B";
         L: Codeunit "LT SBI Log";
         Observer: Codeunit "Probe Observer";
     begin

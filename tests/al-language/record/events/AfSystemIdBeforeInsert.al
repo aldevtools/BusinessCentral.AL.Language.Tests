@@ -1,10 +1,25 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-system-fields
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 75086, subscriber codeunit 78309, test codeunit 78310
+// Fixtures used: Probe Observer (codeunit 69160); own table 78308, subscriber codeunit 78309, test codeunit 78310
 // Probe: observed on the corpus CI matrix; every literal asserted below is what the BC service tier produced.
 // Facts: SystemId assigned inside an OnBeforeInsert subscriber: is the value kept by Insert(), Insert(true) and InsertWithSystemId, what the stored row holds,
 // and what the subscriber sees in SystemId before it assigns.
 // BC versions: 27, 28, 29
+
+// Must stay private (never replace by a shared table): the static subscribers below are bound to this table, and a table that other tests insert
+//   into would raise them there too.
+table 78308 "LT AF Sys"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Note; Text[30]) { }
+    }
+
+    keys { key(PK; Id) { Clustered = true; } }
+}
 
 codeunit 78309 "LT AF Sys Subscriber"
 {
@@ -36,8 +51,8 @@ codeunit 78309 "LT AF Sys Subscriber"
         exit(Result);
     end;
 
-    [EventSubscriber(ObjectType::Table, Database::"LT QAW Other", OnBeforeInsertEvent, '', false, false)]
-    local procedure OnBeforeInsert(var Rec: Record "LT QAW Other"; RunTrigger: Boolean)
+    [EventSubscriber(ObjectType::Table, Database::"LT AF Sys", OnBeforeInsertEvent, '', false, false)]
+    local procedure OnBeforeInsert(var Rec: Record "LT AF Sys"; RunTrigger: Boolean)
     var
         NullId: Guid;
     begin
@@ -48,8 +63,8 @@ codeunit 78309 "LT AF Sys Subscriber"
         Log += 'set=' + Format(Rec.SystemId = Wanted) + '; ';
     end;
 
-    [EventSubscriber(ObjectType::Table, Database::"LT QAW Other", OnAfterInsertEvent, '', false, false)]
-    local procedure OnAfterInsert(var Rec: Record "LT QAW Other"; RunTrigger: Boolean)
+    [EventSubscriber(ObjectType::Table, Database::"LT AF Sys", OnAfterInsertEvent, '', false, false)]
+    local procedure OnAfterInsert(var Rec: Record "LT AF Sys"; RunTrigger: Boolean)
     begin
         if not Enabled then
             exit;
@@ -67,8 +82,8 @@ codeunit 78310 "LT AF SystemId BeforeInsert"
 
     local procedure Run(var Observer: Codeunit "Probe Observer"; Name: Text; Mode: Integer)
     var
-        Row: Record "LT QAW Other";
-        Stored: Record "LT QAW Other";
+        Row: Record "LT AF Sys";
+        Stored: Record "LT AF Sys";
         Wanted: Guid;
         Ok: Boolean;
     begin
