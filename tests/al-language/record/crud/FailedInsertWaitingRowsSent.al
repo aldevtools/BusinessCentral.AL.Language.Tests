@@ -46,9 +46,12 @@
 //   every test empties its tables before it compares.
 //
 // MEASURED in run 49725788288 (head ffbc8a41) on BC 27.5, 28.5 and 29.0, identical on all three; every value was predicted before the run. The controls C1,
-//   C2 and C3 repeat the cells A1, A3 and M3 of corpus pull request 2275, and T0 the cell Y2 of 2293. What the cells show: each of these reads and bulk
-//   writes sends the waiting rows, in the N cells without a match; only the version that the buffer itself holds counts, not how its source row was read nor
-//   where its other fields come from; and of the writes of a trigger only one of the target row ends the "sent together".
+//   C2 and C3 repeat the cells A1, A3 and M3 of corpus pull request 2275, and T0 the cell Y2 of 2293. On master those are FailedInsert_A1_OneSource_TargetLast,
+//   FailedInsert_A3_OneSource_OneRowAfter and FailedInsert_M3_FindSetBetween in FailedInsertTargetNotLast.al. They stay here as the controls of this file's
+//   own tables and steps: an N or H cell only shows that its read sends the rows when C2 raises and C3 writes on the same tables.
+//   What the cells show: each of these reads and bulk writes sends the waiting rows, in the N cells without a match; only the version that the
+//   buffer itself holds counts, not how its source row was read nor where its other fields come from; and of the writes of a
+//   trigger only one of the target row ends the "sent together".
 //   raised = 'Sorry, we just updated this page. Reopen it, and try again.' with the code DB:RecordChanged
 //       sequence                                                                                 Modify
 //   C1  S/10000 T/10000 findset insert(true) transfer modify(true)                               written
