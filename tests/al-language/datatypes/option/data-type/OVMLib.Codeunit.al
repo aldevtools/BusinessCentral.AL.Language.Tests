@@ -1,3 +1,25 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/option/option-data-type
+// Scope: in-scope
+// Fixtures used: Probe Observer (codeunit 69160); own objects 75242..75246 (OVM Row, OVM Lib, OVM Publisher, OVM Subscriber,
+//   OVM Member Lists Tests)
+// local object: an Option variable handed to a var parameter whose Option member list differs is what is under test.
+// Probe (al-runner issue 7994 and its follow-up): what a caller's Option variable shows after it was handed to a var parameter
+//   with another member list, and what the callee shows of it. Cells: a var Value: Option parameter (no members) with an empty
+//   body, with Value := 1, with Format inside; the caller a local, a global, a record field (with and without OptionCaption), an
+//   array element; a callee in another codeunit; two hops; a parameter with other members (A,B,C), with the same members, with
+//   the member " "; a memberless caller handed to a parameter with members; var arrays of memberless Option; integration
+//   events (memberless publisher; publisher with members and a memberless subscriber); a TryFunction callee; a callee that
+//   raises after the assignment; by-value memberless parameters as the control. After the call: Format, Format 0 2, Format 0 9,
+//   StrSubstNo, concatenation, compare, case, Evaluate(V, 'Third'), a Variant copy, Error('%1', V).
+// Facts: a var Value: Option parameter without members uses the member list of the variable handed in. Inside the callee,
+//   Format and StrSubstNo show the caller's member name (Second), or its caption for a record field with OptionCaption (Two);
+//   Format 0 2 shows the ordinal. After an empty body the caller is unchanged; Value := 1 in the callee shows Second in the caller.
+//   A by-value memberless parameter shows the ordinal (1) and does not change the caller. A parameter with other members (A,B,C)
+//   shows its own name (B); Value := Value::C gives the caller Third. A parameter Option " " shows the ordinal (1); a parameter
+//   Option "" shows the caller's name. A memberless caller handed to a parameter with members: the callee shows Second, the
+//   caller still shows 1. Globals, record fields, array elements, another codeunit, two hops, var arrays, integration event
+//   subscribers, a TryFunction callee and a callee that raises after the assignment all behave like the local caller.
+// BC versions: identical on 27.5, 28.5 and 29.0 (Linux, corpus CI) and on a local Windows BC 29.0 tier.
 // A callee in another codeunit than the caller.
 
 codeunit 75243 "OVM Lib"

@@ -1,3 +1,10 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
+// Scope: in-scope
+// local object: the List pages, their triggers and controls, the table field that inserts the page's new line and the log are what is
+//   under test; the test codeunit is "NRU Update No Row Tests" (63130) in ListNoRowUpdate.al, which describes the cells and results.
+// Objects: enum 63100, tables 63101 and 63114, log codeunit 63102 (SingleInstance, used only by codeunit 63130), pages 63103 to 63113
+//   (List pages) and 63120 (CardPart FactBox), codeunit 63121 (page background task).
+// BC versions: 27, 28, 29
 // The page's lines: a group and an AutoIncrement entry number as key, a sort number for the sorted pages. The table field Name
 // inserts the line itself when it is not stored yet.
 

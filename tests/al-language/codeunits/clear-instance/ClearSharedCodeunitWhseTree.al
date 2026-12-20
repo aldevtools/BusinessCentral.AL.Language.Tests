@@ -1,3 +1,23 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-clearall-method
+// Scope: in-scope
+// Fixtures used: Probe Observer (codeunit 69160); "CKK Row" (table 86270) of ClearSharedCodeunitGlobalKinds.al; self-contained objects 86740 to 86751
+// Probe: ClearAll in an owner codeunit over the whole tree of codeunit globals below a TableNo register, in the shape of
+// "Whse. Jnl.-Register Line" (BC 29): a plain codeunit at depth 1 holding a SingleInstance codeunit with non-temporary records,
+// Labels and a Boolean ("Item Tracking Management" holding "Unit of Measure Management"), a SingleInstance codeunit at depth 1
+// ("Sequence No. Mgt."), SingleInstance under SingleInstance, plain under SingleInstance, plain under plain under SingleInstance.
+// Every node holds the same global kinds: non-temporary and temporary record, Boolean, Integer, Decimal, BigInteger, Text,
+// Code, Date, DateTime, Option, Enum, List, Dictionary, TextBuilder, Guid, RecordRef, FieldRef, KeyRef and Labels (plain, Comment,
+// Locked, MaxLength). al-runner issue 9194.
+// singleinstance-shared-on-purpose: the subject is SingleInstance codeunits held below a register that ClearAll resets.
+// BC versions: 27, 28, 29
+// What BC did: (local BC 27.5 and 29.0 identical) ClearAll in the owner resets the register and every plain codeunit reached only
+// through plain codeunits (P1, P2): record filter and field, Boolean, Integer, Decimal, BigInteger, Text, Code, Date, DateTime,
+// Option, Enum, List, Dictionary, TextBuilder and Guid go to their defaults, the RecordRef is closed (Number 0), and reading
+// FieldRef.Number or KeyRef.FieldCount raises an error. Temporary record rows stay (Count 1) and Labels keep their text.
+// Every SingleInstance codeunit (S1 to S4, at depth 1 and 2, and under another SingleInstance) and every plain codeunit below a
+// SingleInstance (P3, P4) keeps all its state, FieldRef and KeyRef included. Writes made directly on S1 and S2 before or after the
+// ClearAll are seen through the owner. ClearAll inside the register does the same as in the owner. ClearAll inside P1 resets P1
+// and P2 only: the register keeps its state and S2 and S4 keep theirs.
 codeunit 86741 "CWT S4"
 {
     SingleInstance = true;

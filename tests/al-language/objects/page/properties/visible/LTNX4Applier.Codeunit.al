@@ -1,3 +1,22 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/properties/devenv-visible-property
+// Scope: in-scope
+// local object: a List page with page code and three CardPart FactBoxes whose third enqueues a page background task, whose
+//   table field's OnValidate inserts the page's new line, and whose MarkLine action's Visible joins two comparisons with and or
+//   with or, are what is under test
+// Fixtures used: own tables 84031 to 84033, pages 84036 to 84038, 84040, 84042, 84045, 84047, codeunits 84034 and 84035,
+//   84039, 84041, 84043, 84046, 84048, test codeunit 84044, enum 84030
+// Probe (al-runner issues 9731 and 9732): the page of ListNewLineExtraCodeCodedRecModify.al's repro whose table has an enum
+//   field Source and an Integer field Source No., and whose MarkLine action carries Visible = (Rec.Source = Rec.Source::Manual)
+//   and (Rec."Source No." <> 0); a copy of the page carries Visible = (Rec.Source = Rec.Source::Manual) or (Rec.Source =
+//   Rec.Source::Copied) instead. Each page is opened with Page.RunModal on a record filtered to one empty group; no test
+//   touches the action, and on the new line both expressions are false. Two more copies carry the same forms true on the new
+//   line, where Source is None and Source No. is 0: (Rec.Source = Rec.Source::None) and (Rec."Source No." <> 1), and
+//   (Rec.Source = Rec.Source::None) or (Rec.Source = Rec.Source::Copied). Readings: what the page and its parts show after
+//   each SetValue, the rows after OK, the detail and stamp tables. Measured on a local BC 29.1 OnPrem w1 container.
+// Not measured: an action invoked or read, an expression that turns from false to true or back while the page is
+//   open, three or more comparisons, not, a nested join, a comparison other than = and <>, Enabled and Editable
+//   expressions joined the same way.
+// BC versions: 27, 28, 29
 table 84031 "LT NX4 Line"
 {
     DataClassification = CustomerContent;
