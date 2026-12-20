@@ -13,7 +13,9 @@
 // Cells, by the name of the test FieldTable_<Group>_<Cell>:
 //   Owner     a table extension of this app adds the field to a table of XApp A, onto an Internal table of this app; the controls are onto a
 //             Public table of this app and onto a table of XApp A. Predicted: the related table and 0. Ground: FieldRelationFieldNoAppCombinations.al
-//             (corpus pull request 2291) for the Public target.
+//             (corpus pull request 2291) for the Public target. FieldTable_Owner_Internal is the step of the OtherState Internal cells in
+//             FieldRelationFieldNoFamilies.al (corpus pull request 2396), where XApp B is the extending app; the extending app decides the
+//             step's result, so both are kept.
 //   Conditional  the base relation names a field, the primary-key field or another one, and a table extension of this app gives the field an
 //             if branch without an else with modify(); the control names no field. Predicted: the base relation's table and the field it names.
 //             Ground: FieldTable_Modify_VendorThenConditional (FieldRelationFieldNoMoreShapes.al), no field named: the base table and 0.
