@@ -5960,21 +5960,13 @@ codeunit 63398 "LKC Lookup Close Tests"
         Observer.Verify();
     end;
 
-    [Test]
-    procedure ZZ_RestoreCustomers()
-    var
-        Keep: Codeunit "LKC Cust Keep";
-    begin
-        Keep.Give();
-    end;
-
     // ---- Round 2: the cells added after the first ones (so that no line of an earlier test moves)
 // Facts (BC 29), the Round 2 cells (a new row, Lookup(), a handler that only calls Close(), then List.Close(); the same log and the same stored rows as above). Asked for after the lookup of real pages was compared with the cells above.
 //   Two-field primary key on the host table (K1 related to "b0", K2 related to "b11"; the K2_ cells): Lookup() on K1 or on K2 comes back without an error, changes neither field and stores nothing, in every cell; the lookup page runs as in the cells above (the log of "b11" for K2, none for "b0" on K1). At
 //   List.Close() a new row is stored only when one of the two key fields was typed (the row text of a stored row is K1=K2: C1= when K1 was typed, =C1 when K2 was typed); an untouched new row, with the other key blank, is not stored. A host table with 2 rows behaves the same and keeps its rows.
 //   FlowFields on the host page (two FlowFields through the key field, Editable = false on the table fields, both shown in the repeater; the HF_ cells): they change nothing at Lookup() or at List.Close(); on a stored row both show the value of the related row, on a new row they show nothing until the row is stored.
 //   OnValidate of a non-key field of the host table that is not the looked-up one, calling a local procedure of the table (the HV_ cells): it does not run at Lookup() and not at List.Close(); it runs only when that field is typed (SetValue), before or after the lookup.
-//   Customer Lookup (33) with a page extension of another app that adds one field and has no trigger, and with two table extensions of Customer from two more apps, each with a field and an OnValidate (the CX_ cells; the page extension is in the app xapp-c, the table extensions in xapp-b and xapp-d, their log is the codeunit "XA LCO Log" of xapp-a): nothing of the extensions runs at Lookup() or at List.Close() (the log of the extensions stays empty, xlog), and every cell of the Customer cells above gives the same value with the extensions present, alone and together, as without. The control of the page extension is a control of page 33 (CX_Control...) and the OnValidate of the extension fields runs when the field is validated, so the extensions are active.
+//   Customer Lookup (33) with a page extension of another app that adds one field and has no trigger, and with two table extensions of Customer from two more apps, each with a field and an OnValidate (the CX_ cells; the page extension is in the app xapp-c, the table extensions in xapp-b and xapp-d, their log is the codeunit "XA LCO Log" of xapp-a): nothing of the extensions runs at Lookup() or at List.Close() (the log of the extensions stays empty, xlog), and every cell of the Customer cells above gives the same value with the extensions present, alone and together, as without (measured on BC 29 on the local container; the committed tests assert only the state with all three extension apps installed, the other states are not in CI). The control of the page extension is a control of page 33 (CX_Control...) and the OnValidate of the extension fields runs when the field is validated, so the extensions are active.
 //   All of the above on one host (K1 related to "a12", K2 related to Customer; FlowFields through K1 and K2; OnValidate of Note; the CXA_ cells): the same as the parts: Lookup() on K1 into "a12" and on K2 into Customer Lookup comes back without an error, changes nothing and stores nothing, no OnValidate runs; a new row is stored at List.Close() only when a key field was typed.
 
     [TryFunction]
