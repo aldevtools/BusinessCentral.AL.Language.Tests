@@ -1,5 +1,5 @@
 // @expect AL0162 | 'OnAfterAfterGetRecord' is not a valid trigger for this object type.
-// A report extension: the OnAfterAfterGetRecord trigger of a modify of a column (base member with no ObsoleteState) holds `Database::` of the Moved table.
+// A report extension: the OnAfterAfterGetRecord trigger of a modify of a column (base member with no ObsoleteState) holds `Database::` of the Moved table. No AL0797 appears beside it: the compiler gives only AL0162 for the column modify trigger.
 // Found for al-runner issue 10956 (the compiler checks every site that names a Moved table, not only TableRelation).
 table 53973 "MNC Moved 5664"
 {
