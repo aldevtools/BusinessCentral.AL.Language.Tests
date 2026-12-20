@@ -12,6 +12,7 @@
 #
 # Environment (required): BCL (bc-linux checkout at the commit bc-leg.yml pins), BC_VERSION, BC_ARTIFACT_URL,
 #   RUNTIME_VERSION, PREPROCESSOR_SYMBOLS, AL_TOOL_VERSION, WS_TEST_APPS (one line per test app: "<dir> <codeunit filter>",
+#   then optionally the id of the test runner codeunit, 130450 when left out,
 #   for example "tests/al-language-webservice-probe 97880..97899"; RunTests keeps the codeunits with Subtype = Test),
 #   JUNIT_OUT (file to write).
 # Optional: WORK (scratch folder, default ./ws-work), BC_ARTIFACTS_DIR (artifact cache, default $WORK/artifacts),
@@ -116,10 +117,10 @@ print(urllib.parse.quote(row['Name']))
 PYEOF
 ) || { head -c 600 "$WORK/companies.json"; fail company 9; }
 n=0
-while read -r d filter; do
+while read -r d filter runner; do
   [ -n "$d" ] || continue
   n=$((n + 1)); out="$WORK/runtests-$n.json"
-  body=$(python3 -c 'import json,sys; print(json.dumps({"codeunitFilter": sys.argv[1]}))' "$filter")
+  body=$(python3 -c 'import json,sys; print(json.dumps({"codeunitFilter": sys.argv[1], "testRunnerId": int(sys.argv[2])}))' "$filter" "${runner:-130450}")
   for i in 1 2 3 4 5 6; do
     curl -s -u "$AUTH" -X POST -H 'Content-Type: application/json' -d "$body" "$ODATA/LTWSTestRunner_RunTests?company=$CMPQ" > "$out"
     grep -q '"value"' "$out" && break
