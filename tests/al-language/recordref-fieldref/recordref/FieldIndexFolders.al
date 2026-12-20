@@ -38,6 +38,7 @@
 //   the field number                     a, a1/X, a-b/X, a/X                    55745,55746,55747,55748
 // MEASURED, the same on 27.5, 28.5 and 29.0 (run 49895300176): the first rule of each list, so the path as one string with its letters as capitals.
 // Not measured: a space in the name of a file, a folder and a file whose names differ in upper and lower case only, letters outside a to z, an app compiled on Windows.
+// Names: the tests keep the short probe names of FieldIndexKeyOrder.al (Order_<cell>); the CLAIM line of each test states its claim and outcome.
 // BC versions: 27, 28, 29 by CI
 
 table 55708 "LT FXF Folders"
@@ -128,7 +129,8 @@ codeunit 55717 "LT FXF Extension Folder Tests"
     // Four table extensions in the folders a, a/sub and b and beside them.
     [Test]
     procedure Order_Folders()
-    // CLAIM: FieldCount is 5 and FieldIndex(1) to FieldIndex(5) give the fields 1, 55716, 55715, 55714, 55713.
+    // CLAIM: the table extensions go by the whole path of their file (a/Ext3, a/sub/Ext2, aa, b/Ext1), not by folder level, file name, id or field number:
+    //   FieldCount is 5 and FieldIndex(1) to FieldIndex(5) give the fields 1, 55716, 55715, 55714, 55713.
     begin
         CheckOrder(Database::"LT FXF Folders", '5', '1,55716,55715,55714,55713');
     end;
@@ -136,7 +138,8 @@ codeunit 55717 "LT FXF Extension Folder Tests"
     // Three table extensions in one folder; the name of one file starts with a capital letter.
     [Test]
     procedure Order_FileCase()
-    // CLAIM: FieldCount is 4 and FieldIndex(1) to FieldIndex(4) give the fields 1, 55724, 55722, 55723.
+    // CLAIM: upper and lower case of a file name count alike (alpha, Beta, gamma):
+    //   FieldCount is 4 and FieldIndex(1) to FieldIndex(4) give the fields 1, 55724, 55722, 55723.
     begin
         CheckOrder(Database::"LT FXF Case", '4', '1,55724,55722,55723');
     end;
@@ -144,7 +147,8 @@ codeunit 55717 "LT FXF Extension Folder Tests"
     // Six table extensions in one folder; the names of the files differ in a dash, a dot, a digit, a letter or an underscore.
     [Test]
     procedure Order_Characters()
-    // CLAIM: FieldCount is 7 and FieldIndex(1) to FieldIndex(7) give the fields 1, 55744, 55739, 55742, 55738, 55743, 55740.
+    // CLAIM: the file names go by the codes of their characters with letters as capitals, the .al included (N-a, N.a, N, N1, Na, N_a):
+    //   FieldCount is 7 and FieldIndex(1) to FieldIndex(7) give the fields 1, 55744, 55739, 55742, 55738, 55743, 55740.
     begin
         CheckOrder(Database::"LT FXF Chars", '7', '1,55744,55739,55742,55738,55743,55740');
     end;
@@ -152,7 +156,8 @@ codeunit 55717 "LT FXF Extension Folder Tests"
     // Folders and a file whose names begin alike: the characters - and . come before /, so the path as one string is not the order part by part.
     [Test]
     procedure Order_PathParts()
-    // CLAIM: FieldCount is 5 and FieldIndex(1) to FieldIndex(5) give the fields 1, 55747, 55745, 55748, 55746.
+    // CLAIM: the path counts as one string with / between the folders, not part by part (a-b/X, a, a/X, a1/X):
+    //   FieldCount is 5 and FieldIndex(1) to FieldIndex(5) give the fields 1, 55747, 55745, 55748, 55746.
     begin
         CheckOrder(Database::"LT FXF Parts", '5', '1,55747,55745,55748,55746');
     end;
