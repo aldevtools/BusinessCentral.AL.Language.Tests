@@ -292,6 +292,22 @@ table 64671 "CP Mutual Caption"
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
+page 64673 "CP Mutual Card"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    SourceTable = "CP Mutual Caption";
+
+    layout
+    {
+        area(Content)
+        {
+            field("Mutual A"; Rec."Mutual A") { ApplicationArea = All; }
+            field("Mutual B"; Rec."Mutual B") { ApplicationArea = All; }
+        }
+    }
+}
+
 codeunit 64672 "CP Mutual Caption Tests"
 {
     Subtype = Test;
@@ -307,5 +323,34 @@ codeunit 64672 "CP Mutual Caption Tests"
         Observer.Expect('mutual a', 'Mutual A Cap');
         Observer.Expect('mutual b', 'Mutual B Cap');
         Observer.Verify();
+    end;
+
+    [Test]
+    procedure Mutual_FieldRef_Caption()
+    var
+        Rec: Record "CP Mutual Caption";
+        RecRef: RecordRef;
+        FldRef: FieldRef;
+        Observer: Codeunit "Probe Observer";
+    begin
+        RecRef.GetTable(Rec);
+        FldRef := RecRef.Field(Rec.FieldNo("Mutual A"));
+        Observer.Observe('mutual a', FldRef.Caption);
+        FldRef := RecRef.Field(Rec.FieldNo("Mutual B"));
+        Observer.Observe('mutual b', FldRef.Caption);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Mutual_TestPage_Caption()
+    var
+        Card: TestPage "CP Mutual Card";
+        Observer: Codeunit "Probe Observer";
+    begin
+        Card.OpenNew();
+        Observer.Observe('mutual a', Card."Mutual A".Caption());
+        Observer.Observe('mutual b', Card."Mutual B".Caption());
+        Card.Close();
+        Observer.Finish();
     end;
 }

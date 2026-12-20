@@ -791,21 +791,21 @@ codeunit 64683 "REC DecKeyOps Delete Find"
     begin
         Lo := 0.00012345678901234567;
         Hi := 0.00012345678901234568;
-        ObserveInsert('1', 0.000123456789012345671);
-        ObserveInsert('4', 0.000123456789012345674);
-        ObserveInsert('49', 0.0001234567890123456749);
-        ObserveInsert('499', 0.00012345678901234567499);
-        ObserveInsert('4999', 0.000123456789012345674999);
-        ObserveInsert('5', 0.000123456789012345675);
-        ObserveInsert('50', 0.0001234567890123456750);
-        ObserveInsert('51', 0.0001234567890123456751);
-        ObserveInsert('6', 0.000123456789012345676);
-        ObserveInsert('9', 0.000123456789012345679);
-        ObserveInsert('91', 0.0001234567890123456791);
-        ObserveInsert('99', 0.0001234567890123456799);
-        ObserveInsert('891', 0.00012345678901234567891);
-        ObserveInsert('999', 0.00012345678901234567999);
-        ObserveInsert('9999', 0.000123456789012345679999);
+        ObserveInsert('1', 0.000123456789012345671, Lo, Hi);
+        ObserveInsert('4', 0.000123456789012345674, Lo, Hi);
+        ObserveInsert('49', 0.0001234567890123456749, Lo, Hi);
+        ObserveInsert('499', 0.00012345678901234567499, Lo, Hi);
+        ObserveInsert('4999', 0.000123456789012345674999, Lo, Hi);
+        ObserveInsert('5', 0.000123456789012345675, Lo, Hi);
+        ObserveInsert('50', 0.0001234567890123456750, Lo, Hi);
+        ObserveInsert('51', 0.0001234567890123456751, Lo, Hi);
+        ObserveInsert('6', 0.000123456789012345676, Lo, Hi);
+        ObserveInsert('9', 0.000123456789012345679, Lo, Hi);
+        ObserveInsert('91', 0.0001234567890123456791, Lo, Hi);
+        ObserveInsert('99', 0.0001234567890123456799, Lo, Hi);
+        ObserveInsert('891', 0.00012345678901234567891, Lo, Hi);
+        ObserveInsert('999', 0.00012345678901234567999, Lo, Hi);
+        ObserveInsert('9999', 0.000123456789012345679999, Lo, Hi);
         Observer.Expect('1', 'lo=Yes,hi=No,get=Yes,del=Yes');
         Observer.Expect('4', 'lo=Yes,hi=No,get=Yes,del=Yes');
         Observer.Expect('49', 'lo=Yes,hi=No,get=Yes,del=Yes');
@@ -824,15 +824,83 @@ codeunit 64683 "REC DecKeyOps Delete Find"
         Observer.Verify();
     end;
 
-    local procedure ObserveInsert(Name: Text; Value: Decimal)
+    // First significant digit at place 1: the 20-place value ends in ...890; the extra places follow it.
+    [Test]
+    procedure Value_Matrix_Place1()
     var
-        R: Record "REC DecKeyOps Pk";
         Lo: Decimal;
         Hi: Decimal;
+    begin
+        Lo := 0.12345678901234567890;
+        Hi := 0.12345678901234567891;
+        ObserveInsert('49', 0.1234567890123456789049, Lo, Hi);
+        ObserveInsert('5', 0.123456789012345678905, Lo, Hi);
+        ObserveInsert('50', 0.1234567890123456789050, Lo, Hi);
+        ObserveInsert('51', 0.1234567890123456789051, Lo, Hi);
+        ObserveInsert('99', 0.1234567890123456789099, Lo, Hi);
+        ObserveInsert('999', 0.12345678901234567890999, Lo, Hi);
+        Observer.Finish();
+    end;
+
+    // First significant digit at place 19: the 20-place value is 0.00000000000000000012.
+    [Test]
+    procedure Value_Matrix_Place19()
+    var
+        Lo: Decimal;
+        Hi: Decimal;
+    begin
+        Lo := 0.00000000000000000012;
+        Hi := 0.00000000000000000013;
+        ObserveInsert('49', 0.0000000000000000001249, Lo, Hi);
+        ObserveInsert('5', 0.000000000000000000125, Lo, Hi);
+        ObserveInsert('50', 0.0000000000000000001250, Lo, Hi);
+        ObserveInsert('51', 0.0000000000000000001251, Lo, Hi);
+        ObserveInsert('99', 0.0000000000000000001299, Lo, Hi);
+        ObserveInsert('999', 0.00000000000000000012999, Lo, Hi);
+        Observer.Finish();
+    end;
+
+    // First significant digit at place 20: the 20-place value is 0.00000000000000000001.
+    [Test]
+    procedure Value_Matrix_Place20()
+    var
+        Lo: Decimal;
+        Hi: Decimal;
+    begin
+        Lo := 0.00000000000000000001;
+        Hi := 0.00000000000000000002;
+        ObserveInsert('49', 0.0000000000000000000149, Lo, Hi);
+        ObserveInsert('5', 0.000000000000000000015, Lo, Hi);
+        ObserveInsert('50', 0.0000000000000000000150, Lo, Hi);
+        ObserveInsert('51', 0.0000000000000000000151, Lo, Hi);
+        ObserveInsert('99', 0.0000000000000000000199, Lo, Hi);
+        ObserveInsert('999', 0.00000000000000000001999, Lo, Hi);
+        Observer.Finish();
+    end;
+
+    // No significant digit within 20 places: the 20-place value is 0 and the extra places are places 21 and 22 (or 21 to 23).
+    [Test]
+    procedure Value_Matrix_Zero()
+    var
+        Lo: Decimal;
+        Hi: Decimal;
+    begin
+        Lo := 0;
+        Hi := 0.00000000000000000001;
+        ObserveInsert('49', 0.0000000000000000000049, Lo, Hi);
+        ObserveInsert('5', 0.000000000000000000005, Lo, Hi);
+        ObserveInsert('50', 0.0000000000000000000050, Lo, Hi);
+        ObserveInsert('51', 0.0000000000000000000051, Lo, Hi);
+        ObserveInsert('99', 0.0000000000000000000099, Lo, Hi);
+        ObserveInsert('999', 0.00000000000000000000999, Lo, Hi);
+        Observer.Finish();
+    end;
+
+    local procedure ObserveInsert(Name: Text; Value: Decimal; Lo: Decimal; Hi: Decimal)
+    var
+        R: Record "REC DecKeyOps Pk";
         Result: Text;
     begin
-        Lo := 0.00012345678901234567;
-        Hi := 0.00012345678901234568;
         R.DeleteAll();
         R.Dc := Value;
         R.Insert();
@@ -843,5 +911,4 @@ codeunit 64683 "REC DecKeyOps Delete Find"
         Result += ',del=' + Format(R.Delete());
         Observer.Observe(Name, Result);
     end;
-
 }
