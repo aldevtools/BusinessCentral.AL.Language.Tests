@@ -14,7 +14,7 @@
 //   - What: a write before the error, the error on the second row, Error with a literal text, Error(ErrorInfo), FieldError
 //     without a text, TestField with a value, Integer div 0;
 //   - Form: Report.SaveAs as a statement or Ok := Report.SaveAs in a TryFunction, with a RecordRef, on a report variable, as
-//     Xml or Pdf, with asserterror or with no catcher but the used result, with a non-empty parameters text and a RecordRef (Pdf),
+//     Xml or Pdf, with asserterror or with no catcher but the used result, with a non-empty parameters text, with and without a RecordRef (Pdf; Xml for the shapes CuVar and Layout),
 //     Report.Run and Report.Execute.
 // Result (measured on BC 27.5, 28.5 and 29.0): an error with a message wraps the same way in every cell, as in ColumnSourceErrors.al:
 //   the text "The SourceExpr for report control '<column>' is not valid. The following error occurred: <message>" and code
@@ -932,34 +932,58 @@ codeunit 82747 "RPT ColErr More Tests"
 
     [Test]
     procedure CuVar_Xml_Params()
-    // CLAIM: placeholder
+    // CLAIM: a column whose source calls a procedure of a codeunit variable, whose source raises an error, leaves the text and code observed here, Ok := Report.SaveAs as Xml with a non-empty parameters text with a RecordRef in a TryFunction; no column is written.
     begin
         Form(Report::"RPT ColErr Cu Var", 'tryparams', ReportFormat::Xml, 2, 1);
-        Observer.Finish();
+        Observer.Expect('try', 'Yes');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('columns', '');
+        Observer.Expect('log', '0');
+        Observer.Expect('tryparams|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('tryparams|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
     procedure CuVar_Xml_ParamsNoRef()
-    // CLAIM: placeholder
+    // CLAIM: a column whose source calls a procedure of a codeunit variable, whose source raises an error, leaves the text and code observed here, Ok := Report.SaveAs as Xml with a non-empty parameters text without a RecordRef in a TryFunction; no column is written.
     begin
         Form(Report::"RPT ColErr Cu Var", 'tryparamsnoref', ReportFormat::Xml, 2, 1);
-        Observer.Finish();
+        Observer.Expect('try', 'Yes');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('columns', '');
+        Observer.Expect('log', '0');
+        Observer.Expect('tryparamsnoref|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('tryparamsnoref|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Layout_Xml_Params()
-    // CLAIM: placeholder
+    // CLAIM: a column of a report with an RDLC layout file, whose source raises an error, leaves the text and code observed here, Ok := Report.SaveAs as Xml with a non-empty parameters text with a RecordRef in a TryFunction; no column is written.
     begin
         Form(Report::"RPT ColErr Layout", 'tryparams', ReportFormat::Xml, 2, 1);
-        Observer.Finish();
+        Observer.Expect('try', 'Yes');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('columns', '');
+        Observer.Expect('log', '0');
+        Observer.Expect('tryparams|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('tryparams|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
     procedure Layout_Xml_ParamsNoRef()
-    // CLAIM: placeholder
+    // CLAIM: a column of a report with an RDLC layout file, whose source raises an error, leaves the text and code observed here, Ok := Report.SaveAs as Xml with a non-empty parameters text without a RecordRef in a TryFunction; no column is written.
     begin
         Form(Report::"RPT ColErr Layout", 'tryparamsnoref', ReportFormat::Xml, 2, 1);
-        Observer.Finish();
+        Observer.Expect('try', 'Yes');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('columns', '');
+        Observer.Expect('log', '0');
+        Observer.Expect('tryparamsnoref|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal failure');
+        Observer.Expect('tryparamsnoref|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     // ---- controls: a clean run of the same shapes
