@@ -394,6 +394,8 @@ codeunit 99259 "LT PS Probe R4"
         asserterror Cell.Rel('LTPS TEQ3', 'LTPS EQ3', Null, 0, 0);
         if GetLastErrorCode <> 'DB:Ok' then
             Error('Wrong error code %1 text %2', GetLastErrorCode, GetLastErrorText);
+        if GetLastErrorText <> 'Das Feld "App-ID" darf für Berechtigungssätze des Bereichs "System" nicht leer sein.' then
+            Error('Wrong error text %1', GetLastErrorText);
         Cell.Rel('LTPS TEQ3', 'LTPS EQ3', Own(), 1, 0);
         Observer.Observe('own tenant row only', Cell.Safe('LTPS TEQ3', Null, 1, 0, 10, false));
         Observer.Expect('own tenant row only', 'n=1 | LTPS TEQ3/NULL/1>LTPS EQ3/OWN/1 t0 i0');
@@ -423,6 +425,8 @@ codeunit 99259 "LT PS Probe R4"
         asserterror Cell.Rel('LTPS TEQ5', 'LTPS EQ5', Null, 0, 0);
         if GetLastErrorCode <> 'DB:Ok' then
             Error('Wrong error code %1 text %2', GetLastErrorCode, GetLastErrorText);
+        if GetLastErrorText <> 'Das Feld "App-ID" darf für Berechtigungssätze des Bereichs "System" nicht leer sein.' then
+            Error('Wrong error text %1', GetLastErrorText);
     end;
 
     [Test]
