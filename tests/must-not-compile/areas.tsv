@@ -2789,3 +2789,5 @@ stem	area
 5679-reportext-rpctrl-all-triggers	table-objects
 5680-reportext-rpact-all-triggers	table-objects
 5681-tableext-field-all-triggers	table-objects
+5764-tablerelation-if-const-blank-option-not-defined	table-objects
+5765-tablerelation-if-const-named-option-not-defined	table-objects
