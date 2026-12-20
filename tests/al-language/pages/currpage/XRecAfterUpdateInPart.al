@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-update-method
 // Scope: in-scope
 // local object: the field triggers of the part page (each calls CurrPage.Update in another form) and of its table are what is under test
-// Fixtures used: Probe Observer (codeunit 69160); own tables 61810 and 61811, log codeunit 61812, pages 61813 and 61814, page extension 61816, test codeunit 61817; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); own tables 92810 and 61811, log codeunit 61812, pages 61813 and 61814, page extension 61816, test codeunit 61817; SH Trace (codeunit 53001)
 // Probe (al-runner issue 7403, the reporter's page shape): what xRec holds in a page extension's OnBeforeValidate and OnAfterValidate, in the
 //   table field's OnValidate and in the page field's OnValidate, when the field is on a ListPart of a document page (AutoSplitKey and
 //   DelayedInsert, as on the Base Application document subforms) and the page field's OnValidate calls CurrPage.Update.

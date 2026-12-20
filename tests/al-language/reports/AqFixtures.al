@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-object
 // Scope: in-scope
-// Fixtures used: none; self-contained tables 79700-79701, reports 79710-79726 and report extensions 79740-79742; log codeunits 79702-79705; SH Trace 2 (codeunit 53002); SH Trace 3 (codeunit 53003)
+// Fixtures used: none; self-contained tables 79700-79701, reports 79710-79726 and report extensions 79740-79742; log codeunits 79702, 79704, 53002, 53003; SH Trace 2 (codeunit 53002); SH Trace 3 (codeunit 53003)
 // Probe: the objects of the probes in AqTests.al (corpus issue 646).
 // BC versions: 27-29
 

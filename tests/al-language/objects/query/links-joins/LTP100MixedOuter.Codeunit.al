@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-query-object-data-item-link
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), tables 70750 to 70752 of MixedLinkInnerLeft.al, queries 70760 to 70763, test codeunit 70764
+// Fixtures used: Probe Observer (codeunit 69160), tables 70750, 70752, 71179 of MixedLinkInnerLeft.al, queries 70760 to 70763, test codeunit 70764
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: three-level mixed DataItemLink with RightOuterJoin and FullOuterJoin on the leaf and on the middle level (risky: needs the tables of the first file)
 // BC versions: 29 (27 and 28 by CI)

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/recordref/recordref-loadfields-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 94653-94654, codeunits 94655-94656 (writer Y87, from rt-6795)
+// Fixtures used: Probe Observer (codeunit 69160); own tables 94653, 93627, codeunits 94655-94656 (writer Y87, from rt-6795)
 // Probe (writer Y87): RecordRef.LoadFields (statement and function form) with a FlowField, a FlowFilter field and stored fields, in five record
 //   states (never fetched, after Get, after Get under SetLoadFields(Name), after FindFirst, key assigned and never fetched), the same matrix as the
 //   Record probe of runner issue 6795 (record/lt-r6795-loadfields-flow, not merged when this was written). Per call: whether it raised (text

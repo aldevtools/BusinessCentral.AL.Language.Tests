@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-lookupmode-method
 // Scope: in-scope (Cloud). ModalPageHandler with a TestPage.
 // local object: the page type of each page is what is under test
-// Fixtures used: Probe Observer (codeunit 69160); own table 63450, pages 63451 to 63455, test codeunit 63459
+// Fixtures used: Probe Observer (codeunit 69160); own table 63400, pages 63451 to 63455, test codeunit 63459
 // Probe (al-runner issue 5029): what TestPage.Editable(), a Rec-bound control's Editable() and a page-variable control's Editable() answer on a
 //   page run modally from a Page variable with LookupMode(true) and with LookupMode(false), for the page types codeunit 68024 "CER Tests"
 //   (testpage/TestPageControlEditableRoutes.al: List, Card, Worksheet, Document, ListPlus) did not measure: ListPart, CardPart, StandardDialog,

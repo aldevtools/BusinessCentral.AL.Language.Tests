@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpart/testpart-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects table 67227, codeunit 67228 (log), pages 67229 - 67247, test codeunit 67248
+// Fixtures used: Probe Observer (69160); own objects table 97050, codeunit 67228 (log), pages 67229 - 67247, test codeunit 67248
 //   (writer NRC)
 // local object: the parts' own OnOpenPage, OnFindRecord, OnNextRecord, OnAfterGetRecord and OnNewRecord are under test; the log must
 //   be a SingleInstance codeunit of its own

@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods/devenv-passing-parameters
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/recordref/recordref-copy-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 82030..82035 (BTS Line, BTS Head, BTS Poster, BTS Subscriber, BTS Log,
+// Fixtures used: Probe Observer (codeunit 69160); own objects 82030..82035 (BTS Line, LT SPNB Header, BTS Poster, BTS Subscriber, BTS Log,
 //   BTS Temp Hop Event Tests)
 // local object: the poster codeunit's own local procedure that takes a temporary record by value into a parameter that is not
 //   temporary, the events it raises with that parameter and the subscriber's RecordRef copy are what is under test.

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-clearall-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); "WF Show" (interface), "XRS Other Row" (table 54910) of ClearSharedCodeunitWalkFacts.al;
+// Fixtures used: Probe Observer (codeunit 69160); "WF Show" (interface), "XRS Other Row" (table 97096) of ClearSharedCodeunitWalkFacts.al;
 //   self-contained objects 54930 to 54941 ("WS" objects)
 // Probe: written against BC 27.5, 28.5 and 29.0 on Linux (al-runner issue 9512), observed first, then asserted.
 // singleinstance-shared-on-purpose: the subject is ClearAll() run by a test codeunit other than the one that holds the session ("WS Other Test" holds the sale tree and so reaches "WS Sess" too).

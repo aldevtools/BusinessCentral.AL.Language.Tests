@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-update-method
 // Scope: in-scope
 // local object: the field triggers of the base page (which call CurrPage.Update in a different form per field) are what is under test
-// Fixtures used: Probe Observer (codeunit 69160); own table 99920, log codeunit 99921, pages 99922 and 99923, page extensions 99924 and 99925, test codeunit 99926; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); own table 61830, log codeunit 99921, pages 99922 and 99923, page extensions 99924 and 99925, test codeunit 99926; SH Trace (codeunit 53001)
 // Probe (al-runner issue 7403): what xRec holds in a page extension's OnAfterValidate of a field whose base OnValidate trigger calls CurrPage.Update()
 //   (none, Update(), Update(true), Update(false), SaveRecord(), SaveRecord then Update(false)). Also what xRec holds inside the base OnValidate before the call.
 //   One list page and one card page, same fields; the field is set with TestPage.SetValue from 1 to 5.

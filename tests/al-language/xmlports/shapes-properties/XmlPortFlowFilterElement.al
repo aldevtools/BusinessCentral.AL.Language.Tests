@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-xmlport-field-element
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), Temp Blob (Base Application); own tables 71448 and 71449, log 71450, xmlports 71451-71453, runner 71454 (codeunit), test codeunit 71455
+// Fixtures used: Probe Observer (codeunit 69160), Temp Blob (Base Application); own tables 71448 and 71441, log 71450, xmlports 71451-71453, runner 71454 (codeunit), test codeunit 71455
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: XML text exported when the table view carries a FlowFilter (the FlowField element changes, and the FlowFilter element's own text), import of a FlowFilter element value without AutoSave.
 // BC versions: 29 (27 and 28 by CI)

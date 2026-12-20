@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 81354 "LT BG Header" and 81355 "LT BG Line", log codeunit 81356 "LT BG Log", pages 81357 "LT BG Lines" and 81358 "LT BG Document": copies of the DL fixtures in pages/lt-part-line-before-host-key/PartLineBeforeHostKey.al (same triggers, same log texts), so no SingleInstance log is shared with "LT DL Tests"; test codeunit 81350; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (69160); own tables 81354 "LT BG Header" and 81355 "LT BG Line", log codeunit 53001 "SH Trace", pages 81357 "LT BG Lines" and 81358 "LT BG Document": copies of the DL fixtures in pages/lt-part-line-before-host-key/PartLineBeforeHostKey.al (same triggers, same log texts), so no SingleInstance log is shared with "LT DL Tests"; test codeunit 81350; SH Trace (codeunit 53001)
 // Probe: a line is entered in the lines part of a document page while the header key is blank, then the key is typed. Typing the key renames the header, and the test client answers the rename Confirm with its default.
 // The same scenario as PartLine_EnteredBeforeHostKey_ThenKeyTyped in PartLineBeforeHostKey.al, which is pinned from BC 28 only. This file pins it on every version: BC 27.5 on an official Windows container gave
 // exactly these values (corpus run 39125184978), and the Linux image gives them since MsDyn365Bc.On.Linux PR #127 (before, BC 27 on Linux ended the session with a NullReferenceException).

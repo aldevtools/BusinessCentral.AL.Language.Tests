@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-close-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects table 84180, codeunit 84181 (log), pages 84182 - 84198, test codeunits 84199 and
+// Fixtures used: Probe Observer (69160); own objects table 97050, codeunit 84181 (log), pages 84182 - 84198, test codeunits 84199 and
 //   84200 (writer NCL)
 // local object: the parts' own OnOpenPage, OnFindRecord, OnNextRecord, OnAfterGetRecord and OnNewRecord are under test; the log must
 //   be a SingleInstance codeunit of its own

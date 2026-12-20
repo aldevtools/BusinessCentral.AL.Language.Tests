@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-object
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); SH Trace (codeunit 53001)
-// local object: the host table's OnInsert and OnModify and the host pages' part are under test (tables 78092 and 78093,
-//   log codeunit 78094, pages 78095-78097, test codeunit 78098).
+// local object: the host table's OnInsert and OnModify and the host pages' part are under test (tables 78385 and 78386,
+//   log codeunit 53001, pages 78095-78097, test codeunit 78098).
 // Probe: a TestPage opened with OpenNew on a ListPlus or a Document host whose part has no link (no SubPageLink). A host field
 //   is typed (the SetValue inserts the host, `[H.OnInsert:/;]`), then the first call on the part is Visible(). BC saves the
 //   typed edit at that call: the host table's OnModify runs and the stored host holds the typed name right after it; Close

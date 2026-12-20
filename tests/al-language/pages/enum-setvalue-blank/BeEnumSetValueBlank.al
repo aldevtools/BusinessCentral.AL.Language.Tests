@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-setvalue-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); enums 81150-81152, table 81150, page 81150, codeunit 81150, test codeunit 81160; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); enums 81150, 81152, 94589, table 81150, page 81150, codeunit 81150, test codeunit 81160; SH Trace (codeunit 53001)
 // Probe: written against BC on the corpus CI matrix; every literal asserted below is what that tier produced.
 // Facts: TestPage field SetValue on an Enum control whose value 0 is " " with Caption = ' ' (a space), as on page 113 "Budget"
 //   (control GLAccCategory shows a page variable of Enum "G/L Account Category"; Microsoft's ERM Budget tests 134922/134927 call SetValue(0)).

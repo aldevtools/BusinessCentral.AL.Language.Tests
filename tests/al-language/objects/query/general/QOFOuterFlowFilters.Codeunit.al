@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-query-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); tables 95710-95713 and codeunit 95718 "QOF Seed" (queries/flowfields-filters/QueryOuterFlowKinds.al),
+// Fixtures used: Probe Observer (codeunit 69160); tables 95711-95713, 73140 and codeunit 95718 "QOF Seed" (queries/flowfields-filters/QueryOuterFlowKinds.al),
 //   own queries 95719-95723, test codeunit 95725
 // local object: the FlowField kinds (Sum, Count, Exist, Lookup, ...) and the FlowFilter of a joined table are the subject of the probe; no shared fixture has them
 // Probe: written for al-runner issues 6990 and 6991 (follow-ups to 6174); every literal asserted below is what BC 29.0 produced in corpus CI run 41943930008; 27.5 and 28.5 are checked by the CI matrix.

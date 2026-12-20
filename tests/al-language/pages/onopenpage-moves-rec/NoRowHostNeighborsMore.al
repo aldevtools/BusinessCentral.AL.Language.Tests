@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-openview-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects table 68581, codeunit 68582 (log), pages 68583 - 68594 and 68623 - 68640, test
+// Fixtures used: Probe Observer (69160); own objects table 97050, codeunit 68582 (log), pages 68583 - 68594 and 68623 - 68640, test
 //   codeunit 68641 (writer NRX)
 // local object: the parts' own OnOpenPage, OnFindRecord, OnNextRecord, OnAfterGetRecord, OnAfterGetCurrRecord and OnNewRecord are under
 //   test; the log must be a SingleInstance codeunit of its own

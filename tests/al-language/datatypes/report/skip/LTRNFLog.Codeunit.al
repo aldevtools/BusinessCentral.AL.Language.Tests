@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/reportinstance-skip-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); W3 Dataset (codeunit 67703); own table 96610, codeunit 96611, reports 96612-96613,
+// Fixtures used: Probe Observer (codeunit 69160); W3 Dataset (codeunit 67703); own table 90397, codeunit 96611, reports 96612-96613,
 //   codeunit 96614.
 // Probe: from the code-sweep issue al-runner 7621 (Skip, Break, Quit and UseRequestPage do not check which report asks; PrintOnlyIfDetail
 //   after a nested run). The expected values are what the corpus CI legs (BC 27.5, 28.5, 29.0) returned.

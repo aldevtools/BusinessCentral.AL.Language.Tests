@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-autosplitkey-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-subpageview-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 62610 62611, log codeunit 62612, part pages 62613..62615, host pages; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); own tables 62610 62611, log codeunit 53001, part pages 62613..62615, host pages; SH Trace (codeunit 53001)
 //   62616..62621, test codeunit 62622
 // Probe (values pinned). Area: the line number AutoSplitKey gives a new row of a ListPart that is not read in primary key order.
 //   TpmDelayedInsertAutoSplitKey.al pins the number at the end, between two lines and before the first line of a list in primary key

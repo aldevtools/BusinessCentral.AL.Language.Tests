@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-query-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); tables 71310 71311, query 71312, codeunit 71313 (table 71310 is now shared table 50019 "ALT Shape 19")
+// Fixtures used: Probe Observer (codeunit 69160); tables 71310 71315, query 71312, codeunit 71313 (table 71310 is now shared table 50019 "ALT Shape 19")
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 29 (27 and 28 by CI)
 // Facts: Query column with Method = Sum / Count over a FlowField column of the dataitem table, grouped by another column, with and without a flow filter filter-element. RISKY: own file (a FlowField aggregated in a query may not compile or may raise at Open).

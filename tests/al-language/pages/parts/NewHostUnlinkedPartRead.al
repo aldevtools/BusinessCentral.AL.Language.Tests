@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-object
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); SH Trace (codeunit 53001)
-// local object: the host table's OnInsert and the host pages' parts are under test (tables 78010 and 78011, log codeunit 78012,
+// local object: the host table's OnInsert and the host pages' parts are under test (tables 78010 and 78386, log codeunit 53001,
 //   pages 78013-78016, test codeunit 78017).
 // Probe: a TestPage opened with OpenNew on a host whose part has NO link (no SubPageLink, no SubPageView): does the first
 //   Visible() or Editable() of the part insert the new, unsaved host, as it does for a field-linked part on a Card or Document

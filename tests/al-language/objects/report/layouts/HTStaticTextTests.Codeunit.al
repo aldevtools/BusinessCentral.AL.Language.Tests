@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-howto-report-layout
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); HT S Row, HT Static Rpt, HT Empty Rpt and their Word layouts (HtStaticFixtures.al)
+// Fixtures used: Probe Observer (69160); HT Row, HT Static Rpt, HT Empty Rpt and their Word layouts (HtStaticFixtures.al)
 // Probe: written against the al-runtime-rs ADR-040 amendment of 2026-11-12, Part B section B5 (which fixed text of a Word layout reaches
 //   the Html that Report.SaveAs writes). Each test saves a report as Html into a Temp Blob on a UTF-8 stream, reads it whole and asks
 //   Body.Contains(<marker>) for the markers of one cell. For the characters BC escapes (C10 to C12) the text between two markers is

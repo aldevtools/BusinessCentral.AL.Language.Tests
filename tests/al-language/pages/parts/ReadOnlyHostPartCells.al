@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-editable-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 80777 and 80778, pages 80779 to 80791 and 80793 to 80798, test
+// Fixtures used: Probe Observer (69160); own tables 80777 and 74775, pages 80779 to 80791 and 80793 to 80798, test
 //   codeunit 80792
 // local object: the pages under test (their page types, Editable properties, part controls and code are what the cells
 //   measure) and the tables they show.

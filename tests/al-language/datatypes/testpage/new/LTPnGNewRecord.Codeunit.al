@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-new-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); LT PnG List (70135), LT PnG Card (70134), LT PnG Doc (70137), LT PnG Part (70136), LT PnG Item (70130), LT PnG Head (70131), LT PnG Line (70132), LT PnG Log (70133)
+// Fixtures used: Probe Observer (codeunit 69160); LT PnG List (70135), LT PnG Card (70134), LT PnG Doc (70137), LT PnG Part (70136), LT PnG Item (70130), TRL Pageless (70131), LT PnG Line (70132), LT PnG Log (70133)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed.md rows 77 (NewRecord: filters of a record handed to Page.Run copied onto a new row, primary-key gate, validation of the stamped fields) and 78 (NewRecord: an action saves the current row first, on a part and on a plain page)
 // Facts: control values and trigger log after New() on a page that was handed a filtered record, and whether an action sees a pending new row in the table

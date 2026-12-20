@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-sourcetableview-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); LT P145 Row (74920), LT P145 Log Mgt (74922), LT P145 List A (74923), LT P145 List B (74924)
+// Fixtures used: Probe Observer (codeunit 69160); LT F3 Ord (74920), LT P145 Log Mgt (74922), LT P145 List A (74923), LT P145 List B (74924)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: Page.Run(Page, Rec) on pages with SourceTableView: the filters of the page's Rec per filter group (0 to 3) seen from OnOpenPage, current key, direction and view, and the rows (order) a TestPage handler reads, with no record, an empty record and records that carry filters in several groups, keys and a view
 // Writer SF (al-runtime-rs assumption page-run-record-view-order-applies): SF_ tests on List B and List C (page 89065, P145PageFixtures.al).

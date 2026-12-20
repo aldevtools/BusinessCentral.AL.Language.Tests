@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-setvalue-method
 // Scope: in-scope (Cloud). TestPage; ModalPageHandler with a TestPage.
 // local object: the pages without a source table (controls over array elements, a wizard whose action flips the step variables) are under test
-// Fixtures used: Probe Observer (codeunit 69160); own table 63480, pages 63481 and 63482, test codeunit 63489
+// Fixtures used: Probe Observer (codeunit 69160); own table 92885, pages 63481 and 63482, test codeunit 63489
 // Probe (al-runner issues 7418 and 7432): pages with no source table.
 //   7418: a StandardDialog whose controls are bound to elements of page-variable arrays (Text, Date, Decimal), run modally in lookup mode.
 //   SetValue on the Text element with a Decimal, an Integer, a Boolean, a Date and a Text; on the Date element with a Date; on the Decimal

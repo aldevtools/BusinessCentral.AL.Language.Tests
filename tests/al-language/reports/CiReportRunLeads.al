@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/reportinstance-run-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects of CiReportFixtures.al (84580-84591); Base Application tables G/L Account and Report Layout Selection
+// Fixtures used: Probe Observer (69160); own objects of CiReportFixtures.al (84581-84591, 73140); Base Application tables G/L Account and Report Layout Selection
 // Probe: corpus issue 667 items 129-144 (odd AL behavior leads, reports). Every literal asserted below is what a local BC 29.0.54011.55816 tier produced;
 // 27 and 28 are checked by the corpus CI legs. One test codeunit only: the SingleInstance log 84581 is shared by every report of this folder.
 // Facts: UI and report calls in OnPostReport (microsoft/AL#5938); Run/RunModal/Execute/Print/SaveAs with an Excel layout, also one picked by name

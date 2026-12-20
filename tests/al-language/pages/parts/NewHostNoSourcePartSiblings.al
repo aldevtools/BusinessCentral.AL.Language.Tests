@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); SH Trace (codeunit 53001)
 // local object: the host table's OnInsert and OnModify and the host pages' parts are under test (table 83633, log
-//   codeunit 83634, pages 83327-83343, 83347-83359, 83540-83544, 83635 and 83636, test codeunit 83346; the parts of NewHostNoSourcePart.al and
+//   codeunit 53001, pages 83327-83343, 83347-83359, 83540-83544, 83635 and 83636, test codeunit 83346; the parts of NewHostNoSourcePart.al and
 //   NewHostNoSourcePartFields.al).
 // Probe: round 2 of corpus PR 2162 (NewHostNoSourcePart.al measures TwoParts_*: a ListPlus host on the row OpenNew
 //   opened with the line part next to one part without a SourceTable), asked by the eighth review of al-runner PR 10508:

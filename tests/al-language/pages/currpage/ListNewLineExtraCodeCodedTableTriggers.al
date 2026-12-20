@@ -3,7 +3,7 @@
 // local object: a List page with page code, a Notes part and three CardPart FactBoxes (one enqueues a page background task)
 //   over a table that declares OnInsert and OnDelete, whose table field's OnValidate inserts the page's new line, and the code
 //   around CurrPage.SaveRecord() and CurrPage.Update in the control's OnValidate, are what is under test
-// Fixtures used: own tables 96502, 96503 and 96504, pages 96510 to 96517, codeunits 96505 to 96509, test codeunit 96518; SH Trace 2 (codeunit 53002); SH Trace 3 (codeunit 53003)
+// Fixtures used: own tables 96502, 96503 and 96504, pages 96510 to 96517, codeunits 96506 to 96509, 53002, 53003, test codeunit 96518; SH Trace 2 (codeunit 53002); SH Trace 3 (codeunit 53003)
 // Probe (al-runner issue 8835): the page of ListNewLineExtraCodeCodedPage.al's repro, with a Notes system part, over a table
 //   whose OnInsert sets a field and whose OnDelete deletes the line's detail rows; the SetValue on Name runs the table field's
 //   OnValidate, which inserts the row (Insert(true), an AutoIncrement key field, which runs OnInsert) and two rows of another

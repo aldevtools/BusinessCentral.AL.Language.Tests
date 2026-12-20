@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); SH Trace (codeunit 53001); SH Trace 2 (codeunit 53002); SH Trace 3 (codeunit 53003)
 // local object: the host tables' OnInsert, OnModify and OnRename, the host pages and their part are under test (tables
-//   59300, 59301, 59303-59308 and 59370-59375, log codeunits 59302, 59355-59358 and 59399-59403, pages 59310, 59311,
+//   59300, 78386, 59303-59308 and 59370-59375, log codeunits 59302, 59355-59357, 53001, 53002, 53003 and 59400-59402, 53001, 53002, 53003, pages 59310, 59311,
 //   59320-59349 and 59376-59393, test codeunits 59350-59354 and 59394-59398).
 // Probe: a TestPage host opened with OpenNew whose part has NO link (no SubPageLink, no Provider); a SetValue of a host field
 //   outside the key inserts the host with that field blank and keeps the typed value as an edit. TypedHostPartReadSaves.al

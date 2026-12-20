@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-defaultfieldsvalidation-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained tables 81670 and 81671, log codeunit 81672, xmlports 81673 to 81675, test codeunit 81676; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); self-contained tables 81670 and 81671, log codeunit 53001, xmlports 81673 to 81675, test codeunit 81676; SH Trace (codeunit 53001)
 // Probe: corpus issue 601 item 14. XmlPort DefaultFieldsValidation = true (set explicitly), = false and not set, on an import: which OnValidate
 //   triggers run for a field element without FieldValidate, with FieldValidate = Yes and with FieldValidate = No, in which order, and what a
 //   value that is not in the related table does under each setting.

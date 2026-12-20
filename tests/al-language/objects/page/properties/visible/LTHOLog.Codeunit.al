@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-visible-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 70490 and 70491, log codeunit 70492, part pages 70493 70494 70495,
+// Fixtures used: Probe Observer (codeunit 69160); own tables 64730 and 70491, log codeunit 70492, part pages 70493 70494 70495,
 //   host pages 70496 70497, test codeunit 70498
 // Probe: observe-only. A part that a Visible expression hides and that has no Provider and is no Provider (a FactBox with a SubPageLink on the
 //   host key), on a host page that does have a Provider chain (Lines and Detail, Detail has Provider = Lines) and on a host page that has none.

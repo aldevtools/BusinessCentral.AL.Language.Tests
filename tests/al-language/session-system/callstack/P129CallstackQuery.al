@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/sessioninformation/sessioninformation-callstack-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); table 73292, SingleInstance log 73293 (used only by test codeunit 73295), query 73294
+// Fixtures used: Probe Observer (codeunit 69160); table 90397, SingleInstance log 73293 (used only by test codeunit 73295), query 73294
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: SessionInformation.Callstack read from the OnBeforeOpen trigger of a query that is opened with Query.Open: the frame text for an object of type Query.
 // BC versions: 29 (27 and 28 by CI)

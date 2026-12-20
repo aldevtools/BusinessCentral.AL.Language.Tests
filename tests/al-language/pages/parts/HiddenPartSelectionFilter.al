@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-class
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own table 67556, pages 67557-67559 and 67570, log codeunit 67571, test codeunit 67572; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (69160); own table 67556, pages 67557-67559 and 67570, log codeunit 53001, test codeunit 67572; SH Trace (codeunit 53001)
 // Probe: CurrPage.SetSelectionFilter called by a procedure of a ListPart whose part control is hidden (Visible = false literal, Visible = a Boolean variable that is false, and, for comparison, a visible part). The filter text, the view and the count of the record that receives the selection, for a separate record variable and for Rec of the part (issue 581 item 1).
 // BC versions: 27+
 

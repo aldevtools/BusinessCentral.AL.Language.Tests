@@ -2,8 +2,8 @@
 // Scope: in-scope
 // local object: the view a ListPart's Rec hands by value to a codeunit or table procedure, where its filter group 4 link filter comes
 //   from the host's SubPageLink, is what is under test
-// Fixtures used: Probe Observer (codeunit 69160); own objects 97070..97076 (LT BVP Head, LT BVP Row, LT BVP Log, LT BVP Callee,
-//   LT BVP Head Card, LT BVP Row Part, LT BVP Tests)
+// Fixtures used: Probe Observer (codeunit 69160); own objects 97070..97076 (LT SPNB Header, LT BVP Row, LT BVP Log, LT BVP Callee,
+//   LT SPNB Header Card, LT BVP Row Part, LT BVP Tests)
 // Probe (al-runner issue 8283): the origin of a filter group 4 filter that record/filters/ByValueRecordView.al sets from code
 //   (ByValue_Group4Filter): a ListPart's Rec, whose group 4 filter comes from the host's SubPageLink, handed by value during a
 //   TestPage SetValue on the part. The shape of Base Application's Sales Line.CheckCreditLimit, which hands Rec of the Sales Order

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-setvalue-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); shared table 50016 "ALT Shape 16", page 70256, test codeunit 70257 (log is a SingleInstance codeunit 70258 declared above its single user); SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (69160); shared table 50016 "ALT Shape 16", page 70256, test codeunit 70257 (log is a SingleInstance codeunit 53001 declared above its single user); SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // If it compiles, observe whether the value is set and whether the field's OnValidate ran. The method-call form is in P147SetValueCall.al for comparison.
 // BC versions: 29 (27 and 28 by CI)

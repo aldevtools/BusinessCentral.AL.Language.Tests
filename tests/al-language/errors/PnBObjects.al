@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); this file holds the shared own objects of the PnB probes (tables 70527-70529, report 70530, log codeunits 70572-70574, enum 70532); SH Trace (codeunit 53001); SH Trace 2 (codeunit 53002)
+// Fixtures used: Probe Observer (codeunit 69160); this file holds the shared own objects of the PnB probes (tables 70527-70529, report 70530, log codeunits 53001, 53002, enum 70532); SH Trace (codeunit 53001); SH Trace 2 (codeunit 53002)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Probes-needed rows: none (fixtures only)
 // BC versions: 29 (27 and 28 by CI)

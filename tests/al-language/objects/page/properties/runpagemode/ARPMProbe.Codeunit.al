@@ -2,7 +2,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-runpagemode-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-runobject-property
 // Scope: in-scope
-// Fixtures used: ARPM Row (67014), ARPM Probe (67015), ARPM Card (67016), ARPM Host (67017),
+// Fixtures used: LT BL Wildcard Row (81870), ARPM Probe (67015), ARPM Card (67016), ARPM Host (67017),
 //                Assert (60021) -- and Base Application pages 99000921 "Demand Forecast Names",
 //                99000922 "Demand Forecast Entries", 1340 "Config Templates" and
 //                8618 "Config. Template Header"

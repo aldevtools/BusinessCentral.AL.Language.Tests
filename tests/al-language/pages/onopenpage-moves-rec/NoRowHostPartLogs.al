@@ -1,14 +1,14 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-openview-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects tables 84115 and 84118, codeunits 84116 and 84119 (logs), pages 84117 and 84120 -
+// Fixtures used: Probe Observer (69160); own objects tables 97050 and 75090, codeunits 84116 and 84119 (logs), pages 84117 and 84120 -
 //   84144, test codeunit 84145 (writer NRP)
 // local object: the parts' own OnOpenPage, OnFindRecord, OnNextRecord and OnAfterGetRecord are under test; each log must be a
 //   SingleInstance codeunit of its own, so the parts and logs are copies with own ids
 // Probe: al-runner issue 10655 (PR 10669, review round 5): whether the part and log of OpenFirstRowWhich.al (68773 with log 68771,
 //   Mode API) read on the opens of a host that shows no row as the part and log of NoRowHostCalls.al (67229 with log 67228, OneRow
 //   API) do.
-// Facts: table 84115, codeunit 84116 and page 84117 are table 68770, codeunit 68771 and page 68773 of OpenFirstRowWhich.al line for
-//   line (renamed); table 84118, codeunit 84119 and page 84120 are table 67227, codeunit 67228 and page 67229 of NoRowHostCalls.al
+// Facts: table 97050, codeunit 84116 and page 84117 are table 97050, codeunit 68771 and page 68773 of OpenFirstRowWhich.al line for
+//   line (renamed); table 75090, codeunit 84119 and page 84120 are table 97050, codeunit 67228 and page 67229 of NoRowHostCalls.al
 //   line for line (renamed). Both parts are ListParts over a temporary table whose OnOpenPage inserts R1 alpha, R2 bravo, R3 charlie
 //   and calls Rec.FindFirst() (the OFR log in mode FirstRow, the NRC log with OneRow off), or inserts R1 only and finds nothing (mode
 //   OneRow, OneRow on); OnFindRecord logs F:<Which>=<found>, OnNextRecord N:<steps>=<moved>, OnAfterGetRecord R:<No.>. The OFR log

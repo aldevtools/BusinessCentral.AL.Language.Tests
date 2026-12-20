@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-new-method
 // Scope: in-scope (Cloud). TestPage.New, the page caption.
-// Fixtures used: Probe Observer (69160); own tables 81481 and 81482, pages 81483 to 81488, codeunit 81489
+// Fixtures used: Probe Observer (69160); own tables 92810 and 81482, pages 81483 to 81488, codeunit 81489
 // local object: the pages under test (their page types and captions are what the cells measure) and the tables they show,
 //   one of them with DataCaptionFields.
 // Probe (al-runner issue 10776, out of its slice): the text of the error of a TestPage.New() that the page denies
@@ -10,7 +10,7 @@
 //   NoSourcePageEvents.al, pages without a source table) name only the page. This file varies what the caption of the page
 //   holds, one fact at a time: the page type (Card, Document, List), the row (first, after Next(), an empty table), the
 //   page's Caption property (Card and List), the table's DataCaptionFields, and OpenView instead of OpenEdit.
-//   Table 81481 "LT Y41 GK Row" holds R2, then R1. Each test opens the page, reads its Caption() and "No.", calls New(), reads
+//   Table 92810 "LT Y41 GK Row" holds R2, then R1. Each test opens the page, reads its Caption() and "No.", calls New(), reads
 //   "No." again and closes the page; every call that may raise goes through a TryFunction.
 // Fact: the error of a New() the page denies names the page by the caption Caption() reads at that moment: the page's
 //   Caption property or its name, then " - " and the data caption of the row on a Card or a Document; a List shows no row.

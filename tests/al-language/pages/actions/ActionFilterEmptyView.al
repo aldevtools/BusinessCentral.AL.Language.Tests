@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects table 95427, codeunit 95428 (log), page 95429, test codeunit 95430 (writer r6945); SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (69160); own objects table 91730, codeunit 95428 (log), page 95429, test codeunit 95430 (writer r6945); SH Trace (codeunit 53001)
 // local object: the page's own row triggers and actions are under test; the log must be a SingleInstance codeunit of its own
 // Probe: al-runner issue 6945; written against BC on the corpus CI matrix (27.5, 28.5, 29.0); every literal asserted below is what that tier produced.
 // Facts: an action of a List page (Editable = false, OnAfterGetRecord and OnAfterGetCurrRecord logged) sets a filter on Rec and calls

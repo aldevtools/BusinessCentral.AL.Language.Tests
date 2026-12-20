@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-caption-method
 // Scope: in-scope (Cloud-compatible)
-// Fixtures used: Probe Observer (codeunit 69160); table 75410, page 75419, codeunit 75413 (tests)
+// Fixtures used: Probe Observer (codeunit 69160); table 71248, page 75419, codeunit 75413 (tests)
 // Probe: the page of al-runner issue 8193 (a List that declares its own public Caption(): Text, reads CurrPage.Caption in OnOpenPage and assigns CurrPage.Caption := Caption() + the stored text in OnAfterGetCurrRecord), the shape of Base Application page 5911.
 // Read: CaptionRead (CurrPage.Caption) and CaptionReadParens (CurrPage.Caption()) are stored in OnOpenPage; the test reads TestPage.Caption after
 // the open and after First.

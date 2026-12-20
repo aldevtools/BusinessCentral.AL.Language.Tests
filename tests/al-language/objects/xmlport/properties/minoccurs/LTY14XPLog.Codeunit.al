@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-minoccurs-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained tables 91675-91676, xmlport 91677, codeunits 91678-91679; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); self-contained tables 91675-91676, xmlport 91677, codeunits 91679, 53001; SH Trace (codeunit 53001)
 // Probe: observe probe (writer Y14, 2026-10-31, runtime asks from partner-app triage); every literal asserted below is what the BC service tier produced.
 // Facts: XmlPort export where a table element is LINKED to its parent table element (LinkTable and LinkFields) with MinOccurs = Zero and MaxOccurs = Once:
 //   the XML for a parent with no, one and two child rows (the parent keys are inserted out of order, the child rows of the last parent too), which child row is

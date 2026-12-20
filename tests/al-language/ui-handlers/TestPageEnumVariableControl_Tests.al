@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-modal-page-handler
 // Scope: in-scope
-// Fixtures used: Test Page Enum Var Row (60717), Test Page Enum Var Kind (60718),
+// Fixtures used: PXQ Row (69402), Test Page Enum Var Kind (60718),
 //   Test Page Enum Var Modal (60719), Assert (60021)
 //
 // Page.RunModal() on a page whose layout binds a control to a page GLOBAL VARIABLE of type

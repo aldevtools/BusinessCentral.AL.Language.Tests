@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testpage-overview
 // Scope: in-scope
-// Fixtures used: this file declares the shared fixtures of the PnG probes (tables 70130-70132 and 70300, log codeunit 70133, pages 70134-70149)
+// Fixtures used: this file declares the shared fixtures of the PnG probes (tables 70130, 70132, 60570 and 70300, log codeunit 70133, pages 70134-70149)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 29 (27 and 28 by CI)
 

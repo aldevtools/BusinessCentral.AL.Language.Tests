@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/variant/variant-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own enum 67509, codeunit 67511
+// Fixtures used: Probe Observer (69160); own enum 85420, codeunit 67511
 // Probe: a Variant cannot be compared with = or <> (must-not-compile case 0502), but it can be the subject of a case statement. Whether a case statement over an unassigned Variant matches (or raises on): an enum member (ordinal 0 and 1), the integers 0 and 1, an empty text, false and the zero date; the same for a Variant that holds an enum member (issue 580 item 6).
 // BC versions: 27+
 

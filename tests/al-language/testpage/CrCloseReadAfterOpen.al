@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-close-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); table 89310 "LT SF Day Row" of testpage/PnF06FindListMoves.al; codeunit 89350; SH Trace (codeunit 53001)
-//   (this file) and local copies of the log, day walker and day list of writer WD in that file: codeunits 89351 and 89352, page
+//   (this file) and local copies of the log, day walker and day list of writer WD in that file: codeunits 53001 and 89352, page
 //   89353 (a SingleInstance codeunit is not shared between test codeunits); pages 89355 and 89356, the day list made editable
 //   and the day list positioned by its OnOpenPage
 // Probe: each test asserts what TestPage.Close() reads of a list served by OnFindRecord, OnNextRecord and OnAfterGetRecord (a

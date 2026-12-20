@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-clearall-method
 // Scope: in-scope
 // Fixtures for corpus issue #664 item 113: ClearAll() in a table extension (procedure and field trigger) of "Probe Rb Row" (69527)
-// and in a page extension (procedure and OnOpenPage) of "Probe Ui Card" (68124); codeunit 82362 keeps the OnOpenPage trace. Both compile; the tests in record/ProbeClearAllSetKeyHyperlink.al
+// and in a page extension (procedure and OnOpenPage) of "Probe Ui Card" (68124); codeunit 53002 keeps the OnOpenPage trace. Both compile; the tests in record/ProbeClearAllSetKeyHyperlink.al
 // (codeunit 69532) observe what ClearAll clears there.
 
 tableextension 82360 "LT BO Rb Row Ext" extends "Probe Rb Row"

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-findfirstfield-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained table 73455, page 73456, codeunit 73457
+// Fixtures used: Probe Observer (codeunit 69160), self-contained table 73452, page 73456, codeunit 73457
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: the page control Code and a local Text[30] of the same name; COMPILE RISK: if the local variable wins, the call may not compile (drop this file).
 // BC versions: 29 (27 and 28 by CI)

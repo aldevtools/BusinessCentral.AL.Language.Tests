@@ -4,7 +4,7 @@
 //   Each held kind is a matching value for its own method and a non-matching value for every other method. Not held: a SecurityFiltering
 //   value (not a type a variable can be declared with: AL0134), DotNet, Automation, File, WideChar and DataClassificationType values
 //   (no Cloud declaration); their methods are asked, so only their non-matching side is measured.
-// Fixtures used: Probe Observer (69160); self-contained enum 80605, table 71905, codeunit 71906.
+// Fixtures used: Probe Observer (69160); self-contained enum 80605, table 74288, codeunit 71906.
 // Probe: written for al-runner issue 7963, observed on BC 27.5, 28.5 and 29.0. Every literal asserted below is what BC produced.
 // Facts: <held kind> is the list of the Variant.IsXxx methods that returned true for a Variant holding that value, in the order of
 //   the AllFlags procedure below (an empty text: no method returned true).

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/recordref/recordref-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained codeunit 72561, tables 72562-72564
+// Fixtures used: Probe Observer (codeunit 69160), self-contained codeunit 72561, tables 72562, 72564, 74318
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed rows: "RecordRef.FilterGroup, Option to Enum (issue 23) - `RecordRef.FilterGroup`";
 // "RecordRef.Get(RecordId) on a RecordRef that is not open"; "FindFirst, FindLast, FindSet and Find on an empty set without using the result";

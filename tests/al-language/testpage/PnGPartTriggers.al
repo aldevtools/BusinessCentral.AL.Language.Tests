@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpart/testpart-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); LT PnG Doc (70137), LT PnG Doc Parts (70138), LT PnG Part (70136), LT PnG Doc Close (70140), LT PnG Part Close (70139), LT PnG Head (70131), LT PnG Line (70132), LT PnG Log (70133)
+// Fixtures used: Probe Observer (codeunit 69160); LT PnG Doc (70137), LT PnG Doc Parts (70138), LT PnG Part (70136), LT PnG Doc Close (70140), LT PnG Part Close (70139), TRL Pageless (70131), LT PnG Line (70132), LT PnG Log (70133)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed.md rows 70 (Parts: order of OnInit/OnOpenPage of host and parts, a part's mode, a part whose Visible is false still runs OnInit), 71 (Parts: a part page declaring OnClosePage/OnQueryClosePage, what runs when the host closes) and 73 (Parts: Enabled() / Visible() of a part)
 // Facts: the trigger log of opening and closing a document with parts, Editable() of a part in OpenEdit/OpenView, Enabled()/Visible() of plain, disabled, hidden and read-only part controls

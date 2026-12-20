@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-preservewhitespace-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 93410-93412, xmlports 93413-93417, test codeunit 93418
+// Fixtures used: Probe Observer (69160); own tables 93412, 75200, 90397, xmlports 93413-93417, test codeunit 93418
 // Writer NP4 (NP lane, 2026-10-30). Probe: (1) XmlPort export with PreserveWhiteSpace true and false, with DefaultNamespace + UseDefaultNamespace and without: the exported
 //   text of a text element and a field element holding spaces and a line end (lines joined by |, plus the stream length). (2) A table element nested in a
 //   table element without LinkTable, MinOccurs = Once and MaxOccurs = Once, with 0, 1 and 2 rows in the filter set by OnPreXmlItem.

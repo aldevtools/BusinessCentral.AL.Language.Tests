@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-subpages-overview
 // Scope: in-scope
-// Fixtures used: TPMF Line (60415)
+// Fixtures used: TPRL Line (60415)
 //
 // The subpage for the modal-close part-flush suite: an ordinary editable ListPart over its
 // own source table, declaring NO SubPageLink, so its rowset does not depend on the host

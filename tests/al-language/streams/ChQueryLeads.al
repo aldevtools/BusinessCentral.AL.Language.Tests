@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/query/query-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), Temp Blob (Base Application); own table 84520, queries 84521 and 84522, log codeunit 84523, test codeunit 84524; SH Trace 2 (codeunit 53002)
+// Fixtures used: Probe Observer (codeunit 69160), Temp Blob (Base Application); own table 84520, queries 84521 and 84522, log codeunit 53002, test codeunit 84524; SH Trace 2 (codeunit 53002)
 // Probe: written against BC on the corpus test loop and CI; every literal asserted below is what the tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts (corpus issue 667, items 113, 114 and 116):
 //   Clear: Clear(Query) on a query that is open and partly read, then a new SetRange, Open and Read: the rows the second cycle returns and the filters after Clear.

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpart/testpart-caption-method
 // Scope: in-scope (Cloud). TestPart.Caption of a CardPart that shows a row.
-// Fixtures used: Probe Observer (69160); own tables 81937 to 81939, pages 81940 to 81944, codeunit 81945
+// Fixtures used: Probe Observer (69160); own tables 81939, 81482, 92810, pages 81940 to 81944, codeunit 81945
 // local object: the parts under test (their page types, captions and source tables are what the cells measure) and the tables
 //   they show, one with DataCaptionFields.
 // Probe (found while measuring al-runner issue 10821, corpus PR 2237 OpenEdit_Host_CardPart_New): the caption TestPart.Caption()

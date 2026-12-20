@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-subpagelink-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own enum 74135, tables 74136 and 74137, pages 74138 to 74140, test codeunit 74141
+// Fixtures used: Probe Observer (69160); own enum 86271, tables 74136 and 74137, pages 74138 to 74140, test codeunit 74141
 // Probe: written against BC on CI (no local container); every literal asserted below is what the CI tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: a list part with SourceTableView where(Type = const(B)) and SubPageLink "Document No." = field("No."). The link field is declared before Type,
 //   its TableRelation filters the header on Type (where(Type = field(Type))), and its OnValidate stores the Type it sees in Seen.

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-editable-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own table 78866, pages 78867 to 78882 and 78884 to 78888, test codeunit 78883
+// Fixtures used: Probe Observer (69160); own table 82953, pages 78867 to 78882 and 78884 to 78888, test codeunit 78883
 // local object: the pages under test (their controls, properties and page types are what the cells measure) and the table they show.
 // Probe (al-runner issue 10710): Editable() of a control bound to an element of a page array variable (`field(Cell1; CellData[1])`),
 //   next to a control bound to a plain page variable on the same page, in the same state. The reported shape: a ListPart's

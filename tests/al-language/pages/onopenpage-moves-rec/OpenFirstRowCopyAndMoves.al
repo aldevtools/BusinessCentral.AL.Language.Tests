@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects table 68833, codeunit 68834 (log), pages 68835 - 68848, 68595 and 68596, page
+// Fixtures used: Probe Observer (69160); own objects table 97050, codeunit 68834 (log), pages 68835 - 68848, 68595 and 68596, page
 //   extension 68847, test codeunit 68849 (writer OFC)
 // local object: the pages' own OnOpenPage, OnFindRecord, OnNextRecord and OnAfterGetRecord, a part procedure the host calls and a
 //   page extension's OnOpenPage are under test; the log must be a SingleInstance codeunit of its own

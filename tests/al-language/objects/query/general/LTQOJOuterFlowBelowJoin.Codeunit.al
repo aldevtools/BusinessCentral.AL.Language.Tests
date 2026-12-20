@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-query-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 75087-75090, queries 75091-75096, test codeunit 75097
+// Fixtures used: Probe Observer (codeunit 69160); own tables 75088-75090, 97050, queries 75091-75096, test codeunit 75097
 // local object: the FlowFields (Lookup, Count, Exist) of the third data item of a join chain are the subject of the probe; no shared fixture has them
 // Probe (observe only): al-runner issue 7401 (follow-up to 6990). QueryOuterFlowFilters.al and QueryOuterFlowKinds.al pin a filter() element and a
 //   column over a FlowField of a data item joined directly below the top data item. This probe asks the same one level deeper:

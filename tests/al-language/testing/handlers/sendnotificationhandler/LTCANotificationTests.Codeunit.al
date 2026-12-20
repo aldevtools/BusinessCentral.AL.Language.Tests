@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/attributes/devenv-sendnotificationhandler-attribute
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); log codeunit 84102 (CaObjects.al, used by this codeunit only); SH Trace 2 (codeunit 53002)
+// Fixtures used: Probe Observer (codeunit 69160); log codeunit 53001 (CaObjects.al, used by this codeunit only); SH Trace 2 (codeunit 53002)
 // Settles corpus issue 667 (odd AL behavior leads, part B), item 14: a SendNotificationHandler or RecallNotificationHandler declared with
 // HandlerIsOptional = true lets the test pass when no notification is sent or recalled. The other half of the lead (a handler that is not
 // optional and never runs fails the test with "The following UI handlers were not executed") is a failure of the test itself and cannot be

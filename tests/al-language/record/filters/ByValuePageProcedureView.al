@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods/devenv-passing-parameters
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 97400..97409 (REC BVPage Head, REC BVPage Row, REC BVPage Log,
-//   REC BVPage Callee, REC BVPage Head Card, REC BVPage Row Card Part, REC BVPage Row List Part, REC BVPage Row List,
+// Fixtures used: Probe Observer (codeunit 69160); own objects 97400..97409 (LT SPNB Header, REC BVPage Row, REC BVPage Log,
+//   REC BVPage Callee, LT SPNB Header Card, REC BVPage Row Card Part, REC BVPage Row List Part, REC BVPage Row List,
 //   REC BVPage Journal, REC BVPage Tests)
 // local object: the pages (a CardPart and a ListPart linked by SubPageLink, a List, a Worksheet with a filter group 2 filter set in
 //   OnOpenPage) and their own procedures and triggers that hand Rec by value are what is under test; the table's procedure is the

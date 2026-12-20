@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-visible-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-types-and-layouts
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 75310 75311 75312, part pages 75313 75314, host pages 75315 75316 75317,; SH Trace (codeunit 53001)
-//   codeunit 75318 (the send codeunit), log codeunit 75319, test codeunit 75320
+// Fixtures used: Probe Observer (codeunit 69160); own tables 64730 75311 75312, part pages 75313 75314, host pages 75315 75316 75317,; SH Trace (codeunit 53001)
+//   codeunit 75318 (the send codeunit), log codeunit 53001, test codeunit 75320
 // Probe (al-runner 7922): the journal shape of a workflow status FactBox. The host's OnOpenPage, OnAfterGetCurrRecord and an action all run
 //   ShowStatus := CurrPage.Status.Page.Fill(Rec."No."); the part control has Editable = false, Enabled = false, ShowFilter = false and
 //   Visible = ShowStatus. The action first calls a codeunit that takes the host's Rec (by value, or by var) and inserts the request row

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-subpagelink-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects 90392 - 90396, 90403 (writer UJ)
+// Fixtures used: Probe Observer (69160); own objects 90392, 90394 - 90396, 71248, 90403 (writer UJ)
 // Probe: SubPageLink with const and a qualified enum value ("Enum"::Value) on a card with three parts of one list part page. Part 1 links a
 //   key field that has the same name as its enum type ("LT UJ Src" of enum "LT UJ Src") to const("LT UJ Src"::Resource); part 2 links the same
 //   field to the unqualified const(Header); part 3 links a field with another name ("Alt Src") to const("LT UJ Src"::Item). Does it compile,

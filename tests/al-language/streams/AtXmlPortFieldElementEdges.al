@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-xmlport-schema
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), Temp Blob (System Application); own table 80008, xmlports 80009 and 80010, test codeunit 80011
+// Fixtures used: Probe Observer (codeunit 69160), Temp Blob (System Application); own table 78301, xmlports 80009 and 80010, test codeunit 80011
 // Probe: observed on the corpus CI matrix; every literal asserted below is what the BC service tier produced.
 // Facts: XmlPort field element edges. Export of a fieldelement with an empty value that has a child textelement (with and without a child value);
 // import of a document whose field element lacks the attribute of its fieldattribute (and export of an empty fieldattribute field).

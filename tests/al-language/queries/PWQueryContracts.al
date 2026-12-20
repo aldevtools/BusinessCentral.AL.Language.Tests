@@ -2,7 +2,7 @@
 //  - SqlJoinType = CrossJoin with a DataItemLink: settled by the compiler (AL0365), no runtime probe
 //  - DataItemTableFilter forms other than filter('>=2')
 //  - several grouped columns with no OrderBy: the output order when the grouping columns do / do not start with the root key
-// Fixtures: tables 69753 / 69754 / 69755, queries 69756..69759, codeunit 69760.
+// Fixtures: tables 74880 / 69754 / 69755, queries 69756..69759, codeunit 69760.
 
 table 69754 "PW Q B"
 {

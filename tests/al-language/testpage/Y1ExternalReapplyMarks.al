@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-gotorecord-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects 90920 - 90926 (writer Y1)
+// Fixtures used: Probe Observer (69160); own objects 90920, 90922 - 90926, 91721 (writer Y1)
 // Probe: written against SaaS BC 29 and the corpus CI matrix; every literal asserted below is what the BC service tier produced.
 // Facts: al-runner issue 6288 (follow-up to 6139). A Worksheet with a ListPart (SubPageLink on Id), OnAfterGetRecord and OnAfterGetCurrRecord.
 //   A tile's OnDrillDown marks the rows with Flag = true (rows 1 and 2 of 1..3), turns MarkedOnly on and calls CurrPage.Update(false).

@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-delayedinsert-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-autosplitkey-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 62630 62631, log codeunit 62632, part pages 62633..62637, host pages; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); own tables 62630 62631, log codeunit 53001, part pages 62633..62637, host pages; SH Trace (codeunit 53001)
 //   62638..62642, test codeunit 62643
 // Probe: observe-only. Area: SetValue on a control over a page variable on a new row of a ListPart, crossed with DelayedInsert,
 //   AutoSplitKey and PopulateAllFields. QiRowPageVar.al pins what such a control shows on stored rows and on a new row of a plain

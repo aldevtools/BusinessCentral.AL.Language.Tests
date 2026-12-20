@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-object
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); SH Trace (codeunit 53001)
-// local object: the host table's OnInsert, the host pages' parts and the page triggers are under test (tables 78018 and 78019,
-//   log codeunit 78020, pages 78021-78029, 78033, 78035 and 78036, test codeunit 78034).
+// local object: the host table's OnInsert, the host pages' parts and the page triggers are under test (tables 78385 and 78386,
+//   log codeunit 53001, pages 78021-78029, 78033, 78035 and 78036, test codeunit 78034).
 // Probe: a TestPage opened with OpenNew on a host whose part has NO link (no SubPageLink): which first calls on the part insert
 //   the new, unsaved host, and what runs then. NewHostUnlinkedPartRead.al (codeunit 78017) measures Visible() of the part on a
 //   ListPlus, a Card and a Document host and Editable() on a ListPlus host (`read_log = [H.OnInsert:;]`, 1 host row). This file

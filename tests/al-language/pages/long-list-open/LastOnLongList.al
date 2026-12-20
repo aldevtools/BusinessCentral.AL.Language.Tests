@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-last-method
 // Scope: in-scope (Cloud). TestPage; ModalPageHandler with a TestPage.
 // local object: the row count against the client's window of rows, the lookup mode and the tree repeater are what is under test
-// Fixtures used: Probe Observer (codeunit 69160); own table 63430, log codeunit 63431, pages 63432 and 63433, test codeunit 63439
+// Fixtures used: Probe Observer (codeunit 69160); own table 92270, log codeunit 63431, pages 63432 and 63433, test codeunit 63439
 // Probe (al-runner issues 7475 and 7421): lists that hold more rows than the test client reads when the page opens.
 //   7475: TestPage.Last() on a list of 41, 61 and 100 rows: opened with OpenView and OpenEdit, run modally from a Page variable with
 //   Editable(false) and LookupMode(true) (then GetRecord), and with Page.RunModal(Page::X, Rec). The reading is the result of Last(), the row

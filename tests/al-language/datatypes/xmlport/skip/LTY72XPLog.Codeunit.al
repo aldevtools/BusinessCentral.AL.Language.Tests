@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/xmlport/xmlport-skip-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); log table 93240 (Y61Log.al) where logs are read; own objects: table 93866; codeunit 93860,93861; xmlport 93850,93851,93852; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); log table 93240 (Y61Log.al) where logs are read; own objects: table 73140; codeunit 93860,93861; xmlport 93850,93851,93852; SH Trace (codeunit 53001)
 // Probe: written against BC on the corpus CI matrix (27.5, 28.5, 29.0); every literal asserted below is what that tier produced.
 // Facts: XmlPort export shapes of e-invoice ports (namespaces with the empty default prefix and two prefixes, a root table element over
 //   Integer with MaxOccurs = Once). Family A: a text element with a value and a text attribute whose OnBeforePassVariable skips when

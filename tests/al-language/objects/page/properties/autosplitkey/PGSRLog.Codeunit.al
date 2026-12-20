@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-autosplitkey-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-subpageview-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 62690 62691 62697, log codeunit 62692, part pages 62693 62698, host pages; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); own tables 62610 62691 62697, log codeunit 53001, part pages 62693 62698, host pages; SH Trace (codeunit 53001)
 //   62694 62695 62735, test codeunit 62696
 // Probe: observe-only. Area: the line number AutoSplitKey gives a new row of a ListPart whose SubPageView sorts by a secondary key, in the
 //   shapes PartSplitKeyOtherSortKey.al does not measure (al-runner issue 7402):

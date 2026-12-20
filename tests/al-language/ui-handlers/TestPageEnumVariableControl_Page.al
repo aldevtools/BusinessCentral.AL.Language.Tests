@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-modal-page-handler
 // Scope: in-scope
-// Fixtures used: Test Page Enum Var Row (60717), Test Page Enum Var Kind (60718)
+// Fixtures used: PXQ Row (69402), Test Page Enum Var Kind (60718)
 //
 // A modal list page whose selector binds to a page GLOBAL VARIABLE of type Enum (as opposed
 // to Option — see TestPageVariableControl_Page.al / TestPageModalHandler_ModalVarsPage.al for

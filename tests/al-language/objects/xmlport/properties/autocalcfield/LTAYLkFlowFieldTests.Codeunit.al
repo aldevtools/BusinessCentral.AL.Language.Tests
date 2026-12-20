@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-autocalcfield-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 80510-80511, xmlports 80512-80513, codeunit 80514
+// Fixtures used: Probe Observer (69160); own tables 80511, 95713, xmlports 80512-80513, codeunit 80514
 // Probe: observe probe; every literal asserted below is what the corpus CI service tiers produced.
 // Facts: an Xml XmlPort with a fieldelement over a Lookup FlowField: the exported text with AutoCalcField default (true) and false, each with and
 // without CalcFields on the row in OnAfterGetRecord; an import of the same element: the value the row holds in OnBeforeInsertRecord, the run of

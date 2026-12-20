@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 75370, pages 75371 75372 75373, log codeunit 75374, test codeunit 75375; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); own table 75370, pages 75371 75372 75373, log codeunit 53001, test codeunit 75375; SH Trace (codeunit 53001)
 // Probe (al-runner 7645): what a TestPage variable carries into its second open. Each test reaches a state on the first open (an action
 //   ran; a save failed in the table's OnModify; a save was aborted by OnModifyRecord returning false; a control bound to a page variable
 //   on a page without a source table was set; a row of a temporary list was deleted under the cursor), closes the page, opens the same

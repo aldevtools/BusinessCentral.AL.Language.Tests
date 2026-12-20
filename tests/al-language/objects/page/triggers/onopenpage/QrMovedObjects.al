@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onopenpage-page-trigger
 // Scope: in-scope
-// Fixtures used: own objects 87260 - 87265 (writer QR); tests in QrMovedTests.al (codeunit 87266)
+// Fixtures used: own objects 87261 - 87265, 89094 (writer QR); tests in QrMovedTests.al (codeunit 87266)
 // Probe: observed on the corpus CI matrix; every literal asserted is what the BC service tier produced.
 // Objects: a table with rows A, B, C, D (Name sorts them the other way round), a Card and a List page on it and a Card and a List page on a
 //   temporary source (SourceTableTemporary; OnOpenPage inserts A..D itself, which leaves Rec on D). No page declares OnFindRecord or

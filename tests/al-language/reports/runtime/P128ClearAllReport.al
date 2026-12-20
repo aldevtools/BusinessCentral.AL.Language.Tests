@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-clearall-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained table 73159, report 73160, log 73161 (SingleInstance, used only by test codeunit 73162), test codeunit 73162
+// Fixtures used: Probe Observer (codeunit 69160), self-contained table 74880, report 73160, log 73161 (SingleInstance, used only by test codeunit 73162), test codeunit 73162
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: ClearAll() called inside a report: in OnPreReport, in OnAfterGetRecord of the second row, in OnPostReport. What it resets of the report's globals (Integer, Text, Boolean, Decimal,
 // a List, a global Record with a filter, the data item's record with its filters) and how the data item loop continues. Codeunits and pages are pinned in record/ProbeClearAllSetKeyHyperlink.al.

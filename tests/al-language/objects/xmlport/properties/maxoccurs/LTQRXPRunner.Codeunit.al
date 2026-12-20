@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-maxoccurs-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 87275, 87276, 93805, xmlport 87277, runner codeunit 87278, test codeunit 87280 (writer QR); writer QS: tests QS_TextAttr_* on table 87360, xmlport 87361, runner 87362 (QsXpTextAttrObjects.al)
+// Fixtures used: Probe Observer (69160); own tables 97050, 87276, 93805, xmlport 87277, runner codeunit 87278, test codeunit 87280 (writer QR); writer QS: tests QS_TextAttr_* on table 87360, xmlport 87361, runner 87362 (QsXpTextAttrObjects.al)
 // Writer TO: tests TO_* on table 90000, xmlports 90001-90003, runner 90004 (ToXpTextInTableObjects.al): a text element below a table element, with only text attributes or with content.
 // Writer TP: tests TP_* on tables 90020-90021, xmlports 90022-90023, runner 90024 (TpXpNestedObjects.al): a text element with one text attribute
 //   below a text element below a table element; an optional text element holding an unlinked temporary table element.
@@ -13,7 +13,7 @@
 //   a SourceTableView WHERE, OnPreXmlItem and OnAfterGetRecord three levels below a temporary reply table element (LinkTable without
 //   LinkFields); a text element with text attributes and a nested optional text element over an unlinked temporary table element; a
 //   second Import on one instance; an optional unlinked table element without rows.
-// Writer TU: tests TU_* on tables 90120-90125 and xmlports 90126-90129 (TuXpObjects.al), observed on the BC 29.0 SaaS sandbox (two runs, same
+// Writer TU: tests TU_* on tables 90120-90123, 90125, 90397 and xmlports 90126-90129 (TuXpObjects.al), observed on the BC 29.0 SaaS sandbox (two runs, same
 //   values). LinkTable without LinkFields (90126 MaxOccurs = Once, 90127 Unbounded): every pass of the child element starts from the
 //   SourceTableView key (or the primary key without a view), ascending; a SetCurrentKey, Ascending(false) or Reset done in OnPreXmlItem at one
 //   pass does not carry to the next pass. Nested table elements without LinkTable over real (90128) or temporary (90129) tables: each pass

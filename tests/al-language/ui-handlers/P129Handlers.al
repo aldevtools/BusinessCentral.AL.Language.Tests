@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-modalpagehandler-attribute
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); table 73260, SingleInstance log 73261 (used only by test codeunit 73264), pages 73262 (list) and 73263 (card)
+// Fixtures used: Probe Observer (codeunit 69160); table 73140, SingleInstance log 73261 (used only by test codeunit 73264), pages 73262 (list) and 73263 (card)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: (1) a [ModalPageHandler] whose first parameter is a Page (not a TestPage) for a page that declares OnInit, OnOpenPage, OnAfterGetRecord, OnAfterGetCurrRecord, OnQueryClosePage and OnClosePage:
 // which of those triggers run, in which order, relative to the handler, and what Page.RunModal answers; the same page with a TestPage handler.

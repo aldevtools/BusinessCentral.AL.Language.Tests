@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-xmlport-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 93619-93621, codeunit 53001 (log), xmlports 93623-93624, codeunit 93625 (writer Y67); SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); own tables 93620-93621, 92810, codeunit 53001 (log), xmlports 93623-93624, codeunit 93625 (writer Y67); SH Trace (codeunit 53001)
 // Probe: EXPORT of a text element with content inside a table element, in the shape of a SOAP-style response: a table element
 //   (MinOccurs = Zero, MaxOccurs = Unbounded) that holds a text attribute, a text element with its own trigger, and a text element
 //   (MaxOccurs = Once, MinOccurs = Zero) that holds field elements with text attributes, text elements with text attributes and

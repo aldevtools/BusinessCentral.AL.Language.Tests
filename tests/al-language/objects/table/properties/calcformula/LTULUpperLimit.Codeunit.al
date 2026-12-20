@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-calcformula-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); tables 67178, 67179
+// Fixtures used: Probe Observer (69160); tables 67178, 78005
 // Probe: a Sum FlowField with `Date = field(upperlimit(F))` where the date flow filter F holds ONE value, set by SetFilter(F, Format(d)), SetFilter(F, '..d'),
 // SetFilter(F, '<=d'), SetRange(F, d), SetRange(F, 0D, d), SetRange(F, d, 0D), an open lower bound 'd..' and an empty filter: which detail rows are counted.
 // The existing upperlimit probes (CFF Header) use a range. Settles: upperlimit-of-a-single-value. Object ids 67178 - 67180.

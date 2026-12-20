@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Objects for the PYD_ import tests in AyXmlPortLookupFlowField.al (writer PY-D, 2026-10-20): an import into field elements bound to Exist,
 // Min, Max, Average, Lookup and Count FlowFields, as Xml, VariableText and FixedText, with OnAfterAssignField on every FlowField element.
-// Uses LT AY Lk Master (80510) and LT XpFS Detail (72822). Object ids 85223-85226. Not a test codeunit file.
+// Uses QOF Ref (95713) and LT XpFS Detail (72822). Object ids 85223-85226. Not a test codeunit file.
 
 table 85223 "LT PYD Xp FF Row"
 {

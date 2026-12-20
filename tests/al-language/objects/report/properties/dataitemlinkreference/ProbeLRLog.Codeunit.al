@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-dataitemlinkreference-property
 // Scope: in-scope
-// Fixtures used: shared Assert (60021); self-contained tables 69060 and 69061, report 69062, codeunits 69063 (log) and 69064 (tests); SH Trace (codeunit 53001)
+// Fixtures used: shared Assert (60021); self-contained tables 69060 and 69061, report 69062, codeunits 53001 (log) and 69064 (tests); SH Trace (codeunit 53001)
 // Probe: written against a real BC 27.5 service tier; every literal below is what that tier
 // produced. Other BC versions were not measured.
 //

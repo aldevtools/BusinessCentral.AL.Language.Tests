@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); SH Trace (codeunit 53001)
 // local object: the host table's OnInsert and OnModify and the host pages' parts are under test (tables 78385 and 78386,
-//   log codeunit 78387, pages 78388-78398, test codeunit 78399).
+//   log codeunit 53001, pages 78388-78398, test codeunit 78399).
 // Probe: a TestPage host whose part has NO link (no SubPageLink) and whose part page has NO SourceTable, on a new, unsaved
 //   host row. NewHostUnlinkedPartRead.al (corpus PR 2042), NewHostUnlinkedPartShapes.al (corpus PR 2048) and
 //   NewHostUnlinkedPartRoutes.al (corpus PR 2062) measure that the first Visible() of a part without a link, whose page

@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-visible-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-types-and-layouts
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 64700 64701 64702, log codeunit 64703, part pages 64704 64705 64706,
+// Fixtures used: Probe Observer (codeunit 69160); own tables 64730 75311 70491, log codeunit 64703, part pages 64704 64705 64706,
 //   host pages 64707..64711, test codeunit 64712
 // Probe (values from the CI runs on BC 27.5, 28.5 and 29.0, the same on all three). Area: the triggers of a FactBox part that a Visible expression hides, with no Provider (not in a Provider chain),
 //   on host page types that HiddenPartExtensionVariable.al and HiddenPartOutsideChain.al do not cover. Those files pin a hidden CardPart

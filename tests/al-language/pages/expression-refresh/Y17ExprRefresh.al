@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-visible-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects 91750 - 91760 (writer Y17a)
+// Fixtures used: Probe Observer (69160); own objects 91751 - 91760, 92810 (writer Y17a)
 // Probe: written against SaaS BC 29 and the corpus CI matrix; every literal asserted below is what the BC service tier produced.
 // Facts: gap cycle 1, gap G2. An expression control over a field of a page-global record (TotalLine.Amount, the Sales Invoice
 //   Subform shape) in a linked ListPart, and a function control in a Worksheet over a temporary table (the Item Tracking Lines

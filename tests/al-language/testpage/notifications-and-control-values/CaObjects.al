@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-pages
 // Scope: in-scope
 // Fixtures for the probes of corpus issue 667 (odd AL behavior leads, part B: pages), items 1 to 16 (writer CA):
-// table 84100, log codeunits 84101 (CaTestPageTests.al only) and 84102 (CaNotificationTests.al only), pages 84100-84103. The tests are in CaTestPageTests.al (84110) and CaNotificationTests.al (84111).
+// table 84100, log codeunits 53001 (CaTestPageTests.al only) and 53001 (CaNotificationTests.al only), pages 84100-84103. The tests are in CaTestPageTests.al (84110) and CaNotificationTests.al (84111).
 
 table 84100 "LT CA Row"
 {

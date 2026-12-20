@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/xmlport/xmlport-break-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own table 80515, xmlports 80516-80517, codeunit 80518
+// Fixtures used: Probe Observer (69160); own table 73140, xmlports 80516-80517, codeunit 80518
 // Probe: observe probe; every literal asserted below is what the corpus CI service tiers produced.
 // Facts: currXMLport.Break, BreakUnbound and Quit called from a procedure that a trigger calls, with a statement after the call in the procedure and in
 // the trigger: in the import triggers OnPreXmlPort, OnAfterAssignVariable, OnAfterInitRecord, OnAfterAssignField, OnBeforeInsertRecord and

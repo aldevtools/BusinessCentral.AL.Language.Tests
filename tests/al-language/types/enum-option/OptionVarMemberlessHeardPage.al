@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/option/option-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 79040..79049 and 79065..79069 (OVHP Row, OVHP Card, OVHP Subscribers,
+// Fixtures used: Probe Observer (codeunit 69160); own objects 79040..79049 and 79065..79069 (LT UJ Bg Row, OVHP Card, OVHP Subscribers,
 //   OVHP Page Publisher Tests, OVHP Manual Subscribers, OVHP Load, OVHP Amount Type, OVHP Load Subscribers,
 //   OVHP Manual Card, OVHP Manual Card Subscribers, OVHP Page Route Tests, OVHP Action Card, OVHP Action Card Subscribers,
 //   OVHP More Card, OVHP More Card Subscribers)

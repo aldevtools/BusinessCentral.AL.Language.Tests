@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-linktable-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects: tables 95350-95351, codeunit 95352 (log), xmlport 95353, test codeunit 95354; SH Trace (codeunit 53001); SH Trace 2 (codeunit 53002)
+// Fixtures used: Probe Observer (codeunit 69160); own objects: tables 95350-95351, codeunit 53001, 53002 (log), xmlport 95353, test codeunit 95354; SH Trace (codeunit 53001); SH Trace 2 (codeunit 53002)
 // Probe: al-runner issue 6924 (a partner app's XmlPort whose line table element names, in LinkTable, a header table element that is
 //   its preceding sibling, not an element above it). An Xml port Root > TransportHeader, TransportLine with
 //   LinkTable = TransportHeader and LinkFields "Doc No." = field("No."). Questions: does it compile; which lines an export writes

@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-saverecord-method
 // Scope: in-scope
 // local object: the page triggers of the part, its field triggers and two page extensions are what is under test
-// Fixtures used: Probe Observer (codeunit 69160); own tables 76730 and 76731, log codeunit 76732, pages 76733 and 76734, page extensions
+// Fixtures used: Probe Observer (codeunit 69160); own tables 92810 and 76731, log codeunit 76732, pages 76733 and 76734, page extensions
 //   76735 and 76736, test codeunit 76737
 // Probe (al-runner issues 7403 and 6924): what xRec a page extension's OnAfterValidate reads after a row is stored inside a control
 //   validation, on a ListPart (AutoSplitKey, DelayedInsert) of a Document page when the PART HAS PAGE TRIGGERS (OnAfterGetRecord,

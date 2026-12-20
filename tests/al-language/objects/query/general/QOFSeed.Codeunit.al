@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-query-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 95710-95713, queries 95714-95717, test codeunit 95724
+// Fixtures used: Probe Observer (codeunit 69160); own tables 95711-95713, 73140, queries 95714-95717, test codeunit 95724
 // local object: the FlowField kinds (Sum, negative Sum, Count, Exist, Min, Max, Average, Lookup) and the FlowFilter of a joined table are the subject of the probe; no shared fixture has them
 // Probe: written for al-runner issues 6988 and 6989 (follow-ups to 6174); every literal asserted below is what BC 29.0 produced in corpus CI run 41943930008; 27.5 and 28.5 are checked by the CI matrix.
 // Facts: a plain query column over a FlowField of the JOINED data item, for every FlowField kind (Sum, negative Sum, Count, Exist, Min,

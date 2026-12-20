@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-runpagelink-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-subpagelink-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 62660 62661, codeunit 62662, pages 62663..62665, test codeunit 62666
+// Fixtures used: Probe Observer (codeunit 69160); own tables 62610 62661, codeunit 62662, pages 62663..62665, test codeunit 62666
 // Probe: observe-only. Area: the record methods on a by-value copy of Rec (a Record parameter without var) of a page that is
 //   filtered by a link. R7138RunPageLinkCopyGet.al pins, for a list an action opened through RunPageLink, that the copy made in
 //   OnAfterGetCurrRecord carries Rec's fields and no link filter (GetFilters, Count, Get). Not pinned (al-runner issue 7444): the

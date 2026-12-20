@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-showastree-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 62700 62701, log codeunit 62702, part pages 62703..62709, host pages
+// Fixtures used: Probe Observer (codeunit 69160); own tables 62630 62701, log codeunit 62702, part pages 62703..62709, host pages
 //   62710..62716, test codeunit 62717
 // Probe: observe-only. Area: a value typed on the row a part's own action inserted and moved Rec to, when the control's OnValidate
 //   runs CurrPage.Update(false) (al-runner issue 6889). R6889RealShape.al pins that BC keeps the typed value only when the repeater

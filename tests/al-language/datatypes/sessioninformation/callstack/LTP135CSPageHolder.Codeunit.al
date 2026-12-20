@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/sessioninformation/sessioninformation-callstack-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained table 74282, codeunits 74283 (holder), 74285 (subscribers), 74286 (tests), page 74284
+// Fixtures used: Probe Observer (codeunit 69160); self-contained table 73140, codeunits 74283 (holder), 74285 (subscribers), 74286 (tests), page 74284
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // RISKY: the subscribers of the platform page events OnOpenPageEvent, OnAfterGetRecordEvent and OnAfterGetCurrRecordEvent may not compile; if so drop codeunit 74285 and the tests that read them.
 // Settles (issue 135, reasons 20-21): "SessionInformation.Callstack with a frame whose format is not pinned (an event of a table, page or the platform, ...)".

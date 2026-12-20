@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-sourcetableview-property
 // Scope: in-scope
-// Fixtures used: own pages 87365 - 87374 and log codeunit 87375 (writer QS) on table 87260 (QrMovedObjects.al); tests QS_* in QrMovedTests.al
+// Fixtures used: own pages 87365 - 87374 and log codeunit 87375 (writer QS) on table 89094 (QrMovedObjects.al); tests QS_* in QrMovedTests.al
 //   (codeunit 87266)
 // Probe: observed on the corpus CI matrix; every literal asserted in the QS_* tests is what the BC service tier produced.
 // Objects: a Card and a List page for each of five SourceTableViews on the QR table (rows A 'delta', B 'charlie', C 'bravo', D 'alpha'):

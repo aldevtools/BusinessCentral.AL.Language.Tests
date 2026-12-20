@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); SH Trace (codeunit 53001)
 // local object: the host table's OnInsert and OnModify, the host pages (their type, the area of their part) and their part are under
-//   test (tables 62940, 62941, log codeunit 62942, pages 62943-62949, test codeunit 62950: one test codeunit, as the log codeunit is
+//   test (tables 62940, 62941, log codeunit 53001, pages 62943-62949, test codeunit 62950: one test codeunit, as the log codeunit is
 //   SingleInstance).
 // Probe: a TestPage host (ListPlus, Card or Document) holds an unsaved edit of its stored row, and the test makes the first call on
 //   its one part, which is linked to the host's key by SubPageLink. Is the edit saved at that call (the host table's OnModify) or only

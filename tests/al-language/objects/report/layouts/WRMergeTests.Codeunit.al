@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-howto-report-layout
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); tables WR Head and WR Line, reports 91110-91126, report extension 91127, the Wr*.docx layouts and WR Helper
+// Fixtures used: Probe Observer (69160); tables LT P170 Flow Item and WR Line, reports 91110-91126, report extension 91127, the Wr*.docx layouts and WR Helper
 //   (codeunit 91139) of WrFixtures.al
 // Probe: written for the al-runtime-rs ADR-040 amendment of 2026-11-13b (Word layouts rendered by BC's own merger). Each test seeds its rows, saves a
 //   report with a hand-made Word layout through Report.SaveAs into a Temp Blob, and reads back what AL code can see: whether the save completed, what

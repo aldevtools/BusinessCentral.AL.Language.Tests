@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-query-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 71939, queries 71940 and 71942
+// Fixtures used: Probe Observer (codeunit 69160); own table 71924, queries 71940 and 71942
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: what an open grouped (aggregated) query hands out when the table it reads is inserted into, modified or deleted from between two Read calls; the same with a plain query for contrast.
 // BC versions: 29 (27 and 28 by CI)

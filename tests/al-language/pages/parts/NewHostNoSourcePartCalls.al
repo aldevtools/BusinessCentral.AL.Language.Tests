@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); SH Trace (codeunit 53001)
 // local object: the host table's OnInsert and OnModify and the host pages' parts are under test (table 83623, log
-//   codeunit 83624, pages 83303-83308 and 83625-83630, test codeunit 83344; the parts of NewHostNoSourcePart.al).
+//   codeunit 53001, pages 83303-83308 and 83625-83630, test codeunit 83344; the parts of NewHostNoSourcePart.al).
 // Probe: round 2 of corpus PR 2162 (NewHostNoSourcePart.al measures Visible() of the part and Value() of its field),
 //   asked by the eighth review of al-runner PR 10508. A part without a link whose page has NO SourceTable, on a new,
 //   unsaved host row of a ListPlus, a Card and a Document host, in the content and in the FactBoxes, on the row OpenNew

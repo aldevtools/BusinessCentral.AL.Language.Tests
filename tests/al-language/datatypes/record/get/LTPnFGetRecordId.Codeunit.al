@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-get-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained tables 73882 and 73883, codeunit 73884
+// Fixtures used: Probe Observer (codeunit 69160), self-contained tables 73882 and 63400, codeunit 73884
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed row: "Record.Get(RecordId)" (Tests-SCM round 2)
 // Facts: Record.Get(RecordId) on an existing row, on a missing row (result used and unused), with a RecordId of another table, with an empty RecordId and with a RecordId whose key has another shape

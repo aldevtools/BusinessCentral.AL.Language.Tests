@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-query-object-data-item-link
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), own tables 70750 to 70752, queries 70753 to 70758, test codeunit 70759
+// Fixtures used: Probe Observer (codeunit 69160), own tables 70750, 70752, 71179, queries 70753 to 70758, test codeunit 70759
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: three-level query A > B > C where the leaf DataItemLink names a field of the parent B and a field of the grandparent A in one link: rows, count and columns per SqlJoinType combination (Inner, LeftOuter)
 // BC versions: 29 (27 and 28 by CI)

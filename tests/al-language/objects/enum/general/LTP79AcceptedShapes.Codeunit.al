@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-extensible-enums
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), enum 73945 (P79Enums.al), enums 74181-74183, test codeunit 74180
+// Fixtures used: Probe Observer (codeunit 69160), enum 73945 (P79Enums.al), enums 74182-74183, 84701, test codeunit 74180
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: Enum from Integer/BigInteger, Integer/BigInteger from Enum, E + 1, Integer to Enum parameter, E = Integer, comparison of two different enum types
 // BC versions: 29 (27 and 28 by CI)

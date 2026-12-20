@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-subpages-overview
 // Scope: in-scope
-// Fixtures used: TPMF Line (60415), TPMF Head (60416), TPMF Part (60417), TPMF Card (60418),
+// Fixtures used: TPRL Line (60463), TPMF Head (60416), TPMF Part (60417), TPMF Card (60418),
 //                Assert (60021)
 //
 // WHAT THIS SUITE MEASURES, AND WHY IT EXISTS

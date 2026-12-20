@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onopenpage-page-trigger
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); from testpage/PnF06FindListMoves.al the tables "LT SF Day Row" (89310, temporary) and
-//   "LT SF Day Host" (89311); own tables 71976 and 71909, pages 71977 to 71983, 71985 to 71987, 71990, 71991, 71910 to 71920,
+//   "LT SF Day Host" (89311); own tables 71976 and 73035, pages 71977 to 71983, 71985 to 71987, 71990, 71991, 71910 to 71920,
 //   71992 and 71993, page extension 71984, codeunit 71989 (a copy of the walker of pages/parts/PartOpenReadsTwiceOpenPage.al), test
 //   codeunit 71988
 // local object: where a part opens when its OnOpenPage leaves Rec on a row other than the first of its view.

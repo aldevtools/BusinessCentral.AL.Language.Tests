@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-openview-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects table 68787, codeunit 68788 (log), pages 68789 - 68798, test codeunit 68799 (writer NRH)
+// Fixtures used: Probe Observer (69160); own objects table 97050, codeunit 68788 (log), pages 68789 - 68798, test codeunit 68799 (writer NRH)
 // local object: the parts' own OnOpenPage, OnFindRecord, OnNextRecord, OnAfterGetRecord and OnNewRecord are under test; the log must be a
 //   SingleInstance codeunit of its own
 // Probe: al-runner issue 10655: the neighbors of OpenFirstRowWhich.al HostNoRow_OpenView_PartFirstRow, a host

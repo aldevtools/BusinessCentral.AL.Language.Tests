@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-runpagemode-property
 // Scope: in-scope (Cloud). Page actions, TestPage.
-// Fixtures used: Probe Observer (69160); own table 81460, pages 81461 to 81476 and 81480, page extension 81479, codeunits; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (69160); own table 92810, pages 81461 to 81476 and 81480, page extension 81479, codeunits; SH Trace (codeunit 53001)
 //   81477 (a SingleInstance trigger log) and 81478
 // local object: the pages under test (their page types, properties, triggers and extensions are what the cells measure), the
 //   launcher pages whose actions run them, the table they show and the log their triggers write to.
@@ -18,7 +18,7 @@
 //   - the route: a PageHandler instead of TestPage.Trap;
 //   - the calls after the open: SetValue then Close (with and without the trigger log), New(), Caption;
 //   - controls beside them: a Worksheet without the property, OpenEdit of the same Card (New(), Caption, an empty table).
-//   Table 81460 "LT Y41 GK Row" holds R2, then R1 (the first row by key is not the first one inserted). Each test opens the
+//   Table 92810 "LT Y41 GK Row" holds R2, then R1 (the first row by key is not the first one inserted). Each test opens the
 //   launcher with OpenEdit, invokes the action, reads what its steps name ("No.", Name, Editable() of "No." and of the page,
 //   Next() and "No." after it), closes the page and the launcher and counts the table's rows; every call that may raise goes
 //   through a TryFunction, so an error is recorded and the test goes on. The action that opens the temporary Card and the

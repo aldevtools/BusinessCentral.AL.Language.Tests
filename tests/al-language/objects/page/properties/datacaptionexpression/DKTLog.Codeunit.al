@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-datacaptionexpression-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 77610-77643 (DKT Entry, DKT Log, DKT Mgt, DKT Mgt SI, 29 DKT pages, DKT Tests)
+// Fixtures used: Probe Observer (codeunit 69160); own objects 77610-77643 (DKO Entry, DKT Log, DKT Mgt, DKT Mgt SI, 29 DKT pages, DKT Tests)
 // Probe: for al-runner's data caption at the open of a Worksheet (the cells next to DataCaptionKeptOpen.al). The same two opens as
 //   there, on pages with other trigger sets, plus four variations of the modal open:
 //   Shape N: a Page variable's own procedure (SetDoc), then Run(), caught by a TestPage Trap; the expression is a page procedure

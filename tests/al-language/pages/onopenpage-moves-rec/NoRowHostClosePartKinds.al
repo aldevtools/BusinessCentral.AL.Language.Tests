@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-close-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects tables 84250, 84253, 84256 and 84259, codeunits 84251, 84254, 84257 and 84260
+// Fixtures used: Probe Observer (69160); own objects tables 97050, 75090, 84256 and 84259, codeunits 84251, 84254, 84257 and 84260
 //   (logs), pages 84252, 84255, 84258 and 84261 - 84269, test codeunit 84201 (writer NCP)
 // local object: the parts' own OnOpenPage, OnFindRecord, OnNextRecord and OnAfterGetRecord are under test; each log must be a
 //   SingleInstance codeunit of its own, so the parts and logs are copies with own ids
@@ -10,9 +10,9 @@
 // Probe: al-runner issues 10655 and 10682 (PR 10724): NoRowHostClose.al's Close, OK and end-of-test cells on the four parts that
 //   NoRowHostNeighbors.al, NoRowHostNeighborsMore.al, NoRowHostCalls.al and OpenFirstRowWhich.al use, after the calls of the cells
 //   of NoRowHostNeighbors.al and NoRowHostNeighborsMore.al that close their host after a call on the part.
-// Facts: four parts, each with its row table and its log, copied line for line with own ids and names: OFR (84250 - 84252) is table
-//   68770, codeunit 68771 and page 68773 of OpenFirstRowWhich.al; NRH (84253 - 84255) is 68787, 68788 and 68789 of
-//   NoRowHostNeighbors.al; NRX (84256 - 84258) is 68581, 68582 and 68583 of NoRowHostNeighborsMore.al; NRC (84259 - 84261) is 67227,
+// Facts: four parts, each with its row table and its log, copied line for line with own ids and names: OFR (84251 - 84252, 97050) is table
+//   97050, codeunit 68771 and page 68773 of OpenFirstRowWhich.al; NRH (84253 - 84255) is 68787, 68788 and 68789 of
+//   NoRowHostNeighbors.al; NRX (84256 - 84258) is 97050, 68582 and 68583 of NoRowHostNeighborsMore.al; NRC (84259 - 84261) is 97050,
 //   67228 and 67229 of NoRowHostCalls.al. Each part is a ListPart over a temporary table whose OnOpenPage inserts R1 alpha, R2 bravo,
 //   R3 charlie and calls Rec.FindFirst() (the OFR log in mode FirstRow); OnFindRecord logs F:<Which>=<found>, OnNextRecord
 //   N:<steps>=<moved>, OnAfterGetRecord R:<No.>. For each part, two hosts over a temporary table of the part's row table, each with

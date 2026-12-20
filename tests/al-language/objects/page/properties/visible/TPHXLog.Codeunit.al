@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-visible-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-ext-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 62670 62671, log codeunit 62672, part pages 62673..62675, host page
+// Fixtures used: Probe Observer (codeunit 69160); own tables 64730 70491, log codeunit 62672, part pages 62673..62675, host page
 //   62676, page extension 62677, test codeunit 62678
 // Probe: observe-only. Area: the triggers of a FactBox part that a page extension adds and hides with Visible = <variable of the
 //   page extension, set in the extension's OnOpenPage>, with a SubPageLink on SystemId and no Provider (the Data Check FactBox on

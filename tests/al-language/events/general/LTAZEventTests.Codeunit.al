@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-events-in-al
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); objects 80700-80713 (AzEventObjects.al)
+// Fixtures used: Probe Observer (69160); objects 80700, 80702-80713, 73140 (AzEventObjects.al)
 // Probe: corpus issue 651 (queries and event subscribers), items 9 (subscriber without a sender), 11 and 13, writer AZ (item 10 is pinned in events/W4ValidateOrderAndCurrFieldNo.al) (item 12: a TestPage has no Delete method, must-not-compile case 1212).
 // BC versions: 27, 28, 29
 

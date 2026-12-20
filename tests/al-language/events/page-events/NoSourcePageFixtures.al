@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-trigger-events
 // Scope: in-scope
-// Fixtures used: none (this file holds them); table "LT UJ Bg Row" (97601) for the cue part only
+// Fixtures used: none (this file holds them); table "LT UJ Bg Row" (90397) for the cue part only
 // Probe: fixtures of NoSourcePageEvents.al (al-runner issue 7430), written against a BC service tier.
 // local object: pages of every page type WITHOUT a SourceTable, and one subscriber codeunit per page, are what is under test.
 // Facts: one page per page type without SourceTable (Card, List, Worksheet, ListPlus, StandardDialog, NavigatePage, CardPart, ListPart,

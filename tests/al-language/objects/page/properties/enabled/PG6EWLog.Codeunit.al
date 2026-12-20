@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-enabled-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-gotokey-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 75300 75301, pages 75302..75305, log codeunit 75306, test codeunit 75307; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); own tables 75300 75301, pages 75302..75305, log codeunit 53001, test codeunit 75307; SH Trace (codeunit 53001)
 // Probe (al-runner 7916): an action whose Enabled is a page variable that OnAfterGetRecord sets from the row (NextEnabled :=
 //   Rec.Rel <> 0), read with TestAction.Enabled() after the open and after each cursor move: GoToKey to a row with Rel <> 0, to a row
 //   with Rel = 0 and back, GoToRecord, Next, Previous, First, Last. Opens: OpenView, OpenEdit, Trap + Page.Run(Page, Rec) with a

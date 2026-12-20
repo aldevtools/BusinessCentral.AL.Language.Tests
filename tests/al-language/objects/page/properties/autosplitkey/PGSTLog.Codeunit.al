@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-autosplitkey-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 62720-62722, log codeunit 62723, part pages 62724-62726, host pages; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); own tables 62722, 62610, 62691, log codeunit 53001, part pages 62724-62726, host pages; SH Trace (codeunit 53001)
 //   62727-62732 and 62734, test codeunit 62733
 // Probe: observe-only. Area: when a new row of an AutoSplitKey ListPart is inserted (al-runner issue 7402), measured step by step with a
 //   log of every part and table trigger after each TestPage call:

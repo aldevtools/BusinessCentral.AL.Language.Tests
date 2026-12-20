@@ -2,7 +2,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/pagefield/devenv-onlookup-pagefield-trigger
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own table 75380, pages 75381..75387, page extensions 75388 75389 75390, subscriber; SH Trace (codeunit 53001)
-//   codeunit 75391, log codeunit 75392, test codeunit 75393
+//   codeunit 75391, log codeunit 53001, test codeunit 75393
 // Probe (al-runner 7630), four page client paths:
 //   1. A subscriber to OnAfterGetCurrRecordEvent of a card with a control bound to a procedure (a function control), and of a temporary
 //      list opened by Trap + Page.Run with an empty and a filled buffer: when it is called.

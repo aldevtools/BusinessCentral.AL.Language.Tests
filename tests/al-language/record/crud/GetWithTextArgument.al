@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-get-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); table 67167 "LT THR Row"
+// Fixtures used: Probe Observer (69160); table 74880 "LT THR Row"
 // Probe: Record.Get with a text argument on a table with an Integer primary key: Get(''), Get('2'), Get('abc'), Get(' 2'); and the same through a Variant holding a
 // Text, and a RecordRef field set from text. GetBySystemId with a Variant holding a Text and one holding a Guid.
 // Object ids 67167 - 67168.

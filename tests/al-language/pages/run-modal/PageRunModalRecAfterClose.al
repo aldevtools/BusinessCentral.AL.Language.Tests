@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-runmodal-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), own table 71242, page 71243
+// Fixtures used: Probe Observer (69160), own table 63400, page 71243
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: the row that Rec holds, and the returned Action, after Page.RunModal(PageId, Rec) when the ModalPageHandler
 //   moved to another row (Next, Last, GoToKey), sat on the new-line row (New, with and without a typed key), closed with OK or Cancel,

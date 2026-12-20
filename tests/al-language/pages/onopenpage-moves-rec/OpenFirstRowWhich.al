@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects tables 68770 - 68775, codeunit 68771 (log), pages 68772 - 68774 and 68776 - 68786, test
+// Fixtures used: Probe Observer (69160); own objects tables 68771 - 68775, 97050, codeunit 68771 (log), pages 68772 - 68774 and 68776 - 68786, test
 //   codeunit 68775
 //   (writer OFR)
 // local object: the pages' own OnOpenPage, OnFindRecord, OnNextRecord and OnAfterGetRecord are under test; the log must be a SingleInstance codeunit of its own
@@ -97,19 +97,19 @@
 //   Review of al-runner PR 10673, round 5: on 68784 after the reopen, a read of PartUpdate after the part's Last, Previous,
 //   Next then Previous, three Next (the third answers No), a SetValue of HostNo, the Edit action, Visible and Editable of the
 //   part control; after the test's ModifyAll, DeleteAll, a RecordRef Modify (table 68772, no code), an Insert(true) into 68773
-//   (OnInsert), an Insert into the page's table 68770, into 68774 (AutoIncrement key) and into 68775 (a FlowField), each after
+//   (OnInsert), an Insert into the page's table 97050, into 68774 (AutoIncrement key) and into 68775 (a FlowField), each after
 //   a read; and after an Insert, a Modify, a Delete or a ModifyAll made after the OpenView, before any other call. Each
 //   observes the log of the step and of the read, and then opens the page once more.
 //   The cells of round 5 (27.5, 28.5, 29.0 alike): PartUpdate reads U with an empty log after every step: the part's Last (Yes,
 //   R3), Previous at R1 (No, the step reads nothing), Next then Previous (Yes, Yes, R1), three Next (Yes, Yes, No, R3), SetValue
 //   'H' on HostNo (the step reads nothing), Visible (Yes) and Editable (No) of the part, and after the ModifyAll, the DeleteAll,
-//   the RecordRef Modify, the Insert(true) into 68773 and the Inserts into 68770, 68774 and 68775, and after the writes made
+//   the RecordRef Modify, the Insert(true) into 68773 and the Inserts into 97050, 68774 and 68775, and after the writes made
 //   before any other call. The Edit action (HostNo editable: Yes) runs AskPartUpdate again and reads the part twice in the step
 //   (P:Update;F:==Yes;R:R1;F:=>=Yes;R:R1;N:1=1;R:R2;N:1=1;R:R3;N:1=0;R:R1;N:-1=0;). Every 'again' reads the part twice.
 //   Review of al-runner PR 10673, round 6: on 68784 after the reopen, a read of PartUpdate after the part's Last then
 //   Previous, two Next then Previous, a SetValue of HostNo to 'K' and to a value longer than the field (observing whether it
 //   failed), and after the test's writes round 5 does not make: DeleteAll and a RecordRef Modify of 68771; Insert, Modify and
-//   Delete of 68772; Modify, Delete, ModifyAll, DeleteAll and a RecordRef Modify of 68770 and 68774, the same but ModifyAll of
+//   Delete of 68772; Modify, Delete, ModifyAll, DeleteAll and a RecordRef Modify of 97050 and 68774, the same but ModifyAll of
 //   68775; ModifyAll and DeleteAll of 68772 on no row, two rows, ten rows, and on one row of two through a filter. Each
 //   observes the log of the step and of the read, and then opens the page once more.
 //   The cells of round 6 (27.5, 28.5, 29.0 alike): PartUpdate reads U with an empty log after every step, and every 'again'

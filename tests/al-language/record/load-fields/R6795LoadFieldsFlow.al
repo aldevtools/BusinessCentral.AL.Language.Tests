@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-loadfields-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 94540-94541, codeunit 94542 (writer R6795, runner issue 6795)
+// Fixtures used: Probe Observer (codeunit 69160); own tables 94540, 93627, codeunit 94542 (writer R6795, runner issue 6795)
 // Probe: Record.LoadFields (statement and function form) with a FlowField, a FlowFilter field and stored fields, in five record states
 //   (never fetched, after Get, after Get under SetLoadFields(Name), after FindFirst, key assigned and never fetched). Per call: whether it
 //   raised (text and code), the Boolean the function form returned, AreFieldsLoaded of Id, Name, Qty, Cnt, Tot, Flt, the FlowField

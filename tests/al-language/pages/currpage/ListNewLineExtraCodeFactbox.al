@@ -2,8 +2,8 @@
 // Scope: in-scope
 // local object: a List page with page triggers and a CardPart FactBox whose table field's OnValidate inserts the page's new line,
 //   and the code around CurrPage.SaveRecord() and CurrPage.Update in the control's OnValidate, are what is under test
-// Fixtures used: own tables 97691 and 96741, pages 97693, 97694, 97697, 97698 and 96743, codeunits 97692, 97695, 97696,; SH Trace 2 (codeunit 53002); SH Trace 3 (codeunit 53003)
-//   97699, 96742 and 96744, test codeunits 97700 and 96745
+// Fixtures used: own tables 97691 and 96741, pages 97693, 97694, 97697, 97698 and 96743, codeunits 53002, 53003, 97695, 97696,; SH Trace 2 (codeunit 53002); SH Trace 3 (codeunit 53003)
+//   97699, 53002, 53003 and 96744, test codeunits 97700 and 96745
 // Probe (al-runner issue 8734): a List page with AutoSplitKey, OnAfterGetRecord and OnAfterGetCurrRecord, and a CardPart
 //   FactBox linked to the line's key whose OnAfterGetRecord sets a variable it shows, stands on its new line; the SetValue on
 //   Name runs the table field's OnValidate, which inserts the row (Insert(true), an AutoIncrement key field), then the

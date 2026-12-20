@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testaction/testaction-enabled-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-lookupmode-method
 // Scope: in-scope (Cloud). TestPage in a ModalPageHandler.
-// Fixtures used: Probe Observer (codeunit 69160); own table 64720, pages 64721 64722 64723, test codeunit 64724
+// Fixtures used: Probe Observer (codeunit 69160); own table 75360, pages 64721 64722 64723, test codeunit 64724
 // Probe (values from the CI runs on BC 27.5, 28.5 and 29.0, the same on all three). Area: Enabled() and Visible() of the built-in actions OK, Cancel, Yes and No of a TestPage (a TestPage has no LookupOK or LookupCancel member: AL0132) in a
 //   ModalPageHandler, for a List, a Card and a Worksheet run modally: Page.RunModal(Id, Rec) and Page.RunModal(Id) (no LookupMode set),
 //   and a Page variable's RunModal with and without LookupMode(true). Then the handler invokes OK and the test records the returned Action.

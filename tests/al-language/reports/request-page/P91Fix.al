@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Probe: written against BC 29 (observation only; the literals are measured later). Tag P91 (GitHub issue 91).
 // BC versions: 29
-// Fixtures used: Probe Observer (codeunit 69160); this file holds the tables 71591, 71592 and the helper codeunit 71593 (not a test codeunit) (table 71592 is now shared table 50003 "ALT Shape 03")
+// Fixtures used: Probe Observer (codeunit 69160); this file holds the tables 73885, 71592 and the helper codeunit 71593 (not a test codeunit) (table 71592 is now shared table 50003 "ALT Shape 03")
 
 codeunit 71593 "LT P91 Helper"
 {

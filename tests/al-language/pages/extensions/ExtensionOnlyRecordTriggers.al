@@ -2,7 +2,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onaftergetrecord-page-trigger
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own table 75360, pages 75361 75362 75363, page extensions 75364 75365, log codeunit; SH Trace (codeunit 53001)
-//   75366, test codeunit 75367
+//   53001, test codeunit 75367
 // Probe (al-runner 7629): OnAfterGetRecord and OnAfterGetCurrRecord declared only by a page extension (the base page declares neither),
 //   at the moves and calls events/extension-events/PageExtensionSender.al does not pin: Last, Previous, GoToKey and GoToRecord on a
 //   list, an action, an action with CurrPage.Update(false), New, Close; a page with its own OnAfterGetCurrRecord and an extension-only

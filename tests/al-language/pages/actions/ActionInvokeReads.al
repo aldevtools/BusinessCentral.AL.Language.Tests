@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-close-method
 // Scope: in-scope (Cloud). TestPage.
-// Fixtures used: Probe Observer (codeunit 69160); own table 96046, log codeunit 96047, pages 96048, 96050, 96051 and 96052, test codeunit 96049
+// Fixtures used: Probe Observer (codeunit 69160); own table 70782, log codeunit 96047, pages 96048, 96050, 96051 and 96052, test codeunit 96049
 // Probe (found while measuring al-runner PR 10521, review round 5): what a Card opened by OpenEdit runs when the test invokes one of
 //   its actions: whether OnAfterGetRecord runs before the action and after it, for an action that only logs and for one that calls
 //   CurrPage.Close(), right after the open and after a SetValue of a control bound to a page variable. The reading is the log.

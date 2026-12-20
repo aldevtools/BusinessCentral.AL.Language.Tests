@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-request-pages
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), Temp Blob (System Application); SingleInstance log 92727 is used only by test codeunit 92731
+// Fixtures used: Probe Observer (69160), Temp Blob (System Application); SingleInstance log 53001 is used only by test codeunit 92731
 // Writer Y40 (2026-10-31): an xmlport whose request page has content (a field bound to a global of the xmlport, OnOpenPage and
 // OnQueryClosePage triggers), the shape of the e-document xmlports Microsoft's tests export from code. Export and Import from code
 // (static and instance, does the page open, what the global holds), Xmlport.Run with and without the request window and the

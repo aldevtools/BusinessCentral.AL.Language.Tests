@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-setselectionfilter-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); LT P133 Row (74032) from P133PageTypedHandlers.al; declares log codeunit 74040 and page 74041; SH Trace 2 (codeunit 53002)
+// Fixtures used: Probe Observer (codeunit 69160); LT P133 Row (74032) from P133PageTypedHandlers.al; declares log codeunit 53002 and page 74041; SH Trace 2 (codeunit 53002)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: CurrPage.SetSelectionFilter / Page.SetSelectionFilter into a record that already has filters (same field, another field, a filter group, marks, a current key): what filters the record ends with, which rows it finds, whether the old filters survive
 // BC versions: 29 (27 and 28 by CI)

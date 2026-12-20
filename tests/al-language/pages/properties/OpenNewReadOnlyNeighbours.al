@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-opennew-method
 // Scope: in-scope (Cloud). TestPage.
-// Fixtures used: Probe Observer (69160); own table 81705, pages 81706 to 81729, page extensions to 81733, codeunits; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (69160); own table 92810, pages 81706 to 81729, page extensions to 81733, codeunits; SH Trace (codeunit 53001)
 //   81734 (a SingleInstance trigger log) and 81735
 // local object: the pages under test (their page types, properties, triggers and extensions are what the cells measure),
 //   the table they show and the log their triggers write to.
@@ -21,7 +21,7 @@
 //   - the calls after the open: SetValue and New() on the read-only Card, SetValue on the ModifyAllowed = false Card, and New()
 //     after OpenEdit of the ModifyAllowed = false Card;
 //   - the rows: an empty table under InsertAllowed = false and ModifyAllowed = false.
-//   Table 81705 "LT Y41 GK Row" holds R2, then R1 (the first row by key is not the first one inserted). Each test opens the page,
+//   Table 92810 "LT Y41 GK Row" holds R2, then R1 (the first row by key is not the first one inserted). Each test opens the page,
 //   reads what its steps name ("No.", Name, Editable() of "No." and of the page, Next() and "No." after it), closes the page and
 //   counts the table's rows; every call that may raise goes through a TryFunction, so an error is recorded and the test goes
 //   on. The open of the temporary Card runs outside one, since its OnOpenPage inserts into Rec.

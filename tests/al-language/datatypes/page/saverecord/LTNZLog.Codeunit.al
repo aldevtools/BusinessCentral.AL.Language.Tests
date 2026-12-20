@@ -3,7 +3,7 @@
 // local object: a List page with page code and three CardPart FactBoxes (one enqueues a page background task) whose table
 //   field's OnValidate inserts the page's new line, and the code around CurrPage.SaveRecord() and CurrPage.Update in the
 //   control's OnValidate, are what is under test
-// Fixtures used: own tables 96843, 96844 and 96845, pages 96850 to 96859 and 96861, codeunits 96846 to 96849, test codeunit; SH Trace 2 (codeunit 53002)
+// Fixtures used: own tables 96843, 96844 and 96845, pages 96850 to 96859 and 96861, codeunits 96847 to 96849, 53002, test codeunit; SH Trace 2 (codeunit 53002)
 //   96860
 // Probe (al-runner issue 8826): a List page with AutoSplitKey, OnOpenPage, OnAfterGetRecord (it sets a variable a column
 //   shows), OnDeleteRecord and two actions, with three CardPart FactBoxes linked to the line's key (one sets a variable in

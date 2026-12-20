@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-openview-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 95440 and 95441, log codeunit 95442, pages 95443-95446, test codeunit 95449
+// Fixtures used: Probe Observer (69160); own tables 62630 and 95441, log codeunit 95442, pages 95443-95446, test codeunit 95449
 // Probe: (al-runner issue 6953) a ListPlus host page whose table holds no row, opened with TestPage.OpenView, with a ListPart
 // (DelayedInsert, AutoSplitKey) linked to the host key by SubPageLink. The part declares OnNewRecord and OnAfterGetCurrRecord;
 // the host declares OnOpenPage, OnNewRecord, OnAfterGetRecord and OnAfterGetCurrRecord. Which triggers run at OpenView and in

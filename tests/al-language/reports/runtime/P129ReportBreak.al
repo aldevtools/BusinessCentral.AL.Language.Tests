@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/reportinstance/reportinstance-break-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); tables 73314 and 73315, SingleInstance log 73316 (used only by test codeunit 73318), report 73317
+// Fixtures used: Probe Observer (codeunit 69160); tables 90397 and 73764, SingleInstance log 73316 (used only by test codeunit 73318), report 73317
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: CurrReport.Break and CurrReport.Skip in places that report/W3ReportSkipBreakQuit.al does not cover: OnInitReport (directly and from a procedure), a procedure called from OnPreDataItem,
 // OnPostDataItem or OnAfterGetRecord, a procedure called from OnPreReport, and OnPostDataItem of a nested data item: the log of the triggers that ran and whether the run raised an error (text and code).

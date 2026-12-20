@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-gotorecord-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope (Cloud). TestPage.
-// Fixtures used: Probe Observer (codeunit 69160); own tables 64775 64776, log codeunit 64777, pages 64778 64779 64780 64781, test; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); own tables 64775 62630, log codeunit 64777, pages 64778 64779 64780 64781, test; SH Trace (codeunit 53001)
 //   codeunit 64782
 // Probe (values from the CI runs on BC 27.5, 28.5 and 29.0, the same on all three). Area: moves on lists longer than the rows the client reads at once, and GoToRecord on a list that serves its rows
 //   from OnFindRecord (Rec.Find, no OnNextRecord) and has OnAfterGetRecord and OnAfterGetCurrRecord (the shape of a sales document
