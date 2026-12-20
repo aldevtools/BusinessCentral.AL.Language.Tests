@@ -8,7 +8,8 @@
 // DateTime, Boolean, closing Date), a rejected Evaluate (the German Decimal text), StrSubstNo of a Decimal
 // placeholder, and Decimal, Date, Integer, DateTime, Code, Guid, Option and Enum filter texts. Issue al-runner 10456.
 // The observation-form tests at the end (De_Evaluate_Decimal_Malformed_Matrix, De_Boolean_Filter_Languages,
-// De_Enum_Filter_Shapes, De_Format_String_Length7_Values) end in Finish and await a BC run.
+// De_Enum_Filter_Shapes, De_Format_String_Length7_Values, De_Boolean_And_View_Filter_Cells) end in Finish and
+// await a BC run.
 // BC versions: 27
 
 codeunit 71603 "LT Session Culture De"
@@ -817,6 +818,301 @@ codeunit 71603 "LT Session Culture De"
         Observer.Observe('13.5671 len7', Format(13.5671, 7, '<@5,1@>'));
         Observer.Finish();
     end;
+
+    [TryFunction]
+    local procedure TryBoolSetRange(var R: Record "LT SC Probe Filters"; var Out: Text)
+    begin
+        R.SetRange(Flag, true);
+        Out := R.GetFilter(Flag);
+    end;
+
+    [TryFunction]
+    local procedure TrySetViewBool(var R: Record "LT SC Probe Filters"; View: Text; var Out: Text)
+    begin
+        R.SetView(View);
+        Out := R.GetFilter(Flag);
+    end;
+
+    [TryFunction]
+    local procedure TrySetViewDec(var R: Record "LT SC Probe Filters"; View: Text; var Out: Text)
+    begin
+        R.SetView(View);
+        Out := R.GetFilter(Dec);
+    end;
+
+    [TryFunction]
+    local procedure TrySetViewInt(var R: Record "LT SC Probe Filters"; View: Text; var Out: Text)
+    begin
+        R.SetView(View);
+        Out := R.GetFilter(No);
+    end;
+
+    [TryFunction]
+    local procedure TryIntKeyRecFilter(var R: Record "LT SC Probe Filters"; NoValue: Integer; var Out: Text)
+    begin
+        R.No := NoValue;
+        R.SetRecFilter();
+        Out := R.GetFilters();
+    end;
+
+    [TryFunction]
+    local procedure TryBoolKeyRecFilter(var R: Record "LT SC Probe Bool Key"; Value: Boolean; var Out: Text)
+    begin
+        R.Flag := Value;
+        R.SetRecFilter();
+        Out := R.GetFilters();
+    end;
+
+    [TryFunction]
+    local procedure TrySetViewText(var R: Record "LT SC Probe Text"; View: Text; var Out: Text)
+    begin
+        R.SetView(View);
+        Out := R.GetFilter("Text Field");
+    end;
+
+    [TryFunction]
+    local procedure TryCopyFiltersText(var Src: Record "LT SC Probe Text"; var Dst: Record "LT SC Probe Text"; var Out: Text)
+    begin
+        Dst.CopyFilters(Src);
+        Out := Dst.GetFilter("Text Field");
+    end;
+
+    [TryFunction]
+    local procedure TrySetViewCode(var R: Record "LT SC Probe Code"; View: Text; var Out: Text)
+    begin
+        R.SetView(View);
+        Out := R.GetFilter("Code Field");
+    end;
+
+    [TryFunction]
+    local procedure TrySetViewOption(var R: Record "LT SC Probe Code"; View: Text; var Out: Text)
+    begin
+        R.SetView(View);
+        Out := R.GetFilter("Option Field");
+    end;
+
+    [TryFunction]
+    local procedure TryCopyFiltersCode(var Src: Record "LT SC Probe Code"; var Dst: Record "LT SC Probe Code"; var Out: Text)
+    begin
+        Dst.CopyFilters(Src);
+        Out := Dst.GetFilter("Code Field");
+    end;
+
+    local procedure Bool1031Outcome(Op: Text): Text
+    var
+        R: Record "LT SC Probe Filters";
+        T: Record "LT SC Probe Filters";
+        V, Out: Text;
+        Done: Boolean;
+    begin
+        GlobalLanguage(1031);
+        ClearLastError();
+        case Op of
+            'setfilter Ja':
+                begin
+                    Done := TryBoolSet(R, 'Ja');
+                    if Done then
+                        Done := TryBoolGetFilter(R, Out);
+                end;
+            'setfilter Nein':
+                begin
+                    Done := TryBoolSet(R, 'Nein');
+                    if Done then
+                        Done := TryBoolGetFilter(R, Out);
+                end;
+            'setrange true':
+                Done := TryBoolSetRange(R, Out);
+            'getfilters':
+                begin
+                    R.SetFilter(Flag, 'Ja');
+                    Done := TryBoolGetFilters(R, Out);
+                end;
+            'getview':
+                begin
+                    R.SetFilter(Flag, 'Ja');
+                    Done := TryBoolGetView(R, Out);
+                end;
+            'setview':
+                begin
+                    R.SetFilter(Flag, 'Ja');
+                    V := R.GetView();
+                    Done := TrySetViewBool(R, V, Out);
+                    if Done then
+                        Out := 'view|' + V + '|getfilter|' + Out;
+                end;
+            'copyfilter':
+                begin
+                    R.SetFilter(Flag, 'Ja');
+                    Done := TryBoolCopyFilter(R, T, Out);
+                end;
+            'copyfilters':
+                begin
+                    R.SetFilter(Flag, 'Ja');
+                    Done := TryBoolCopyFilters(R, T, Out);
+                end;
+        end;
+        if Done then
+            exit('ok|' + Out);
+        exit('error|' + GetLastErrorText());
+    end;
+
+    local procedure BoolKeyOutcome(Value: Boolean): Text
+    var
+        K: Record "LT SC Probe Bool Key";
+        Out: Text;
+    begin
+        GlobalLanguage(1031);
+        ClearLastError();
+        if TryBoolKeyRecFilter(K, Value, Out) then
+            exit('ok|' + Out);
+        exit('error|' + GetLastErrorText());
+    end;
+
+    local procedure DecViewOutcome(Op: Text): Text
+    var
+        R: Record "LT SC Probe Filters";
+        T: Record "LT SC Probe Filters";
+        V, Out: Text;
+        Done: Boolean;
+    begin
+        GlobalLanguage(1031);
+        ClearLastError();
+        R.SetFilter(Dec, '>20,5');
+        case Op of
+            'getfilters':
+                Done := TryBoolGetFilters(R, Out);
+            'getview':
+                Done := TryBoolGetView(R, Out);
+            'setview':
+                begin
+                    V := R.GetView();
+                    Done := TrySetViewDec(R, V, Out);
+                    if Done then
+                        Out := 'view|' + V + '|getfilter|' + Out;
+                end;
+            'setview point':
+                begin
+                    R.Reset();
+                    Done := TrySetViewDec(R, 'WHERE(Dec=FILTER(>20.5))', Out);
+                end;
+            'copyfilters':
+                Done := TryBoolCopyFilters(R, T, Out);
+            'copyfilter':
+                Done := TryBoolCopyFilter(R, T, Out);
+            'int getfilters':
+                begin
+                    R.Reset();
+                    R.SetFilter(No, '1..5');
+                    Done := TryBoolGetFilters(R, Out);
+                end;
+            'int getview':
+                begin
+                    R.Reset();
+                    R.SetFilter(No, '1..5');
+                    Done := TryBoolGetView(R, Out);
+                end;
+            'int setview':
+                begin
+                    R.Reset();
+                    R.SetFilter(No, '1..5');
+                    V := R.GetView();
+                    Done := TrySetViewInt(R, V, Out);
+                    if Done then
+                        Out := 'view|' + V + '|getfilter|' + Out;
+                end;
+            'setrecfilter int key':
+                Done := TryIntKeyRecFilter(R, 7, Out);
+        end;
+        if Done then
+            exit('ok|' + Out);
+        exit('error|' + GetLastErrorText());
+    end;
+
+    // Observation form: the served Boolean filter cells in language 1031 and the view, filter-list, copy and
+    // SetRecFilter cells of the other served types (Decimal view text with a point).
+    [Test]
+    procedure De_Boolean_And_View_Filter_Cells()
+    var
+        Observer: Codeunit "Probe Observer";
+        TX: Record "LT SC Probe Text";
+        TX2: Record "LT SC Probe Text";
+        C: Record "LT SC Probe Code";
+        C2: Record "LT SC Probe Code";
+        V, Out: Text;
+    begin
+        Observer.Observe('1031 bool setfilter Ja', Bool1031Outcome('setfilter Ja'));
+        Observer.Observe('1031 bool setfilter Nein', Bool1031Outcome('setfilter Nein'));
+        Observer.Observe('1031 bool setrange true', Bool1031Outcome('setrange true'));
+        Observer.Observe('1031 bool getfilters', Bool1031Outcome('getfilters'));
+        Observer.Observe('1031 bool getview', Bool1031Outcome('getview'));
+        Observer.Observe('1031 bool setview', Bool1031Outcome('setview'));
+        Observer.Observe('1031 bool copyfilter', Bool1031Outcome('copyfilter'));
+        Observer.Observe('1031 bool copyfilters', Bool1031Outcome('copyfilters'));
+        Observer.Observe('1031 bool setrecfilter true', BoolKeyOutcome(true));
+        Observer.Observe('1031 bool setrecfilter false', BoolKeyOutcome(false));
+
+        Observer.Observe('1031 dec getfilters', DecViewOutcome('getfilters'));
+        Observer.Observe('1031 dec getview', DecViewOutcome('getview'));
+        Observer.Observe('1031 dec setview', DecViewOutcome('setview'));
+        Observer.Observe('1031 dec setview point', DecViewOutcome('setview point'));
+        Observer.Observe('1031 dec copyfilters', DecViewOutcome('copyfilters'));
+        Observer.Observe('1031 dec copyfilter', DecViewOutcome('copyfilter'));
+        Observer.Observe('1031 int getfilters', DecViewOutcome('int getfilters'));
+        Observer.Observe('1031 int getview', DecViewOutcome('int getview'));
+        Observer.Observe('1031 int setview', DecViewOutcome('int setview'));
+        Observer.Observe('1031 int setrecfilter key', DecViewOutcome('setrecfilter int key'));
+
+        GlobalLanguage(1031);
+        TX.SetFilter("Text Field", 'A*');
+        Observer.Observe('1031 text getfilters', TX.GetFilters());
+        Observer.Observe('1031 text getview', TX.GetView());
+        V := TX.GetView();
+        ClearLastError();
+        if TrySetViewText(TX, V, Out) then
+            Out := 'set ok|' + Out
+        else
+            Out := 'set error|' + GetLastErrorText();
+        Observer.Observe('1031 text setview', Out);
+        ClearLastError();
+        if TryCopyFiltersText(TX, TX2, Out) then
+            Out := 'copy ok|' + Out
+        else
+            Out := 'copy error|' + GetLastErrorText();
+        Observer.Observe('1031 text copyfilters', Out);
+
+        C.SetFilter("Code Field", 'B*');
+        Observer.Observe('1031 code getfilters', C.GetFilters());
+        Observer.Observe('1031 code getview', C.GetView());
+        V := C.GetView();
+        ClearLastError();
+        if TrySetViewCode(C, V, Out) then
+            Out := 'set ok|' + Out
+        else
+            Out := 'set error|' + GetLastErrorText();
+        Observer.Observe('1031 code setview', Out);
+        ClearLastError();
+        if TryCopyFiltersCode(C, C2, Out) then
+            Out := 'copy ok|' + Out
+        else
+            Out := 'copy error|' + GetLastErrorText();
+        Observer.Observe('1031 code copyfilters', Out);
+        C.Reset();
+        C.SetRange("Guid Field", 'C0A1BDFA-0000-0000-0000-545553545553');
+        Observer.Observe('1031 guid getfilters', C.GetFilters());
+        Observer.Observe('1031 guid getview', C.GetView());
+        C.Reset();
+        C.SetFilter("Option Field", 'System');
+        Observer.Observe('1031 option getfilters', C.GetFilters());
+        Observer.Observe('1031 option getview', C.GetView());
+        V := C.GetView();
+        ClearLastError();
+        if TrySetViewOption(C, V, Out) then
+            Out := 'set ok|' + Out
+        else
+            Out := 'set error|' + GetLastErrorText();
+        Observer.Observe('1031 option setview', Out);
+        Observer.Finish();
+    end;
 }
 
 // local object: the probe's typed fields; no shared fixture row carries Text, Code, Guid, Option, DateTime, Integer,
@@ -964,5 +1260,22 @@ table 71665 "LT SC Probe Enum Key"
     keys
     {
         key(PK; Kind) { Clustered = true; }
+    }
+}
+
+// local object: the Boolean primary key for the SetRecFilter cell.
+table 71666 "LT SC Probe Bool Key"
+{
+    Caption = 'SC Probe Bool Key';
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Flag; Boolean) { }
+    }
+
+    keys
+    {
+        key(PK; Flag) { Clustered = true; }
     }
 }
