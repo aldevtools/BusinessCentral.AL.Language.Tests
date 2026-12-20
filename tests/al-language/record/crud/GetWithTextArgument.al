@@ -1,9 +1,25 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-get-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); table 74880 "LT THR Row"
+// Fixtures used: Probe Observer (69160); table 67167 "LT GT Int Key"
 // Probe: Record.Get with a text argument on a table with an Integer primary key: Get(''), Get('2'), Get('abc'), Get(' 2'); and the same through a Variant holding a
 // Text, and a RecordRef field set from text. GetBySystemId with a Variant holding a Text and one holding a Guid.
 // Object ids 67167 - 67168.
+
+table 67167 "LT GT Int Key"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Name; Text[20]) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
 
 codeunit 67168 "LT GT Get Text"
 {
@@ -12,7 +28,7 @@ codeunit 67168 "LT GT Get Text"
 
     local procedure Seed()
     var
-        Row: Record "LT THR Row";
+        Row: Record "LT GT Int Key";
     begin
         Row.DeleteAll();
         Row.Init();
@@ -28,7 +44,7 @@ codeunit 67168 "LT GT Get Text"
     [TryFunction]
     local procedure TryGetVariant(Arg: Variant; var Found: Boolean; var Name: Text)
     var
-        Row: Record "LT THR Row";
+        Row: Record "LT GT Int Key";
     begin
         Found := Row.Get(Arg);
         Name := Row.Name;
@@ -37,7 +53,7 @@ codeunit 67168 "LT GT Get Text"
     [TryFunction]
     local procedure TryGetBySystemIdVariant(Arg: Variant; var Found: Boolean; var Name: Text)
     var
-        Row: Record "LT THR Row";
+        Row: Record "LT GT Int Key";
     begin
         Found := Row.GetBySystemId(Arg);
         Name := Row.Name;
@@ -109,7 +125,7 @@ codeunit 67168 "LT GT Get Text"
     [TryFunction]
     local procedure TryGetDirect(Text1: Text; var Found: Boolean; var Name: Text)
     var
-        Row: Record "LT THR Row";
+        Row: Record "LT GT Int Key";
     begin
         Found := Row.Get(Text1);
         Name := Row.Name;
@@ -150,7 +166,7 @@ codeunit 67168 "LT GT Get Text"
     procedure GetBySystemId_TextAndGuid()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT THR Row";
+        Row: Record "LT GT Int Key";
         Text1: Text;
     begin
         Seed();

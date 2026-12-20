@@ -6,6 +6,19 @@
 // Facts: Record.Get(RecordId) on an existing row, on a missing row (result used and unused), with a RecordId of another table, with an empty RecordId and with a RecordId whose key has another shape
 // BC versions: 29 (27 and 28 by CI)
 
+table 73883 "LT PnF GR Two"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Code"; Code[10]) { }
+        field(2; Name; Text[30]) { }
+    }
+
+    keys { key(PK; "Code") { Clustered = true; } }
+}
+
 table 73882 "LT PnF GR One"
 {
     DataClassification = SystemMetadata;

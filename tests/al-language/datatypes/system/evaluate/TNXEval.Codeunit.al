@@ -37,6 +37,16 @@
 // BC versions: 27+
 
 
+table 82949 "TNX Dt Zulu"
+{
+    DataClassification = SystemMetadata;
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+    }
+    keys { key(PK; "No.") { Clustered = true; } }
+}
+
 table 82937 "TNX Ärger A"
 {
     DataClassification = SystemMetadata;
