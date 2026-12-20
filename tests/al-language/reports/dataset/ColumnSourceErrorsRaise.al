@@ -37,8 +37,8 @@
 //     is called on it (Rep_GlobalMethodIdRead); a second global of the same table (Setup2), a local variable and a temporary
 //     record show 0 (Rep_Global2IdRead, Rep_LocalIdRead, Rep_Global2MethodIdRead, Rep_TmpTestField). In the table and codeunit
 //     targets every such variable, also the global record variable of the report that the method is called on (Tab_), shows 0.
-//     TestField and TestField with a value show this Id in their text ("...in RCE Row: Id=1." for Rep_TfPlain, Id=0 for Tab_TfPlain
-//     and Cu_TfPlain). The probe passes no record anywhere (no value, var or Init is involved); every variable is read as declared.
+//     TestField (also with a value or an ErrorInfo) shows this Id in its text ("...in RCE Row: Id=1." for Rep_TfPlain, Id=0 for
+//     Tab_TfPlain and Cu_TfPlain); FieldError shows it as Id='1' or Id='0' the same way. The probe passes no record anywhere (no value, var or Init is involved); every variable is read as declared.
 //     Why the first global of the report is bound to the row is not measured; this is the answer for these shapes only.
 // Not measured: a second company, an error raised only on a later row, report
 //   extensions, layouts other than none, formats other than Xml (ColumnSourceErrorsFormats.al).
