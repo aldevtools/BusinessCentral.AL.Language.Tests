@@ -9,6 +9,9 @@
 //   while Count() is 1; the same read with the 20-place value, or with a value that converts to a stored row after the carry (...567999), finds it.
 //   FilterReads_Pk_* records the reads per search mode.
 // - A composite primary key (REC DecKeyOps Comp) and a unique secondary key (REC DecKeyOps Uq) find the row.
+// - Platform: measured on local Business Central containers on Linux (the build the corpus CI legs use), not on Windows. That Count() is 1 while
+//   FindFirst, FindLast, FindSet and Find find no row on the primary key field alone (FilterReads_Pk_Over20, _Over20CutsToTiny and
+//   _Over20CutsToZero) is not yet confirmed on Windows: it needs the Windows nightly run before the runner serves it.
 // BC versions: 27, 28, 29
 // local object: shares the tables of DecimalKeyOps.al.
 
