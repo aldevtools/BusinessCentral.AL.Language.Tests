@@ -11,7 +11,7 @@
 // Already pinned elsewhere, so not repeated: SaveAs Xml of a report without layout, with and without the property
 //   (corpus:"LT Y Report Props Tests"/EnableExternalImages_SaveAsXml_SameAsWithout) and Report.Execute of a report without layout and with the
 //   property set (corpus:"LT RCF Tests"/RCF_EnableExternalImages_SaveAsAndExecute, the property set side only).
-// SaveAs Pdf of an RDLC layout is a stub on the BC 29.0 container (the service tier cannot render it): the BC29PLUS branch ignores that result.
+// SaveAs Pdf of an RDLC layout (RdlcProperty, Rendering section): the stream is written on BC 27.5, 28.5 and 29.0 alike (size>0, triggers ran), measured on the Linux BC container; the Windows service tier was not measured here, and size>0 does not tell a rendered PDF from a stub (see TestReportSaveAsPdfContent.al for the content).
 // BC versions: 27-29
 
 codeunit 95902 "LT RLP Render Tests"
@@ -193,21 +193,9 @@ codeunit 95902 "LT RLP Render Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Pair(Observer, Report::"LT RLP A RdlcProp On", Report::"LT RLP A RdlcProp Off", 5);
-#if BC29PLUS
-        Observer.Ignore('on');
-#else
         Observer.Expect('on', 'ok size>0=Yes log=Pre,Row,Row,Post');
-#endif
-#if BC29PLUS
-        Observer.Ignore('off');
-#else
         Observer.Expect('off', 'ok size>0=Yes log=Pre,Row,Row,Post');
-#endif
-#if BC29PLUS
-        Observer.Ignore('same');
-#else
         Observer.Expect('same', 'Yes');
-#endif
         Observer.Verify();
     end;
 
@@ -309,21 +297,9 @@ codeunit 95902 "LT RLP Render Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Pair(Observer, Report::"LT RLP A Rendering On", Report::"LT RLP A Rendering Off", 5);
-#if BC29PLUS
-        Observer.Ignore('on');
-#else
         Observer.Expect('on', 'ok size>0=Yes log=Pre,Row,Row,Post');
-#endif
-#if BC29PLUS
-        Observer.Ignore('off');
-#else
         Observer.Expect('off', 'ok size>0=Yes log=Pre,Row,Row,Post');
-#endif
-#if BC29PLUS
-        Observer.Ignore('same');
-#else
         Observer.Expect('same', 'Yes');
-#endif
         Observer.Verify();
     end;
 

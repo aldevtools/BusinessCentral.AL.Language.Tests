@@ -1,7 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-extension-object
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160), reports and report extensions of LtRlpLayoutListReports.al
-// Probe: observed values; every literal asserted below is what the BC tiers of the corpus matrix produced.
+// Probe: observed values; every literal asserted below is what the BC tiers of the corpus matrix produced. The name of a file layout is its path as written from the
+//   app root (./reports/extensions/layout-list/<file>); the helper cuts the folder, so a move of this folder does not change an expected text.
 // Facts: the rows of the system table "Report Layout List" (9650) of one report when the base report and report extensions declare layouts. One row
 //   per layout, in the order of the Name (the file as written, or the layout name of a rendering section), whatever the order of the extensions;
 //   a layout of an extension is added to the layouts of the base report and of other extensions (no replace, no merge); an extension with two or
@@ -32,9 +33,23 @@ codeunit 95903 "LT RLP Layout Helper"
                 Count += 1;
                 if not Packages.Contains(LayoutList."Runtime Package ID") then
                     Packages.Add(LayoutList."Runtime Package ID");
-                Result += '[' + LayoutList.Name + ' caption=' + LayoutList.Caption + ' ' + Format(LayoutList."Layout Format") + ' multi=' + Format(LayoutList.ExcelLayoutMultipleDataSheets, 0, 2) + ' app=' + Format(LayoutList."Application ID" = Info.Id()) + ' pkg=' + Format(Packages.IndexOf(LayoutList."Runtime Package ID")) + ' pkgIsApp=' + Format(LayoutList."Runtime Package ID" = Info.Id()) + ']';
+                Result += '[' + FileName(LayoutList.Name) + ' caption=' + FileName(LayoutList.Caption) + ' ' + Format(LayoutList."Layout Format") + ' multi=' + Format(LayoutList.ExcelLayoutMultipleDataSheets, 0, 2) + ' app=' + Format(LayoutList."Application ID" = Info.Id()) + ' pkg=' + Format(Packages.IndexOf(LayoutList."Runtime Package ID")) + ' pkgIsApp=' + Format(LayoutList."Runtime Package ID" = Info.Id()) + ']';
             until LayoutList.Next() = 0;
         exit('count=' + Format(Count) + ' ' + Result);
+    end;
+
+    // The layout name of a file layout is its path as written from the app root; the folder of the file is not the subject, so only the file name is compared.
+    local procedure FileName(Path: Text): Text
+    var
+        Slash: Integer;
+    begin
+        Slash := StrLen(Path);
+        while Slash > 0 do begin
+            if Path[Slash] = '/' then
+                exit(CopyStr(Path, Slash + 1));
+            Slash -= 1;
+        end;
+        exit(Path);
     end;
 }
 
@@ -64,7 +79,7 @@ codeunit 95904 "LT RLP Layout List Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('rows', Helper.Rows(Report::"LT RLP B RdlcAlone"));
-        Observer.Expect('rows', 'count=1 [./reports/extensions/layout-list/LtRlpBRdlcAloneBase.rdlc caption=./reports/extensions/layout-list/LtRlpBRdlcAloneBase.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Expect('rows', 'count=1 [LtRlpBRdlcAloneBase.rdlc caption=LtRlpBRdlcAloneBase.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No]');
         Observer.Verify();
     end;
 
@@ -75,7 +90,7 @@ codeunit 95904 "LT RLP Layout List Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('rows', Helper.Rows(Report::"LT RLP B WordAlone"));
-        Observer.Expect('rows', 'count=1 [./reports/extensions/layout-list/LtRlpBWordAloneBase.docx caption=./reports/extensions/layout-list/LtRlpBWordAloneBase.docx Word multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Expect('rows', 'count=1 [LtRlpBWordAloneBase.docx caption=LtRlpBWordAloneBase.docx Word multi=0 app=Yes pkg=1 pkgIsApp=No]');
         Observer.Verify();
     end;
 
@@ -86,7 +101,7 @@ codeunit 95904 "LT RLP Layout List Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('rows', Helper.Rows(Report::"LT RLP B ExcelAlone"));
-        Observer.Expect('rows', 'count=1 [./reports/extensions/layout-list/LtRlpBExcelAloneBase.xlsx caption=./reports/extensions/layout-list/LtRlpBExcelAloneBase.xlsx Excel multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Expect('rows', 'count=1 [LtRlpBExcelAloneBase.xlsx caption=LtRlpBExcelAloneBase.xlsx Excel multi=0 app=Yes pkg=1 pkgIsApp=No]');
         Observer.Verify();
     end;
 
@@ -109,7 +124,7 @@ codeunit 95904 "LT RLP Layout List Tests"
     begin
         Observer.Observe('rows', Helper.Rows(Report::"LT RLP B RdlcXR"));
         Observer.Observe('rows under the first extension id', Helper.Rows(56720));
-        Observer.Expect('rows', 'count=2 [./reports/extensions/layout-list/LtRlpBRdlcXR1.rdlc caption=./reports/extensions/layout-list/LtRlpBRdlcXR1.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][./reports/extensions/layout-list/LtRlpBRdlcXRBase.rdlc caption=./reports/extensions/layout-list/LtRlpBRdlcXRBase.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Expect('rows', 'count=2 [LtRlpBRdlcXR1.rdlc caption=LtRlpBRdlcXR1.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpBRdlcXRBase.rdlc caption=LtRlpBRdlcXRBase.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No]');
         Observer.Expect('rows under the first extension id', 'count=0 ');
         Observer.Verify();
     end;
@@ -122,7 +137,7 @@ codeunit 95904 "LT RLP Layout List Tests"
     begin
         Observer.Observe('rows', Helper.Rows(Report::"LT RLP B WordXW"));
         Observer.Observe('rows under the first extension id', Helper.Rows(56721));
-        Observer.Expect('rows', 'count=2 [./reports/extensions/layout-list/LtRlpBWordXWBase.docx caption=./reports/extensions/layout-list/LtRlpBWordXWBase.docx Word multi=0 app=Yes pkg=1 pkgIsApp=No][./reports/extensions/layout-list/LtRlpBWordXWX1.docx caption=./reports/extensions/layout-list/LtRlpBWordXWX1.docx Word multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Expect('rows', 'count=2 [LtRlpBWordXWBase.docx caption=LtRlpBWordXWBase.docx Word multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpBWordXWX1.docx caption=LtRlpBWordXWX1.docx Word multi=0 app=Yes pkg=1 pkgIsApp=No]');
         Observer.Expect('rows under the first extension id', 'count=0 ');
         Observer.Verify();
     end;
@@ -135,7 +150,7 @@ codeunit 95904 "LT RLP Layout List Tests"
     begin
         Observer.Observe('rows', Helper.Rows(Report::"LT RLP B ExcelXX"));
         Observer.Observe('rows under the first extension id', Helper.Rows(56722));
-        Observer.Expect('rows', 'count=2 [./reports/extensions/layout-list/LtRlpBExcelXXBase.xlsx caption=./reports/extensions/layout-list/LtRlpBExcelXXBase.xlsx Excel multi=0 app=Yes pkg=1 pkgIsApp=No][./reports/extensions/layout-list/LtRlpBExcelXXX1.xlsx caption=./reports/extensions/layout-list/LtRlpBExcelXXX1.xlsx Excel multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Expect('rows', 'count=2 [LtRlpBExcelXXBase.xlsx caption=LtRlpBExcelXXBase.xlsx Excel multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpBExcelXXX1.xlsx caption=LtRlpBExcelXXX1.xlsx Excel multi=0 app=Yes pkg=1 pkgIsApp=No]');
         Observer.Expect('rows under the first extension id', 'count=0 ');
         Observer.Verify();
     end;
@@ -148,7 +163,7 @@ codeunit 95904 "LT RLP Layout List Tests"
     begin
         Observer.Observe('rows', Helper.Rows(Report::"LT RLP B RdlcXW"));
         Observer.Observe('rows under the first extension id', Helper.Rows(56723));
-        Observer.Expect('rows', 'count=2 [./reports/extensions/layout-list/LtRlpBRdlcXWBase.rdlc caption=./reports/extensions/layout-list/LtRlpBRdlcXWBase.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][./reports/extensions/layout-list/LtRlpBRdlcXWX1.docx caption=./reports/extensions/layout-list/LtRlpBRdlcXWX1.docx Word multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Expect('rows', 'count=2 [LtRlpBRdlcXWBase.rdlc caption=LtRlpBRdlcXWBase.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpBRdlcXWX1.docx caption=LtRlpBRdlcXWX1.docx Word multi=0 app=Yes pkg=1 pkgIsApp=No]');
         Observer.Expect('rows under the first extension id', 'count=0 ');
         Observer.Verify();
     end;
@@ -161,7 +176,7 @@ codeunit 95904 "LT RLP Layout List Tests"
     begin
         Observer.Observe('rows', Helper.Rows(Report::"LT RLP B WordXX"));
         Observer.Observe('rows under the first extension id', Helper.Rows(56724));
-        Observer.Expect('rows', 'count=2 [./reports/extensions/layout-list/LtRlpBWordXXBase.docx caption=./reports/extensions/layout-list/LtRlpBWordXXBase.docx Word multi=0 app=Yes pkg=1 pkgIsApp=No][./reports/extensions/layout-list/LtRlpBWordXXX1.xlsx caption=./reports/extensions/layout-list/LtRlpBWordXXX1.xlsx Excel multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Expect('rows', 'count=2 [LtRlpBWordXXBase.docx caption=LtRlpBWordXXBase.docx Word multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpBWordXXX1.xlsx caption=LtRlpBWordXXX1.xlsx Excel multi=0 app=Yes pkg=1 pkgIsApp=No]');
         Observer.Expect('rows under the first extension id', 'count=0 ');
         Observer.Verify();
     end;
@@ -174,7 +189,7 @@ codeunit 95904 "LT RLP Layout List Tests"
     begin
         Observer.Observe('rows', Helper.Rows(Report::"LT RLP B ExcelXR"));
         Observer.Observe('rows under the first extension id', Helper.Rows(56725));
-        Observer.Expect('rows', 'count=2 [./reports/extensions/layout-list/LtRlpBExcelXR0.rdlc caption=./reports/extensions/layout-list/LtRlpBExcelXR0.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][./reports/extensions/layout-list/LtRlpBExcelXRBase.xlsx caption=./reports/extensions/layout-list/LtRlpBExcelXRBase.xlsx Excel multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Expect('rows', 'count=2 [LtRlpBExcelXR0.rdlc caption=LtRlpBExcelXR0.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpBExcelXRBase.xlsx caption=LtRlpBExcelXRBase.xlsx Excel multi=0 app=Yes pkg=1 pkgIsApp=No]');
         Observer.Expect('rows under the first extension id', 'count=0 ');
         Observer.Verify();
     end;
@@ -187,7 +202,7 @@ codeunit 95904 "LT RLP Layout List Tests"
     begin
         Observer.Observe('rows', Helper.Rows(Report::"LT RLP B RenderXR"));
         Observer.Observe('rows under the first extension id', Helper.Rows(56726));
-        Observer.Expect('rows', 'count=2 [./reports/extensions/layout-list/LtRlpBRenderXR1.rdlc caption=./reports/extensions/layout-list/LtRlpBRenderXR1.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][RLayout caption=RLayout caption RDLC multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Expect('rows', 'count=2 [LtRlpBRenderXR1.rdlc caption=LtRlpBRenderXR1.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][RLayout caption=RLayout caption RDLC multi=0 app=Yes pkg=1 pkgIsApp=No]');
         Observer.Expect('rows under the first extension id', 'count=0 ');
         Observer.Verify();
     end;
@@ -200,7 +215,7 @@ codeunit 95904 "LT RLP Layout List Tests"
     begin
         Observer.Observe('rows', Helper.Rows(Report::"LT RLP B RenderXW"));
         Observer.Observe('rows under the first extension id', Helper.Rows(56727));
-        Observer.Expect('rows', 'count=2 [./reports/extensions/layout-list/LtRlpBRenderXWX1.docx caption=./reports/extensions/layout-list/LtRlpBRenderXWX1.docx Word multi=0 app=Yes pkg=1 pkgIsApp=No][RLayout caption=RLayout caption RDLC multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Expect('rows', 'count=2 [LtRlpBRenderXWX1.docx caption=LtRlpBRenderXWX1.docx Word multi=0 app=Yes pkg=1 pkgIsApp=No][RLayout caption=RLayout caption RDLC multi=0 app=Yes pkg=1 pkgIsApp=No]');
         Observer.Expect('rows under the first extension id', 'count=0 ');
         Observer.Verify();
     end;
@@ -213,7 +228,7 @@ codeunit 95904 "LT RLP Layout List Tests"
     begin
         Observer.Observe('rows', Helper.Rows(Report::"LT RLP B RenderXX"));
         Observer.Observe('rows under the first extension id', Helper.Rows(56728));
-        Observer.Expect('rows', 'count=2 [./reports/extensions/layout-list/LtRlpBRenderXXX1.xlsx caption=./reports/extensions/layout-list/LtRlpBRenderXXX1.xlsx Excel multi=0 app=Yes pkg=1 pkgIsApp=No][RLayout caption=RLayout caption RDLC multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Expect('rows', 'count=2 [LtRlpBRenderXXX1.xlsx caption=LtRlpBRenderXXX1.xlsx Excel multi=0 app=Yes pkg=1 pkgIsApp=No][RLayout caption=RLayout caption RDLC multi=0 app=Yes pkg=1 pkgIsApp=No]');
         Observer.Expect('rows under the first extension id', 'count=0 ');
         Observer.Verify();
     end;
@@ -226,7 +241,7 @@ codeunit 95904 "LT RLP Layout List Tests"
     begin
         Observer.Observe('rows', Helper.Rows(Report::"LT RLP B None2R"));
         Observer.Observe('rows under the first extension id', Helper.Rows(56729));
-        Observer.Expect('rows', 'count=2 [./reports/extensions/layout-list/LtRlpBNone2R0.rdlc caption=./reports/extensions/layout-list/LtRlpBNone2R0.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][./reports/extensions/layout-list/LtRlpBNone2R1.rdlc caption=./reports/extensions/layout-list/LtRlpBNone2R1.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Expect('rows', 'count=2 [LtRlpBNone2R0.rdlc caption=LtRlpBNone2R0.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpBNone2R1.rdlc caption=LtRlpBNone2R1.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No]');
         Observer.Expect('rows under the first extension id', 'count=0 ');
         Observer.Verify();
     end;
@@ -239,7 +254,7 @@ codeunit 95904 "LT RLP Layout List Tests"
     begin
         Observer.Observe('rows', Helper.Rows(Report::"LT RLP B None2RW"));
         Observer.Observe('rows under the first extension id', Helper.Rows(56731));
-        Observer.Expect('rows', 'count=2 [./reports/extensions/layout-list/LtRlpBNone2RW0.rdlc caption=./reports/extensions/layout-list/LtRlpBNone2RW0.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][./reports/extensions/layout-list/LtRlpBNone2RWX2.docx caption=./reports/extensions/layout-list/LtRlpBNone2RWX2.docx Word multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Expect('rows', 'count=2 [LtRlpBNone2RW0.rdlc caption=LtRlpBNone2RW0.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpBNone2RWX2.docx caption=LtRlpBNone2RWX2.docx Word multi=0 app=Yes pkg=1 pkgIsApp=No]');
         Observer.Expect('rows under the first extension id', 'count=0 ');
         Observer.Verify();
     end;
@@ -252,7 +267,7 @@ codeunit 95904 "LT RLP Layout List Tests"
     begin
         Observer.Observe('rows', Helper.Rows(Report::"LT RLP B None3RWX"));
         Observer.Observe('rows under the first extension id', Helper.Rows(56733));
-        Observer.Expect('rows', 'count=3 [./reports/extensions/layout-list/LtRlpBNone3RWX0.rdlc caption=./reports/extensions/layout-list/LtRlpBNone3RWX0.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][./reports/extensions/layout-list/LtRlpBNone3RWXX2.docx caption=./reports/extensions/layout-list/LtRlpBNone3RWXX2.docx Word multi=0 app=Yes pkg=1 pkgIsApp=No][./reports/extensions/layout-list/LtRlpBNone3RWXX3.xlsx caption=./reports/extensions/layout-list/LtRlpBNone3RWXX3.xlsx Excel multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Expect('rows', 'count=3 [LtRlpBNone3RWX0.rdlc caption=LtRlpBNone3RWX0.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpBNone3RWXX2.docx caption=LtRlpBNone3RWXX2.docx Word multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpBNone3RWXX3.xlsx caption=LtRlpBNone3RWXX3.xlsx Excel multi=0 app=Yes pkg=1 pkgIsApp=No]');
         Observer.Expect('rows under the first extension id', 'count=0 ');
         Observer.Verify();
     end;
@@ -265,7 +280,7 @@ codeunit 95904 "LT RLP Layout List Tests"
     begin
         Observer.Observe('rows', Helper.Rows(Report::"LT RLP B None3R"));
         Observer.Observe('rows under the first extension id', Helper.Rows(56736));
-        Observer.Expect('rows', 'count=3 [./reports/extensions/layout-list/LtRlpBNone3R0.rdlc caption=./reports/extensions/layout-list/LtRlpBNone3R0.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][./reports/extensions/layout-list/LtRlpBNone3R1.rdlc caption=./reports/extensions/layout-list/LtRlpBNone3R1.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][./reports/extensions/layout-list/LtRlpBNone3R2.rdlc caption=./reports/extensions/layout-list/LtRlpBNone3R2.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Expect('rows', 'count=3 [LtRlpBNone3R0.rdlc caption=LtRlpBNone3R0.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpBNone3R1.rdlc caption=LtRlpBNone3R1.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpBNone3R2.rdlc caption=LtRlpBNone3R2.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No]');
         Observer.Expect('rows under the first extension id', 'count=0 ');
         Observer.Verify();
     end;
@@ -278,7 +293,7 @@ codeunit 95904 "LT RLP Layout List Tests"
     begin
         Observer.Observe('rows', Helper.Rows(Report::"LT RLP B Rdlc2R"));
         Observer.Observe('rows under the first extension id', Helper.Rows(56739));
-        Observer.Expect('rows', 'count=3 [./reports/extensions/layout-list/LtRlpBRdlc2R1.rdlc caption=./reports/extensions/layout-list/LtRlpBRdlc2R1.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][./reports/extensions/layout-list/LtRlpBRdlc2R2.rdlc caption=./reports/extensions/layout-list/LtRlpBRdlc2R2.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][./reports/extensions/layout-list/LtRlpBRdlc2RBase.rdlc caption=./reports/extensions/layout-list/LtRlpBRdlc2RBase.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Expect('rows', 'count=3 [LtRlpBRdlc2R1.rdlc caption=LtRlpBRdlc2R1.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpBRdlc2R2.rdlc caption=LtRlpBRdlc2R2.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpBRdlc2RBase.rdlc caption=LtRlpBRdlc2RBase.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No]');
         Observer.Expect('rows under the first extension id', 'count=0 ');
         Observer.Verify();
     end;
@@ -291,7 +306,7 @@ codeunit 95904 "LT RLP Layout List Tests"
     begin
         Observer.Observe('rows', Helper.Rows(Report::"LT RLP B OneXTwoProps"));
         Observer.Observe('rows under the first extension id', Helper.Rows(56741));
-        Observer.Expect('rows', 'count=2 [./reports/extensions/layout-list/LtRlpBOneXTwoProps0.rdlc caption=./reports/extensions/layout-list/LtRlpBOneXTwoProps0.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][./reports/extensions/layout-list/LtRlpBOneXTwoPropsW.docx caption=./reports/extensions/layout-list/LtRlpBOneXTwoPropsW.docx Word multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Expect('rows', 'count=2 [LtRlpBOneXTwoProps0.rdlc caption=LtRlpBOneXTwoProps0.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpBOneXTwoPropsW.docx caption=LtRlpBOneXTwoPropsW.docx Word multi=0 app=Yes pkg=1 pkgIsApp=No]');
         Observer.Expect('rows under the first extension id', 'count=0 ');
         Observer.Verify();
     end;
@@ -304,7 +319,7 @@ codeunit 95904 "LT RLP Layout List Tests"
     begin
         Observer.Observe('rows', Helper.Rows(Report::"LT RLP B OneXThreeProps"));
         Observer.Observe('rows under the first extension id', Helper.Rows(56742));
-        Observer.Expect('rows', 'count=3 [./reports/extensions/layout-list/LtRlpBOneXThreeProps0.rdlc caption=./reports/extensions/layout-list/LtRlpBOneXThreeProps0.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][./reports/extensions/layout-list/LtRlpBOneXThreePropsW.docx caption=./reports/extensions/layout-list/LtRlpBOneXThreePropsW.docx Word multi=0 app=Yes pkg=1 pkgIsApp=No][./reports/extensions/layout-list/LtRlpBOneXThreePropsX.xlsx caption=./reports/extensions/layout-list/LtRlpBOneXThreePropsX.xlsx Excel multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Expect('rows', 'count=3 [LtRlpBOneXThreeProps0.rdlc caption=LtRlpBOneXThreeProps0.rdlc RDLC multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpBOneXThreePropsW.docx caption=LtRlpBOneXThreePropsW.docx Word multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpBOneXThreePropsX.xlsx caption=LtRlpBOneXThreePropsX.xlsx Excel multi=0 app=Yes pkg=1 pkgIsApp=No]');
         Observer.Expect('rows under the first extension id', 'count=0 ');
         Observer.Verify();
     end;
@@ -317,7 +332,7 @@ codeunit 95904 "LT RLP Layout List Tests"
     begin
         Observer.Observe('rows', Helper.Rows(Report::"LT RLP B Order"));
         Observer.Observe('rows under the first extension id', Helper.Rows(56743));
-        Observer.Expect('rows', 'count=2 [./reports/extensions/layout-list/LtRlpBOrderEarly.xlsx caption=./reports/extensions/layout-list/LtRlpBOrderEarly.xlsx Excel multi=0 app=Yes pkg=1 pkgIsApp=No][./reports/extensions/layout-list/LtRlpBOrderLate.xlsx caption=./reports/extensions/layout-list/LtRlpBOrderLate.xlsx Excel multi=0 app=Yes pkg=1 pkgIsApp=No]');
+        Observer.Expect('rows', 'count=2 [LtRlpBOrderEarly.xlsx caption=LtRlpBOrderEarly.xlsx Excel multi=0 app=Yes pkg=1 pkgIsApp=No][LtRlpBOrderLate.xlsx caption=LtRlpBOrderLate.xlsx Excel multi=0 app=Yes pkg=1 pkgIsApp=No]');
         Observer.Expect('rows under the first extension id', 'count=0 ');
         Observer.Verify();
     end;
