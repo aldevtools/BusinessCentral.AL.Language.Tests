@@ -24,12 +24,12 @@
 // PREDICTED (not measured yet), as in SqTrappedErrorFunction.al: no trapped error undoes a draw, whatever its kind and however many; a trapped
 //   error undoes the rows since the last Commit(), and the end of a test all rows.
 // Not measured: a trapped error in a TestPage, a report or an XMLport; a nested asserterror; a collectible error; another isolation than Function.
-// Object ids 55856-55866 (a free block of the app's range 55800-55899; 55750-55799 is full with corpus PRs 2342 and 2346): the cells in
+// Object ids 55819-55829 (a free block of the app's range 55800-55899; 55750-55799 is full with corpus PRs 2342 and 2346): the cells in
 //   the order above.
 // BC versions: 27.5, 28.5 and 29.0 by CI
 
 // A: Range(3), Next, a row, a trapped FieldError.
-codeunit 55856 "LT SQTK E1 C"
+codeunit 55819 "LT SQTK E1 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -79,7 +79,7 @@ codeunit 55856 "LT SQTK E1 C"
 }
 
 // A: Range(3), Next, a row, a trapped Insert of the row's key again.
-codeunit 55857 "LT SQTK E2 F"
+codeunit 55820 "LT SQTK E2 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -131,7 +131,7 @@ codeunit 55857 "LT SQTK E2 F"
 }
 
 // A: Range(3), Next, a row, a trapped Modify without a row.
-codeunit 55858 "LT SQTK E3 C"
+codeunit 55821 "LT SQTK E3 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -183,7 +183,7 @@ codeunit 55858 "LT SQTK E3 C"
 }
 
 // A: Range(3), Next, a row, a trapped FindSet on a filter without rows.
-codeunit 55859 "LT SQTK E4 F"
+codeunit 55822 "LT SQTK E4 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -234,7 +234,7 @@ codeunit 55859 "LT SQTK E4 F"
 }
 
 // A: Range(3), Next, a row, a trapped division by zero.
-codeunit 55860 "LT SQTK E5 C"
+codeunit 55823 "LT SQTK E5 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -286,7 +286,7 @@ codeunit 55860 "LT SQTK E5 C"
 }
 
 // A: a row, a trapped Insert of the row's key again, Range(3), Next.
-codeunit 55861 "LT SQTK E6 C"
+codeunit 55824 "LT SQTK E6 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -338,7 +338,7 @@ codeunit 55861 "LT SQTK E6 C"
 }
 
 // A: a row, a trapped division by zero, Range(3), Next.
-codeunit 55862 "LT SQTK E7 F"
+codeunit 55825 "LT SQTK E7 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -390,7 +390,7 @@ codeunit 55862 "LT SQTK E7 F"
 }
 
 // A: Range(3), Next, a row, two trapped Errors.
-codeunit 55863 "LT SQTK N2 C"
+codeunit 55826 "LT SQTK N2 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -440,7 +440,7 @@ codeunit 55863 "LT SQTK N2 C"
 }
 
 // A: Range(3), Next, a row, a trapped Insert of the row's key again, a trapped division by zero.
-codeunit 55864 "LT SQTK N2X F"
+codeunit 55827 "LT SQTK N2X F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -497,7 +497,7 @@ codeunit 55864 "LT SQTK N2X F"
 }
 
 // A: Range(3), Next, a row, four trapped errors: an Error, a TestField, a Get without a row, a FieldError.
-codeunit 55865 "LT SQTK NM C"
+codeunit 55828 "LT SQTK NM C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -553,7 +553,7 @@ codeunit 55865 "LT SQTK NM C"
 }
 
 // A: Range(3), Next, a row, Commit(), the four trapped errors of NM C.
-codeunit 55866 "LT SQTK NMK F"
+codeunit 55829 "LT SQTK NMK F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
