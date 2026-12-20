@@ -8484,7 +8484,7 @@ codeunit 64585 "LT SQRC Q26 C"
 
     [Test]
     procedure Z_Report()
-    // CLAIM: the cell reads T1: it starts no transaction of its own, Current is seed+0, Range(3) starts at S+0; T2: Current is S+2, Range(3) starts
+    // CLAIM: the cell reads T1: nothing drawn yet, Current is seed+0, Range(3) starts at S+0; T2: Current is S+2, Range(3) starts
     //   at S+3; T3: Current is S+5, Range(3) starts at S+6; T4: Current is S+8, Range(3) starts at S+9; T5: Current is S+11, Range(3) starts at
     //   S+12; T6: Current is S+14, Range(3) starts at S+15; T7: Current is S+17, Range(3) starts at S+18; T8: Current is S+20, Range(3) starts at
     //   S+21; T9: Current is S+23, Range(3) starts at S+24; T10: Current is S+26, Range(3) starts at S+27; B: Current is S+29, Next gives S+30; C:
@@ -8622,7 +8622,7 @@ codeunit 64586 "LT SQRC Q27 C"
 
     [Test]
     procedure Z_Report()
-    // CLAIM: the cell reads T1: it starts no transaction of its own, Current is seed+0, Next gives S+0; T2: Current is S+0, Next gives S+1; T3:
+    // CLAIM: the cell reads T1: nothing drawn yet, Current is seed+0, Next gives S+0; T2: Current is S+0, Next gives S+1; T3:
     //   Current is S+1, Next gives S+2; T4: Current is S+2, Next gives S+3; T5: Current is S+3, Next gives S+4; T6: Current is S+4, Next gives S+5;
     //   T7: Current is S+5, Next gives S+6; T8: Current is S+6, Next gives S+7; T9: Current is S+7, Next gives S+8; T10: Current is S+8, Next gives
     //   S+9; B: Current is S+9, Next gives S+10; C: Current is S+10, Next gives S+11; Z: Current is S+11; rows t1=0 t2=0 t3=0 t4=0 t5=0 t6=0 t7=0
@@ -9016,7 +9016,7 @@ codeunit 64593 "LT SQRC Q26 F"
 
     [Test]
     procedure Z_Report()
-    // CLAIM: the cell reads T1: it starts no transaction of its own, Current is seed+0, Range(3) starts at S+0; T2: Current is S+2, Range(3) starts
+    // CLAIM: the cell reads T1: nothing drawn yet, Current is seed+0, Range(3) starts at S+0; T2: Current is S+2, Range(3) starts
     //   at S+3; T3: Current is S+5, Range(3) starts at S+6; T4: Current is S+8, Range(3) starts at S+9; T5: Current is S+11, Range(3) starts at
     //   S+12; T6: Current is S+14, Range(3) starts at S+15; T7: Current is S+17, Range(3) starts at S+18; T8: Current is S+20, Range(3) starts at
     //   S+21; T9: Current is S+23, Range(3) starts at S+24; T10: Current is S+26, Range(3) starts at S+27; B: Current is S+29, Next gives S+30; C:
@@ -9154,7 +9154,7 @@ codeunit 64594 "LT SQRC Q27 F"
 
     [Test]
     procedure Z_Report()
-    // CLAIM: the cell reads T1: it starts no transaction of its own, Current is seed+0, Next gives S+0; T2: Current is S+0, Next gives S+1; T3:
+    // CLAIM: the cell reads T1: nothing drawn yet, Current is seed+0, Next gives S+0; T2: Current is S+0, Next gives S+1; T3:
     //   Current is S+1, Next gives S+2; T4: Current is S+2, Next gives S+3; T5: Current is S+3, Next gives S+4; T6: Current is S+4, Next gives S+5;
     //   T7: Current is S+5, Next gives S+6; T8: Current is S+6, Next gives S+7; T9: Current is S+7, Next gives S+8; T10: Current is S+8, Next gives
     //   S+9; B: Current is S+9, Next gives S+10; C: Current is S+10, Next gives S+11; Z: Current is S+11; rows t1=0 t2=0 t3=0 t4=0 t5=0 t6=0 t7=0
