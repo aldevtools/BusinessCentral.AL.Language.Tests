@@ -1,7 +1,7 @@
 // @expect AL0246 | The property 'ObsoleteReason' cannot be customized.
 // @expect AL0246 | The property 'ObsoleteState' cannot be customized.
 // @expect AL0246 | The property 'ObsoleteTag' cannot be customized.
-// A table extension: the OnAfterValidate trigger of a modify of a base field (extended table with no ObsoleteState) holds a Record variable of the Moved table. The ObsoleteState = Pending is set on the table extension itself, which gives the three AL0246; no AL0797 is reported for the Record variable site.
+// A table extension: the OnAfterValidate trigger of a modify of a base field (extended table with no ObsoleteState) holds a Record variable of the Moved table. The case name says extpending, but the extended table has no ObsoleteState (the shape extended table Pending is 5651 and 5672); the ObsoleteState = Pending is set on the table extension itself, which gives the three AL0246; no AL0797 is reported for the Record variable site.
 // Found for al-runner issue 10956 (the compiler checks every site that names a Moved table, not only TableRelation).
 table 51597 "MNC Moved 5675"
 {

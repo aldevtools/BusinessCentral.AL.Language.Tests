@@ -1,10 +1,10 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-last-method
 // Scope: in-scope (Cloud). TestPage.
 // local object: two and three page extensions of one app, each with a function column and OnAfterGetRecord (ids 85550-85559)
-// Fixtures used: Probe Observer (codeunit 69160); own objects as listed
+// Fixtures used: Probe Observer (codeunit 69160); own objects as listed (table 85550 "LOF Row" is declared here and used by the other LongOpen* files of this folder)
 // Probe (al-runtime-rs issue 6924 / PR 10984 review round 1): Last() after OpenView / OpenEdit / lookup variable. Log: R OnAfterGetRecord, C OnAfterGetCurrRecord, F/X function column, E extension row trigger, F(..)/N(..) find triggers.
-// Result (27.5, 28.5 and 29.0, identical): row trigger R, then each extension's OnAfterGetRecord in id order (EA;EB;EC), column functions in column order = reverse of extension order (XC;XB;XA). Same walk as one extension at 20, 21 and 41 rows; no pause at 40.
-// CLAIM: After the row trigger each page extension's OnAfterGetRecord runs in id order; the column functions run in column order, the reverse of the extension order.
+// Result (27.5, 28.5 and 29.0, identical): row trigger R, then each extension's OnAfterGetRecord in id order (EA;EB;EC), column functions in column order = reverse of extension order (XC;XB;XA). All tests of this file use 21 rows. The ids of the extensions rise in the order of the declarations in this file, so id order and declaration order are not told apart; name order is excluded (the names run against the ids).
+// CLAIM: After the row trigger each page extension's OnAfterGetRecord runs in the order of declaration, which here is also id order (the two are not told apart); the column functions run in column order, the reverse of the extension order.
 // BC versions: 27, 28, 29
 
 table 85550 "LOF Row"

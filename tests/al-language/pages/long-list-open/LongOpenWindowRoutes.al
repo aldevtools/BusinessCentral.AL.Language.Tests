@@ -4,7 +4,7 @@
 // Fixtures used: Probe Observer (codeunit 69160); own objects as listed
 // Probe (al-runtime-rs issue 6924 / PR 10984 review round 1): Last() after OpenView / OpenEdit / lookup variable. Log: R OnAfterGetRecord, C OnAfterGetCurrRecord, F/X function column, E extension row trigger, F(..)/N(..) find triggers.
 // Result (27.5, 28.5 and 29.0, identical): see the Expect lines; the editable find list runs F0;C0;F0 (C0 without column) after N(1)=0 and before the last row's F(=).
-// CLAIM: The editable find list runs F0;C0;F0 after N(1)=0 and before the last row's F(=); the other walks of the lookup variable, find page and editable list are in the Expect lines.
+// CLAIM: The editable find list runs F0;C0;F0 after N(1)=0 and before the last row's F(=). The walks of the other tests of this file (lookup variable and find page at 20, 21 and 100 rows; editable find list with and without function column at 20, 21 and 41 rows) are in their Expect lines and are not summarized here.
 // BC versions: 27, 28, 29
 
 codeunit 85577 "LOF Win Log"

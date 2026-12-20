@@ -3,8 +3,8 @@
 // local object: OnAfterGetRecord that changes Rec and find triggers that skip rows, stop early or serve from a buffer, with a function column (ids 85560-85565)
 // Fixtures used: Probe Observer (codeunit 69160); own objects as listed
 // Probe (al-runtime-rs issue 6924 / PR 10984 review round 1): Last() after OpenView / OpenEdit / lookup variable. Log: R OnAfterGetRecord, C OnAfterGetCurrRecord, F/X function column, E extension row trigger, F(..)/N(..) find triggers.
-// Result (27.5, 28.5 and 29.0, identical): see the Expect lines. A page that serves fewer than 20 rows (skip 3 = 13 rows, stop 15) shows no walk in Last() although the table has 41 rows; Rec changed in OnAfterGetRecord is seen by the column function and OnAfterGetCurrRecord.
-// CLAIM: A page that serves fewer than 20 rows shows no walk in Last() although the table has 41 rows; Rec changed in OnAfterGetRecord is seen by the column function and OnAfterGetCurrRecord.
+// Result (27.5, 28.5 and 29.0, identical): see the Expect lines. A page that serves 20 or fewer rows (Skip2 and Buffer2 20 rows, Skip3 and Buffer3 13 rows, Stop15 15 rows; Skip = OnFindRecord and OnNextRecord pass over the rows whose Id is not a multiple of 2 or 3, Buffer = rows served from a temporary buffer holding only those multiples; Skip and Buffer give the same expected values) shows no walk in Last() although the table has 41 rows; Rec changed in OnAfterGetRecord is seen by the column function and OnAfterGetCurrRecord.
+// CLAIM: A page that serves 20 or fewer rows (Skip2, Skip3, Buffer2, Buffer3, Stop15) shows no walk in Last() although the table has 41 rows; Rec changed in OnAfterGetRecord is seen by the column function and OnAfterGetCurrRecord.
 // BC versions: 27, 28, 29
 
 codeunit 85560 "LOF Trg Log"

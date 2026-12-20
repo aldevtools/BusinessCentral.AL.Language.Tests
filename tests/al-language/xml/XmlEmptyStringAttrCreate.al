@@ -3,14 +3,24 @@
 // Fixtures used: Probe Observer (codeunit 69160)
 // Probe: written against local BC 27.5, 28.5 and 29.0 service tiers (a standalone app first, then this file).
 // Facts (the three BC versions gave the same value for every cell):
-// 1. AddFirst and AddAfterSelf of an attribute raise NavNCLArgumentException as a statement and answer false with the return value used, and add nothing,
-//    when the attribute is the only argument that is not an empty string: alone, next to one empty string before or after it, between two, and among four. The
-//    element may have no child, a given empty string, an attribute, text, element, comment, CDATA or processing instruction children, or any mix of
-//    an attribute and one of them; for AddAfterSelf it stands alone in its parent or has siblings on both sides.
-// 2. XmlElement.Create(Name, Node, ...) takes the node as content, not as a namespace, for an XmlText, XmlElement, XmlComment, XmlCData, XmlProcessingInstruction or
-//    XmlAttribute variable, and for an XmlNode variable that holds an element. After it, nothing, an empty string, a text, an XmlElement or an XmlText follow (also two texts).
+// 1. AddFirst and AddAfterSelf of an XmlAttribute raise NavNCLArgumentException as a statement and answer false with the return value used, and add nothing,
+//    in every cell measured here, whatever empty strings stand beside the attribute. No cell passes another non-empty argument (for example text 'x' or an
+//    element), so this file does not show that the empty strings matter; every cell raises or answers false, form 1 (the attribute alone) too. The forms
+//    are: the attribute alone (1), with one empty string before or after it (e, r), and for the states N, E, ATX, ATE, CM, CD, EL and ATPI also between two,
+//    after two, before two and among four (g, h, i, j). The states AT, X, PI, ATEL, ATCM and ATCD have the forms 1, e and r only; the AddAfterSelf states with
+//    siblings (SIB, SIBAT, SIBX) have the forms 1, e and r only and no AddFirst cell. The element may have no child, a given empty string, an attribute, text,
+//    element, comment, CDATA or processing instruction children, or an attribute and one of them (the states listed above); for AddAfterSelf it stands
+//    alone in its parent or has siblings on both sides.
+// 2. XmlElement.Create(Name, Node, ...) takes the node as content, not as a namespace, for an XmlText, XmlElement, XmlComment, XmlCData and
+//    XmlProcessingInstruction variable and for an XmlNode variable that holds an element. An XmlAttribute variable becomes an attribute of the new element
+//    (cell At.-: <n k="v" />, no child, IsEmpty Yes). After it, nothing, an empty string, a text, an XmlElement or an XmlText follow (also two texts).
 //    A text after an XmlText variable is appended to that node: the variable holds the longer text afterwards, and the element holds that one node.
-// CLAIM: AddFirst and AddAfterSelf of an attribute next to empty strings raise NavNCLArgumentException as a statement, answer false with the return value used and add nothing; XmlElement.Create(Name, Node, ...) takes the node as content.
+//    An empty XmlNodeList adds nothing (cells Nl.*). With a namespace as the second argument and the node as the third the node is content (cells ns.*);
+//    with the node second, a namespace third and a text fourth the strings are appended as text (cells ns2.*, for example <n>turn:xy</n>).
+// Related on master (not rewritten here): PnAXmlEmptyTextContent.al pins Create('P', XmlText, ''), Create('P', Attr, '') and Create('P', Attr) (c17, c18, c20);
+//    XmlElement.al (near line 384) pins an asserterror AddFirst(attribute) on an element with an attribute and children. The cells Tx.e, At.e, At.- and the
+//    AT and ATEL f1 cells here repeat those shapes with other arguments or states.
+// CLAIM: In the cells measured here, AddFirst and AddAfterSelf with an XmlAttribute argument raise NavNCLArgumentException as a statement and answer false with the return value used and add nothing, whatever empty strings stand beside it (no cell has another non-empty argument); XmlElement.Create(Name, Node, ...) takes an XmlText, XmlElement, XmlComment, XmlCData, XmlProcessingInstruction or element XmlNode as content and an XmlAttribute as an attribute.
 // BC versions: 27, 28, 29
 //
 // Cell: <state>.<operation> for the attribute cells, <node kind>.<third argument> for the Create cells. A value is <result>|<child count>|<child node types

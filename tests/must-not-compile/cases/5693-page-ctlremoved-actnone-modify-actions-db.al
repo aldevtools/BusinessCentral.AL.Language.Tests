@@ -1,7 +1,7 @@
 // @expect AL0155 | A member of type Action with name 'Id' is already defined in Page 'MNC Pg 5693' by the extension 'Must Not Compile by AL Language (1.0.0.0)'.
 // @expect AL0155 | A member of type Field with name 'Id' is already defined in Page 'MNC Pg 5693' by the extension 'Must Not Compile by AL Language (1.0.0.0)'.
 // @expect AL0169 | The option value 'Removed' is not valid. Check the enum definition for valid values.
-// A page extension: the control and the action of the base page share a name (AL0155 on the page, control state removed, action state none); a modify in `actions` holds `Database::` of the Moved table.
+// A page extension: the control and the action of the base page share a name (AL0155 on the page, control state removed, action state none); a modify in `actions` holds `Database::` of the Moved table. No AL0797 appears beside it: the compiler gives only AL0155 and AL0169.
 // Found for al-runner issue 10956 (the compiler checks every site that names a Moved table, not only TableRelation).
 table 58009 "MNC Moved 5693"
 {

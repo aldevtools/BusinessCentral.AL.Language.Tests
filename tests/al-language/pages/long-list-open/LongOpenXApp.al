@@ -3,8 +3,8 @@
 // local object: a list page of app A extended by one page extension in app B and one in app D, each with a function column and OnAfterGetRecord (ids 86534-86541; objects in the cross-app fixtures A, B and D)
 // Fixtures used: Probe Observer (codeunit 69160); AL Language XApp A, B and D
 // Probe (al-runtime-rs issue 6924 / PR 10984 review round 1): Last() after OpenView at 21 and 41 rows. Log: R OnAfterGetRecord, C OnAfterGetCurrRecord, EB/ED extension row trigger, XB/XD function column.
-// Result (27.5, 28.5 and 29.0, identical): row trigger R, then the extension of app B (EB), then the extension of app D (ED); column functions in column order = reverse (XD, XB). The order of B and D was the same with D installed first and with B installed first. Same walk as two extensions of one app.
-// CLAIM: The page extension of app B runs before the one of app D, whichever app is installed first; the column functions run in the reverse order.
+// Result (27.5, 28.5 and 29.0, identical): row trigger R, then the extension of app B (EB), then the extension of app D (ED); column functions in column order = reverse (XD, XB). The corpus runs one install order (the CI app set); the other order is not measured here. B comes before D by app id and by app name and after D by publisher (Mike before Zulu), so the result excludes publisher order.
+// CLAIM: In the CI app set the page extension of app B runs before the one of app D (not publisher order); the column functions run in the reverse order. One install order only.
 // BC versions: 27, 28, 29
 
 codeunit 86541 "LOF XApp Tests"

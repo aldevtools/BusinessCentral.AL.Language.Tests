@@ -1,5 +1,5 @@
 // @expect AL0797 | Field 'Added' is moved. Reason: r. Tag: 1.0.
-// An extension adds a table field (state moved) and a second extension of the same object, in the same app, modifies it; the trigger of the modify holds `Database::` of the Moved table.
+// An extension adds a table field (state moved) and a second extension of the same object, in the same app, modifies it; the trigger of the modify holds `Database::` of the Moved table. The only AL0797 is the one of the field 'Added'; none appears for the Moved table (the Record variable twin 5745 gets both).
 // Found for al-runner issue 10956 (the compiler checks every site that names a Moved table, not only TableRelation).
 table 58145 "MNC Moved 5761"
 {

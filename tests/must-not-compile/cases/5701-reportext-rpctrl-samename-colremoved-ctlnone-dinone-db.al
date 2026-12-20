@@ -1,5 +1,5 @@
 // @expect AL0169 | The option value 'Removed' is not valid. Check the enum definition for valid values.
-// A report extension: the data item column and the request page control of the base report share the name Flt (column removed, control none, data item none); the modify of the request page control holds `Database::` of the Moved table.
+// A report extension: the data item column and the request page control of the base report share the name Flt (column removed, control none, data item none); the modify of the request page control holds `Database::` of the Moved table. No AL0797 appears beside it: the compiler gives only AL0169.
 // Found for al-runner issue 10956 (the compiler checks every site that names a Moved table, not only TableRelation).
 table 58025 "MNC Moved 5701"
 {

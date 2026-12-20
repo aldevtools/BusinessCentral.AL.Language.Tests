@@ -1,5 +1,5 @@
 // @expect AL0169 | The option value 'Removed' is not valid. Check the enum definition for valid values.
-// An extension adds a data item (state removed) and a second extension of the same object, in the same app, modifies it; the trigger of the modify holds `Database::` of the Moved table.
+// An extension adds a data item (state removed) and a second extension of the same object, in the same app, modifies it; the trigger of the modify holds `Database::` of the Moved table. No AL0797 appears beside it: the compiler gives only AL0169.
 // Found for al-runner issue 10956 (the compiler checks every site that names a Moved table, not only TableRelation).
 table 58137 "MNC Moved 5757"
 {

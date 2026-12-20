@@ -1,5 +1,5 @@
 // @expect AL0169 | The option value 'Removed' is not valid.
-// A report extension: the OnAfterAction trigger of a modify of a request page action (base member with ObsoleteState = Removed) holds `Database::` of the Moved table. AL0797 is not reported for this site: the compiler gives only AL0169 for the Removed request page action, which hides it.
+// A report extension: the OnAfterAction trigger of a modify of a request page action (base member with ObsoleteState = Removed) holds `Database::` of the Moved table. No AL0797 appears beside it: the compiler gives only AL0169 for the Removed request page action.
 // Found for al-runner issue 10956 (the compiler checks every site that names a Moved table, not only TableRelation).
 table 53999 "MNC Moved 5670"
 {

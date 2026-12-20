@@ -3,8 +3,8 @@
 // local object: OpenEdit with InsertAllowed false, OpenEdit with Editable false, lookup variable with Editable(false), function column (ids 85566-85570)
 // Fixtures used: Probe Observer (codeunit 69160); own objects as listed
 // Probe (al-runtime-rs issue 6924 / PR 10984 review round 1): Last() after OpenView / OpenEdit / lookup variable. Log: R OnAfterGetRecord, C OnAfterGetCurrRecord, F/X function column, E extension row trigger, F(..)/N(..) find triggers.
-// Result (27.5, 28.5 and 29.0, identical): all three give the known walk with no C0 (blank line); 20, 21, 41 rows.
-// CLAIM: OpenEdit with InsertAllowed false, OpenEdit with Editable false and a lookup variable with Editable(false) give the known walk after Last() with no C0 (blank line) at 20, 21 and 41 rows.
+// Result (27.5, 28.5 and 29.0, identical): all three give the same walk as the Expect lines show, with no C0 (blank line): at 20 rows R20;R20;F20;C20;F20, at 21 rows R20;R21;F21;R21;F21;C21;F21, at 41 rows R<n>;F<n> for each row 21 to 41, then the last row again.
+// CLAIM: OpenEdit with InsertAllowed false, OpenEdit with Editable false and a lookup variable with Editable(false) give after Last() the walk written in the Result line (R20;R20;F20;C20;F20 at 20 rows, R20;R21;F21;R21;F21;C21;F21 at 21 rows, one R/F pair per row from 21 to 41 at 41 rows) with no C0 (blank line).
 // BC versions: 27, 28, 29
 
 codeunit 85566 "LOF Edit Log"

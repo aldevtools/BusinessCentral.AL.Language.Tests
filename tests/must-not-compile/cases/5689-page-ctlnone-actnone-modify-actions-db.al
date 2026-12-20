@@ -1,6 +1,6 @@
 // @expect AL0155 | A member of type Action with name 'Id' is already defined in Page 'MNC Pg 5689' by the extension 'Must Not Compile by AL Language (1.0.0.0)'.
 // @expect AL0155 | A member of type Field with name 'Id' is already defined in Page 'MNC Pg 5689' by the extension 'Must Not Compile by AL Language (1.0.0.0)'.
-// A page extension: the control and the action of the base page share a name (AL0155 on the page, control state none, action state none); a modify in `actions` holds `Database::` of the Moved table.
+// A page extension: the control and the action of the base page share a name (AL0155 on the page, control state none, action state none); a modify in `actions` holds `Database::` of the Moved table. No AL0797 appears beside it: the compiler gives only AL0155.
 // Found for al-runner issue 10956 (the compiler checks every site that names a Moved table, not only TableRelation).
 table 58001 "MNC Moved 5689"
 {

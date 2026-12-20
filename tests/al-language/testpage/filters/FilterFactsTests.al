@@ -9,14 +9,17 @@
 //
 // What BC does (28.5 equals 29.0 equals 27.5 in every cell):
 //  1. Atoms of the text. The text is split at '|'. An atom stays only when it is exactly a value CAPTION (case-sensitive, no blanks, no quotes)
-//     or one of the operator forms <>Order, Quote..Order, >Order, >=Order, <Order, <=Order, Order.., ..Order, Order&<>Quote. Every other atom
-//     is dropped: order, ORDER, 'Order', "Order", ' Order ', the enum NAME when it differs from the caption (Mock against the caption
+//     or one of the operator forms <>Order, Quote..Order, >Order, >=Order, <Order, <=Order, Order.., ..Order, Order&<>Quote. Of the atoms the
+//     tests try (the list below), every other one is dropped (a bare ordinal such as 1 is not tried here; WorksheetEnumEqFilter.al shows it is kept): order, ORDER, 'Order', "Order", ' Order ', the enum NAME when it differs from the caption (Mock against the caption
 //     Mock Document), =Order, *, O*, (Order), blank atoms. 'Order|' and '|Order' keep Order, 'Order||Quote' keeps Order|Quote, 'Order | Quote'
 //     and 'order|quote' keep nothing, '=Order|Quote' keeps Quote only.
 //     Tests: Text_WT_____Edit, Text_WTf____Edit, Text_WTf____View, Text_WTfnac_Edit, Text_WD_____Edit, Text_WDf____Edit, Text_WDf____View,
 //     Text_WDfnac_Edit, Text_LT_____Edit, Text_LTf____Edit, Text_LTf____View, Text_LD_____Edit, Text_LDf____Edit, Text_LDf____View.
-//  2. Result of the call. SetFilter always returns without an error, also when every atom is dropped. Then GetFilter is '' and every row shows.
-//     GetFilter shows captions for plain atoms and the ordinal for operator forms (<>1, 0..1, 1..). Tests: same as rule 1 (keys set and fill).
+//  2. Result of the call. SetFilter always returns without an error, also when every atom is dropped. On a page with no earlier filter GetFilter
+//     is then '' and every row shows (an earlier filter is not tried here; WorksheetEnumEqFilter.al shows that it stays).
+//     GetFilter shows captions for plain atoms. For the operator forms <>Order, Quote..Order, Order.. and ..Order it shows the ordinal (<>1, 0..1,
+//     1.., ..1); for >Order (Mock Document|Blanket Order), >=Order (Order|Mock Document|Blanket Order), <Order (Quote), <=Order (Quote|Order) and
+//     Order&<>Quote (Order) it shows a list of captions. Tests: same as rule 1 (keys set and fill).
 //  3. Same result for every page shape: temporary and database source, List and Worksheet, with and without OnFindRecord, Edit and View
 //     (a List in View mode has no blank row after the last). Tests: the Text tests above, compared over their page codes.
 //  4. The call reads again. With OnFindRecord the log shows F- (also when the text is dropped); with OnNextRecord, OnAfterGetRecord and
@@ -42,10 +45,10 @@
 //     even with budget 3; a Modify of the current row in the trigger shows in the control (Name U1).
 //     Tests: Update_WTfnacu, Update_WT__acu, Update_WT___cu.
 //
-// Not measured: Option and Boolean fields, Card pages, shown parts (other probes), other cultures or captions per language, enums with
+// Not measured: a bare ordinal atom such as 1, a filter set earlier on the page, Option and Boolean fields, Card pages, shown parts (other probes), other cultures or captions per language, enums with
 //   extension values, SourceTableView, other keys, descending order, operators beyond those listed.
 // local object: the page shapes (type, source, host triggers) are what the tests check; every id 85612-85659 is outside the ranges of the other probes.
-// CLAIM: TestPage.Filter.SetFilter on the Enum field of a List or Worksheet page keeps only atoms that are a caption or an operator form, returns without error, reads the page again and lands on the first matching row (nine rules below, the same on 27.5, 28.5 and 29.0).
+// CLAIM: TestPage.Filter.SetFilter on the Enum field of a List or Worksheet page keeps, of the atoms tried here, only those that are a caption or an operator form, returns without error, reads the page again and lands on the first matching row (nine rules below, the same on 27.5, 28.5 and 29.0).
 // BC versions: 27.5, 28.5, 29.0
 codeunit 85615 "FFC Tests"
 {

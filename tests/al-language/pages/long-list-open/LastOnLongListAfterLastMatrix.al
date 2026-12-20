@@ -3,19 +3,19 @@
 // Scope: in-scope (Cloud). TestPage; ModalPageHandler and PageHandler with a TestPage.
 // local object: the call or table write between TestPage.Last() and the next step, the page shape and the route decide the read log of the step
 // Fixtures used: Probe Observer (codeunit 69160); own table 53687, log codeunit 53641, part page 53642, list pages 53643 to 53653 and 53688, test codeunit 53655
-// Probe (al-runtime-rs issue 6924): neighbors of LastOnLongListStepsAfterLast.al and LastOnLongListGoToAfterLast.al. Each test opens a list of 20 to 41
+// Probe (al-runtime-rs issue 6924): neighbor of LastOnLongListGoToAfterLast.al. Each test opens a list of 20 to 41
 //   rows, calls Last() (s1), then the chain in the test name (s2, s3). Chain: L Last, P Previous, F First, N Next, E Editable, Gk3/Gk5/Gk7 GoToKey,
 //   Gr5 GoToRecord(row 5), Ff5 FindFirstField(Id,'5'), Ins/ModN/DelN/Del7 a table write by the test, GkNew/GkN GoToKey(N+100)/(N).
 //   Groups: Call, Write (25 and 41 rows, pages with and without a function column), Shape (part, find page, no OnAfterGetCurrRecord, no trigger,
 //   editable list with OpenView and OpenEdit), Route (lookup variable, Page.RunModal, Page.Run), Rows20.
 //   Log: R OnAfterGetRecord, C OnAfterGetCurrRecord, F column function, P/Q part triggers, F(..)/N(..) find triggers; entry count in front.
-// Result (28.5 and 29.0 equal; 27.5 equal on the first measured run): see the Expect lines. GoToKey and GoToRecord after Last() read rows 1 to 5
-//   after any call between (after First rows 2 to 5); a second Last() reads nothing after Last, Next (No), Editable, a failed FindFirstField, and
+// Result (28.5 and 29.0 equal; 27.5 equal in one measured run, not repeated): see the Expect lines. GoToKey and GoToRecord after Last() read rows 1 to 5
+//   after any call between (after First rows 2 to 5); a second Last() reads nothing after Last, Next (No), Editable, a failed FindFirstField (FindFirstField(Id,'5') answers No after Last(); the cause is not measured), and
 //   only the last row after Previous, First or GoToKey; a table write between changes none of this; GoToKey(N) after a modify shows the new name.
 //   The log of a GoToKey to a deleted key (tests ..._LDelNGkN and ..._LDel7Gk7, 8 tests) is asserted per version: BC 27.5 and 29.0 equal, BC 28.5 shorter
 //   (stable over 4 runs; for example 173 entries on 27.5 and 29.0, 148 on 28.5 for 25 rows on the page without a function column), so the expectation is keyed on BC 28.
 // Not measured: row counts above 41, filtered or descending views, steps after the GoToKey step.
-// CLAIM: After Last(), GoToKey and GoToRecord read rows 1 to 5 whatever call came between; a second Last() reads nothing after Last, Next, Editable or a failed FindFirstField and only the last row after Previous, First or GoToKey; a table write between changes none of this.
+// CLAIM: After Last(), GoToKey and GoToRecord read rows 1 to 5 whatever call came between (rows 2 to 5 after First); a second Last() reads nothing after Last, Next, Editable or a failed FindFirstField and only the last row after Previous, First or GoToKey; a table write between changes none of this.
 // BC versions: 27, 28, 29
 
 table 53687 "LAL Row"
@@ -4138,6 +4138,7 @@ codeunit 53655 "LAL After Last Tests"
         Observer.Expect('s3Row', '24');
         Observer.Expect('s3Name', 'N24');
         Observer.Expect('s3Col', 'v24');
+// BC 28.5 gives a shorter log than 27.5 and 29.0 for a GoToKey to a deleted key (header, Result); every guard in this file is that case.
 #if BC28PLUS and not BC29PLUS
         Observer.Expect('s3Log', '248:R1;R1;F1;C1;F1;R2;R2;F2;C2;F2;R3;R3;F3;C3;F3;R4;R4;F4;C4;F4;R5;R5;F5;C5;F5;R6;R6;F6;C6;F6;R7;R7;F7;C7;F7;R8;R8;F8;C8;F8;R9;R9;F9;C9;F9;R10;R10;F10;C10;F10;R11;R11;F11;C11;F11;R12;R12;F12;C12;F12;R13;R13;F13;C13;F13;R14;R14;F14;C14;F14;R15;R15;F15;C15;F15;R16;R16;F16;C16;F16;R17;R17;F17;C17;F17;R18;R18;F18;C18;F18;R19;R19;F19;C19;F19;R20;R20;F20;C20;F20;R21;R21;F21;C21;F21;R22;R22;F22;C22;F22;R23;R23;F23;C23;F23;R24;R24;F24;C24;F24;R24;F24;C24;F24;R24;F24;C24;F24;R1;R1;F1;C1;F1;R2;R2;F2;C2;F2;R3;R3;F3;C3;F3;R4;R4;F4;C4;F4;R5;R5;F5;C5;F5;R6;R6;F6;C6;F6;R7;R7;F7;C7;F7;R8;R8;F8;C8;F8;R9;R9;F9;C9;F9;R10;R10;F10;C10;F10;R11;R11;F11;C11;F11;R12;R12;F12;C12;F12;R13;R13;F13;C13;F13;R14;R14;F14;C14;F14;R15;R15;F15;C15;F15;R16;R16;F16;C16;F16;R17;R17;F17;C17;F17;R18;R18;F18;C18;F18;R19;R19;F19;C19;F19;R20;R20;F20;C20;F20;R21;R21;F21;C21;F21;R22;R22;F22;C22;F22;R23;R23;F23;C23;F23;R24;R24;F24;C24;F24');
 #else
