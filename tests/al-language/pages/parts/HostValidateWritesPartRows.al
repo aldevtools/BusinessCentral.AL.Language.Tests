@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-designing-parts
 // Scope: in-scope. A TestPage Card host whose field's OnValidate writes the rows of the table its ListPart shows, with no CurrPage.Update and
 //   no SaveRecord anywhere: what the part shows at the next read.
-// Fixtures used: Probe Observer (codeunit 69160); SH Trace (codeunit 53001); own objects 96220 to 96226 (LT PVW *)
+// Fixtures used: Probe Observer (codeunit 69160); SH Trace (codeunit 53001); own objects 96220 to 96229 (LT PVW *)
 // Probe: al-runner issue 11038, found by Microsoft's "ERM Fixed Asset Card" test. Pinned nearby, not this shape: the same write followed by the
 //   host's own CurrPage.Update (lt-th-part-update-cursor/WfHostUpdatePartRow.al, issue 7194); a card action that writes the part's rows without
 //   CurrPage.Update (expression-refresh/Y17ExprRefresh.al, RF_CardAction_CallsPartProcedure); a FactBox fed from the host's OnAfterGetCurrRecord,
@@ -21,8 +21,14 @@
 //   P7 Control: "Note" validates nothing that writes a line.
 //   P8 The part is linked on the edited field: card "LT PVW Link Card", SubPageLink "Group Code" = field("Link Code"); "Link Code" has no trigger.
 //   P9 A part with no link: card "LT PVW Free Card"; "All Code" validates ModifyAll("Group Code") over every line.
-// PREDICTED, not measured yet: the part shows the stored rows after each write (P1 to P5, P9), the old row where nothing it shows was written
-//   (P6, P7), and the rows of the new link in P8. Only P1 and P2's part value was read on a BC 28.4 (the issue's repro: NEW2).
+//   Host page type and visibility, each with the P1 edit ("Group Code", ModifyAll over the head's lines):
+//   D1 Document host ("LT PVW Doc"), part read first. D2 Document host, no part read before the edit.
+//   L1 ListPlus host ("LT PVW ListPlus"), part read first.
+//   V1 Card host ("LT PVW Later Card") whose part has Visible = Multi; a field's OnDrillDown sets Multi and calls CurrPage.Update(false),
+//     then the part is read and the edit made (the issue's D shape).
+// PREDICTED, not measured yet: the part shows the stored rows after each write (P1 to P5, P9, D1, D2, L1, V1), the old row where nothing it
+//   shows was written (P6, P7), and the rows of the new link in P8. Only the part value of P1, P2 and V1 was read on a BC 28.4 (the issue's
+//   repro: NEW2).
 // BC versions: 27, 28, 29 by CI
 
 table 96220 "LT PVW Head"
@@ -236,6 +242,93 @@ page 96225 "LT PVW Free Card"
             part(Lines; "LT PVW Lines") { }
         }
     }
+}
+
+page 96227 "LT PVW Doc"
+{
+    PageType = Document;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTable = "LT PVW Head";
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { }
+                field("Group Code"; Rec."Group Code") { }
+            }
+            part(Lines; "LT PVW Lines")
+            {
+                SubPageLink = "Head No." = field("No.");
+            }
+        }
+    }
+}
+
+page 96228 "LT PVW ListPlus"
+{
+    PageType = ListPlus;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTable = "LT PVW Head";
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { }
+                field("Group Code"; Rec."Group Code") { }
+            }
+            part(Lines; "LT PVW Lines")
+            {
+                SubPageLink = "Head No." = field("No.");
+            }
+        }
+    }
+}
+
+page 96229 "LT PVW Later Card"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTable = "LT PVW Head";
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { }
+                field("Group Code"; Rec."Group Code") { }
+                field(ShowLines; ShowLinesTxt)
+                {
+                    Editable = false;
+
+                    trigger OnDrillDown()
+                    begin
+                        Multi := true;
+                        CurrPage.Update(false);
+                    end;
+                }
+            }
+            part(Lines; "LT PVW Lines")
+            {
+                SubPageLink = "Head No." = field("No.");
+                Visible = Multi;
+            }
+        }
+    }
+
+    var
+        Multi: Boolean;
+        ShowLinesTxt: Label 'Lines';
 }
 
 codeunit 96226 "LT PVW Part Rows Tests"
@@ -494,6 +587,78 @@ codeunit 96226 "LT PVW Part Rows Tests"
         Observer.Expect('before', 'B/OLD1/1');
         Observer.Expect('part', 'B/ALL/1');
         Observer.Expect('stored', 'H1/B/ALL/1;H1/E/ALL/5;H2/B/ALL/2;H2/D/ALL/3;');
+        Observer.Verify();
+    end;
+
+    // CLAIM: on a Document host, after the P1 edit, the part shows NEW2 on its row (predicted).
+    [Test]
+    procedure PartRows_DocumentHost_PartReadFirst()
+    var
+        Card: TestPage "LT PVW Doc";
+    begin
+        Initialize();
+        Card.OpenEdit();
+        Card.Filter.SetFilter("No.", 'H2');
+        Observer.Observe('before', Card.Lines.Book.Value() + '/' + Card.Lines."Group Code".Value() + '/' + Card.Lines.Qty.Value());
+        Card."Group Code".SetValue('NEW2');
+        Observer.Observe('part', Card.Lines.Book.Value() + '/' + Card.Lines."Group Code".Value() + '/' + Card.Lines.Qty.Value());
+        Card.Close();
+        Observer.Expect('before', 'B/OLD2/2');
+        Observer.Expect('part', 'B/NEW2/2');
+        Observer.Verify();
+    end;
+
+    // CLAIM: on a Document host with no part read before the edit, the part shows NEW2 (predicted).
+    [Test]
+    procedure PartRows_DocumentHost_NoReadBefore()
+    var
+        Card: TestPage "LT PVW Doc";
+    begin
+        Initialize();
+        Card.OpenEdit();
+        Card.Filter.SetFilter("No.", 'H2');
+        Card."Group Code".SetValue('NEW2');
+        Observer.Observe('part', Card.Lines.Book.Value() + '/' + Card.Lines."Group Code".Value() + '/' + Card.Lines.Qty.Value());
+        Card.Close();
+        Observer.Expect('part', 'B/NEW2/2');
+        Observer.Verify();
+    end;
+
+    // CLAIM: on a ListPlus host, after the P1 edit, the part shows NEW2 on its row (predicted).
+    [Test]
+    procedure PartRows_ListPlusHost_PartReadFirst()
+    var
+        Card: TestPage "LT PVW ListPlus";
+    begin
+        Initialize();
+        Card.OpenEdit();
+        Card.Filter.SetFilter("No.", 'H2');
+        Observer.Observe('before', Card.Lines.Book.Value() + '/' + Card.Lines."Group Code".Value() + '/' + Card.Lines.Qty.Value());
+        Card."Group Code".SetValue('NEW2');
+        Observer.Observe('part', Card.Lines.Book.Value() + '/' + Card.Lines."Group Code".Value() + '/' + Card.Lines.Qty.Value());
+        Card.Close();
+        Observer.Expect('before', 'B/OLD2/2');
+        Observer.Expect('part', 'B/NEW2/2');
+        Observer.Verify();
+    end;
+
+    // CLAIM: a part made visible later (drilldown, CurrPage.Update(false)) and read before the P1 edit shows NEW2 after it (predicted; the
+    // issue's D shape read NEW2 on BC 28.4).
+    [Test]
+    procedure PartRows_LaterVisiblePart_PartReadFirst()
+    var
+        Card: TestPage "LT PVW Later Card";
+    begin
+        Initialize();
+        Card.OpenEdit();
+        Card.Filter.SetFilter("No.", 'H2');
+        Card.ShowLines.DrillDown();
+        Observer.Observe('before', Card.Lines.Book.Value() + '/' + Card.Lines."Group Code".Value() + '/' + Card.Lines.Qty.Value());
+        Card."Group Code".SetValue('NEW2');
+        Observer.Observe('part', Card.Lines.Book.Value() + '/' + Card.Lines."Group Code".Value() + '/' + Card.Lines.Qty.Value());
+        Card.Close();
+        Observer.Expect('before', 'B/OLD2/2');
+        Observer.Expect('part', 'B/NEW2/2');
         Observer.Verify();
     end;
 }
