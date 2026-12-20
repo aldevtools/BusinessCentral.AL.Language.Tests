@@ -4,7 +4,7 @@
 // Scope: in-scope
 // Fixtures used: Test Page BgTask Row (60790), Test Page BgTask Card (60792),
 //                Test Page BgTask Worker (60791), Test Page BgTask TxWorker (67200),
-//                Test Page BgTask TxNoop (67201), Test Page BgTask Tx Card (67203), Assert (60021)
+//                NTC Plain Codeunit (67568), Test Page BgTask Tx Card (67203), Assert (60021)
 //
 // A page background task's worker runs in a child session, not in the caller's transaction.
 // These tests pin what that child session sees of a caller holding an open write transaction:

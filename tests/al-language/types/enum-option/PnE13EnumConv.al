@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-enum-assignment-compatibility
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained codeunit 72611, enums 72612-72614, table 72615
+// Fixtures used: Probe Observer (codeunit 69160), self-contained codeunit 72611, enums 72612, 69186, 69187, table 72615
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed row: "NP Retail blockers - An Enum of another type, and an Integer, into an Enum" (an argument and an `exit` value, `=` and `<`
 // between enum types, BigInteger into an Enum, Get keyed by an enum of another type or an Integer and its not-found error)

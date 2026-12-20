@@ -2,7 +2,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-validatetablerelation-property
 // Scope: in-scope
 // Fixtures for CmTriggerLeads.al (codeunit 84830): corpus issue 669 (odd AL behavior leads, part D), items 31 to 40.
-// Objects 84820-84829, 84831-84833. The log codeunit 84828 is SingleInstance and used only by codeunit 84830.
+// Objects 84820-84824, 84826-84829, 74416, 84831-84833. The log codeunit 84828 is SingleInstance and used only by codeunit 84830.
 
 table 84820 "LT CM Row"
 {

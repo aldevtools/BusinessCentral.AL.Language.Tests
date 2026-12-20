@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-xmlport-object
 // Scope: in-scope
-// Fixtures used: own tables 73057-73059, xmlports 73060-73068, pages 73069-73070, helper codeunit 73071, no-op codeunit 73072, Probe Observer 69160
+// Fixtures used: own tables 73057-73058, 72526, xmlports 73060-73068, pages 73069-73070, helper codeunit 73071, no-op codeunit 73072, Probe Observer 69160
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Shared fixtures of the P94 probes (xmlport properties, page runs, sessions): not a test codeunit.
 // BC versions: 29 (27 and 28 by CI)

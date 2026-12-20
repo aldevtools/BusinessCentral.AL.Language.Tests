@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-gotokey-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained objects 90760-90764; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); self-contained objects 90760, 90762-90764, 53001; SH Trace (codeunit 53001)
 // Probe: written against al-runner issue 6304. pages/lt-ai-list-order/QgGoToKeyNextCall.al pins the sequence GoToKey, field .Value read, action on a list with OnAfterGetRecord
 //        and no OnAfterGetCurrRecord. Here the field read is AsBoolean() / AsInteger() / AsDecimal(), and the control property reads Enabled(), Visible(), Editable() and Caption(),
 //        then the action. Log: R:<code> = OnAfterGetRecord, A:<name> = the action trigger. Every value asserted below is what the BC service tier produced.

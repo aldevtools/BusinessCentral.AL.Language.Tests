@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-this-keyword
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained codeunits 93900-93903 and 93912 (publisher, subject, log, tests); SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); self-contained codeunits 93900-93901, 93903, 53001 and 93912 (publisher, subject, log, tests); SH Trace (codeunit 53001)
 // Probe: measured on Windows BC 27.5, 28.5, 29.0 and SaaS BC 29 (writer Y73, 2026-11-02); identical on all; every literal asserted below is what BC produced.
 // Facts: a variable (global, local, parameter, var parameter, return value) named "this" in quotes next to the `this` keyword (unquoted this is always the keyword,
 //   whatever a variable is called). In a codeunit with a global "this": Codeunit of its own type: member calls, BindSubscription / UnbindSubscription, by value and

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-lookup-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects 91710 - 91716 (writer Y15), 92220 - 92224 (writer Y26), 93280 - 93284 (writer Y63); SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (69160); own objects 91710 - 91714, 91716, 53001 (writer Y15), 92220 - 92224 (writer Y26), 93280 - 93284 (writer Y63); SH Trace (codeunit 53001)
 // Probe: written against SaaS BC 29 and the corpus CI matrix; every literal asserted below is what the BC service tier produced.
 // Facts: al-runner issue 6466, follow-up to 6290 (two-field link: pages/lt-wb-6290/WbLookupListPartTests.al). A List page over
 //   resources (No., Group Code, Region Code) has a header field ResourceNo bound to a global setting record. Its OnLookup runs the

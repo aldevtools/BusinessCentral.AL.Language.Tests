@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-enum-assignment-compatibility
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained enums 70190-70194, table 70190, codeunit 70199
+// Fixtures used: Probe Observer (codeunit 69160), self-contained enums 70190-70191, 70193-70194, 69187, table 70190, codeunit 70199
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: P67 enum and option conversion fixtures
 // BC versions: 29 (27 and 28 by CI)

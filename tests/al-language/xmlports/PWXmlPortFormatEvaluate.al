@@ -1,7 +1,7 @@
 // Probe writer-c, round 2: XmlPort FormatEvaluate = Xml with kinds not yet pinned (docs/probes-needed.md "XmlPort FormatEvaluate").
 // Each import test feeds ONE field in the form under test (all other elements are MinOccurs = Zero) and records
 // Imported, GetLastErrorText / code and the stored value. Observe-only.
-// Fixtures: enum 69767, table 69768, xmlports 69769 / 69770, codeunit 69771.
+// Fixtures: enum 74857, table 69768, xmlports 69769 / 69770, codeunit 69771.
 // Writer TU (2026-10-29), TU_Export_TimeMilliseconds, xmlport 90130 (a temporary copy of the table): export of a Time and a DateTime with
 //   milliseconds. Observed on the BC 29.0 SaaS sandbox (two runs, same values); other versions by the corpus CI matrix.
 //   BC: FormatEvaluate = Xml writes the milliseconds with trailing zeros dropped (12:34:56.789, 12:34:56.78, 12:34:56.5, 12:34:56.007,

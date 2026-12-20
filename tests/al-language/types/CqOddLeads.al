@@ -1,5 +1,5 @@
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), tables 85061, 85062, 85064 and enum 85063 (CqOddLeadObjects.al)
+// Fixtures used: Probe Observer (codeunit 69160), tables 85061, 85062, 85064 and enum 86271 (CqOddLeadObjects.al)
 // Topic: corpus issue 672 (odd AL behavior leads, part G), items 32 to 46: Duration and Option arithmetic, Round, 0T, for loops,
 // DecimalPlaces, BigInteger narrowing in FlowFields, Integer overflow, Power, Code length, IncStr, MaxStrLen of var parameters,
 // backslashes and line breaks in Message and Error.

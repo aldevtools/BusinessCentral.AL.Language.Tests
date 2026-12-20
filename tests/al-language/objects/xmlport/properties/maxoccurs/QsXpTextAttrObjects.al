@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-occurrence-property
 // Scope: in-scope
-// Fixtures used: own table 87360, xmlport 87361, runner codeunit 87362 (writer QS); the temporary blob table 87279 (QrXpContainerOccurs.al);
+// Fixtures used: own table 87360, xmlport 87361, runner codeunit 87362 (writer QS); the temporary blob table 93805 (QrXpContainerOccurs.al);
 //   tests QS_* in codeunit 87280 (QrXpContainerOccurs.al)
 // Probe: observed on the corpus CI matrix; every literal asserted in the QS_* tests is what the BC service tier produced.
 // Objects: an XmlPort whose root text element has an Optional and a Required text attribute, an optional container text element with

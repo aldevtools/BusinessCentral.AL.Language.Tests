@@ -9,7 +9,7 @@
 // A procedure declared in a reportextension (ExtProc, ReadExtra) can be called on a variable of the BASE report; Report.Run on such a variable counts rows in another instance: before and after
 // Run the same variable still answers baseproc:0 / items=0 (and a second variable the same). WordMergeDataItem on a report compiles and leaves the SaveAs Xml columns unchanged (the dataset
 // of a report with the property equals the dataset of an identical report without it). BindSubscription(this) inside a report does not compile (case 0123).
-// Fixtures used: self-contained tables 69343 to 69345, reports 69343 to 69346, report extensions 69343 and 69346, page 69343, page extension 69343, codeunits 69344 and 69345; SH Trace (codeunit 53001)
+// Fixtures used: self-contained tables 69343 to 69345, reports 69343 to 69346, report extensions 69343 and 69346, page 69343, page extension 69343, codeunits 53001 and 69345; SH Trace (codeunit 53001)
 // BC versions: 27.5, 29.0
 
 report 69343 "PY Base Report"

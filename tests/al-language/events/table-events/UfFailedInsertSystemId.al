@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-table-system-fields
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained table 90324, test codeunit 90325 (the statement form of a failing Insert is left out: asserterror and Codeunit.Run give different answers on the SaaS tier)
+// Fixtures used: Probe Observer (codeunit 69160); self-contained table 76340, test codeunit 90325 (the statement form of a failing Insert is left out: asserterror and Codeunit.Run give different answers on the SaaS tier)
 // Probe (outside issue 6153): `if not Rec.Insert(false) then Rec.Modify(false);` on a key that already exists. Which SystemId the record variable holds after the failed Insert and after
 //   the Modify (the stored row's, the first inserted variable's, a new one, null), what is stored, and the same with an explicit SystemId, with Insert(true) and through RecordRef.
 //   Only equalities and null checks are observed (the GUID values differ between runs). DbtSystemFields.al covers SystemId after a successful Insert, Modify and Get.

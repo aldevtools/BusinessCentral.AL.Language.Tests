@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-pages
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); tables 79400-79403, log codeunit 79404, pages 79410-79416 (AnObjects.al); SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); tables 79400-79403, log codeunit 53001, pages 79410-79416 (AnObjects.al); SH Trace (codeunit 53001)
 // Probe: every literal asserted below is what BC 29.0.54011.55816 produced in the corpus CI (Linux container); BC 27 and 28 are checked by the CI legs.
 // Settles corpus issue 640 (TestPage behavior, part 1), items 1, 2, 8, 10, 11, 14, 15, 16 and 19.
 // Facts: SetValue of a Decimal with three decimals outside MinValue/MaxValue of a page variable control (text, code, value afterwards);

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-pages
 // Scope: in-scope
-// Fixtures for the probes of corpus issue 640 (TestPage behavior, part 1): tables 79400-79403, log codeunit 79404 (used by test codeunit 79450 only),
+// Fixtures for the probes of corpus issue 640 (TestPage behavior, part 1): tables 79400-79403, log codeunit 53001 (used by test codeunit 79450 only),
 // pages 79410-79419. The tests are in AnTestPageTests.al (79450) and AnAreaTests.al (79451).
 
 table 79400 "LT AN Row"

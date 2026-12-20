@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-pages
 // Scope: in-scope
-// Fixtures for the probes of corpus issue 642 (TestPage behavior, part 3): table 79600, log codeunit 79601 (used by test codeunit 79650 only),
+// Fixtures for the probes of corpus issue 642 (TestPage behavior, part 3): table 79600, log codeunit 53001 (used by test codeunit 79650 only),
 // pages 79610-79620. The tests are in ApTestPageTests.al (79650).
 // Log tokens: O OnOpenPage, R<code> OnAfterGetRecord, C<code> OnAfterGetCurrRecord, W OnNewRecord, I<code>/<name> OnInsertRecord,
 // M<code> OnModifyRecord, Q OnQueryClosePage, X OnClosePage.

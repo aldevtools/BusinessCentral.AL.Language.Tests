@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-minoccurs-property
 // Scope: in-scope
-// Fixtures used: own tables 90060-90063, xmlports 90064-90066, runner codeunit 90067 (writer TR); the temporary blob table 87279
+// Fixtures used: own tables 90060-90063, xmlports 90064-90066, runner codeunit 90067 (writer TR); the temporary blob table 93805
 //   (QrXpContainerOccurs.al); tests TR_* in codeunit 87280 (QrXpContainerOccurs.al)
 // Probe: observed on the BC 29.0 SaaS sandbox (the Windows 29.0 container was down); every literal asserted in the TR_* tests is what it
 //   produced. Other versions: corpus CI matrix (Linux 27.5, 28.5, 29.0).

@@ -3,7 +3,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/recordref/recordref-settable-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-evaluate-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 78314-78327 (GWK Kind, GWK X, GWK D, GWK V, GWK U, GWK Invoice Card,
+// Fixtures used: Probe Observer (codeunit 69160); own objects 78314-78327 (GRA Kind, GWK X, GWK D, GWK V, GWK U, GWK Invoice Card,
 //   GWK Mode, GWK Preview, GWK YesNo, GWK GL Post, GWK Inner Post, GWK Writes V, GWK Writes U, GWK Tests) and 78370-78372
 //   (GWK Order Card, GWK Held V, GWK Held U)
 // Probe: from al-runner issue 8970 (runner pull request 9789). A guarded Codeunit.Run whose run sets Consistent(false) on a table

@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-transferfields-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); tables 95840-95844 of cross-app fixture A and table extensions 95840-95841 of fixture B
-//   (tests/al-language-xapp-a/TfrXaTables.al, tests/al-language-xapp-b/TfrXbExtensions.al); own tables 95850-95857, codeunit 95850
+//   (tests/al-language-xapp-a/TfrXaTables.al, tests/al-language-xapp-b/TfrXbExtensions.al); own tables 95850, 95852, 95854-95857, 69579, 79866, codeunit 95850
 // Probe: al-runner issue 6924 (a partner suite transfers fields of Base Application's Sales Header into a table of its own app, and Sales Header's
 //   "Coupled to CRM" is declared ObsoleteState = Removed). TransferFieldsRemovedField.al says "Not measured: removed fields of two different apps
 //   (cross-app)"; this file measures that area. All 12 tests passed on BC 27.5, 28.5 and 29.0 in the corpus CI (JUnit of each version).

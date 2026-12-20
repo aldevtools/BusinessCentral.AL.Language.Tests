@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/xmlport/devenv-onbeforepassvariable-xmlport-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); xmlports 93615-93616, codeunits 93617-93618 (writer Y67, gap cycle 6 follow-up); SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); xmlports 93615-93616, codeunits 93618, 53001 (writer Y67, gap cycle 6 follow-up); SH Trace (codeunit 53001)
 // Probe: a text element that has text attributes (and its own text), with OnBeforePassVariable and Skip, below container text elements
 //   that are NOT inside a table element (the shape of an e-document EndpointID element): export with no Skip, Skip in the element, Skip
 //   in one of its attributes, Skip in the containers, the element one, two and three levels below the root, an empty element with

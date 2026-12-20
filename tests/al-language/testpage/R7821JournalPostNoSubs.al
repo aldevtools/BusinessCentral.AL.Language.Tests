@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 67223-67226 (TP R7821N *); SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); own objects 67223-67224, 67226, 53001 (TP R7821N *); SH Trace (codeunit 53001)
 // local object: the page's Post action is what the test checks
 // Probe: from al-runner issue 7821, follow-up of testpage/R7821JournalPostVariants.al. That file measured the base-page variants in a page
 //   that two manual subscriber codeunits subscribe to (OnBeforeActionEvent and OnAfterActionEvent of Post). The reporter's app has no

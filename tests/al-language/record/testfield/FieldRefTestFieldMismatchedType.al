@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/fieldref/fieldref-testfield-method
 // Scope: in-scope
-// Fixtures used: TestFieldTypedFixture.al (table 70955 "LT TFT Rec", enum 70954 "LT RcB TF Kind")
+// Fixtures used: TestFieldTypedFixture.al (table 70955 "LT TFT Rec", enum 72002 "LT RcB TF Kind")
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: FieldRef.TestField(Value) where the variable type differs from the field type (runtime check): result, error text and code; type pairs on a Text, Integer, Date, DateTime, Boolean, Guid, Enum, Decimal and BigInteger field.
 // BC versions: 29 (27 and 28 by CI)

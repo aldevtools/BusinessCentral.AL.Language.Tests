@@ -2,7 +2,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/xmlport/xmlport-import-method
 // Scope: in-scope
 // Fixtures used: own tables 90100-90102, xmlports 90103-90106, runner codeunit 90107 (writer TT); table 90060 "LT TR XP Result" and 90061
-//   "LT TR XP Part" (TrXpReplyObjects.al); the temporary blob table 87279 (QrXpContainerOccurs.al); tests TT_* in codeunit 87280
+//   "LT TR XP Part" (TrXpReplyObjects.al); the temporary blob table 93805 (QrXpContainerOccurs.al); tests TT_* in codeunit 87280
 //   (QrXpContainerOccurs.al)
 // Probe: observed on the BC 29.0 SaaS sandbox (two runs, same values); every literal asserted in the TT_* tests is what it produced. Other
 //   versions: corpus CI matrix (Linux 27.5, 28.5, 29.0).

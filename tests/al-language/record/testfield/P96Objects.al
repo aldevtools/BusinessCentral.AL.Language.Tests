@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-testfield-method
 // Scope: in-scope
-// Fixtures used: self-contained (table 70738, enum 70739, codeunit 70740); used by the P96 test codeunits; Probe Observer
+// Fixtures used: self-contained (table 70738, enum 85420, codeunit 70740); used by the P96 test codeunits; Probe Observer
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: own table with one field of each TestField value type, and try-helpers that return the outcome text of Record and FieldRef calls
 // BC versions: 29 (27 and 28 by CI)

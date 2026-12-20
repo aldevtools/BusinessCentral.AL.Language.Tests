@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-gotokey-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained objects 90796-90799; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); self-contained objects 90796, 90798-90799, 53001; SH Trace (codeunit 53001)
 // Probe: written against al-runner issue 6363. A lookup opened with Page.RunModal(Page, Rec) on a list that sorts descending on a key other than the primary key
 //        and declares OnAfterGetRecord and OnAfterGetCurrRecord (the shape of Posted Sales Invoices): what a ModalPageHandler sees after GoToKey (result, current
 //        row, trigger log) and what Rec holds after OK. The same list ascending is the comparison. R:<no> = OnAfterGetRecord, C:<no> = OnAfterGetCurrRecord.

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/xmlport/xmlport-skip-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 93225, xmlports 93225-93229 and 93235, codeunits 93225-93226; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); own table 93225, xmlports 93225-93229 and 93235, codeunits 93226, 53001; SH Trace (codeunit 53001)
 // Probe (gap cycle 6, G6-07): triggers of a container text element (a text element with children) on export, with currXMLport.Skip():
 // a container below the root that fills its leaves and skips when they are empty (with and without leaf triggers that skip); two nested
 // containers (MinOccurs = Zero, MaxOccurs = Once) that both skip; a container two levels below a table element whose leaves and text

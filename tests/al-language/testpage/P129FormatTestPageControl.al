@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/text/text-format-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained enum 73324, table 73303, page 73304 and codeunit 73305
+// Fixtures used: Probe Observer (codeunit 69160), self-contained enum 73323, table 73303, page 73304 and codeunit 73305
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: Format of a TestPage control (the control itself, not its Value) of a card, with no format number and with the standard formats 0, 1, 2, 9, and with a length, for controls bound to
 // Integer, Decimal, Date, Time, DateTime, Boolean, Option, Code, Text and Enum fields.

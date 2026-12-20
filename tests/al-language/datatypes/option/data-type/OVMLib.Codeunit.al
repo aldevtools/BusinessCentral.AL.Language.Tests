@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/option/option-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 75242..75246 (OVM Row, OVM Lib, OVM Publisher, OVM Subscriber,
+// Fixtures used: Probe Observer (codeunit 69160); own objects 75242..75246 (OVH Row, OVM Lib, OVM Publisher, OVM Subscriber,
 //   OVM Member Lists Tests)
 // local object: an Option variable handed to a var parameter whose Option member list differs is what is under test.
 // Probe (al-runner issue 7994 and its follow-up): what a caller's Option variable shows after it was handed to a var parameter

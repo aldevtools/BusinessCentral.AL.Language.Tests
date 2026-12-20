@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/xmlport/xmlport-data-type
 // Scope: in-scope
-// Fixtures used: P94Fixtures.al (tables 73057-73059, xmlports 73064, 73065, 73068, helper 73071), Probe Observer 69160
+// Fixtures used: P94Fixtures.al (tables 73057-73058, 72526, xmlports 73064, 73065, 73068, helper 73071), Probe Observer 69160
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: Xmlport.CurrentPath in the triggers of an export and an import, Break, Run (instance and static) of an export without destination
 // BC versions: 29 (27 and 28 by CI)

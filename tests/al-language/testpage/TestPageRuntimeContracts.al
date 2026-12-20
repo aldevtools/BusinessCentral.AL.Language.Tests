@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: ALT Universal (60000), ALTFixtureCleanup (60019), TP Field Visible Card (page),; SH Trace (codeunit 53001)
 //                ASK Card (60920), ASK Header (60915), ASK Line (60916), shared Assert (60021);
-//                self-contained page 68165 and codeunit 68164; its own log codeunit 68166 "Probe TestPage Log"
+//                self-contained page 68165 and codeunit 68164; its own log codeunit 53001 "SH Trace"
 // Probe: written against a real BC 27.5 service tier (en-US, UTC); every literal below is what that
 // tier produced. Other BC versions were not measured.
 //

@@ -5,7 +5,7 @@
 // A [ModalPageHandler] whose first parameter is typed as the Page ("PS Modal List"), not as a TestPage, is accepted. It receives the page object the code ran with Page.RunModal:
 // GetRecord gives the record RunModal was given (2/two; an empty record when none was given), LookupMode is Yes, SetRecord / GetRecord work on it, and Response arrives as
 // None; the value the handler leaves in Response is what Page.RunModal answers (LookupOK, Cancel).
-// Fixtures used: self-contained table 69545, codeunit 69556 (log), page 69551, codeunit 69557; SH Trace (codeunit 53001)
+// Fixtures used: self-contained table 69545, codeunit 53001 (log), page 69551, codeunit 69557; SH Trace (codeunit 53001)
 // BC versions: 27.5
 
 table 69545 "PS Modal Row"

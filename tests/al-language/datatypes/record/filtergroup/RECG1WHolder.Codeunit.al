@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-filtergroup-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 96915-96918 (REC G1W Row, REC G1W Holder, REC G1W Helper, REC G1W Setters)
+// Fixtures used: Probe Observer (codeunit 69160); own objects 96915-96918 (REC FG1 Row 1, REC G1W Holder, REC G1W Helper, REC G1W Setters)
 // Probe: from al-runner issue 9977 (login matrix): three SingleInstance codeunits each set SetRange("No.", n) in filter group 1 on
 //   their own global Record of one table, and every other Record variable of that table in the session (temporary ones too) then
 //   counted only the rows of the last filter.

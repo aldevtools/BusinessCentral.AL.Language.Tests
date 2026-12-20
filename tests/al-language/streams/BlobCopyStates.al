@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/fieldref/fieldref-value-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 97760, 97762, table extension 97761, interface "LT BC3 Taker",
+// Fixtures used: Probe Observer (codeunit 69160); own tables 97760, 97752, table extension 97761, interface "LT BC3 Taker",
 //   helper codeunits 97763, 97769, 97770, 97771, 97772; test codeunits 97764, 97765, 97766, 97767, 97768
 // Probe: written against real BC (al-runner issue 7948, third probe; the earlier ones are recordref-fieldref/fieldref/FieldRefValueBlobCopy.al
 //   and streams/BlobValueCopyShapes.al).

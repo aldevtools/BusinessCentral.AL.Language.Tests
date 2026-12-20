@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/xmlport/xmlport-data-type
 // Scope: in-scope
-// Fixtures used: P94Fixtures.al (tables 73057-73059, xmlports 73060-73061, 73067, helper 73071), Probe Observer 69160
+// Fixtures used: P94Fixtures.al (tables 73057-73058, 72526, xmlports 73060-73061, 73067, helper 73071), Probe Observer 69160
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: Xmlport.TextEncoding get and set on an instance and in OnPreXmlPort, effect on the bytes of a variable text export
 // BC versions: 29 (27 and 28 by CI)

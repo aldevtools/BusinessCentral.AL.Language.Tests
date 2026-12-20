@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-insert-method
 // Scope: in-scope (Cloud-compatible)
-// Fixtures used: Probe Observer (codeunit 69160); Excel Buffer (Base Application); own tables 75230, 75231,
+// Fixtures used: Probe Observer (codeunit 69160); Excel Buffer (Base Application); own tables 97752, 97742,
 //   helper codeunit 75232; test codeunits 75235 to 75238
 // Probe: written against real BC for al-runner issue 6924 (an outside reporter's Excel import that failed only on the
 //   runner). Related pins: streams/TestBlobUncommittedWriteIsolation.al (same key, write after Insert),

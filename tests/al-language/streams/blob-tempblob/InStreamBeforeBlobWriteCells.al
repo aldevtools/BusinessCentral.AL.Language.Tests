@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/instream/instream-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); table 74826 "LT Y71 Blob Row" and codeunits 74827, 74828 of InStreamBeforeBlobWrite.al; own table 97602, xmlport 97603, codeunits 97604 to 97609; System Application codeunit "Temp Blob"
+// Fixtures used: Probe Observer (codeunit 69160); table 93805 "LT Y71 Blob Row" and codeunits 74827, 74828 of InStreamBeforeBlobWrite.al; own table 73239, xmlport 97603, codeunits 97604 to 97609; System Application codeunit "Temp Blob"
 // Probe: second part of InStreamBeforeBlobWrite.al (runner issue 10529). That file measures what an InStream created before the blob content is
 //        replaced reads afterwards. This file measures the neighbors of those cells:
 //        1. a record held by two variables (by-value procedure parameter, record assignment, Copy, Copy with shared filters, temporary copy, var

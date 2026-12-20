@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-sourcetableview-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects: tables 95760-95761, codeunit 95762 (log), xmlports 95763-95764, test codeunit 95765; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); own objects: tables 95760-95761, codeunit 53001 (log), xmlports 95763-95764, test codeunit 95765; SH Trace (codeunit 53001)
 // Probe: al-runner issue 6924 (Microsoft's PEPPOL 3.0 sales invoice port: the line-level AllowanceCharge table element over Integer, with
 //   SourceTableView = sorting(Number) where(Number = filter(1 ..)), sits inside the invoice line table element and sets SetRange(Number, 1, 1)
 //   in OnPreXmlItem at every line). A table element without LinkTable right below another table element, with a SourceTableView that has a

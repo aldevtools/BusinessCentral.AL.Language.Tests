@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-insert-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); tables 74766 (with OnInsert) and 74767 (without), codeunits 74797 (log) and 74796 (tests); SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); tables 74766 (with OnInsert) and 74767 (without), codeunits 53001 (log) and 74796 (tests); SH Trace (codeunit 53001)
 // Probe: written against BC on the corpus CI matrix; every literal asserted below is what that tier produced.
 // Facts: Insert of a record whose primary key already exists, in a table with an OnInsert trigger and in a table without one: Insert(true) with the result left unused,
 //   Insert(true) with the result used, Insert(), Insert(false) unused and used. Whether it raised (the first measurement showed that a duplicate key error inside Codeunit.Run ends the whole test with

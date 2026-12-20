@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-temporary-tables
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own table 86506, callee codeunit 86507, test codeunit 86508
+// Fixtures used: Probe Observer (69160); own table 74416, callee codeunit 86507, test codeunit 86508
 // Probe: writer QD, for the al-runtime-rs assumption stored-record-to-temporary-parameter. Observed values; every literal asserted below is
 //   what the BC tier produced. The reverse direction (a temporary record to a parameter that is not temporary) is pinned in
 //   record/lt-temp-record-by-value/TempRecordByValue.al; a stored record to a temporary subscriber parameter in events/lt-cl-event-leads.

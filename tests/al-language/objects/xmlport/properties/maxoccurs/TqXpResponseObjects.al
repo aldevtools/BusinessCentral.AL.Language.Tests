@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-minoccurs-property
 // Scope: in-scope
-// Fixtures used: own table 90040, xmlports 90041, 90042, runner codeunit 90043 (writer TQ); the temporary blob table 87279
+// Fixtures used: own table 90040, xmlports 90041, 90042, runner codeunit 90043 (writer TQ); the temporary blob table 93805
 //   (QrXpContainerOccurs.al); tests TQ_* in codeunit 87280 (QrXpContainerOccurs.al)
 // Probe: observed on a BC 29.0 service tier; every literal asserted in the TQ_* tests is what that tier produced. Other versions: corpus CI matrix.
 // Objects: a response-style port. The root text element holds a temporary table element; each row holds a text element `status`

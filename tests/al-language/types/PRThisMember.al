@@ -5,7 +5,7 @@
 // `this.Member` / `this.Procedure()` inside a report (trigger and data item trigger), a page, an xmlport (field trigger) and a query (trigger and procedures) read and write the
 // object's OWN variables and call its own local procedures: the counters below count 10, 11, 12 (report), 3, 4 (page), 20, 21, 22 (xmlport) and 30, 31, 32 (query).
 // A query procedure called from outside sees the same instance (Describe after Bump reads 32).
-// Fixtures used: self-contained table 69540, codeunit 69541 (log), report 69540, page 69541, xmlport 69540, query 69540, codeunit 69542 (tests); SH Trace (codeunit 53001)
+// Fixtures used: self-contained table 69540, codeunit 53001 (log), report 69540, page 69541, xmlport 69540, query 69540, codeunit 69542 (tests); SH Trace (codeunit 53001)
 // BC versions: 27.5
 
 table 69540 "PR This Row"

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-saveas-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); Temp Blob (System Application); own reports 76400-76401, codeunits 76402-76403; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); Temp Blob (System Application); own reports 76400, 97024, codeunits 76402-76403; SH Trace (codeunit 53001)
 // Probe: from al-runner issue 7908 (follow-up to 7590): a parameters string whose root has no name and id, written with other XML
 //   declarations or by XmlDocument.WriteTo(Text) (utf-16 declaration, CRLF and two-space indentation).
 // Area: the parameters string shapes, each handed to Report.SaveAs (Xml), Report.Execute and Report.RunRequestPage:

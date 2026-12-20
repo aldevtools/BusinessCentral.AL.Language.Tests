@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects 88260 - 88265 (writer RM); SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (69160); own objects 88260 - 88263, 88265, 53001 (writer RM); SH Trace (codeunit 53001)
 // Probe: observed on the corpus CI matrix; every literal asserted below is what the BC service tier produced.
 // Facts: an action that deletes every row of the source table through another record variable (with and without CurrPage.Update(false))
 //   on a page that shows one stored row: a Worksheet without the new-row line (InsertAllowed = false, the shape of page 5510 "Production

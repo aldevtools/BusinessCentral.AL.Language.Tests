@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-modify-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 74467 and 74468, logs 74469, workers 74470 and 74471, test codeunit 74472; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); own tables 74467 and 74468, logs 53001, workers 74470 and 74471, test codeunit 74472; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: (1) two record variables read the same row; one Modify() with no field changed and a Commit, then the other variable changes a field and Modifies: accepted or the RecordChanged error (text and code), and the same after a Modify that changes a field; (3) ClearAll() on a codeunit with a global temporary record that holds a row and a filter: Count and GetFilters afterwards, called directly and through Codeunit.Run; (4) SetLoadFields and AddLoadFields with a FlowField and with a normal field, then FindFirst and AreFieldsLoaded.
 // BC versions: 29 (27 and 28 by CI)

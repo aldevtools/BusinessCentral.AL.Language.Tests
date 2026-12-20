@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-the-user-interface
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/controls/devenv-systempart-control
 // Scope: in-scope
-// Fixtures used: shared Assert (60021); self-contained table 68330, log codeunit 68331, pages 68332..68334; SH Trace (codeunit 53001)
+// Fixtures used: shared Assert (60021); self-contained table 68330, log codeunit 53001, pages 68332..68334; SH Trace (codeunit 53001)
 //                and codeunit 68335
 // Probe: written against a real BC 27.5 service tier; every literal below is what that tier
 // produced. Other BC versions were not measured.

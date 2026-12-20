@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-system-fields
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 78308, subscriber codeunit 78309, test codeunit 78310
+// Fixtures used: Probe Observer (codeunit 69160); own table 75086, subscriber codeunit 78309, test codeunit 78310
 // Probe: observed on the corpus CI matrix; every literal asserted below is what the BC service tier produced.
 // Facts: SystemId assigned inside an OnBeforeInsert subscriber: is the value kept by Insert(), Insert(true) and InsertWithSystemId, what the stored row holds,
 // and what the subscriber sees in SystemId before it assigns.

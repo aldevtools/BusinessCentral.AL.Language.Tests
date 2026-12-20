@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/fieldref/fieldref-value-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own enum 71437, table 71438, test codeunit 71439
+// Fixtures used: Probe Observer (codeunit 69160); own enum 71434, table 71435, test codeunit 71439
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: a Variant that holds an Enum value (taken from a FieldRef or from the Enum itself) assigned to a Text and a Code variable, and an Enum assigned to a Variant and formatted; the text or the error text and code.
 // BC versions: 29 (27 and 28 by CI)

@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-consistent-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/codeunit/codeunit-run-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 97436-97444 (ERR Consist Row, ERR Consist Other, six inner codeunits,
+// Fixtures used: Probe Observer (codeunit 69160); own objects 97436-97439, 97441-97444, 67568 (ERR Consist Row, ERR Consist Other, six inner codeunits,
 //   ERR Consist Run Tests)
 // Probe: from al-runner issue 7586 item 4 (Consistent(false), then a guarded Codeunit.Run, then Consistent(true); met in Microsoft's
 //   test apps).

@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160), System Application codeunit "Temp Blob"; own tables 75193-75194, xmlports
 //   75195-75196, test codeunit 75197; ROZL_*: xmlports 75207-75209 on tables 75184-75185 (XpNestedMinOnceExport.al);
-//   ROZE_*: tables 75211-75213, xmlports 75214-75215.
+//   ROZE_*: tables 75211-75212, 82949, xmlports 75214-75215.
 // local object: the root table element's MaxOccurs = Once and MinOccurs = Zero, the text element set in OnAfterGetRecord and the
 //   ports' schemas are what is under test.
 // Probe: al-runner issue 6924, the reporter's two export ports as he described them (issue comment 6821117559): Format = Xml,

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-evaluate-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own enums 95450 and 95451, tables 95452, 95453 and 95456, test codeunit 95454, page 95455,
+// Fixtures used: Probe Observer (69160); own enums 95450 and 69003, tables 95452, 95453 and 95456, test codeunit 95454, page 95455,
 // log codeunit 95457; Base Application
 // page "Table Filter" and table "Table Filter"
 // Probe: (al-runner issue 6951) Evaluate of a text into a TableFilter field whose condition is on an Enum field (names, captions,

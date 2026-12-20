@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-runmodal-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); table 74347 of P136Report.al; pages 74353 74354, codeunits 74355 74356; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); table 74347 of P136Report.al; pages 74353 74354, codeunits 53001 74356; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: a ModalPageHandler with a Page-typed parameter (not a TestPage) for pages that declare OnInit, OnOpenPage, OnAfterGetRecord, OnQueryClosePage and OnClosePage: which triggers have run when the handler starts, which run afterwards, and the result of RunModal for each Response
 // BC versions: 29 (27 and 28 by CI)

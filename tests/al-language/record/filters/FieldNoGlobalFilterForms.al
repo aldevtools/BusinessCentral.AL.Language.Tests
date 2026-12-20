@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-fieldno-method
 // Scope: in-scope
-// Fixtures used: Assert (60021), ALTFixtureCleanup (60019); own objects 97926 (REC FNF Forms), 97933-97939, 97927-97929, 97908 (REC FNF Row 1 to 11), 97999 (REC FNF Row 11 List)
+// Fixtures used: Assert (60021), ALTFixtureCleanup (60019); own objects 97926 (REC FNF Forms), 97937-97939, 97927-97929, 97908 (REC FNF Row 5 to 11), 97999 (REC FNF Row 11 List); Rows 1 and 2 are the shared tables "LT QD MW Sub Row" (86510) and "LT QF MW Plain Row" (86647), Rows 3 and 4 are "REC FNG Row 3" and "REC FNG Row 4" (97913, 97914)
 // Probe: follow-up of FieldNoGlobalFilter.al, which measured one filter form (SetFilter on a non-key Integer field in group 1).
 //   The question is whether FieldNo of a fresh variable also ignores the other filter forms another variable holds in group 1.
 // Area: Record.FieldNo(Field) on a table whose filter group 1 another variable set with:

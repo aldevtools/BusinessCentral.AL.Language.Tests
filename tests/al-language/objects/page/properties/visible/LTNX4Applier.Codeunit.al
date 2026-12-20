@@ -4,7 +4,7 @@
 //   table field's OnValidate inserts the page's new line, and whose MarkLine action's Visible joins two comparisons with and or
 //   with or, are what is under test
 // Fixtures used: own tables 84031 to 84033, pages 84036 to 84038, 84040, 84042, 84045, 84047, codeunits 84034 and 84035,
-//   84039, 84041, 84043, 84046, 84048, test codeunit 84044, enum 84030
+//   84039, 84041, 84043, 84046, 84048, test codeunit 84044, enum 87574
 // Probe (al-runner issues 9731 and 9732): the page of ListNewLineExtraCodeCodedRecModify.al's repro whose table has an enum
 //   field Source and an Integer field Source No., and whose MarkLine action carries Visible = (Rec.Source = Rec.Source::Manual)
 //   and (Rec."Source No." <> 0); a copy of the page carries Visible = (Rec.Source = Rec.Source::Manual) or (Rec.Source =

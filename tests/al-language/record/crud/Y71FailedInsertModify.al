@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-insert-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 93810, codeunits 93811-93813 (writer Y71, gap cycle 7 spec G7-03); SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); own table 93810, codeunits 93812-93813, 53001 (writer Y71, gap cycle 7 spec G7-03); SH Trace (codeunit 53001)
 // NOT PROBED: the same scenarios when the row was inserted earlier in the SAME uncommitted transaction. BC ends such a test with 'An error occurred and the
 //        transaction is stopped' (also around asserterror), so no value can be asserted.
 // Probe: `if not R.Insert() then R.Modify();` when the row was already written, in the shapes Microsoft code uses for request records:

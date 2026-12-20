@@ -2,7 +2,7 @@
 // Scope: in-scope (Cloud)
 // local object: the page shapes (OnAfterGetCurrRecord, ShowAsTree, a temporary source table) and their triggers are what is under test
 // Fixtures used: Probe Observer (codeunit 69160); own table 69890, pages 69891 to 69898, 69871 to 69879, 69887, 69888 and 69869, test codeunit 69899,; SH Trace (codeunit 53001)
-//   trigger log codeunit 69889
+//   trigger log codeunit 53001
 // Probe (al-runner issue 5808, follow-up): a repeater control with Editable = IsOrderRow (and a second one with Enabled = IsOrderRow), the page
 //   variable set in OnAfterGetRecord from the row (true on an order row). What TestPage <control>.Editable() and Enabled() answer, and the
 //   control's value, on the row the TestPage lands on after First, Next, Previous, Last, GoToKey, GoToRecord and Expand, when the page ALSO
@@ -16,7 +16,7 @@
 //   The walk cells walk the page as the reported test does: First, then Next until the row, calling Expand(true) on each header
 //   row that is not expanded (a flat page: First and Next only); reaching O9 passes row 20, and the walk back to H1 starts with First.
 //   Each read is <code>:<Editable of Quantity>/<Enabled of Description>/<Quantity>; a move's read starts with its return value.
-//   The _WalkLog_ tests read no Editable: they log the page triggers (codeunit 69889: R<code> for OnAfterGetRecord, C<code> for
+//   The _WalkLog_ tests read no Editable: they log the page triggers (codeunit 53001: R<code> for OnAfterGetRecord, C<code> for
 //   OnAfterGetCurrRecord) of the open, the first Next, and the moves after the walk back to H1.
 //   The _OpenLog_ tests log the open, Last and First of neighbors that flip one fact of the open of 69897 (flat, stored, rows
 //   filled in OnOpenPage through Rec, OpenEdit): 69871 the test inserts the rows before the open (no OnOpenPage); 69872

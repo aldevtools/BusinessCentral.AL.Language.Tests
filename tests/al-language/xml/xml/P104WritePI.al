@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/xmlprocessinginstruction/xmlprocessinginstruction-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), table LT P104 Blob where an OutStream is written
+// Fixtures used: Probe Observer (codeunit 69160), table LT Y71 Blob Row where an OutStream is written
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: XmlProcessingInstruction.WriteTo, each overload (Text, XmlWriteOptions + Text, OutStream, XmlWriteOptions + OutStream), detached and inside a document
 // BC versions: 29 (27 and 28 by CI)

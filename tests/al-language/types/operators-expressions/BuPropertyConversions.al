@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/diagnostics/diagnostic-al662
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); self-contained table 83551, enum 83552, test codeunit 83553
+// Fixtures used: Probe Observer (69160); self-contained table 83551, enum 86271, test codeunit 83553
 // Corpus issue 672 (odd AL behavior leads, part G):
 //   item 38: a BigInteger field used in a property expression for an Integer or Enum field (CalcFormula and TableRelation
 //            where(... = field(Big))). The compiler warns (AL0662 for Integer, AL0663 for Enum) and compiles; what happens at run

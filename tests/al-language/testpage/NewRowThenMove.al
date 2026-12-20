@@ -2,7 +2,7 @@
 // Scope: in-scope (Cloud). TestPage; a PageHandler for the built-in Edit and View actions.
 // local object: the page shapes (a List and a ListPlus whose page-variable control calls CurrPage.Update(true), a list that is not editable with a
 //   CardPageId) and their triggers are what is under test
-// Fixtures used: Probe Observer (codeunit 69160); own table 63410, log codeunit 63411, pages 63412 to 63416, test codeunit 63419; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); own table 63410, log codeunit 53001, pages 63412 to 63416, test codeunit 63419; SH Trace (codeunit 53001)
 // Probe (al-runner issues 7452 and 7477): the new-row line a test reaches with New() and leaves without typing on it.
 //   7452: First(), Last(), Previous(), Next() and GoToKey right after New() on a List and on a ListPlus (repeater, a part beside it, a page
 //   variable shown outside the repeater). OnNewRecord clears the page variables, OnAfterGetCurrRecord fills them from the row. The reading is the

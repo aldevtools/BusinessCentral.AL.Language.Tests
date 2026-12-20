@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-creating-handler-methods
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); objects 80620-80626 (AzHandlerObjects.al); SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (69160); objects 80620, 80622-80626, 53001 (AzHandlerObjects.al); SH Trace (codeunit 53001)
 // Probe: corpus issue 652 (test handlers, dialogs and error texts), items 1 (MessageHandler calling StrMenu, ConfirmHandler calling Confirm or StrMenu), 2 (Confirm), 5, 6 (no handler) and 9, writer AZ.
 // Already pinned: the other parts of items 1 and 2 (pages/W1Handlers.al, errors/lt-ms-refusals-133/P133MessageInHandlers.al,
 // handlers/TestUnhandledUiAndDialogDefaults.al), item 4 (report/W3ReportRequestPageRun.al), 6 with a handler (platform/lt-platform-members/PlTFilterPageBuilder.al).

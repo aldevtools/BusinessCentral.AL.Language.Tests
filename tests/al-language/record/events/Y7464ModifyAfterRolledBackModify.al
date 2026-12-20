@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-modify-method
 // Scope: in-scope
 // local object: the triggers and subscribers of the table are what is under test, so the probe needs its own table and subscriber
-// Fixtures used: Probe Observer (codeunit 69160); own table 99674, codeunits 99672 to 99674; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); own table 99674, codeunits 99673 to 99674, 53001; SH Trace (codeunit 53001)
 // Probe (al-runner issue 7464): a Modify through a record variable whose own last Modify an asserterror rolled back, on a table with an OnModify
 //   trigger and OnBeforeModifyEvent and OnAfterModifyEvent subscribers. record/StaleBuffer.al pins the table without triggers: the buffer
 //   keeps what the rolled-back Modify wrote, a later Modify of an unchanged buffer answers true and writes nothing, a changed one writes the

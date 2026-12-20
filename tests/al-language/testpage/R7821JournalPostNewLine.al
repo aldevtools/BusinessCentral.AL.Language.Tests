@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 67138-67141 (TP R7821 *); SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); own objects 67138, 67140-67141, 53001 (TP R7821 *); SH Trace (codeunit 53001)
 // local object: the page's Post action is what the test checks
 // Probe: from al-runner issue 7821 (follow-up of 6027, 6292, 7197): a Worksheet with the new-row line (AutoSplitKey, DelayedInsert)
 //   filtered to batch B1 in FilterGroup(2) in OnOpenPage, with OnAfterGetRecord, OnNewRecord and OnAfterGetCurrRecord. Its Post action

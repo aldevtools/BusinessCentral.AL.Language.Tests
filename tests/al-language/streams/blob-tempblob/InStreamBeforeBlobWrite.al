@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/instream/instream-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 74826, codeunits 74827 and 74828; System Application codeunit "Temp Blob"
+// Fixtures used: Probe Observer (codeunit 69160); own table 93805, codeunits 74827 and 74828; System Application codeunit "Temp Blob"
 // Probe: does an InStream that was created BEFORE the blob was written see the content written afterwards? Two layers: the System Application
 //        codeunit "Temp Blob" (routes FromFieldRef with a stored and a temporary source row, FromRecord, FromRecordRef, a FromFieldRef of an empty
 //        source, CreateOutStream written after the InStream, an OutStream created before the InStream and written after it, Clear of the codeunit

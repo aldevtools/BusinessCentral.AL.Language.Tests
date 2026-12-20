@@ -2,7 +2,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-table-triggers
 // Scope: in-scope
 // Fixtures used: ISO Event Row (67100), ISO Event Publisher (67101), ISO Event Subscribers (67102),; SH Trace (codeunit 53001)
-//                shared Assert (60021); self-contained tables 68151, 68153 and codeunits 68150, 68152,
+//                shared Assert (60021); self-contained tables 68151, 68153 and codeunits 53001, 68152,
 //                68154..68157
 // Probe: written against a real BC 27.5 service tier; every literal below is what that tier
 // produced. Other BC versions were not measured.

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/taskscheduler/taskscheduler-createtask-integer-integer-boolean-string-datetime-recordid-duration-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); codeunit 84889 (CnIsolatedStorageLeads.al); "LT P Upgrade Empty" (67282, PUpgradeTriggers.al); codeunit 10 "Type Helper" (Base Application)
+// Fixtures used: Probe Observer (codeunit 69160); codeunit 67568 (CnIsolatedStorageLeads.al); "LT P Upgrade Empty" (67282, PUpgradeTriggers.al); codeunit 10 "Type Helper" (Base Application)
 // Probe: corpus issue #669 (writer CN).
 //   58: the user a TaskScheduler task is created for: the "Scheduled Task" row's User ID and User Name next to UserSecurityId() and UserId().
 //       The task itself does not run while the test runs (W6TaskScheduler.al), so what UserId() returns inside it is not observable here.

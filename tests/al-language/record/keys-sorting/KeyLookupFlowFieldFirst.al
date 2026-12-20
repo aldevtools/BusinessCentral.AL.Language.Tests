@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-setcurrentkey-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own enum 66360, tables 66361 and 66362, test codeunit 66363
+// Fixtures used: Probe Observer (codeunit 69160); own enum 86271, tables 66361 and 66362, test codeunit 66363
 // local object: the CalcFormula definitions and the declared keys are what the tests measure.
 // Probe (al-runner issue 7427: SetCurrentKey("My Flag", "My Type", "My Date") whose first field is a Boolean Lookup FlowField; the code
 //   then filters the Enum and the Date field and reads the rows): observation form, the values are read from the corpus CI matrix.

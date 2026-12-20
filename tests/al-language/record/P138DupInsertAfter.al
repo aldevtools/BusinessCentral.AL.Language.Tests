@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-insert-method
 // Scope: in-scope
-// Fixtures used: self-contained table 74501, codeunits 74502, 74504, 74505, tableextension 74503; SH Trace (codeunit 53001)
+// Fixtures used: self-contained table 74501, codeunits 53001, 74504, 74505, tableextension 74503; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 29 (27 and 28 by CI)
 //

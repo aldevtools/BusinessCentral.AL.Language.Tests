@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-layout-custom
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects 70825, 70826, 70835, 70882-70884; layout files ./ReportMergerLayoutA.rlblayout and ./ReportMergerLayoutB.rlblayout of the app root (the same convention as handlers/TestReportLayoutByNameReport.al)
+// Fixtures used: Probe Observer (69160); own objects 72526, 70826, 70835, 70882-70884; layout files ./ReportMergerLayoutA.rlblayout and ./ReportMergerLayoutB.rlblayout of the app root (the same convention as handlers/TestReportLayoutByNameReport.al)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // every OnCustomDocumentMergerEx call, and the helper that turns a call into observable text.
 // Masking (the same for every test file of this topic): in the flattened ObjectPayload every value whose key path contains user, company, tenant, session,

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testpage-class
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained tables 91660-91661 and 91666, pages 91662, 91664 and 91667, codeunits 91663 and 91670; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); self-contained tables 91660-91661 and 91666, pages 91662, 91664 and 91667, codeunits 53001 and 91670; SH Trace (codeunit 53001)
 // Probe: observe probe (writer Y14, 2026-10-31, runtime asks from partner-app triage); every literal asserted below is what the BC service tier produced.
 // Facts: (1) FindFirstField and Next on a list page taken with TestPage.Trap() after Page.Run, with a control whose value comes from a function that reads
 //   a second table through the RecordId of a page-level record that is never inserted; the same page opened with OpenView is the reference.

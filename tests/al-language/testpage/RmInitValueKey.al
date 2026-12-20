@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-sourcetableview-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects 88277 - 88282 (writer RM); SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (69160); own objects 88277 - 88280, 88282, 53001 (writer RM); SH Trace (codeunit 53001)
 // Probe: observed on the corpus CI matrix; every literal asserted below is what the BC service tier produced.
 // Facts: a page opened without a record whose SourceTableView sorts by a secondary key (SortOrder), over a table whose primary key
 //   ("Group Code", Kind, "Line No.") has an InitValue on Kind (B): Rec stands on the primary key ('', B, 0), which no row has, when the page

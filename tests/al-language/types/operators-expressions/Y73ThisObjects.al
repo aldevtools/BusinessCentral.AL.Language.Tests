@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-this-keyword
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); codeunits 93900 (publisher), 93901 (subject) and 93902 (log) of Y73ThisCodeunit.al; self-contained objects 93904-93920; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); codeunits 93900 (publisher), 93901 (subject) and 53001 (log) of Y73ThisCodeunit.al; self-contained objects 93904-93920; SH Trace (codeunit 53001)
 // Probe: measured on Windows BC 27.5, 28.5, 29.0 and SaaS BC 29 (writer Y73, 2026-11-02); identical on all; every literal asserted below is what BC produced.
 // Facts: a variable named "this" in quotes in a table, page, report, xmlport, query and in a table / page / report extension, next to the `this` keyword. Per kind two shapes:
 //   (A) "this" has the object's own type: the call "this".SetTag('V') reaches the variable instance, this.GetTag() the running object, in a procedure called from outside and in a trigger;

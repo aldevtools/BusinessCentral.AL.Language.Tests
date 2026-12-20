@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-extending-enums
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own enums 73775 and 73776, table 73777, table extension 73778, test codeunit 73779
+// Fixtures used: Probe Observer (codeunit 69160); own enums 58411 and 73776, table 73777, table extension 73778, test codeunit 73779
 // Probe: written against BC; every literal asserted below is what BC produced (BC 27, 28 and 29 by the corpus CI matrix).
 // Settles GitHub issue 216 item 7 refinement (NP Retail blockers): a Variant that holds an enum field value, where the field is added by a table extension and
 // its enum has Access = Internal, next to an enum field of the base table: IsOption, the other Is... flags that answer, Format and the enum ordinal.

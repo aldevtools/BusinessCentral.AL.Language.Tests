@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-fieldno-method
 // Scope: in-scope
-// Fixtures used: Assert (60021), ALTFixtureCleanup (60019); own objects 97911-97916 (REC FNG Row 1 to 5, REC FNG Metadata)
+// Fixtures used: Assert (60021), ALTFixtureCleanup (60019); own objects 97913-97916 (REC FNG Row 3 to 5, REC FNG Metadata); Rows 1 and 2 are the shared tables "LT QD MW Sub Row" (86510) and "LT QF MW Plain Row" (86647)
 // Probe: from an al-runner report: FieldNo of a record while another variable of the same table holds a filter in filter group 1
 //   (the global group). The runner refused FieldNo there; the question is whether BC's answer depends on the group at all.
 // Area: Record.FieldNo(Field) on a table whose filter group 1 another variable set.

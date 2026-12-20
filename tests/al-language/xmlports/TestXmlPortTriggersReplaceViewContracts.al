@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-xmlport-object
 // Scope: in-scope
 // Fixtures used: ALT Universal (60000), ALT Parent (60004), ALT Child (60005), ALTFixtureCleanup (60019),; SH Trace (codeunit 53001)
-//                shared Assert (60021); self-contained xmlports 68200..68204, log codeunit 68206, tests 68205
+//                shared Assert (60021); self-contained xmlports 68200..68204, log codeunit 53001, tests 68205
 // Probe: written against a real BC 27.5 service tier; every literal below is what that tier
 // produced. Other BC versions were not measured.
 //

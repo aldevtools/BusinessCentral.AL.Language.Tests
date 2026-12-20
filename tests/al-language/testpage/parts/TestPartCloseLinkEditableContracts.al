@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpart/testpart-data-type
 // Scope: in-scope
 // Fixtures used: ALT Universal (60000), ALTFixtureCleanup (60019), shared Assert (60021);; SH Trace (codeunit 53001)
-//                self-contained pages 68230, 68231, codeunits 68232 (tests), 68233 (log)
+//                self-contained pages 68230, 68231, codeunits 68232 (tests), 53001 (log)
 // Probe: written against a real BC 27.5 service tier; every literal below is what that tier
 // produced. Other BC versions were not measured.
 //

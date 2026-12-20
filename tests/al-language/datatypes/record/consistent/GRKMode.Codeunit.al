@@ -3,7 +3,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-filtergroup-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own objects 99538-99546 (GRK X, GRK Y, GRK Mode, GRK Steps, GRK Inner X,
-//   GRK Inner Z, GRK Z, GRK Kind, GRK Tests), 99547-99550 (GRK X3, GRK Z3, GRK Inner X3, GRK Inner Z3)
+//   GRK Inner Z, GRK Z, GRA Kind, GRK Tests), 99547-99550 (GRK X3, GRK Z3, GRK Inner X3, GRK Inner Z3)
 // Probe: from al-runner issue 9188 (follow-up of al-runner PR 9182, issue 8970). Same cells as ConsistentGuardedRunRecPage.al, but the
 //   record argument of Codeunit.Run(Id, Rec) belongs to a table with a two-field primary key (an Enum field and a Code field), like
 //   Purchase Header (Document Type, No.) and Warehouse Activity Header (Type, No.), or a three-field primary key (an Option, a Code

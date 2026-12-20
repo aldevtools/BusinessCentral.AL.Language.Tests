@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-pages
 // Scope: in-scope
-// Fixtures for corpus issue 641 (TestPage behavior, part 2), writer AO: tables 79500-79502, log 79503, pages 79504-79514, worker codeunits 79515-79517,
+// Fixtures for corpus issue 641 (TestPage behavior, part 2), writer AO: tables 79500-79502, log 79503, pages 79504-79514, worker codeunits 79515, 79517, 67568,
 // report 79518, control add-in "LT AO Addin". The tests are in AoTests.al (79590, the only user of the SingleInstance log 79503).
 // BC versions: 27, 28, 29
 

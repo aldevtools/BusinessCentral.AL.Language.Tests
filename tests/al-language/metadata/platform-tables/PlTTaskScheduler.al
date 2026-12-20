@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/taskscheduler/taskscheduler-data-type
 // Scope: in-scope
-// Fixtures used: codeunits 74215 and 74220 (PlTTaskTarget.Codeunit.al), self-contained codeunit 74214
+// Fixtures used: codeunits 67568 and 97029 (PlTTaskTarget.Codeunit.al), self-contained codeunit 74214
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Members: TaskScheduler.CanCreateTask, TaskExists, CreateTask, CancelTask.
 // BC versions: 29 (27 and 28 by CI)

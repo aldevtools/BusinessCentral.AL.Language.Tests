@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-pages
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); table 79600, log codeunit 79601, pages 79610-79619 (ApObjects.al); SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); table 79600, log codeunit 53001, pages 79610-79619 (ApObjects.al); SH Trace (codeunit 53001)
 // Settles corpus issue 642 (TestPage behavior, part 3), items 1-18. The log tokens are listed at the top of ApObjects.al.
 
 codeunit 79650 "LT AP TestPage Tests"

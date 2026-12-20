@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/isolatedstorage/isolatedstorage-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); table 84884 (CnTransferFieldsModify.al); self-contained codeunits 84887-84889, 84892-84893, 84899, page 84890, 84898, report 84891
+// Fixtures used: Probe Observer (codeunit 69160); table 84884 (CnTransferFieldsModify.al); self-contained codeunits 84887-84888, 67568, 84892-84893, 84899, page 84890, 84898, report 84891
 // Probe: corpus issue #669 (writer CN).
 //   55 (microsoft/AL#8142): IsolatedStorage.Set, Get, Delete inside a page background task worker, run with TestPage.RunPageBackgroundTask.
 //   56 (microsoft/AL#5452): does IsolatedStorage.Set open a write transaction, so that a guarded Codeunit.Run, Page.RunModal or Report.RunModal

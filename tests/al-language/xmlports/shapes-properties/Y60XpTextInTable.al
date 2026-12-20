@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-xmlport-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 93230-93233, xmlports 93230-93234, codeunits 93230-93232; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); own tables 93230-93233, xmlports 93230-93234, codeunits 93231-93232, 53001; SH Trace (codeunit 53001)
 // Probe (gap cycle 6, G6-11): a text element with content inside a table element. Import: a temporary table element below a text
 // element below a temporary table element (MaxOccurs = Once), whose field elements include a field of the OUTER table element; a text
 // element with a text attribute and leaf text elements (one with its own text attribute) inside a table element. Export: a table element

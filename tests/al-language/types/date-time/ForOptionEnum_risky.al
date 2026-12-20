@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-for-statement
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained enum 73744, table 73745 and codeunit 73746
+// Fixtures used: Probe Observer (codeunit 69160), self-contained enum 72000, table 73745 and codeunit 73746
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // RISKY (may not compile): a for loop whose variable is an Enum variable or Enum field; Enum bounds; an Integer loop with an Enum bound. The enum has a gap in its ordinals (0, 1, 5).
 // Facts: passes, the member held in each round, the value after the loop, downto, a body that changes the variable

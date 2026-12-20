@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/recordref/recordref-settable-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained table 73748 and codeunit 73749
+// Fixtures used: Probe Observer (codeunit 69160), self-contained table 73883 and codeunit 73749
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: a temporary record with rows into a RecordRef by GetTable, then SetTable into a record variable that is not temporary (IsTemporary, Count, Get, Insert, Modify, Delete and what the permanent table holds afterwards);
 //   the other direction (permanent record into RecordRef, SetTable into a temporary variable); a second SetTable into the same variable.
