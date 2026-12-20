@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-subscribing-to-events
 // Scope: in-scope
-// Fixtures used: ClEventObjects.al in this folder (84760, 84762-84785, 70950), Probe Observer (69160).
+// Fixtures used: ClEventObjects.al in this folder (84760-84785), Probe Observer (69160).
 // Probe: written against BC on the local 29.0 loop and the corpus CI legs; every literal asserted below is what BC produced.
 // Facts: corpus issue 669 (odd AL behavior leads, part D), items 16 to 30 (writer CL). Every test binds its own manual subscriber codeunit.
 //   - Table events of a temporary record: a subscriber with Rec by value sees IsTemporary = No and the rows of the real table; one with
@@ -360,7 +360,7 @@ codeunit 84790 "LT CL Event Leads"
     [Test]
     procedure GlobalTriggerManagement_RegisteredTables()
     var
-        Reg: Record "LT P170 Flow Item";
+        Reg: Record "LT CL GT Reg";
         Msk: Record "LT CL GT Mask";
         Non: Record "LT CL GT None";
         GtSubs: Codeunit "LT CL GT Subs";

@@ -15,6 +15,21 @@ table 84760 "LT CL Row"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
+// Must stay private (never replace by a shared table): BC asks the Global Triggers setup subscribers once per table and session, so a table that
+//   an earlier test of the same session already used gives no setup event here.
+table 84761 "LT CL GT Reg"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Name; Text[50]) { }
+    }
+
+    keys { key(PK; Id) { Clustered = true; } }
+}
+
 table 84762 "LT CL GT Mask"
 {
     DataClassification = SystemMetadata;
@@ -583,7 +598,7 @@ codeunit 84778 "LT CL Holder SI"
 }
 
 // Item 23: the Base Application codeunit GlobalTriggerManagement (49) and its OnAfter* events, for three own tables:
-// "LT P170 Flow Item" is registered for OnDatabaseInsert/Modify only through OnAfterGetDatabaseTableTriggerSetup, "LT CL GT Mask" only through
+// "LT CL GT Reg" is registered for OnDatabaseInsert/Modify only through OnAfterGetDatabaseTableTriggerSetup, "LT CL GT Mask" only through
 // OnAfterGetGlobalTableTriggerMask (mask 3 = insert and modify), "LT CL GT None" not at all. The subscribers log only while the mode is 'gt'.
 // Manual: the test binds it before the first write of these tables in the session.
 codeunit 84779 "LT CL GT Subs"
@@ -593,7 +608,7 @@ codeunit 84779 "LT CL GT Subs"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::GlobalTriggerManagement, 'OnAfterGetDatabaseTableTriggerSetup', '', false, false)]
     local procedure Setup(TableId: Integer; var OnDatabaseInsert: Boolean; var OnDatabaseModify: Boolean; var OnDatabaseDelete: Boolean; var OnDatabaseRename: Boolean)
     begin
-        if TableId = Database::"LT P170 Flow Item" then begin
+        if TableId = Database::"LT CL GT Reg" then begin
             OnDatabaseInsert := true;
             OnDatabaseModify := true;
         end;
@@ -638,7 +653,7 @@ codeunit 84779 "LT CL GT Subs"
         if L.Mode() <> 'gt' then
             exit;
         case RecRef.Number() of
-            Database::"LT P170 Flow Item":
+            Database::"LT CL GT Reg":
                 Name := 'Reg';
             Database::"LT CL GT Mask":
                 Name := 'Mask';
