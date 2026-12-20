@@ -747,7 +747,7 @@ codeunit 99893 "XSX Tests H1"
         Observer: Codeunit "Probe Observer";
 
     [Test]
-    procedure Validate_StoredRecord_PlainSubscriber_WithoutOnValidateTrigger_OnBeforeValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_StoredRecord_PlainSubscriber_NoTrigger_Before_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field without an OnValidate trigger read by a plain subscriber: after `xRec := Rec` is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -774,7 +774,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_PlainSubscriber_WithoutOnValidateTrigger_OnBeforeValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_StoredRecord_PlainSubscriber_NoTrigger_Before_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field without an OnValidate trigger read by a plain subscriber: after a field of xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -801,7 +801,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_PlainSubscriber_WithoutOnValidateTrigger_OnBeforeValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecSharesView()
+    procedure Validate_StoredRecord_PlainSubscriber_NoTrigger_Before_WritesViewOfXRec_ReaderSeesView_RecSharesView()
     // CLAIM: On a stored record, Validate of a field without an OnValidate trigger read by a plain subscriber: after a SetRange on xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the view there and Rec has the same view (shared on a stored record).
     var
         R: Record "XSX Row";
@@ -828,7 +828,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_PlainSubscriber_WithoutOnValidateTrigger_OnAfterValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_StoredRecord_PlainSubscriber_NoTrigger_After_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field without an OnValidate trigger read by a plain subscriber: after `xRec := Rec` is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -855,7 +855,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_PlainSubscriber_WithoutOnValidateTrigger_OnAfterValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_StoredRecord_PlainSubscriber_NoTrigger_After_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field without an OnValidate trigger read by a plain subscriber: after a field of xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -882,7 +882,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_PlainSubscriber_WithoutOnValidateTrigger_OnAfterValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecSharesView()
+    procedure Validate_StoredRecord_PlainSubscriber_NoTrigger_After_WritesViewOfXRec_ReaderSeesView_RecSharesView()
     // CLAIM: On a stored record, Validate of a field without an OnValidate trigger read by a plain subscriber: after a SetRange on xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the view there and Rec has the same view (shared on a stored record).
     var
         R: Record "XSX Row";
@@ -909,7 +909,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_PlainSubscriber_WithOnValidateTrigger_OnBeforeValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_StoredRecord_PlainSubscriber_WithTrigger_Before_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field with an OnValidate trigger read by a plain subscriber: after `xRec := Rec` is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -936,7 +936,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_PlainSubscriber_WithOnValidateTrigger_OnBeforeValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_StoredRecord_PlainSubscriber_WithTrigger_Before_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field with an OnValidate trigger read by a plain subscriber: after a field of xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -963,7 +963,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_PlainSubscriber_WithOnValidateTrigger_OnBeforeValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecSharesView()
+    procedure Validate_StoredRecord_PlainSubscriber_WithTrigger_Before_WritesViewOfXRec_ReaderSeesView_RecSharesView()
     // CLAIM: On a stored record, Validate of a field with an OnValidate trigger read by a plain subscriber: after a SetRange on xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the view there and Rec has the same view (shared on a stored record).
     var
         R: Record "XSX Row";
@@ -990,7 +990,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_PlainSubscriber_WithOnValidateTrigger_OnAfterValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_StoredRecord_PlainSubscriber_WithTrigger_After_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field with an OnValidate trigger read by a plain subscriber: after `xRec := Rec` is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -1017,7 +1017,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_PlainSubscriber_WithOnValidateTrigger_OnAfterValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_StoredRecord_PlainSubscriber_WithTrigger_After_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field with an OnValidate trigger read by a plain subscriber: after a field of xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -1044,7 +1044,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_PlainSubscriber_WithOnValidateTrigger_OnAfterValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecSharesView()
+    procedure Validate_StoredRecord_PlainSubscriber_WithTrigger_After_WritesViewOfXRec_ReaderSeesView_RecSharesView()
     // CLAIM: On a stored record, Validate of a field with an OnValidate trigger read by a plain subscriber: after a SetRange on xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the view there and Rec has the same view (shared on a stored record).
     var
         R: Record "XSX Row";
@@ -1071,7 +1071,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SingleInstanceSubscriber_WithoutOnValidateTrigger_OnBeforeValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_StoredRecord_SingleInstanceSubscriber_NoTrigger_Before_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field without an OnValidate trigger read by a SingleInstance subscriber: after `xRec := Rec` is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -1098,7 +1098,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SingleInstanceSubscriber_WithoutOnValidateTrigger_OnBeforeValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_StoredRecord_SingleInstanceSubscriber_NoTrigger_Before_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field without an OnValidate trigger read by a SingleInstance subscriber: after a field of xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -1125,7 +1125,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SingleInstanceSubscriber_WithoutOnValidateTrigger_OnBeforeValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecSharesView()
+    procedure Validate_StoredRecord_SingleInstanceSubscriber_NoTrigger_Before_WritesViewOfXRec_ReaderSeesView_RecSharesView()
     // CLAIM: On a stored record, Validate of a field without an OnValidate trigger read by a SingleInstance subscriber: after a SetRange on xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the view there and Rec has the same view (shared on a stored record).
     var
         R: Record "XSX Row";
@@ -1152,7 +1152,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SingleInstanceSubscriber_WithoutOnValidateTrigger_OnAfterValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_StoredRecord_SingleInstanceSubscriber_NoTrigger_After_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field without an OnValidate trigger read by a SingleInstance subscriber: after `xRec := Rec` is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -1179,7 +1179,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SingleInstanceSubscriber_WithoutOnValidateTrigger_OnAfterValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_StoredRecord_SingleInstanceSubscriber_NoTrigger_After_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field without an OnValidate trigger read by a SingleInstance subscriber: after a field of xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -1206,7 +1206,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SingleInstanceSubscriber_WithoutOnValidateTrigger_OnAfterValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecSharesView()
+    procedure Validate_StoredRecord_SingleInstanceSubscriber_NoTrigger_After_WritesViewOfXRec_ReaderSeesView_RecSharesView()
     // CLAIM: On a stored record, Validate of a field without an OnValidate trigger read by a SingleInstance subscriber: after a SetRange on xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the view there and Rec has the same view (shared on a stored record).
     var
         R: Record "XSX Row";
@@ -1233,7 +1233,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SingleInstanceSubscriber_WithOnValidateTrigger_OnBeforeValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_StoredRecord_SingleInstanceSubscriber_WithTrigger_Before_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field with an OnValidate trigger read by a SingleInstance subscriber: after `xRec := Rec` is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -1260,7 +1260,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SingleInstanceSubscriber_WithOnValidateTrigger_OnBeforeValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_StoredRecord_SingleInstanceSubscriber_WithTrigger_Before_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field with an OnValidate trigger read by a SingleInstance subscriber: after a field of xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -1287,7 +1287,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SingleInstanceSubscriber_WithOnValidateTrigger_OnBeforeValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecSharesView()
+    procedure Validate_StoredRecord_SingleInstanceSubscriber_WithTrigger_Before_WritesViewOfXRec_ReaderSeesView_RecSharesView()
     // CLAIM: On a stored record, Validate of a field with an OnValidate trigger read by a SingleInstance subscriber: after a SetRange on xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the view there and Rec has the same view (shared on a stored record).
     var
         R: Record "XSX Row";
@@ -1314,7 +1314,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SingleInstanceSubscriber_WithOnValidateTrigger_OnAfterValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_StoredRecord_SingleInstanceSubscriber_WithTrigger_After_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field with an OnValidate trigger read by a SingleInstance subscriber: after `xRec := Rec` is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -1341,7 +1341,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SingleInstanceSubscriber_WithOnValidateTrigger_OnAfterValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_StoredRecord_SingleInstanceSubscriber_WithTrigger_After_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field with an OnValidate trigger read by a SingleInstance subscriber: after a field of xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -1368,7 +1368,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SingleInstanceSubscriber_WithOnValidateTrigger_OnAfterValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecSharesView()
+    procedure Validate_StoredRecord_SingleInstanceSubscriber_WithTrigger_After_WritesViewOfXRec_ReaderSeesView_RecSharesView()
     // CLAIM: On a stored record, Validate of a field with an OnValidate trigger read by a SingleInstance subscriber: after a SetRange on xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the view there and Rec has the same view (shared on a stored record).
     var
         R: Record "XSX Row";
@@ -1395,7 +1395,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SubscriberWithVarRecAndVarXRec_WithoutOnValidateTrigger_OnBeforeValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_StoredRecord_VarRecVarXRecSubscriber_NoTrigger_Before_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field without an OnValidate trigger read by a subscriber with (var Rec; var xRec): after `xRec := Rec` is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -1422,7 +1422,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SubscriberWithVarRecAndVarXRec_WithoutOnValidateTrigger_OnBeforeValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_StoredRecord_VarRecVarXRecSubscriber_NoTrigger_Before_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field without an OnValidate trigger read by a subscriber with (var Rec; var xRec): after a field of xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -1449,7 +1449,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SubscriberWithVarRecAndVarXRec_WithoutOnValidateTrigger_OnBeforeValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecSharesView()
+    procedure Validate_StoredRecord_VarRecVarXRecSubscriber_NoTrigger_Before_WritesViewOfXRec_ReaderSeesView_RecSharesView()
     // CLAIM: On a stored record, Validate of a field without an OnValidate trigger read by a subscriber with (var Rec; var xRec): after a SetRange on xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the view there and Rec has the same view (shared on a stored record).
     var
         R: Record "XSX Row";
@@ -1476,7 +1476,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SubscriberWithVarRecAndVarXRec_WithoutOnValidateTrigger_OnAfterValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_StoredRecord_VarRecVarXRecSubscriber_NoTrigger_After_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field without an OnValidate trigger read by a subscriber with (var Rec; var xRec): after `xRec := Rec` is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -1503,7 +1503,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SubscriberWithVarRecAndVarXRec_WithoutOnValidateTrigger_OnAfterValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_StoredRecord_VarRecVarXRecSubscriber_NoTrigger_After_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field without an OnValidate trigger read by a subscriber with (var Rec; var xRec): after a field of xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -1530,7 +1530,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SubscriberWithVarRecAndVarXRec_WithoutOnValidateTrigger_OnAfterValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecSharesView()
+    procedure Validate_StoredRecord_VarRecVarXRecSubscriber_NoTrigger_After_WritesViewOfXRec_ReaderSeesView_RecSharesView()
     // CLAIM: On a stored record, Validate of a field without an OnValidate trigger read by a subscriber with (var Rec; var xRec): after a SetRange on xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the view there and Rec has the same view (shared on a stored record).
     var
         R: Record "XSX Row";
@@ -1557,7 +1557,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SubscriberWithVarRecAndVarXRec_WithOnValidateTrigger_OnBeforeValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_StoredRecord_VarRecVarXRecSubscriber_WithTrigger_Before_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field with an OnValidate trigger read by a subscriber with (var Rec; var xRec): after `xRec := Rec` is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -1584,7 +1584,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SubscriberWithVarRecAndVarXRec_WithOnValidateTrigger_OnBeforeValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_StoredRecord_VarRecVarXRecSubscriber_WithTrigger_Before_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field with an OnValidate trigger read by a subscriber with (var Rec; var xRec): after a field of xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -1611,7 +1611,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SubscriberWithVarRecAndVarXRec_WithOnValidateTrigger_OnBeforeValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecSharesView()
+    procedure Validate_StoredRecord_VarRecVarXRecSubscriber_WithTrigger_Before_WritesViewOfXRec_ReaderSeesView_RecSharesView()
     // CLAIM: On a stored record, Validate of a field with an OnValidate trigger read by a subscriber with (var Rec; var xRec): after a SetRange on xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the view there and Rec has the same view (shared on a stored record).
     var
         R: Record "XSX Row";
@@ -1638,7 +1638,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SubscriberWithVarRecAndVarXRec_WithOnValidateTrigger_OnAfterValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_StoredRecord_VarRecVarXRecSubscriber_WithTrigger_After_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field with an OnValidate trigger read by a subscriber with (var Rec; var xRec): after `xRec := Rec` is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -1665,7 +1665,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SubscriberWithVarRecAndVarXRec_WithOnValidateTrigger_OnAfterValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_StoredRecord_VarRecVarXRecSubscriber_WithTrigger_After_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field with an OnValidate trigger read by a subscriber with (var Rec; var xRec): after a field of xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -1692,7 +1692,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SubscriberWithVarRecAndVarXRec_WithOnValidateTrigger_OnAfterValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecSharesView()
+    procedure Validate_StoredRecord_VarRecVarXRecSubscriber_WithTrigger_After_WritesViewOfXRec_ReaderSeesView_RecSharesView()
     // CLAIM: On a stored record, Validate of a field with an OnValidate trigger read by a subscriber with (var Rec; var xRec): after a SetRange on xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the view there and Rec has the same view (shared on a stored record).
     var
         R: Record "XSX Row";
@@ -1719,7 +1719,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SubscriberWithRecXRecCurrFieldNo_WithoutOnValidateTrigger_OnBeforeValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_StoredRecord_RecXRecCurrFieldNoSubscriber_NoTrigger_Before_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field without an OnValidate trigger read by a subscriber with (Rec; xRec; CurrFieldNo): after `xRec := Rec` is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -1746,7 +1746,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SubscriberWithRecXRecCurrFieldNo_WithoutOnValidateTrigger_OnBeforeValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_StoredRecord_RecXRecCurrFieldNoSubscriber_NoTrigger_Before_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field without an OnValidate trigger read by a subscriber with (Rec; xRec; CurrFieldNo): after a field of xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -1773,7 +1773,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SubscriberWithRecXRecCurrFieldNo_WithoutOnValidateTrigger_OnBeforeValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecSharesView()
+    procedure Validate_StoredRecord_RecXRecCurrFieldNoSubscriber_NoTrigger_Before_WritesViewOfXRec_ReaderSeesView_RecSharesView()
     // CLAIM: On a stored record, Validate of a field without an OnValidate trigger read by a subscriber with (Rec; xRec; CurrFieldNo): after a SetRange on xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the view there and Rec has the same view (shared on a stored record).
     var
         R: Record "XSX Row";
@@ -1800,7 +1800,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SubscriberWithRecXRecCurrFieldNo_WithoutOnValidateTrigger_OnAfterValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_StoredRecord_RecXRecCurrFieldNoSubscriber_NoTrigger_After_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field without an OnValidate trigger read by a subscriber with (Rec; xRec; CurrFieldNo): after `xRec := Rec` is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -1827,7 +1827,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SubscriberWithRecXRecCurrFieldNo_WithoutOnValidateTrigger_OnAfterValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_StoredRecord_RecXRecCurrFieldNoSubscriber_NoTrigger_After_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field without an OnValidate trigger read by a subscriber with (Rec; xRec; CurrFieldNo): after a field of xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -1854,7 +1854,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SubscriberWithRecXRecCurrFieldNo_WithoutOnValidateTrigger_OnAfterValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecSharesView()
+    procedure Validate_StoredRecord_RecXRecCurrFieldNoSubscriber_NoTrigger_After_WritesViewOfXRec_ReaderSeesView_RecSharesView()
     // CLAIM: On a stored record, Validate of a field without an OnValidate trigger read by a subscriber with (Rec; xRec; CurrFieldNo): after a SetRange on xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the view there and Rec has the same view (shared on a stored record).
     var
         R: Record "XSX Row";
@@ -1881,7 +1881,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SubscriberWithRecXRecCurrFieldNo_WithOnValidateTrigger_OnBeforeValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_StoredRecord_RecXRecCurrFieldNoSubscriber_WithTrigger_Before_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field with an OnValidate trigger read by a subscriber with (Rec; xRec; CurrFieldNo): after `xRec := Rec` is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -1908,7 +1908,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SubscriberWithRecXRecCurrFieldNo_WithOnValidateTrigger_OnBeforeValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_StoredRecord_RecXRecCurrFieldNoSubscriber_WithTrigger_Before_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field with an OnValidate trigger read by a subscriber with (Rec; xRec; CurrFieldNo): after a field of xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -1935,7 +1935,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SubscriberWithRecXRecCurrFieldNo_WithOnValidateTrigger_OnBeforeValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecSharesView()
+    procedure Validate_StoredRecord_RecXRecCurrFieldNoSubscriber_WithTrigger_Before_WritesViewOfXRec_ReaderSeesView_RecSharesView()
     // CLAIM: On a stored record, Validate of a field with an OnValidate trigger read by a subscriber with (Rec; xRec; CurrFieldNo): after a SetRange on xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the view there and Rec has the same view (shared on a stored record).
     var
         R: Record "XSX Row";
@@ -1962,7 +1962,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SubscriberWithRecXRecCurrFieldNo_WithOnValidateTrigger_OnAfterValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_StoredRecord_RecXRecCurrFieldNoSubscriber_WithTrigger_After_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field with an OnValidate trigger read by a subscriber with (Rec; xRec; CurrFieldNo): after `xRec := Rec` is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -1989,7 +1989,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SubscriberWithRecXRecCurrFieldNo_WithOnValidateTrigger_OnAfterValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_StoredRecord_RecXRecCurrFieldNoSubscriber_WithTrigger_After_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a stored record, Validate of a field with an OnValidate trigger read by a subscriber with (Rec; xRec; CurrFieldNo): after a field of xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row";
@@ -2016,7 +2016,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_StoredRecord_SubscriberWithRecXRecCurrFieldNo_WithOnValidateTrigger_OnAfterValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecSharesView()
+    procedure Validate_StoredRecord_RecXRecCurrFieldNoSubscriber_WithTrigger_After_WritesViewOfXRec_ReaderSeesView_RecSharesView()
     // CLAIM: On a stored record, Validate of a field with an OnValidate trigger read by a subscriber with (Rec; xRec; CurrFieldNo): after a SetRange on xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the view there and Rec has the same view (shared on a stored record).
     var
         R: Record "XSX Row";
@@ -2043,7 +2043,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_PlainSubscriber_WithoutOnValidateTrigger_OnBeforeValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_TemporaryRecord_PlainSubscriber_NoTrigger_Before_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field without an OnValidate trigger read by a plain subscriber: after `xRec := Rec` is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -2067,7 +2067,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_PlainSubscriber_WithoutOnValidateTrigger_OnBeforeValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_TemporaryRecord_PlainSubscriber_NoTrigger_Before_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field without an OnValidate trigger read by a plain subscriber: after a field of xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -2091,7 +2091,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_PlainSubscriber_WithoutOnValidateTrigger_OnBeforeValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecKeepsOwnView()
+    procedure Validate_TemporaryRecord_PlainSubscriber_NoTrigger_Before_WritesViewOfXRec_ReaderSeesView_RecKeepsOwnView()
     // CLAIM: On a temporary record, Validate of a field without an OnValidate trigger read by a plain subscriber: after a SetRange on xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the view there and Rec keeps its own view (a temporary record keeps no shared view).
     var
         R: Record "XSX Row" temporary;
@@ -2115,7 +2115,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_PlainSubscriber_WithoutOnValidateTrigger_OnAfterValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_TemporaryRecord_PlainSubscriber_NoTrigger_After_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field without an OnValidate trigger read by a plain subscriber: after `xRec := Rec` is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -2139,7 +2139,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_PlainSubscriber_WithoutOnValidateTrigger_OnAfterValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_TemporaryRecord_PlainSubscriber_NoTrigger_After_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field without an OnValidate trigger read by a plain subscriber: after a field of xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -2163,7 +2163,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_PlainSubscriber_WithoutOnValidateTrigger_OnAfterValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecKeepsOwnView()
+    procedure Validate_TemporaryRecord_PlainSubscriber_NoTrigger_After_WritesViewOfXRec_ReaderSeesView_RecKeepsOwnView()
     // CLAIM: On a temporary record, Validate of a field without an OnValidate trigger read by a plain subscriber: after a SetRange on xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the view there and Rec keeps its own view (a temporary record keeps no shared view).
     var
         R: Record "XSX Row" temporary;
@@ -2187,7 +2187,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_PlainSubscriber_WithOnValidateTrigger_OnBeforeValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_TemporaryRecord_PlainSubscriber_WithTrigger_Before_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field with an OnValidate trigger read by a plain subscriber: after `xRec := Rec` is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -2211,7 +2211,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_PlainSubscriber_WithOnValidateTrigger_OnBeforeValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_TemporaryRecord_PlainSubscriber_WithTrigger_Before_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field with an OnValidate trigger read by a plain subscriber: after a field of xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -2235,7 +2235,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_PlainSubscriber_WithOnValidateTrigger_OnBeforeValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecKeepsOwnView()
+    procedure Validate_TemporaryRecord_PlainSubscriber_WithTrigger_Before_WritesViewOfXRec_ReaderSeesView_RecKeepsOwnView()
     // CLAIM: On a temporary record, Validate of a field with an OnValidate trigger read by a plain subscriber: after a SetRange on xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the view there and Rec keeps its own view (a temporary record keeps no shared view).
     var
         R: Record "XSX Row" temporary;
@@ -2259,7 +2259,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_PlainSubscriber_WithOnValidateTrigger_OnAfterValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_TemporaryRecord_PlainSubscriber_WithTrigger_After_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field with an OnValidate trigger read by a plain subscriber: after `xRec := Rec` is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -2283,7 +2283,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_PlainSubscriber_WithOnValidateTrigger_OnAfterValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_TemporaryRecord_PlainSubscriber_WithTrigger_After_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field with an OnValidate trigger read by a plain subscriber: after a field of xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -2307,7 +2307,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_PlainSubscriber_WithOnValidateTrigger_OnAfterValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecKeepsOwnView()
+    procedure Validate_TemporaryRecord_PlainSubscriber_WithTrigger_After_WritesViewOfXRec_ReaderSeesView_RecKeepsOwnView()
     // CLAIM: On a temporary record, Validate of a field with an OnValidate trigger read by a plain subscriber: after a SetRange on xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the view there and Rec keeps its own view (a temporary record keeps no shared view).
     var
         R: Record "XSX Row" temporary;
@@ -2331,7 +2331,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SingleInstanceSubscriber_WithoutOnValidateTrigger_OnBeforeValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_TemporaryRecord_SingleInstanceSubscriber_NoTrigger_Before_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field without an OnValidate trigger read by a SingleInstance subscriber: after `xRec := Rec` is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -2355,7 +2355,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SingleInstanceSubscriber_WithoutOnValidateTrigger_OnBeforeValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_TemporaryRecord_SingleInstanceSubscriber_NoTrigger_Before_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field without an OnValidate trigger read by a SingleInstance subscriber: after a field of xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -2379,7 +2379,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SingleInstanceSubscriber_WithoutOnValidateTrigger_OnBeforeValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecKeepsOwnView()
+    procedure Validate_TemporaryRecord_SingleInstanceSubscriber_NoTrigger_Before_WritesViewOfXRec_ReaderSeesView_RecKeepsOwnView()
     // CLAIM: On a temporary record, Validate of a field without an OnValidate trigger read by a SingleInstance subscriber: after a SetRange on xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the view there and Rec keeps its own view (a temporary record keeps no shared view).
     var
         R: Record "XSX Row" temporary;
@@ -2403,7 +2403,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SingleInstanceSubscriber_WithoutOnValidateTrigger_OnAfterValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_TemporaryRecord_SingleInstanceSubscriber_NoTrigger_After_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field without an OnValidate trigger read by a SingleInstance subscriber: after `xRec := Rec` is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -2427,7 +2427,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SingleInstanceSubscriber_WithoutOnValidateTrigger_OnAfterValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_TemporaryRecord_SingleInstanceSubscriber_NoTrigger_After_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field without an OnValidate trigger read by a SingleInstance subscriber: after a field of xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -2451,7 +2451,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SingleInstanceSubscriber_WithoutOnValidateTrigger_OnAfterValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecKeepsOwnView()
+    procedure Validate_TemporaryRecord_SingleInstanceSubscriber_NoTrigger_After_WritesViewOfXRec_ReaderSeesView_RecKeepsOwnView()
     // CLAIM: On a temporary record, Validate of a field without an OnValidate trigger read by a SingleInstance subscriber: after a SetRange on xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the view there and Rec keeps its own view (a temporary record keeps no shared view).
     var
         R: Record "XSX Row" temporary;
@@ -2475,7 +2475,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SingleInstanceSubscriber_WithOnValidateTrigger_OnBeforeValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_TemporaryRecord_SingleInstanceSubscriber_WithTrigger_Before_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field with an OnValidate trigger read by a SingleInstance subscriber: after `xRec := Rec` is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -2499,7 +2499,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SingleInstanceSubscriber_WithOnValidateTrigger_OnBeforeValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_TemporaryRecord_SingleInstanceSubscriber_WithTrigger_Before_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field with an OnValidate trigger read by a SingleInstance subscriber: after a field of xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -2523,7 +2523,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SingleInstanceSubscriber_WithOnValidateTrigger_OnBeforeValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecKeepsOwnView()
+    procedure Validate_TemporaryRecord_SingleInstanceSubscriber_WithTrigger_Before_WritesViewOfXRec_ReaderSeesView_RecKeepsOwnView()
     // CLAIM: On a temporary record, Validate of a field with an OnValidate trigger read by a SingleInstance subscriber: after a SetRange on xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the view there and Rec keeps its own view (a temporary record keeps no shared view).
     var
         R: Record "XSX Row" temporary;
@@ -2547,7 +2547,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SingleInstanceSubscriber_WithOnValidateTrigger_OnAfterValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_TemporaryRecord_SingleInstanceSubscriber_WithTrigger_After_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field with an OnValidate trigger read by a SingleInstance subscriber: after `xRec := Rec` is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -2571,7 +2571,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SingleInstanceSubscriber_WithOnValidateTrigger_OnAfterValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_TemporaryRecord_SingleInstanceSubscriber_WithTrigger_After_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field with an OnValidate trigger read by a SingleInstance subscriber: after a field of xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -2595,7 +2595,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SingleInstanceSubscriber_WithOnValidateTrigger_OnAfterValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecKeepsOwnView()
+    procedure Validate_TemporaryRecord_SingleInstanceSubscriber_WithTrigger_After_WritesViewOfXRec_ReaderSeesView_RecKeepsOwnView()
     // CLAIM: On a temporary record, Validate of a field with an OnValidate trigger read by a SingleInstance subscriber: after a SetRange on xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the view there and Rec keeps its own view (a temporary record keeps no shared view).
     var
         R: Record "XSX Row" temporary;
@@ -2619,7 +2619,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SubscriberWithVarRecAndVarXRec_WithoutOnValidateTrigger_OnBeforeValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_TemporaryRecord_VarRecVarXRecSubscriber_NoTrigger_Before_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field without an OnValidate trigger read by a subscriber with (var Rec; var xRec): after `xRec := Rec` is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -2643,7 +2643,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SubscriberWithVarRecAndVarXRec_WithoutOnValidateTrigger_OnBeforeValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_TemporaryRecord_VarRecVarXRecSubscriber_NoTrigger_Before_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field without an OnValidate trigger read by a subscriber with (var Rec; var xRec): after a field of xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -2667,7 +2667,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SubscriberWithVarRecAndVarXRec_WithoutOnValidateTrigger_OnBeforeValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecKeepsOwnView()
+    procedure Validate_TemporaryRecord_VarRecVarXRecSubscriber_NoTrigger_Before_WritesViewOfXRec_ReaderSeesView_RecKeepsOwnView()
     // CLAIM: On a temporary record, Validate of a field without an OnValidate trigger read by a subscriber with (var Rec; var xRec): after a SetRange on xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the view there and Rec keeps its own view (a temporary record keeps no shared view).
     var
         R: Record "XSX Row" temporary;
@@ -2691,7 +2691,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SubscriberWithVarRecAndVarXRec_WithoutOnValidateTrigger_OnAfterValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_TemporaryRecord_VarRecVarXRecSubscriber_NoTrigger_After_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field without an OnValidate trigger read by a subscriber with (var Rec; var xRec): after `xRec := Rec` is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -2715,7 +2715,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SubscriberWithVarRecAndVarXRec_WithoutOnValidateTrigger_OnAfterValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_TemporaryRecord_VarRecVarXRecSubscriber_NoTrigger_After_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field without an OnValidate trigger read by a subscriber with (var Rec; var xRec): after a field of xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -2739,7 +2739,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SubscriberWithVarRecAndVarXRec_WithoutOnValidateTrigger_OnAfterValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecKeepsOwnView()
+    procedure Validate_TemporaryRecord_VarRecVarXRecSubscriber_NoTrigger_After_WritesViewOfXRec_ReaderSeesView_RecKeepsOwnView()
     // CLAIM: On a temporary record, Validate of a field without an OnValidate trigger read by a subscriber with (var Rec; var xRec): after a SetRange on xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the view there and Rec keeps its own view (a temporary record keeps no shared view).
     var
         R: Record "XSX Row" temporary;
@@ -2763,7 +2763,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SubscriberWithVarRecAndVarXRec_WithOnValidateTrigger_OnBeforeValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_TemporaryRecord_VarRecVarXRecSubscriber_WithTrigger_Before_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field with an OnValidate trigger read by a subscriber with (var Rec; var xRec): after `xRec := Rec` is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -2787,7 +2787,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SubscriberWithVarRecAndVarXRec_WithOnValidateTrigger_OnBeforeValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_TemporaryRecord_VarRecVarXRecSubscriber_WithTrigger_Before_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field with an OnValidate trigger read by a subscriber with (var Rec; var xRec): after a field of xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -2811,7 +2811,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SubscriberWithVarRecAndVarXRec_WithOnValidateTrigger_OnBeforeValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecKeepsOwnView()
+    procedure Validate_TemporaryRecord_VarRecVarXRecSubscriber_WithTrigger_Before_WritesViewOfXRec_ReaderSeesView_RecKeepsOwnView()
     // CLAIM: On a temporary record, Validate of a field with an OnValidate trigger read by a subscriber with (var Rec; var xRec): after a SetRange on xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the view there and Rec keeps its own view (a temporary record keeps no shared view).
     var
         R: Record "XSX Row" temporary;
@@ -2835,7 +2835,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SubscriberWithVarRecAndVarXRec_WithOnValidateTrigger_OnAfterValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_TemporaryRecord_VarRecVarXRecSubscriber_WithTrigger_After_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field with an OnValidate trigger read by a subscriber with (var Rec; var xRec): after `xRec := Rec` is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -2859,7 +2859,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SubscriberWithVarRecAndVarXRec_WithOnValidateTrigger_OnAfterValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_TemporaryRecord_VarRecVarXRecSubscriber_WithTrigger_After_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field with an OnValidate trigger read by a subscriber with (var Rec; var xRec): after a field of xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -2883,7 +2883,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SubscriberWithVarRecAndVarXRec_WithOnValidateTrigger_OnAfterValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecKeepsOwnView()
+    procedure Validate_TemporaryRecord_VarRecVarXRecSubscriber_WithTrigger_After_WritesViewOfXRec_ReaderSeesView_RecKeepsOwnView()
     // CLAIM: On a temporary record, Validate of a field with an OnValidate trigger read by a subscriber with (var Rec; var xRec): after a SetRange on xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the view there and Rec keeps its own view (a temporary record keeps no shared view).
     var
         R: Record "XSX Row" temporary;
@@ -2907,7 +2907,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SubscriberWithRecXRecCurrFieldNo_WithoutOnValidateTrigger_OnBeforeValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_TemporaryRecord_RecXRecCurrFieldNoSubscriber_NoTrigger_Before_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field without an OnValidate trigger read by a subscriber with (Rec; xRec; CurrFieldNo): after `xRec := Rec` is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -2931,7 +2931,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SubscriberWithRecXRecCurrFieldNo_WithoutOnValidateTrigger_OnBeforeValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_TemporaryRecord_RecXRecCurrFieldNoSubscriber_NoTrigger_Before_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field without an OnValidate trigger read by a subscriber with (Rec; xRec; CurrFieldNo): after a field of xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -2955,7 +2955,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SubscriberWithRecXRecCurrFieldNo_WithoutOnValidateTrigger_OnBeforeValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecKeepsOwnView()
+    procedure Validate_TemporaryRecord_RecXRecCurrFieldNoSubscriber_NoTrigger_Before_WritesViewOfXRec_ReaderSeesView_RecKeepsOwnView()
     // CLAIM: On a temporary record, Validate of a field without an OnValidate trigger read by a subscriber with (Rec; xRec; CurrFieldNo): after a SetRange on xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the view there and Rec keeps its own view (a temporary record keeps no shared view).
     var
         R: Record "XSX Row" temporary;
@@ -2979,7 +2979,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SubscriberWithRecXRecCurrFieldNo_WithoutOnValidateTrigger_OnAfterValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_TemporaryRecord_RecXRecCurrFieldNoSubscriber_NoTrigger_After_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field without an OnValidate trigger read by a subscriber with (Rec; xRec; CurrFieldNo): after `xRec := Rec` is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -3003,7 +3003,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SubscriberWithRecXRecCurrFieldNo_WithoutOnValidateTrigger_OnAfterValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_TemporaryRecord_RecXRecCurrFieldNoSubscriber_NoTrigger_After_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field without an OnValidate trigger read by a subscriber with (Rec; xRec; CurrFieldNo): after a field of xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -3027,7 +3027,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SubscriberWithRecXRecCurrFieldNo_WithoutOnValidateTrigger_OnAfterValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecKeepsOwnView()
+    procedure Validate_TemporaryRecord_RecXRecCurrFieldNoSubscriber_NoTrigger_After_WritesViewOfXRec_ReaderSeesView_RecKeepsOwnView()
     // CLAIM: On a temporary record, Validate of a field without an OnValidate trigger read by a subscriber with (Rec; xRec; CurrFieldNo): after a SetRange on xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the view there and Rec keeps its own view (a temporary record keeps no shared view).
     var
         R: Record "XSX Row" temporary;
@@ -3051,7 +3051,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SubscriberWithRecXRecCurrFieldNo_WithOnValidateTrigger_OnBeforeValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_TemporaryRecord_RecXRecCurrFieldNoSubscriber_WithTrigger_Before_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field with an OnValidate trigger read by a subscriber with (Rec; xRec; CurrFieldNo): after `xRec := Rec` is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -3075,7 +3075,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SubscriberWithRecXRecCurrFieldNo_WithOnValidateTrigger_OnBeforeValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_TemporaryRecord_RecXRecCurrFieldNoSubscriber_WithTrigger_Before_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field with an OnValidate trigger read by a subscriber with (Rec; xRec; CurrFieldNo): after a field of xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -3099,7 +3099,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SubscriberWithRecXRecCurrFieldNo_WithOnValidateTrigger_OnBeforeValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecKeepsOwnView()
+    procedure Validate_TemporaryRecord_RecXRecCurrFieldNoSubscriber_WithTrigger_Before_WritesViewOfXRec_ReaderSeesView_RecKeepsOwnView()
     // CLAIM: On a temporary record, Validate of a field with an OnValidate trigger read by a subscriber with (Rec; xRec; CurrFieldNo): after a SetRange on xRec is written in the OnBeforeValidateEvent subscriber, the OnAfterValidateEvent subscriber, which reads it afterwards, xRec holds the view there and Rec keeps its own view (a temporary record keeps no shared view).
     var
         R: Record "XSX Row" temporary;
@@ -3123,7 +3123,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SubscriberWithRecXRecCurrFieldNo_WithOnValidateTrigger_OnAfterValidateWritesWholeRecordOfXRec_ReaderAfterItSeesTheCopy_RecKeepsOwnValues()
+    procedure Validate_TemporaryRecord_RecXRecCurrFieldNoSubscriber_WithTrigger_After_WritesWholeOfXRec_ReaderSeesCopy_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field with an OnValidate trigger read by a subscriber with (Rec; xRec; CurrFieldNo): after `xRec := Rec` is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the values of Rec there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -3147,7 +3147,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SubscriberWithRecXRecCurrFieldNo_WithOnValidateTrigger_OnAfterValidateWritesFieldOfXRec_ReaderAfterItSeesTheValue_RecKeepsOwnValue()
+    procedure Validate_TemporaryRecord_RecXRecCurrFieldNoSubscriber_WithTrigger_After_WritesFieldOfXRec_ReaderSeesValue_RecKeepsOwn()
     // CLAIM: On a temporary record, Validate of a field with an OnValidate trigger read by a subscriber with (Rec; xRec; CurrFieldNo): after a field of xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, it is the value xRec holds there, and Rec keeps its own values.
     var
         R: Record "XSX Row" temporary;
@@ -3171,7 +3171,7 @@ codeunit 99893 "XSX Tests H1"
     end;
 
     [Test]
-    procedure Validate_TemporaryRecord_SubscriberWithRecXRecCurrFieldNo_WithOnValidateTrigger_OnAfterValidateWritesViewOfXRec_ReaderAfterItSeesTheView_RecKeepsOwnView()
+    procedure Validate_TemporaryRecord_RecXRecCurrFieldNoSubscriber_WithTrigger_After_WritesViewOfXRec_ReaderSeesView_RecKeepsOwnView()
     // CLAIM: On a temporary record, Validate of a field with an OnValidate trigger read by a subscriber with (Rec; xRec; CurrFieldNo): after a SetRange on xRec is written in the OnAfterValidateEvent subscriber, the same subscriber, which reads it afterwards, xRec holds the view there and Rec keeps its own view (a temporary record keeps no shared view).
     var
         R: Record "XSX Row" temporary;
