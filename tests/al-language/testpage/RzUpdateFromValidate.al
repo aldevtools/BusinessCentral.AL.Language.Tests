@@ -53,7 +53,12 @@
 //   Already pinned: the plain Worksheet over the table with both row triggers (RZ_PlainWs_*), page 88915 with only
 //   OnAfterGetCurrRecord (RZG_*), a temporary Worksheet filled before Run with an edit from its first row (PNLORLog.Codeunit.al
 //   TempWs_*). Not pinned: the cells above.
-//   Result: measuring (Observer.Finish); each cell lists its observations.
+//   Result: measured on BC 27.5, 28.5 and 29.0, all alike (16 cells asserted): when the header filter leaves the row the page
+//   stands on, CurrPage.Update moves it to the next row of the new view (B to C, A to B with G2), or to the previous row when the
+//   left row was the last one (F to E); a kept row stays (C). The same on both temporary pages (with or without
+//   OnAfterGetCurrRecord) and on the table page, for Update(false) and Update(true). The page never stops: the action reads the
+//   filtered rows, Next walks them, OK returns LookupOK. A filter that leaves no row gives an empty view on the table page; on
+//   the temporary lookup pages the OK action is then not found (cells RTU_Temp*_B_G9 observe that error, still measuring).
 //   Not measured: OnFindRecord/OnNextRecord on the temporary page, a filter in filter group 2, SaveValues, a part.
 // Object ids 88920 (writer RZ), page 88915 (writer RZG), pages 88916 to 88918 (writer RTU).
 // BC versions: 27, 28, 29
@@ -1158,177 +1163,327 @@ codeunit 88920 "LT RZ Update From Validate"
     end;
 
     // TempGetRec: current row B leaves, rows after it.
-    // CLAIM: the row page 88916 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    // CLAIM: measured on BC 27.5, 28.5 and 29.0: after the filter step page 88916 stands on row C, the view and the action read A,C,E, OK makes RunModal return LookupOK.
     [Test]
     [HandlerFunctions('RtuTempGetRecHandler')]
     procedure RTU_TempGetRec_B_G1()
     begin
         RtuTemp(false, 'B', 'G1', false);
-        Observer.Finish();
+        Observer.Expect('opened on', 'A');
+        Observer.Expect('log of the open', 'R:A;R:B;R:C;R:D;R:E;R:F;R:A');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'R:B;A:filter B;A:done B;R:C;R:E;R:C;R:A');
+        Observer.Expect('current', 'C');
+        Observer.Expect('action log', 'R:C;R:C;S:A,C,E,;R:C;R:C;R:E;R:C;R:A');
+        Observer.Expect('next', 'Yes|E');
+        Observer.Expect('rows', 'A,C,E,');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('log after', 'R:E');
+        Observer.Verify();
     end;
 
     // TempGetRec: current row F leaves as the last row.
-    // CLAIM: the row page 88916 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    // CLAIM: measured on BC 27.5, 28.5 and 29.0: after the filter step page 88916 stands on row E, the view and the action read A,C,E, OK makes RunModal return LookupOK.
     [Test]
     [HandlerFunctions('RtuTempGetRecHandler')]
     procedure RTU_TempGetRec_F_G1()
     begin
         RtuTemp(false, 'F', 'G1', false);
-        Observer.Finish();
+        Observer.Expect('opened on', 'A');
+        Observer.Expect('log of the open', 'R:A;R:B;R:C;R:D;R:E;R:F;R:A');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'R:F;A:filter F;A:done F;R:E;R:C;R:A');
+        Observer.Expect('current', 'E');
+        Observer.Expect('action log', 'R:E;R:E;S:A,C,E,;R:E;R:E;R:C;R:A');
+        Observer.Expect('next', 'No|E');
+        Observer.Expect('rows', 'A,C,E,');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('log after', 'R:E');
+        Observer.Verify();
     end;
 
     // TempGetRec: first row A leaves (the partner shape: the page opens on its first row).
-    // CLAIM: the row page 88916 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    // CLAIM: measured on BC 27.5, 28.5 and 29.0: after the filter step page 88916 stands on row B, the view and the action read B,D,F, OK makes RunModal return LookupOK.
     [Test]
     [HandlerFunctions('RtuTempGetRecHandler')]
     procedure RTU_TempGetRec_A_G2()
     begin
         RtuTemp(false, 'A', 'G2', false);
-        Observer.Finish();
+        Observer.Expect('opened on', 'A');
+        Observer.Expect('log of the open', 'R:A;R:B;R:C;R:D;R:E;R:F;R:A');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'A:filter A;A:done A;R:B;R:D;R:F;R:B');
+        Observer.Expect('current', 'B');
+        Observer.Expect('action log', 'R:B;S:B,D,F,;R:B;R:B;R:D;R:F;R:B');
+        Observer.Expect('next', 'Yes|D');
+        Observer.Expect('rows', 'B,D,F,');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('log after', 'R:F');
+        Observer.Verify();
     end;
 
     // TempGetRec: the filter keeps the current row C (control).
-    // CLAIM: the row page 88916 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    // CLAIM: measured on BC 27.5, 28.5 and 29.0: after the filter step page 88916 stands on row C, the view and the action read A,C,E, OK makes RunModal return LookupOK.
     [Test]
     [HandlerFunctions('RtuTempGetRecHandler')]
     procedure RTU_TempGetRec_C_G1()
     begin
         RtuTemp(false, 'C', 'G1', false);
-        Observer.Finish();
+        Observer.Expect('opened on', 'A');
+        Observer.Expect('log of the open', 'R:A;R:B;R:C;R:D;R:E;R:F;R:A');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'R:C;A:filter C;A:done C;R:C;R:E;R:C;R:A');
+        Observer.Expect('current', 'C');
+        Observer.Expect('action log', 'R:C;R:C;S:A,C,E,;R:C;R:C;R:E;R:C;R:A');
+        Observer.Expect('next', 'Yes|E');
+        Observer.Expect('rows', 'A,C,E,');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('log after', 'R:E');
+        Observer.Verify();
     end;
 
     // TempGetRec: the filter leaves no row.
-    // CLAIM: the row page 88916 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    // CLAIM: the row page 88916 stands on and the rows it reads after the filter step, and what its action reads from Rec (measuring).
     [Test]
     [HandlerFunctions('RtuTempGetRecHandler')]
     procedure RTU_TempGetRec_B_G9()
     begin
-        RtuTemp(false, 'B', 'G9', false);
+        asserterror RtuTemp(false, 'B', 'G9', false);
+        Observer.ObserveError('ok on the empty view');
         Observer.Finish();
     end;
 
     // TempGetRec: CurrPage.Update(true) instead of Update(false).
-    // CLAIM: the row page 88916 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    // CLAIM: measured on BC 27.5, 28.5 and 29.0: after the filter step page 88916 stands on row C, the view and the action read A,C,E, OK makes RunModal return LookupOK.
     [Test]
     [HandlerFunctions('RtuTempGetRecHandler')]
     procedure RTU_TempGetRec_B_G1_Save()
     begin
         RtuTemp(false, 'B', 'G1', true);
-        Observer.Finish();
+        Observer.Expect('opened on', 'A');
+        Observer.Expect('log of the open', 'R:A;R:B;R:C;R:D;R:E;R:F;R:A');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'R:B;A:filter B;A:done B;R:C;R:E;R:C;R:A');
+        Observer.Expect('current', 'C');
+        Observer.Expect('action log', 'R:C;R:C;S:A,C,E,;R:C;R:C;R:E;R:C;R:A');
+        Observer.Expect('next', 'Yes|E');
+        Observer.Expect('rows', 'A,C,E,');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('log after', 'R:E');
+        Observer.Verify();
     end;
 
     // TempBoth: current row B leaves, rows after it.
-    // CLAIM: the row page 88917 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    // CLAIM: measured on BC 27.5, 28.5 and 29.0: after the filter step page 88917 stands on row C, the view and the action read A,C,E, OK makes RunModal return LookupOK.
     [Test]
     [HandlerFunctions('RtuTempBothHandler')]
     procedure RTU_TempBoth_B_G1()
     begin
         RtuTemp(true, 'B', 'G1', false);
-        Observer.Finish();
+        Observer.Expect('opened on', 'A');
+        Observer.Expect('log of the open', 'R:A;R:B;R:C;R:D;R:E;R:F;R:A;R:A;C:A');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'A:filter B;A:done B;R:C;R:E;R:C;R:A;R:C;R:C;C:C');
+        Observer.Expect('current', 'C');
+        Observer.Expect('action log', 'R:C;S:A,C,E,;R:C;R:C;R:E;R:C;R:A;R:C;R:C;C:C');
+        Observer.Expect('next', 'Yes|E');
+        Observer.Expect('rows', 'A,C,E,');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('log after', '');
+        Observer.Verify();
     end;
 
     // TempBoth: current row F leaves as the last row.
-    // CLAIM: the row page 88917 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    // CLAIM: measured on BC 27.5, 28.5 and 29.0: after the filter step page 88917 stands on row E, the view and the action read A,C,E, OK makes RunModal return LookupOK.
     [Test]
     [HandlerFunctions('RtuTempBothHandler')]
     procedure RTU_TempBoth_F_G1()
     begin
         RtuTemp(true, 'F', 'G1', false);
-        Observer.Finish();
+        Observer.Expect('opened on', 'A');
+        Observer.Expect('log of the open', 'R:A;R:B;R:C;R:D;R:E;R:F;R:A;R:A;C:A');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'A:filter F;A:done F;R:E;R:C;R:A;R:E;R:E;C:E');
+        Observer.Expect('current', 'E');
+        Observer.Expect('action log', 'R:E;S:A,C,E,;R:E;R:E;R:C;R:A;R:E;R:E;C:E');
+        Observer.Expect('next', 'No|E');
+        Observer.Expect('rows', 'A,C,E,');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('log after', '');
+        Observer.Verify();
     end;
 
     // TempBoth: first row A leaves (the partner shape: the page opens on its first row).
-    // CLAIM: the row page 88917 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    // CLAIM: measured on BC 27.5, 28.5 and 29.0: after the filter step page 88917 stands on row B, the view and the action read B,D,F, OK makes RunModal return LookupOK.
     [Test]
     [HandlerFunctions('RtuTempBothHandler')]
     procedure RTU_TempBoth_A_G2()
     begin
         RtuTemp(true, 'A', 'G2', false);
-        Observer.Finish();
+        Observer.Expect('opened on', 'A');
+        Observer.Expect('log of the open', 'R:A;R:B;R:C;R:D;R:E;R:F;R:A;R:A;C:A');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'A:filter A;A:done A;R:B;R:D;R:F;R:B;R:B;C:B');
+        Observer.Expect('current', 'B');
+        Observer.Expect('action log', 'R:B;S:B,D,F,;R:B;R:B;R:D;R:F;R:B;R:B;C:B');
+        Observer.Expect('next', 'Yes|D');
+        Observer.Expect('rows', 'B,D,F,');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('log after', '');
+        Observer.Verify();
     end;
 
     // TempBoth: the filter keeps the current row C (control).
-    // CLAIM: the row page 88917 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    // CLAIM: measured on BC 27.5, 28.5 and 29.0: after the filter step page 88917 stands on row C, the view and the action read A,C,E, OK makes RunModal return LookupOK.
     [Test]
     [HandlerFunctions('RtuTempBothHandler')]
     procedure RTU_TempBoth_C_G1()
     begin
         RtuTemp(true, 'C', 'G1', false);
-        Observer.Finish();
+        Observer.Expect('opened on', 'A');
+        Observer.Expect('log of the open', 'R:A;R:B;R:C;R:D;R:E;R:F;R:A;R:A;C:A');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'A:filter C;A:done C;R:C;R:E;R:C;R:A;R:C;R:C;C:C');
+        Observer.Expect('current', 'C');
+        Observer.Expect('action log', 'R:C;S:A,C,E,;R:C;R:C;R:E;R:C;R:A;R:C;R:C;C:C');
+        Observer.Expect('next', 'Yes|E');
+        Observer.Expect('rows', 'A,C,E,');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('log after', '');
+        Observer.Verify();
     end;
 
     // TempBoth: the filter leaves no row.
-    // CLAIM: the row page 88917 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    // CLAIM: the row page 88917 stands on and the rows it reads after the filter step, and what its action reads from Rec (measuring).
     [Test]
     [HandlerFunctions('RtuTempBothHandler')]
     procedure RTU_TempBoth_B_G9()
     begin
-        RtuTemp(true, 'B', 'G9', false);
+        asserterror RtuTemp(true, 'B', 'G9', false);
+        Observer.ObserveError('ok on the empty view');
         Observer.Finish();
     end;
 
     // TempBoth: CurrPage.Update(true) instead of Update(false).
-    // CLAIM: the row page 88917 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    // CLAIM: measured on BC 27.5, 28.5 and 29.0: after the filter step page 88917 stands on row C, the view and the action read A,C,E, OK makes RunModal return LookupOK.
     [Test]
     [HandlerFunctions('RtuTempBothHandler')]
     procedure RTU_TempBoth_B_G1_Save()
     begin
         RtuTemp(true, 'B', 'G1', true);
-        Observer.Finish();
+        Observer.Expect('opened on', 'A');
+        Observer.Expect('log of the open', 'R:A;R:B;R:C;R:D;R:E;R:F;R:A;R:A;C:A');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'A:filter B;A:done B;R:C;R:E;R:C;R:A;R:C;R:C;C:C');
+        Observer.Expect('current', 'C');
+        Observer.Expect('action log', 'R:C;S:A,C,E,;R:C;R:C;R:E;R:C;R:A;R:C;R:C;C:C');
+        Observer.Expect('next', 'Yes|E');
+        Observer.Expect('rows', 'A,C,E,');
+        Observer.Expect('action', 'LookupOK');
+        Observer.Expect('log after', '');
+        Observer.Verify();
     end;
 
     // DbGetRec: current row B leaves, rows after it.
-    // CLAIM: the row page 88918 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    // CLAIM: measured on BC 27.5, 28.5 and 29.0: after the filter step page 88918 stands on row C, the view and the action read A,C,E.
     [Test]
     procedure RTU_DbGetRec_B_G1()
     begin
         RtuDb('B', 'G1', false);
-        Observer.Finish();
+        Observer.Expect('opened on', 'A');
+        Observer.Expect('log of the open', 'R:A;R:B;R:C;R:D;R:E;R:F;R:A');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'R:B;A:filter B;A:done B;R:C;R:E;R:C;R:A');
+        Observer.Expect('current', 'C');
+        Observer.Expect('action log', 'R:C;R:C;S:A,C,E,;R:C;R:C;R:E;R:C;R:A');
+        Observer.Expect('next', 'Yes|E');
+        Observer.Expect('rows', 'A,C,E,');
+        Observer.Verify();
     end;
 
     // DbGetRec: current row F leaves as the last row.
-    // CLAIM: the row page 88918 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    // CLAIM: measured on BC 27.5, 28.5 and 29.0: after the filter step page 88918 stands on row E, the view and the action read A,C,E.
     [Test]
     procedure RTU_DbGetRec_F_G1()
     begin
         RtuDb('F', 'G1', false);
-        Observer.Finish();
+        Observer.Expect('opened on', 'A');
+        Observer.Expect('log of the open', 'R:A;R:B;R:C;R:D;R:E;R:F;R:A');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'R:F;A:filter F;A:done F;R:E;R:C;R:A');
+        Observer.Expect('current', 'E');
+        Observer.Expect('action log', 'R:E;R:E;S:A,C,E,;R:E;R:E;R:C;R:A');
+        Observer.Expect('next', 'No|E');
+        Observer.Expect('rows', 'A,C,E,');
+        Observer.Verify();
     end;
 
     // DbGetRec: first row A leaves (the partner shape: the page opens on its first row).
-    // CLAIM: the row page 88918 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    // CLAIM: measured on BC 27.5, 28.5 and 29.0: after the filter step page 88918 stands on row B, the view and the action read B,D,F.
     [Test]
     procedure RTU_DbGetRec_A_G2()
     begin
         RtuDb('A', 'G2', false);
-        Observer.Finish();
+        Observer.Expect('opened on', 'A');
+        Observer.Expect('log of the open', 'R:A;R:B;R:C;R:D;R:E;R:F;R:A');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'A:filter A;A:done A;R:B;R:D;R:F;R:B');
+        Observer.Expect('current', 'B');
+        Observer.Expect('action log', 'R:B;S:B,D,F,;R:B;R:B;R:D;R:F;R:B');
+        Observer.Expect('next', 'Yes|D');
+        Observer.Expect('rows', 'B,D,F,');
+        Observer.Verify();
     end;
 
     // DbGetRec: the filter keeps the current row C (control).
-    // CLAIM: the row page 88918 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    // CLAIM: measured on BC 27.5, 28.5 and 29.0: after the filter step page 88918 stands on row C, the view and the action read A,C,E.
     [Test]
     procedure RTU_DbGetRec_C_G1()
     begin
         RtuDb('C', 'G1', false);
-        Observer.Finish();
+        Observer.Expect('opened on', 'A');
+        Observer.Expect('log of the open', 'R:A;R:B;R:C;R:D;R:E;R:F;R:A');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'R:C;A:filter C;A:done C;R:C;R:E;R:C;R:A');
+        Observer.Expect('current', 'C');
+        Observer.Expect('action log', 'R:C;R:C;S:A,C,E,;R:C;R:C;R:E;R:C;R:A');
+        Observer.Expect('next', 'Yes|E');
+        Observer.Expect('rows', 'A,C,E,');
+        Observer.Verify();
     end;
 
     // DbGetRec: the filter leaves no row.
-    // CLAIM: the row page 88918 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    // CLAIM: measured on BC 27.5, 28.5 and 29.0: the filter leaves no row, page 88918 shows an empty view (current row empty, Next false).
     [Test]
     procedure RTU_DbGetRec_B_G9()
     begin
         RtuDb('B', 'G9', false);
-        Observer.Finish();
+        Observer.Expect('opened on', 'A');
+        Observer.Expect('log of the open', 'R:A;R:B;R:C;R:D;R:E;R:F;R:A');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'R:B;A:filter B;A:done B');
+        Observer.Expect('current', '');
+        Observer.Expect('action log', 'S:');
+        Observer.Expect('next', 'No|');
+        Observer.Expect('rows', '');
+        Observer.Verify();
     end;
 
     // DbGetRec: CurrPage.Update(true) instead of Update(false).
-    // CLAIM: the row page 88918 stands on and the rows it reads after the filter step, and what its action reads from Rec.
+    // CLAIM: measured on BC 27.5, 28.5 and 29.0: after the filter step page 88918 stands on row C, the view and the action read A,C,E.
     [Test]
     procedure RTU_DbGetRec_B_G1_Save()
     begin
         RtuDb('B', 'G1', true);
-        Observer.Finish();
+        Observer.Expect('opened on', 'A');
+        Observer.Expect('log of the open', 'R:A;R:B;R:C;R:D;R:E;R:F;R:A');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'R:B;A:filter B;A:done B;R:C;R:E;R:C;R:A');
+        Observer.Expect('current', 'C');
+        Observer.Expect('action log', 'R:C;R:C;S:A,C,E,;R:C;R:C;R:E;R:C;R:A');
+        Observer.Expect('next', 'Yes|E');
+        Observer.Expect('rows', 'A,C,E,');
+        Observer.Verify();
     end;
 }
 
