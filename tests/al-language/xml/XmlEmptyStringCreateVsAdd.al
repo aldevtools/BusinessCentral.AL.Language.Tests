@@ -12,6 +12,8 @@
 //    an empty list adds nothing and no end-tag mark; a list with an empty XmlText member adds an empty string (the element is written <n></n>, IsEmpty No);
 //    special characters in a member are escaped by its WriteTo and again by the element (Y.Lesc*).
 // 3. Create('n', 'x', List) takes the text as the namespace (<n xmlns="x">), and Create('n', '', List) as no namespace; these two are not cells of this file.
+// CLAIM: In the 339 cells measured here, XmlElement.Create(Name, Node, ...) gives the same element as Create(Name) followed by Add(Node, ...) for an XmlText, XmlElement, XmlComment, XmlCData, XmlProcessingInstruction, XmlAttribute or XmlNode variable, and an XmlNodeList as content is added as the joined WriteTo text of its members.
+// Not measured: a namespace as the second argument followed by a node (cells ns.* are in XmlEmptyStringAttrCreate.al), other XmlNode kinds (XmlDocument, XmlDeclaration, XmlDocumentType) as content, and element values beyond the cells listed above.
 // BC versions: 27, 28, 29
 //
 // Cell: <variable kind><state>.<what follows> (S.*, second argument), B.* third argument, T.* two trees, C.* three or more arguments, L.* and Y.* lists, X.* more kinds.
