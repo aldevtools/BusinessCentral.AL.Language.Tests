@@ -17,7 +17,7 @@
 //   OnModify triggers that write nothing to the database, "REC FailIns Key" has a secondary key on Body. They and V3 read insert, modify,
 //   stored and rows, not the versions.
 //
-// MEASURED in run 49583105378 (head 3ad3ebd7) on BC 27.5, 28.5 and 29.0, the same on the three: R, U1 to U3, V, W, X, Y and Z. Every prediction held.
+// MEASURED in run 49751005123 (head 733e6bc1) on BC 27.5, 28.5 and 29.0, the same on the three: R, U1 to U3, V, W, X, Y and Z. Every prediction held.
 // MEASURED in the same run: D11 to D13, L4 to L6, P1 to P4, U4 and U5. Every prediction held. The rule behind all of them, which FailedInsertTargetNotLast.al has as its reading:
 //   with a LockTable of the table held at the Modify it is written; otherwise a target that was sent in one batch with a later row, and not modified since,
 //   raises. Insert(true) waits in the batch as Insert() does. A batch is sent at every fifth row (RowVersionBulkFlush.al), so T/10000 is in the
