@@ -17,6 +17,10 @@
 //   both directions. A Validate on another variable (a copy of Rec) gets its own xRec.
 // Not measured: other callers than a test codeunit's own procedure, other field types, Validate through a page.
 // BC versions: 27, 28, 29
+//
+// singleinstance-shared-on-purpose: the event subscribers are other instances than the test codeunit, so they write their lines into one SingleInstance log (XSX Log);
+// the three test codeunits H1 to H3 use the same subscribers. Every test starts with L.Take() (empties the log) and L.Set(..) (sets arm, procedure and extension
+// mode), so no test reads state of an earlier one.
 
 codeunit 99885 "XSX Log"
 {
