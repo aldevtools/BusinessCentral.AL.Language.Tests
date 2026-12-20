@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-close-method
 // Scope: in-scope (Cloud). TestPage; PageHandler and ModalPageHandler with a TestPage.
 // local object: the page actions (delete the shown rows and close, change the shown row through another record variable) are what is under test
-// Fixtures used: Probe Observer (codeunit 69160); own table 63440, log codeunit 63441, pages 63442 and 63443, test codeunit 63449
+// Fixtures used: Probe Observer (codeunit 69160); own table 63440, log codeunit 63441, pages 63442 and 63443, test codeunit 63449; SH Trace (codeunit 53001)
 // Probe (al-runner issues 7368 and 7425): an action whose code changes the rows the page shows, and what the page does next.
 //   7368: a journal Worksheet (filter on the batch in filter group 2) whose Post action deletes the lines of the batch through another record
 //   variable (or through Rec), and then calls CurrPage.Close() when no line is left, else CurrPage.Update(false). Run with Page.RunModal, with
@@ -31,25 +31,6 @@ table 63440 "PNL JA Line"
     }
 
     keys { key(PK; Batch, "Line No.") { Clustered = true; } }
-}
-
-codeunit 63441 "PNL JA Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ' ';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
 }
 
 page 63442 "PNL JA Journal"
@@ -156,7 +137,7 @@ page 63442 "PNL JA Journal"
     end;
 
     var
-        Log: Codeunit "PNL JA Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 63443 "PNL JA Entries"
@@ -259,7 +240,7 @@ page 63443 "PNL JA Entries"
     end;
 
     var
-        Log: Codeunit "PNL JA Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 63449 "PNL Action Close After Delete"
@@ -269,7 +250,7 @@ codeunit 63449 "PNL Action Close After Delete"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "PNL JA Log";
+        Log: Codeunit "SH Trace";
         Mode: Text;
 
     local procedure Initialize()
@@ -381,6 +362,8 @@ codeunit 63449 "PNL Action Close After Delete"
     [HandlerFunctions('JournalModalHandler')]
     procedure Journal_RunModal_PostDeletesAllLines_CurrPageClose()
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         // The reporter's steps of issue 7368.
         Initialize();
         RunModalJournal(2, 'POST');
@@ -400,6 +383,8 @@ codeunit 63449 "PNL Action Close After Delete"
     [HandlerFunctions('JournalModalHandler')]
     procedure Journal_RunModal_PostDeletesOneLineOfOne_CurrPageClose()
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         RunModalJournal(1, 'CURRENT');
         Observer.Expect('shown before', '10000');
@@ -418,6 +403,8 @@ codeunit 63449 "PNL Action Close After Delete"
     [HandlerFunctions('JournalModalHandler')]
     procedure Journal_RunModal_PostDeletesOneLineOfThree_Update()
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         RunModalJournal(3, 'CURRENT');
         Observer.Expect('shown before', '10000');
@@ -436,6 +423,8 @@ codeunit 63449 "PNL Action Close After Delete"
     [HandlerFunctions('JournalModalHandler')]
     procedure Journal_RunModal_PostDeletesThroughRec_CurrPageClose()
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         RunModalJournal(2, 'REC');
         Observer.Expect('shown before', '10000');
@@ -456,6 +445,8 @@ codeunit 63449 "PNL Action Close After Delete"
     var
         Line: Record "PNL JA Line";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         Seed(2);
         Mode := 'POST';
@@ -479,6 +470,8 @@ codeunit 63449 "PNL Action Close After Delete"
     var
         P: TestPage "PNL JA Journal";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         Seed(2);
         Mode := 'POST';
@@ -547,6 +540,8 @@ codeunit 63449 "PNL Action Close After Delete"
     [HandlerFunctions('EntriesModalHandler')]
     procedure Entries_RunModal_ActionWritesShownRow_ThenSecondAction()
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         // The shape of issue 7425: "Set Applies-to ID", then "Post Application".
         Initialize();
         RunModalEntries('PLAIN');
@@ -567,6 +562,8 @@ codeunit 63449 "PNL Action Close After Delete"
     [HandlerFunctions('EntriesModalHandler')]
     procedure Entries_RunModal_ActionWritesShownRowAndUpdates_ThenSecondAction()
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         RunModalEntries('UPDATE');
         Observer.Expect('shown before', '10000|');
@@ -586,6 +583,8 @@ codeunit 63449 "PNL Action Close After Delete"
     [HandlerFunctions('EntriesModalHandler')]
     procedure Entries_RunModal_FilteredOnWrittenField_ActionWritesShownRow_ThenSecondAction()
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         RunModalEntries('FILTER');
         Observer.Expect('shown before', '10000|');
@@ -605,6 +604,8 @@ codeunit 63449 "PNL Action Close After Delete"
     [HandlerFunctions('EntriesModalHandler')]
     procedure Entries_RunModal_FilteredOnWrittenField_ActionWritesShownRowAndUpdates_ThenSecondAction()
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         RunModalEntries('FILTER,UPDATE');
         Observer.Expect('shown before', '10000|');
@@ -625,6 +626,8 @@ codeunit 63449 "PNL Action Close After Delete"
     var
         P: TestPage "PNL JA Entries";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         Seed(3);
         Mode := 'PLAIN';

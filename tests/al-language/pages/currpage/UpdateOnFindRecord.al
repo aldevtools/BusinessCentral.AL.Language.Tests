@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table, log, pages
+// Fixtures used: Probe Observer (codeunit 69160); own table, log, pages; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: CurrPage.Update(false/true) on a list and on a card that have OnFindRecord, OnAfterGetRecord and OnAfterGetCurrRecord: the Which string asked of OnFindRecord and the order of the triggers that follow; after an edit that is saved already.
 // BC versions: 29 (27 and 28 by CI)
@@ -16,37 +16,6 @@ table 74816 "LT P168 Upd Row"
     {
         key(PK; Id) { Clustered = true; }
     }
-}
-
-codeunit 74817 "LT P168 Upd Log"
-{
-    SingleInstance = true;
-
-    var
-        Lines: List of [Text];
-
-    procedure Wipe()
-    begin
-        Clear(Lines);
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        Lines.Add(Line);
-    end;
-
-    procedure Joined(): Text
-    var
-        Line: Text;
-        Result: Text;
-    begin
-        foreach Line in Lines do begin
-            if Result <> '' then
-                Result += ';';
-            Result += Line;
-        end;
-        exit(Result);
-    end;
 }
 
 page 74818 "LT P168 Upd List"
@@ -96,7 +65,7 @@ page 74818 "LT P168 Upd List"
     }
 
     var
-        Log: Codeunit "LT P168 Upd Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnFindRecord(Which: Text): Boolean
     begin
@@ -165,7 +134,7 @@ page 74819 "LT P168 Upd Card"
     }
 
     var
-        Log: Codeunit "LT P168 Upd Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnFindRecord(Which: Text): Boolean
     begin
@@ -207,9 +176,11 @@ codeunit 74820 "LT P168 Update Find Record"
     procedure P168_List_UpdateFalse_LogsWhichAndTriggers()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P168 Upd Log";
+        Log: Codeunit "SH Trace";
         TP: TestPage "LT P168 Upd List";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Log.Wipe(); // the open below is the first thing logged, whatever a test before left in the log
         TP.OpenView();
@@ -230,9 +201,11 @@ codeunit 74820 "LT P168 Update Find Record"
     procedure P168_List_UpdateTrue_LogsWhichAndTriggers()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P168 Upd Log";
+        Log: Codeunit "SH Trace";
         TP: TestPage "LT P168 Upd List";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         TP.OpenView();
         TP.GoToKey(2);
@@ -250,9 +223,11 @@ codeunit 74820 "LT P168 Update Find Record"
     procedure P168_List_UpdateOnLastRow_LogsWhichAndTriggers()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P168 Upd Log";
+        Log: Codeunit "SH Trace";
         TP: TestPage "LT P168 Upd List";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         TP.OpenView();
         TP.Last();
@@ -270,10 +245,12 @@ codeunit 74820 "LT P168 Update Find Record"
     procedure P168_List_UpdateAfterSavedEdit_LogsWhichAndTriggers()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P168 Upd Log";
+        Log: Codeunit "SH Trace";
         TP: TestPage "LT P168 Upd List";
         Row: Record "LT P168 Upd Row";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         TP.OpenEdit();
         TP.GoToKey(2);
@@ -295,9 +272,11 @@ codeunit 74820 "LT P168 Update Find Record"
     procedure P168_Card_UpdateFalse_LogsWhichAndTriggers()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P168 Upd Log";
+        Log: Codeunit "SH Trace";
         TP: TestPage "LT P168 Upd Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         TP.OpenView();
         TP.GoToKey(2);
@@ -315,9 +294,11 @@ codeunit 74820 "LT P168 Update Find Record"
     procedure P168_Card_UpdateTrue_LogsWhichAndTriggers()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P168 Upd Log";
+        Log: Codeunit "SH Trace";
         TP: TestPage "LT P168 Upd Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         TP.OpenView();
         TP.GoToKey(2);
@@ -333,10 +314,12 @@ codeunit 74820 "LT P168 Update Find Record"
     procedure P168_Card_UpdateAfterSavedEdit_LogsWhichAndTriggers()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P168 Upd Log";
+        Log: Codeunit "SH Trace";
         TP: TestPage "LT P168 Upd Card";
         Row: Record "LT P168 Upd Row";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         TP.OpenEdit();
         TP.GoToKey(2);
