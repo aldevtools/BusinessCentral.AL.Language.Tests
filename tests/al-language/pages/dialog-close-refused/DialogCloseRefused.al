@@ -12,6 +12,8 @@
 //   CloseAction Cancel, OnClosePage did not run, Run and RunModal returned without an error, the test went on, and RunModal
 //   returned None. With OnQueryClosePage returning true the same handler leads to Cancel and OnClosePage (RunModal: Cancel).
 // - A Card page reports CloseAction OK for the close after the handler returned, a StandardDialog reports Cancel.
+// - Not repeated here: a Card page, RunModal, close refused, handler does nothing. "LT Modal Close Veto" (70867, LTQCVMProbe.Codeunit.al, Modal_HandlerDoesNothing_VetoAlways)
+//   pins it, with the last error text of the refused close.
 // - The handler calls OK: OnQueryClosePage runs with OK (refused), then once more with Cancel after the handler returned.
 //   The handler calls Cancel: the refused close runs twice, both with Cancel. Nothing closes the page.
 // - The handler calls Close: Run goes on without error; RunModal raises that it could not close a page that is already closed.
@@ -626,31 +628,6 @@ codeunit 67143 "CRD Close Tests"
         Observer.Expect('HNoneC:end', 'returning');
         Observer.Expect('run', 'no error');
         Observer.Expect('events', 'open,handler,qc:OK,close');
-        Observer.Expect('next', 'reached');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('MNoneC')]
-    procedure Card_RunModal_CloseVetoed_HandlerNone()
-    var
-        Dialog: Page "CRD Card";
-    begin
-        Log.Reset();
-        Dialog.SetDetails('hello');
-        Dialog.SetCloseAllowed(false);
-        if not TryRunModalCard(Dialog) then
-            Observer.ObserveError('run')
-        else
-            Observer.Observe('run', 'no error');
-        Observer.Observe('modalresult', Format(ModalResult));
-        Observer.Observe('events', Log.Get());
-        Observer.Observe('next', 'reached');
-        Observer.Expect('MNoneC:details', 'hello');
-        Observer.Expect('MNoneC:end', 'returning');
-        Observer.Expect('run', 'no error');
-        Observer.Expect('modalresult', 'None');
-        Observer.Expect('events', 'open,handler,qc:OK');
         Observer.Expect('next', 'reached');
         Observer.Verify();
     end;
