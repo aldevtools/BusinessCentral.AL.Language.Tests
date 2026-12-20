@@ -26,6 +26,7 @@ CONFIG = {'app': APP, 'max_seeds': 5, 'max_keep_ratio': 0.9,
           'always_prefixes': {APP + '/_fixtures/': 'shared fixtures'},
           'full_tokens': ['allobj'],
           'full_tables': ['Event Subscription', 'Field']}
+CONFIG['platform_ids'] = sa.load_config(str(HERE.parent / 'slim-app.json'))['platform_ids']
 
 
 def codeunit(id_, name, body='', attrs=''):
@@ -190,8 +191,16 @@ check('whole-app read: Database::Field and Record Field', sa.whole_app_reads('x 
 check('whole-app read: a field(...) declaration is not a read', sa.whole_app_reads('fields { field(1; Id; Integer) { } }', ['Field']) == [])
 check('whole-app read: a comment is not a read', sa.whole_app_reads('// Record Field\nx := 1;', ['Field']) == [])
 check('whole-app read: Record FieldX is another table', sa.whole_app_reads('var R: Record FieldX;', ['Field']) == [])
-check('whole-app read: a platform system table number', bool(sa.whole_app_reads('RecRef.Open(2000000141);', [])))
-check('whole-app read: an ordinary number is not one', sa.whole_app_reads('RecRef.Open(18); x := 12000000141;', []) == [])
+PIDS = sa.platform_ids(CONFIG)
+check('whole-app read: a platform system table number that lists the app', bool(sa.whole_app_reads('RecRef.Open(2000000141);', [], PIDS)))
+check('whole-app read: a platform table that cannot be read counts as listing', bool(sa.whole_app_reads('RecRef.Open(2000000043);', [], PIDS)))
+check('whole-app read: a platform table that does not list the app is not one', sa.whole_app_reads('RecRef.Open(2000000071);', [], PIDS) == [])
+check('whole-app read: an ordinary number is not one', sa.whole_app_reads('RecRef.Open(18); x := 12000000141;', [], PIDS) == [])
+PCFG = CONFIG['platform_ids']
+check('config: the platform ids are pinned, kept unpinned and unknown, no overlap', len(PIDS) == 28 + 7 + 17 and 2000000300 in PIDS and 2000000235 not in PIDS
+      and len(PCFG['pinned']) + len(PCFG['kept_unpinned']) + len(PCFG['unknown']) == len(PIDS))
+check('config: every table a corpus test cannot pin stays on the full app (73 169 178 181 208 231 234)',
+      sorted(PCFG['kept_unpinned']) == [2000000000 + i for i in (73, 169, 178, 181, 208, 231, 234)] and all(i in PIDS for i in PCFG['kept_unpinned']))
 texts = paths()
 texts[APP + '/a/LibA.al'] = codeunit(50002, 'Lib A', '"Table A".Init(); EventSubscr.FindSet();').replace('{\n', '{\n    var EventSubscr: Record "Event Subscription";\n', 1)
 p = plan(selection(changed_files=[APP + '/a/Test.al']), texts=texts)
@@ -221,6 +230,40 @@ with tempfile.TemporaryDirectory() as d:
     check('check: command line, exit code', sa.main(['check', '--expected', '1', junit('d.xml', 2)]) == 0
           and sa.main(['check', '--expected', '1', junit('e.xml', 0)]) == 1)
 
+
+# --- side apps (OnPrem, OnPrem DotNet, Test Libraries): the seeds are what the side app names
+with tempfile.TemporaryDirectory() as d:
+    root = Path(d)
+    def put(rel_path, text):
+        f = root / rel_path
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(text, encoding='utf-8')
+    put(APP + '/x/Used.al', codeunit(50101, 'Used', 'Helper.Run();'))
+    put(APP + '/x/Helper.al', codeunit(50102, 'Helper'))
+    put(APP + '/x/Unused.al', codeunit(50103, 'Unused'))
+    put(APP + '/_fixtures/Fix.al', codeunit(60001, 'Fix'))
+    put('tests/side/T.al', codeunit(70001, 'Side Test', 'Used.Run();'))
+    put('tests/side-meta/T.al', codeunit(70002, 'Side Meta', 'Used.Run(); AllObj.FindSet();').replace('{\n', '{\n    var AllObj: Record AllObj;\n', 1))
+    put('tests/side-listing/T.al', codeunit(70003, 'Side Listing', 'RecRef.Open(2000000141); Used.Run();'))
+    put('tests/side-other/T.al', codeunit(70005, 'Side Other', 'RecRef.Open(2000000071); Used.Run();'))
+    put('tests/side-none/T.al', codeunit(70004, 'Side None', 'Message(\'x\');'))
+    sp = sa.side_plan(str(root), CONFIG, 'tests/side')
+    check('side: slim, the seed is the file of the named object', sp['mode'] == 'slim' and sp['seeds'] == [APP + '/x/Used.al'], sp)
+    check('side: the closure follows what the seed names, and keeps the fixtures', sp['keep'] == [APP + '/_fixtures/Fix.al', APP + '/x/Helper.al', APP + '/x/Used.al'], sp.get('keep'))
+    check('side: an unused object is left out', APP + '/x/Unused.al' not in sp['keep'])
+    sm = sa.side_plan(str(root), CONFIG, 'tests/side-meta')
+    check('side: full when a side file names the metadata of the whole app', sm['mode'] == 'full' and any('allobj' in r.lower() for r in sm['reasons']), sm)
+    sl = sa.side_plan(str(root), CONFIG, 'tests/side-listing')
+    check('side: full when a side file opens a platform system table', sl['mode'] == 'full' and any('platform system table' in r for r in sl['reasons']), sl)
+    so = sa.side_plan(str(root), CONFIG, 'tests/side-other')
+    check('side: slim when a side file opens a platform table that does not list the app', so['mode'] == 'slim', so)
+    sn = sa.side_plan(str(root), CONFIG, 'tests/side-none')
+    check('side: a side app that names nothing gets the always files only', sn['mode'] == 'slim' and sn['seeds'] == []
+          and sn['keep'] == [APP + '/_fixtures/Fix.al'], sn)
+    out = root / 'out.json'
+    check('side: command line writes one entry per app', sa.main(['side', '--repo', str(root), '--config', str(root / 'c.json'), '--apps', 'tests/side,tests/side-meta', '--json', str(out)]) == 0 if (root / 'c.json').write_text(json.dumps(CONFIG)) is not None else False)
+    got = json.loads(out.read_text())
+    check('side: command line: slim seeds decode, the full app is ""', sa.decode_seeds(got['tests/side']) == [APP + '/x/Used.al'] and got['tests/side-meta'] == '', got)
 
 ROOT = HERE.parent.parent
 cfg = sa.load_config(str(ROOT / '.github' / 'slim-app.json'))

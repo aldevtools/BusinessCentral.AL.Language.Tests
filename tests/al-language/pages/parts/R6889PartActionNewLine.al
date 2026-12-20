@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); LT R6877 Doc (pages/lt-th-part-update-cursor/R6877PartBothLaterRow.al); own objects
+// Fixtures used: Probe Observer (codeunit 69160); LT R6877 Doc (pages/lt-th-part-update-cursor/R6877PartBothLaterRow.al); own objects; SH Trace (codeunit 53001)
 //   95974-95979 (PG R6889 *)
 // local object: the part's actions and the Type control's OnValidate (CurrPage.Update(false)) are what the test checks
 // Probe: from al-runner issue 6889 (follow-up of 6877): a ListPlus host with a ListPart (SubPageLink, with and without UpdatePropagation =
@@ -32,7 +32,7 @@ table 95974 "PG R6889 Line"
         {
             trigger OnValidate()
             var
-                Log: Codeunit "PG R6889 Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('NoV(' + Format(Type) + ')');
             end;
@@ -46,7 +46,7 @@ table 95974 "PG R6889 Line"
 
     trigger OnModify()
     var
-        Log: Codeunit "PG R6889 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('T.MOD(' + Format("Line No." div 1000) + ':' + Format(Type) + '/' + "No." + ')');
     end;
@@ -72,7 +72,7 @@ page 95975 "PG R6889 Part"
 
                     trigger OnValidate()
                     var
-                        Log: Codeunit "PG R6889 Log";
+                        Log: Codeunit "SH Trace";
                     begin
                         Log.Add('TY.V');
                         CurrPage.Update(false);
@@ -95,7 +95,7 @@ page 95975 "PG R6889 Part"
                 trigger OnAction()
                 var
                     Line: Record "PG R6889 Line";
-                    Log: Codeunit "PG R6889 Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('ACT');
                     Line.SetRange("Header No.", Rec."Header No.");
@@ -114,7 +114,7 @@ page 95975 "PG R6889 Part"
                 trigger OnAction()
                 var
                     Line: Record "PG R6889 Line";
-                    Log: Codeunit "PG R6889 Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('ACT');
                     Line."Header No." := Rec."Header No.";
@@ -129,7 +129,7 @@ page 95975 "PG R6889 Part"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "PG R6889 Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('ACT');
                     Rec.Next();
@@ -140,14 +140,14 @@ page 95975 "PG R6889 Part"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "PG R6889 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('R' + Format(Rec."Line No." div 1000));
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "PG R6889 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('C' + Format(Rec."Line No." div 1000));
     end;
@@ -175,14 +175,14 @@ page 95976 "PG R6889 Both"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "PG R6889 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('HR');
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "PG R6889 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('HC');
     end;
@@ -209,14 +209,14 @@ page 95977 "PG R6889 Plain"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "PG R6889 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('HR');
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "PG R6889 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('HC');
     end;
@@ -231,7 +231,7 @@ codeunit 95978 "PG R6889 Probe"
     var
         Head: Record "LT R6877 Doc";
         Line: Record "PG R6889 Line";
-        Log: Codeunit "PG R6889 Log";
+        Log: Codeunit "SH Trace";
     begin
         Line.DeleteAll();
         Head.DeleteAll();
@@ -243,6 +243,7 @@ codeunit 95978 "PG R6889 Probe"
         Line."Line No." := 20000;
         Line.Insert();
         Log.Reset();
+        Log.SetSeparator(';', true);
     end;
 
     local procedure ObserveStored(var Observer: Codeunit "Probe Observer")
@@ -262,7 +263,7 @@ codeunit 95978 "PG R6889 Probe"
     local procedure RunBoth(var Observer: Codeunit "Probe Observer"; Act: Integer)
     var
         P: TestPage "PG R6889 Both";
-        Log: Codeunit "PG R6889 Log";
+        Log: Codeunit "SH Trace";
     begin
         P.OpenEdit();
         P.GoToKey('D1');
@@ -270,6 +271,7 @@ codeunit 95978 "PG R6889 Probe"
         if Act in [1, 4] then
             P.Lines.Next();
         Log.Reset();
+        Log.SetSeparator(';', true);
         case Act of
             1, 4:
                 P.Lines.NewLineAfter.Invoke();
@@ -286,14 +288,17 @@ codeunit 95978 "PG R6889 Probe"
             Observer.Observe('line after prev next', P.Lines."Line No.".Value());
         end;
         Log.Reset();
+        Log.SetSeparator(';', true);
         P.Lines.Type.SetValue('Resource');
         Observer.Observe('after type', P.Lines."Line No.".Value() + ' ' + P.Lines.Type.Value());
         Observer.Observe('log type', Log.Get());
         Log.Reset();
+        Log.SetSeparator(';', true);
         P.Lines."No.".SetValue('R1');
         Observer.Observe('after no', P.Lines."Line No.".Value() + ' ' + P.Lines.Type.Value());
         Observer.Observe('log no', Log.Get());
         Log.Reset();
+        Log.SetSeparator(';', true);
         P.Close();
         Observer.Observe('log close', Log.Get());
         ObserveStored(Observer);
@@ -304,7 +309,7 @@ codeunit 95978 "PG R6889 Probe"
     local procedure RunPlain(var Observer: Codeunit "Probe Observer"; Act: Integer)
     var
         P: TestPage "PG R6889 Plain";
-        Log: Codeunit "PG R6889 Log";
+        Log: Codeunit "SH Trace";
     begin
         P.OpenEdit();
         P.GoToKey('D1');
@@ -312,6 +317,7 @@ codeunit 95978 "PG R6889 Probe"
         if Act in [1, 4] then
             P.Lines.Next();
         Log.Reset();
+        Log.SetSeparator(';', true);
         case Act of
             1, 4:
                 P.Lines.NewLineAfter.Invoke();
@@ -328,14 +334,17 @@ codeunit 95978 "PG R6889 Probe"
             Observer.Observe('line after prev next', P.Lines."Line No.".Value());
         end;
         Log.Reset();
+        Log.SetSeparator(';', true);
         P.Lines.Type.SetValue('Resource');
         Observer.Observe('after type', P.Lines."Line No.".Value() + ' ' + P.Lines.Type.Value());
         Observer.Observe('log type', Log.Get());
         Log.Reset();
+        Log.SetSeparator(';', true);
         P.Lines."No.".SetValue('R1');
         Observer.Observe('after no', P.Lines."Line No.".Value() + ' ' + P.Lines.Type.Value());
         Observer.Observe('log no', Log.Get());
         Log.Reset();
+        Log.SetSeparator(';', true);
         P.Close();
         Observer.Observe('log close', Log.Get());
         ObserveStored(Observer);
@@ -485,30 +494,5 @@ codeunit 95978 "PG R6889 Probe"
         Observer.Expect('log close', 'T.MOD(30:Item/R1)');
         Observer.Expect('stored', '10000:Item/ 20000:Item/ 30000:Item/R1 ');
         Observer.Verify();
-    end;
-}
-
-codeunit 95979 "PG R6889 Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Reset()
-    begin
-        Entries := '';
-    end;
-
-    procedure Add(Entry: Text)
-    begin
-        if Entries <> '' then
-            Entries += ';';
-        Entries += Entry;
-    end;
-
-    procedure Get(): Text
-    begin
-        exit(Entries);
     end;
 }
