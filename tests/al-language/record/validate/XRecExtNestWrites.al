@@ -17,6 +17,10 @@
 // Not measured: a write site in a page, a Validate through a page, a nest two levels deep, other field types.
 // BC versions: 27, 28, 29
 
+// singleinstance-shared-on-purpose: the event subscribers are other instances than the test codeunit, so they write their lines into one SingleInstance log (XEN Log);
+// the three test codeunits use the same subscribers. Every test starts with L.Take() (empties the log) and L.Set(..) (sets nest, writer and site), so no test reads
+// state of an earlier one.
+
 
 codeunit 95930 "XEN Log"
 {
