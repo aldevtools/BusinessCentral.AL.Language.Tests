@@ -13,7 +13,7 @@
 //   LockTable and Get by another variable let it through (RU_Stale_InsertBuffer_* of TestRecordStaleBufferWrite.al). Does a LockTable of the same
 //   table in another company count?
 //
-// MEASURED in run 49583105378 (head 3ad3ebd7) on BC 27.5, 28.5 and 29.0, the same on the three. Every prediction held, so the key layout changes
+// MEASURED in run 49751005123 (head 733e6bc1) on BC 27.5, 28.5 and 29.0, the same on the three. Every prediction held, so the key layout changes
 //   nothing (Y5 to Y7), and a LockTable in another company does not count (Q2):
 //   Y5  key of one Code[20] field                 raised, Sorry
 //   Y6  key of one Integer field                  raised, Sorry
