@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-ext-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 93020 - 93054
+// Fixtures used: Probe Observer (codeunit 69160); own objects 93020 - 93054; SH Trace (codeunit 53001)
 // Probe (corpus PR 1937 review round 1; runner PR 10269 review round 3, H1 and H2; al-runner issue 6924): neighbors of
 //   ReportExtRequestPageMixedMirror.al. Two report extensions each put a request page control on the same protected Text[30] variable of
 //   the base report that no base control shows; one or both have a request page section only.
@@ -25,29 +25,6 @@
 // Not measured: extensions from different apps; a run change through a dataset or rendering section only; seeding by a control name
 //   when the other control has the variable's name; SaveValues in shapes D, E and F; other value types than Text[30] in these shapes.
 // BC versions: 27, 28, 29
-
-codeunit 93020 "RXY Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 
 // E (A reversed): the higher id (93024) is declared first, its control added with addfirst, and has OnPreReport; the lower id (93023) has a request page section only.
 report 93022 "RXY E Base"
@@ -86,7 +63,7 @@ report 93022 "RXY E Base"
         SharedText: Text[30];
 
     var
-        Log: Codeunit "RXY Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -112,7 +89,7 @@ reportextension 93024 "RXY E Hi Run" extends "RXY E Base"
     }
 
     var
-        Log: Codeunit "RXY Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -176,7 +153,7 @@ report 93025 "RXY F Base"
         SharedText: Text[30];
 
     var
-        Log: Codeunit "RXY Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -220,7 +197,7 @@ reportextension 93026 "RXY F Lo Run" extends "RXY F Base"
     }
 
     var
-        Log: Codeunit "RXY Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -266,7 +243,7 @@ report 93028 "RXY NA1 Base"
         SharedText: Text[30];
 
     var
-        Log: Codeunit "RXY Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -310,7 +287,7 @@ reportextension 93030 "RXY NA1 Hi Run" extends "RXY NA1 Base"
     }
 
     var
-        Log: Codeunit "RXY Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -356,7 +333,7 @@ report 93031 "RXY NA2 Base"
         SharedText: Text[30];
 
     var
-        Log: Codeunit "RXY Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -400,7 +377,7 @@ reportextension 93033 "RXY NA2 Hi Run" extends "RXY NA2 Base"
     }
 
     var
-        Log: Codeunit "RXY Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -446,7 +423,7 @@ report 93034 "RXY NB1 Base"
         SharedText: Text[30];
 
     var
-        Log: Codeunit "RXY Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -472,7 +449,7 @@ reportextension 93035 "RXY NB1 Lo Run" extends "RXY NB1 Base"
     }
 
     var
-        Log: Codeunit "RXY Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -536,7 +513,7 @@ report 93037 "RXY NB2 Base"
         SharedText: Text[30];
 
     var
-        Log: Codeunit "RXY Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -562,7 +539,7 @@ reportextension 93038 "RXY NB2 Lo Run" extends "RXY NB2 Base"
     }
 
     var
-        Log: Codeunit "RXY Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -626,7 +603,7 @@ report 93040 "RXY NC1 Base"
         SharedText: Text[30];
 
     var
-        Log: Codeunit "RXY Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -708,7 +685,7 @@ report 93043 "RXY NC2 Base"
         SharedText: Text[30];
 
     var
-        Log: Codeunit "RXY Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -792,7 +769,7 @@ report 93046 "RXY SA Base"
         SharedText: Text[30];
 
     var
-        Log: Codeunit "RXY Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -836,7 +813,7 @@ reportextension 93048 "RXY SA Hi Run" extends "RXY SA Base"
     }
 
     var
-        Log: Codeunit "RXY Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -884,7 +861,7 @@ report 93049 "RXY SB Base"
         SharedText: Text[30];
 
     var
-        Log: Codeunit "RXY Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -910,7 +887,7 @@ reportextension 93050 "RXY SB Lo Run" extends "RXY SB Base"
     }
 
     var
-        Log: Codeunit "RXY Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -976,7 +953,7 @@ report 93052 "RXY SC Base"
         SharedText: Text[30];
 
     var
-        Log: Codeunit "RXY Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -1026,7 +1003,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "RXY Log";
+        Log: Codeunit "SH Trace";
         Step: Integer;
 
     local procedure Start()
@@ -1085,6 +1062,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 1;
         Report.Run(Report::"RXY E Base");
@@ -1099,6 +1077,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 2;
         Report.Run(Report::"RXY E Base");
@@ -1113,6 +1092,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 1;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXY E Base")));
@@ -1128,6 +1108,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 2;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXY E Base")));
@@ -1170,6 +1151,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 1;
         Report.Run(Report::"RXY F Base");
@@ -1184,6 +1166,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 2;
         Report.Run(Report::"RXY F Base");
@@ -1198,6 +1181,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 1;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXY F Base")));
@@ -1213,6 +1197,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 2;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXY F Base")));
@@ -1255,6 +1240,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 0;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXY NA1 Base",
@@ -1270,6 +1256,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Report.Execute(Report::"RXY NA1 Base", Seeded('RXY NA1 Base', Report::"RXY NA1 Base", '<Field name="SharedText">seed</Field>'));
         Observer.Observe('log', Log.Take());
@@ -1283,6 +1270,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 1;
         Report.Run(Report::"RXY NA1 Base");
@@ -1297,6 +1285,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 2;
         Report.Run(Report::"RXY NA1 Base");
@@ -1338,6 +1327,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 0;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXY NA2 Base",
@@ -1353,6 +1343,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Report.Execute(Report::"RXY NA2 Base", Seeded('RXY NA2 Base', Report::"RXY NA2 Base", '<Field name="SharedText">seed</Field>'));
         Observer.Observe('log', Log.Take());
@@ -1366,6 +1357,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 1;
         Report.Run(Report::"RXY NA2 Base");
@@ -1380,6 +1372,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 2;
         Report.Run(Report::"RXY NA2 Base");
@@ -1421,6 +1414,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 0;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXY NB1 Base",
@@ -1436,6 +1430,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Report.Execute(Report::"RXY NB1 Base", Seeded('RXY NB1 Base', Report::"RXY NB1 Base", '<Field name="SharedText">seed</Field>'));
         Observer.Observe('log', Log.Take());
@@ -1449,6 +1444,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 1;
         Report.Run(Report::"RXY NB1 Base");
@@ -1463,6 +1459,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 2;
         Report.Run(Report::"RXY NB1 Base");
@@ -1504,6 +1501,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 0;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXY NB2 Base",
@@ -1519,6 +1517,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Report.Execute(Report::"RXY NB2 Base", Seeded('RXY NB2 Base', Report::"RXY NB2 Base", '<Field name="SharedText">seed</Field>'));
         Observer.Observe('log', Log.Take());
@@ -1532,6 +1531,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 1;
         Report.Run(Report::"RXY NB2 Base");
@@ -1546,6 +1546,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 2;
         Report.Run(Report::"RXY NB2 Base");
@@ -1587,6 +1588,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 0;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXY NC1 Base",
@@ -1602,6 +1604,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Report.Execute(Report::"RXY NC1 Base", Seeded('RXY NC1 Base', Report::"RXY NC1 Base", '<Field name="SharedText">seed</Field>'));
         Observer.Observe('log', Log.Take());
@@ -1615,6 +1618,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 1;
         Report.Run(Report::"RXY NC1 Base");
@@ -1629,6 +1633,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 2;
         Report.Run(Report::"RXY NC1 Base");
@@ -1670,6 +1675,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 0;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXY NC2 Base",
@@ -1685,6 +1691,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Report.Execute(Report::"RXY NC2 Base", Seeded('RXY NC2 Base', Report::"RXY NC2 Base", '<Field name="SharedText">seed</Field>'));
         Observer.Observe('log', Log.Take());
@@ -1698,6 +1705,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 1;
         Report.Run(Report::"RXY NC2 Base");
@@ -1712,6 +1720,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 2;
         Report.Run(Report::"RXY NC2 Base");
@@ -1756,6 +1765,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 2;
         Report.Run(Report::"RXY SA Base");
@@ -1821,6 +1831,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 2;
         Report.Run(Report::"RXY SB Base");
@@ -1886,6 +1897,7 @@ codeunit 93021 "RXY Mixed Mirror More Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 2;
         Report.Run(Report::"RXY SC Base");

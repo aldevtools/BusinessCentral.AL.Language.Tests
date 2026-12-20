@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-pages
 // Scope: in-scope
-// Fixtures for corpus issue 641 (TestPage behavior, part 2), writer AO: tables 79500-79502, log 79503, pages 79504-79514, worker codeunits 79515-79517,
+// Fixtures for corpus issue 641 (TestPage behavior, part 2), writer AO: tables 79500-79502, log 79503, pages 79504-79514, worker codeunits 79515, 79517, 67568,
 // report 79518, control add-in "LT AO Addin". The tests are in AoTests.al (79590, the only user of the SingleInstance log 79503).
 // BC versions: 27, 28, 29
 
@@ -79,28 +79,6 @@ table 79502 "LT AO Row"
     }
 }
 
-codeunit 79503 "LT AO Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 // Items 4 and 13: a card with a lines part linked on the card key (DelayedInsert is false, the default).
 page 79504 "LT AO Hdr Card"
 {
@@ -133,7 +111,7 @@ page 79504 "LT AO Hdr Card"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT AO Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('act name=' + Rec.Name + ' total=' + Format(Rec.Total));
                 end;
@@ -143,7 +121,7 @@ page 79504 "LT AO Hdr Card"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT AO Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Rec.Name := 'act';
                     Rec.Modify();
@@ -197,7 +175,7 @@ page 79506 "LT AO Text Card"
                 ApplicationArea = All;
                 trigger OnValidate()
                 var
-                    Log: Codeunit "LT AO Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('[' + VTxt + ']');
                 end;
@@ -207,7 +185,7 @@ page 79506 "LT AO Text Card"
                 ApplicationArea = All;
                 trigger OnValidate()
                 var
-                    Log: Codeunit "LT AO Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('[' + VCd + ']');
                 end;
@@ -283,7 +261,7 @@ page 79508 "LT AO Find List"
 
     trigger OnFindRecord(Which: Text): Boolean
     var
-        Log: Codeunit "LT AO Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('find ' + Which);
         exit(Rec.Find(Which));
@@ -291,7 +269,7 @@ page 79508 "LT AO Find List"
 
     trigger OnNextRecord(Steps: Integer): Integer
     var
-        Log: Codeunit "LT AO Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('next ' + Format(Steps));
         exit(Rec.Next(Steps));
@@ -299,7 +277,7 @@ page 79508 "LT AO Find List"
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "LT AO Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('new below=' + Format(BelowxRec) + ' x=' + Format(xRec.Id) + '/' + xRec.Name + ' rec=' + Format(Rec.Id));
     end;
@@ -323,7 +301,7 @@ page 79509 "LT AO Find Card"
 
     trigger OnFindRecord(Which: Text): Boolean
     var
-        Log: Codeunit "LT AO Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('find ' + Which);
         exit(Rec.Find(Which));
@@ -331,7 +309,7 @@ page 79509 "LT AO Find Card"
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "LT AO Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('new below=' + Format(BelowxRec) + ' x=' + Format(xRec.Id) + '/' + xRec.Name + ' rec=' + Format(Rec.Id));
     end;
@@ -365,7 +343,7 @@ page 79510 "LT AO Del List"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT AO Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('del ' + Format(Rec.Id));
                     Rec.Delete();
@@ -377,14 +355,14 @@ page 79510 "LT AO Del List"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT AO Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('agr ' + Format(Rec.Id));
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT AO Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('agcr ' + Format(Rec.Id));
     end;
@@ -428,7 +406,7 @@ page 79511 "LT AO Addin Card"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT AO Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('before');
                     CurrPage.Ctl.Say('hello');
@@ -469,7 +447,7 @@ page 79512 "LT AO Bg Card"
 
     trigger OnPageBackgroundTaskCompleted(TaskId: Integer; Results: Dictionary of [Text, Text])
     var
-        Log: Codeunit "LT AO Log";
+        Log: Codeunit "SH Trace";
         R: Text;
     begin
         if not Results.Get('R', R) then
@@ -479,7 +457,7 @@ page 79512 "LT AO Bg Card"
 
     trigger OnPageBackgroundTaskError(TaskId: Integer; ErrorCode: Text; ErrorText: Text; ErrorCallStack: Text; var IsHandled: Boolean)
     var
-        Log: Codeunit "LT AO Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('error code=' + ErrorCode + ' text=' + ErrorText);
         IsHandled := true;
@@ -519,7 +497,7 @@ codeunit 79515 "LT AO Bg Worker"
             'commit':
                 Commit();
             'runok':
-                Codeunit.Run(Codeunit::"LT AO Bg Noop");
+                Codeunit.Run(Codeunit::"NTC Plain Codeunit");
             'runfail':
                 Codeunit.Run(Codeunit::"LT AO Bg Failing");
             'modify':
@@ -537,13 +515,6 @@ codeunit 79515 "LT AO Bg Worker"
         end;
         Results.Add('R', Op + ' ok');
         Page.SetBackgroundTaskResult(Results);
-    end;
-}
-
-codeunit 79516 "LT AO Bg Noop"
-{
-    trigger OnRun()
-    begin
     end;
 }
 
@@ -569,7 +540,7 @@ report 79518 "LT AO Rpt"
 
             trigger OnPreDataItem()
             var
-                Log: Codeunit "LT AO Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('pre filter=' + RowDI.GetFilter(F) + ' count=' + Format(RowDI.Count()));
             end;
