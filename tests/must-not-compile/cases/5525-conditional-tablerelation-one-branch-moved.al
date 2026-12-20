@@ -1,6 +1,7 @@
 // @expect AL0797 | Table 'MNC Moved 5525' is moved. Reason: Moved to another app.. Tag: 1.0.
 // A conditional TableRelation names a Moved table in one branch only; the other branch names a table that is not moved
-// (al-runner issue 10956).
+// (al-runner issue 10956). 5553 has the same layout with a filter() condition on an Integer field; this case has a const()
+// condition on an Option field, so AL0797 is pinned for both condition kinds, which a reader of TableRelation parses apart.
 table 55527 "MNC Moved 5525"
 {
     ObsoleteState = Moved;
