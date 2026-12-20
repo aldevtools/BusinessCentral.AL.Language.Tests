@@ -1,24 +1,36 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-tablerelation-property
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160, support app); "MD RelTwo XA Host" (93969, XApp A) and its table extensions 93986 (XApp B), 54151 (XApp C)
-//   and 54171 (XApp D). Own objects 59254..59257.
+//   and 54171 (XApp D). Own objects 59250..59257.
 // local object: the TableRelation of each field and the apps that modify it are what the tests measure.
 // Probe (AL Runner issue 10396): Field.RelationTableNo and Field.RelationFieldNo of a field whose TableRelation two, three or four table
 //   extensions of different apps set with modify(). A companion of the FieldRelationFieldNo*.al files in this folder.
 // XApp B relates to Customer (18), XApp C to Item (27), XApp D to G/L Account (15) and this app to Bank Account (270), so the number tells whose
 //   relation it is. C depends on B and D, this app on A, B and C; B and D do not depend on each other.
 // Each cell reads one field with Record.Get on the Field table and gives RelationTableNo/RelationFieldNo; "no row": Get found none.
-// PREDICTED, not measured yet: the values of the first relation, that of the base field or else of the app that comes first in dependency order.
-//   For XApp B and XApp D together there is no ground; the prediction is XApp B. Ground: modify() by one extension (FieldRelationFieldNoMoreShapes.al, FieldTable_Modify_*).
-// Cells (50), by the name of the test FieldTable_<Group>; the comment of each test has the relations:
+// Measured on BC 27.5, 28.5 and 29.0 by CI: the eight tests before the Pair group. The field gets the first relation: that of the base field, or else
+//   that of the app that comes first in dependency order. Ground before CI: modify() by one extension (FieldRelationFieldNoMoreShapes.al, FieldTable_Modify_*).
+//   XApp B against XApp D (no dependency between them): XApp B comes first (bare_bd, bare_bdm and bare_bdcm give 18/0, Customer), although CI publishes
+//   D before B; so the publish order is not the rule. The app name and the app id as text both put B first; these cells do not tell those apart.
+//   Two extensions of this app (twoinone_mm): 59254 comes first (18/0, Customer). 59254 has the lower id, comes later in the file and has the later name.
+// PREDICTED, not measured yet: the Pair group and the Many group after it. They tell apart the three rules twoinone_mm cannot: the lower object id,
+//   the later place in this file and the later name. The extensions, in file order: 59251 "MD RelTwo Pair C" (Employee, 5200), 59250 "MD RelTwo Pair A"
+//   (Resource, 156), 59252 "MD RelTwo Pair B" ("Salesperson/Purchaser", 13). The prediction is the lower object id, the rule twoinone_mm fits.
+// Cells (56), by the name of the test FieldTable_<Group>; the comment of each test has the relations:
 //   Bare         the base field has no relation; the name of the cell lists the apps that modify it (M: this app).
 //   Vendor       the same, and the base field relates to Vendor.
 //   Named        the base relation, or that of XApp B or XApp C, names the field.
 //   Conditional  one or more of the relations is an if branch without an else, with a const or a filter condition.
 //   Where        the relations have a where().
 //   Same         two or three apps set the same relation, also the one the base field has.
-//   Several      two table extensions of this app, alone and beside those of XApp B, C and D (five extensions). For two extensions of one app
-//                there is no ground; the prediction is the extension with the lower object id.
+//   Several      two table extensions of this app, alone and beside those of XApp B, C and D (five extensions).
+//   Pair         two table extensions of this app, the pairs of 59250, 59251 and 59252 (predicted):
+//                  IdSecondInFile  59250 and 59251: the lower id comes later in the file and has the earlier name.
+//                  Control         59250 and 59252: the lower id comes first in the file and has the earlier name.
+//                  IdLaterName     59251 and 59252: the lower id comes first in the file and has the later name.
+//                Lower id predicts 156, 156, 5200; later in the file 156, 13, 13; later name 5200, 13, 5200; and each opposite rule the other one of the pair.
+//   Many         the same three pairs beside XApp B, D and C (predicted: XApp B, 18/0, whichever pair). The pair relates to other tables than
+//                Customer, so, unlike many_bdcmm, a relation of this app is told apart from that of XApp B.
 //   One          only one app modifies the field: the control for the other groups, and modify() in another app than the table with a where() or a filter condition.
 // Nothing is written and no row is read but those of the Field table.
 // Not measured: which table a Validate or a lookup of these fields uses; two apps that do not depend on each other, other than B and D.
@@ -147,6 +159,77 @@ tableextension 59254 "MD RelTwo Main Ext Two" extends "MD RelTwo XA Host"
         modify(Many_BDCMM)
         {
             TableRelation = Customer;
+        }
+    }
+}
+
+// The pairs of the Pair and Many groups. The file order (59251, 59250, 59252), the id order (59250, 59251, 59252) and the name order
+// (A 59250, B 59252, C 59251) differ on purpose: do not reorder these three objects, renumber or rename them.
+tableextension 59251 "MD RelTwo Pair C" extends "MD RelTwo XA Host"
+{
+    fields
+    {
+        modify(Pair_IdSecondInFile)
+        {
+            TableRelation = Employee;
+        }
+        modify(Pair_IdLaterName)
+        {
+            TableRelation = Employee;
+        }
+        modify(Many_IdSecondInFile)
+        {
+            TableRelation = Employee;
+        }
+        modify(Many_IdLaterName)
+        {
+            TableRelation = Employee;
+        }
+    }
+}
+
+tableextension 59250 "MD RelTwo Pair A" extends "MD RelTwo XA Host"
+{
+    fields
+    {
+        modify(Pair_IdSecondInFile)
+        {
+            TableRelation = Resource;
+        }
+        modify(Pair_Control)
+        {
+            TableRelation = Resource;
+        }
+        modify(Many_IdSecondInFile)
+        {
+            TableRelation = Resource;
+        }
+        modify(Many_Control)
+        {
+            TableRelation = Resource;
+        }
+    }
+}
+
+tableextension 59252 "MD RelTwo Pair B" extends "MD RelTwo XA Host"
+{
+    fields
+    {
+        modify(Pair_Control)
+        {
+            TableRelation = "Salesperson/Purchaser";
+        }
+        modify(Pair_IdLaterName)
+        {
+            TableRelation = "Salesperson/Purchaser";
+        }
+        modify(Many_Control)
+        {
+            TableRelation = "Salesperson/Purchaser";
+        }
+        modify(Many_IdLaterName)
+        {
+            TableRelation = "Salesperson/Purchaser";
         }
     }
 }
@@ -386,6 +469,41 @@ codeunit 59256 "MD RelTwo Tests"
         ObserveRelation(Observer, 'many_bdcmm', Row.FieldNo(Many_BDCMM));
         Observer.Expect('twoinone_mm', '18/0');
         Observer.Expect('many_bdcmm', '18/0');
+        Observer.Verify();
+    end;
+
+    // PREDICTED, not measured yet.
+    // IdSecondInFile: no relation; this app's 59251 (first in the file, name C): Employee, 59250 (second in the file, name A): Resource.
+    // Control: no relation; this app's 59250 (first in the file, name A): Resource, 59252 (later in the file, name B): "Salesperson/Purchaser".
+    // IdLaterName: no relation; this app's 59251 (first in the file, name C): Employee, 59252 (later in the file, name B): "Salesperson/Purchaser".
+    [Test]
+    procedure FieldTable_Pair()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "MD RelTwo XA Host";
+    begin
+        ObserveRelation(Observer, 'pair_idsecondinfile', Row.FieldNo(Pair_IdSecondInFile));
+        ObserveRelation(Observer, 'pair_control', Row.FieldNo(Pair_Control));
+        ObserveRelation(Observer, 'pair_idlatername', Row.FieldNo(Pair_IdLaterName));
+        Observer.Expect('pair_idsecondinfile', '156/0');
+        Observer.Expect('pair_control', '156/0');
+        Observer.Expect('pair_idlatername', '5200/0');
+        Observer.Verify();
+    end;
+
+    // PREDICTED, not measured yet. Each: no relation; XApp B: Customer, XApp D: "G/L Account", XApp C: Item, and the pair of the Pair cell of the same name.
+    [Test]
+    procedure FieldTable_Many()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "MD RelTwo XA Host";
+    begin
+        ObserveRelation(Observer, 'many_idsecondinfile', Row.FieldNo(Many_IdSecondInFile));
+        ObserveRelation(Observer, 'many_control', Row.FieldNo(Many_Control));
+        ObserveRelation(Observer, 'many_idlatername', Row.FieldNo(Many_IdLaterName));
+        Observer.Expect('many_idsecondinfile', '18/0');
+        Observer.Expect('many_control', '18/0');
+        Observer.Expect('many_idlatername', '18/0');
         Observer.Verify();
     end;
 }

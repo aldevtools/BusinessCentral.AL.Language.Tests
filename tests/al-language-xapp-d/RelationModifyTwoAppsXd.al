@@ -41,5 +41,17 @@ tableextension 54171 "MD RelTwo XD Ext" extends "MD RelTwo XA Host"
         {
             TableRelation = "G/L Account";
         }
+        modify(Many_IdSecondInFile)
+        {
+            TableRelation = "G/L Account";
+        }
+        modify(Many_Control)
+        {
+            TableRelation = "G/L Account";
+        }
+        modify(Many_IdLaterName)
+        {
+            TableRelation = "G/L Account";
+        }
     }
 }

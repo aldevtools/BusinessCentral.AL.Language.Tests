@@ -153,5 +153,17 @@ tableextension 93986 "MD RelTwo XB Ext" extends "MD RelTwo XA Host"
         {
             TableRelation = Customer;
         }
+        modify(Many_IdSecondInFile)
+        {
+            TableRelation = Customer;
+        }
+        modify(Many_Control)
+        {
+            TableRelation = Customer;
+        }
+        modify(Many_IdLaterName)
+        {
+            TableRelation = Customer;
+        }
     }
 }

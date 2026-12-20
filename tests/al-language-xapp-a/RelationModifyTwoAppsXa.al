@@ -108,6 +108,12 @@ table 93969 "MD RelTwo XA Host"
         }
         field(63; TwoInOne_MM; Code[20]) { }
         field(64; Many_BDCMM; Code[20]) { }
+        field(65; Pair_IdSecondInFile; Code[20]) { }
+        field(66; Pair_Control; Code[20]) { }
+        field(67; Pair_IdLaterName; Code[20]) { }
+        field(68; Many_IdSecondInFile; Code[20]) { }
+        field(69; Many_Control; Code[20]) { }
+        field(70; Many_IdLaterName; Code[20]) { }
     }
 
     keys { key(PK; "No.") { Clustered = true; } }

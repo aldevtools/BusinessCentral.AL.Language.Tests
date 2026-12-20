@@ -149,5 +149,17 @@ tableextension 54151 "MD RelTwo XC Ext" extends "MD RelTwo XA Host"
         {
             TableRelation = Item;
         }
+        modify(Many_IdSecondInFile)
+        {
+            TableRelation = Item;
+        }
+        modify(Many_Control)
+        {
+            TableRelation = Item;
+        }
+        modify(Many_IdLaterName)
+        {
+            TableRelation = Item;
+        }
     }
 }
