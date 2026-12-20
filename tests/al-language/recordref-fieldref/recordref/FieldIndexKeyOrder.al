@@ -10,7 +10,10 @@
 //     KeyLast (keylast): the key field is the last one; a field of a table extension
 //     KeyLastTemporary (keylasttemp): the same table opened as temporary
 //     KeyLastGetTable (keylastgettable): the same table by RR.GetTable of a Record
-//     TableTypeTemporary (tabletypetemp): a table with TableType = Temporary whose key is its last field, fields 1 to 3
+//     TableTypeTemporary (tabletypetemp): a table with TableType = Temporary whose key is its last field, fields 1 to 3, opened by
+//       RR.Open(id), without the temporary flag
+//     TableTypeTemporaryFlag (tabletypetempflag): the same table opened by RR.Open(id, true)
+//     TableTypeTemporaryGetTable (tabletypetempgettable): the same table by RR.GetTable of a Record
 //     TwoKeys (twokeys): the key has field 4 and then field 2
 //     DeclaredOrder (declared): the fields are declared as 5, 1, 3, 2 and the key is field 3
 //     FlowFields (flow): field 2 is a FlowFilter, field 3 a FlowField, and the key is field 4
@@ -478,14 +481,36 @@ codeunit 59266 "LT FIX Field Index Tests"
         CheckOrder(RR, 'keylast', '4', '3,1,2,59266');
     end;
 
-    // A table with TableType = Temporary whose key is its last field. Predicted: as KeyLastTemporary.
+    // A table with TableType = Temporary whose key is its last field, opened without the temporary flag: the table property alone.
+    // Predicted: the key first, as KeyLast.
     [Test]
     procedure Order_TableTypeTemporary()
     var
         RR: RecordRef;
     begin
-        RR.Open(Database::"LT FIX Table Type Temp", true);
+        RR.Open(Database::"LT FIX Table Type Temp");
         CheckOrder(RR, 'tabletypetemp', '3', '3,1,2');
+    end;
+
+    // The same table opened with the temporary flag, as KeyLastTemporary opens a normal table. Predicted: the key first.
+    [Test]
+    procedure Order_TableTypeTemporaryFlag()
+    var
+        RR: RecordRef;
+    begin
+        RR.Open(Database::"LT FIX Table Type Temp", true);
+        CheckOrder(RR, 'tabletypetempflag', '3', '3,1,2');
+    end;
+
+    // The same table by RR.GetTable of a Record variable, as KeyLastGetTable. Predicted: the key first.
+    [Test]
+    procedure Order_TableTypeTemporaryGetTable()
+    var
+        Row: Record "LT FIX Table Type Temp";
+        RR: RecordRef;
+    begin
+        RR.GetTable(Row);
+        CheckOrder(RR, 'tabletypetempgettable', '3', '3,1,2');
     end;
 
     // The same table opened as temporary.
