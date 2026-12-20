@@ -56,9 +56,10 @@
 //   Modify returned and after its rollback when it raised.
 // MEASURED in run 49805014959, the same on 27.5, 28.5 and 29.0: every cell, with the text of every Modify that raises. It is the text of FailedInsertTargetNotLast.al, but in G8
 //   the long one that names the row. Q4 and Q5 were predicted written; BC raises, so an imported row goes into the batch of the rows that AL code inserted.
-// C1 and C2 have the steps of cells A3 and A1 of FailedInsertTargetNotLast.al, but for the modify step: here the buffer's Body is set, there
-//   TransferFields runs. They stay as the controls of this file's modify step, which every other cell uses; G1 and G6 are the same controls on the
-//   trigger table and the event table.
+// C1 and C2 follow cells A3 and A1 of FailedInsertTargetNotLast.al, with three differences: (1) the modify step: here the buffer's Body is set,
+//   there TransferFields runs; (2) here A/10000 is inserted and Commit() runs after the S and A rows, before the T rows; (3) here the key of the
+//   variable that read the row is moved, there the row is first copied to a second variable (NewRow := Row). They stay as the controls of this
+//   file's modify step, which every other cell uses; G1 and G6 are the same controls on the trigger table and the event table.
 // No Initialize(), and no dependence on the test isolation: every helper empties its tables and commits before the cell's rows are written, and
 //   empties them again at its end, so a cell that fails after a Commit leaves nothing the next cell reads.
 // Names: FailedInsert_<cell>_<shape>. The cell code ties a test to its row in the table above, and each test's CLAIM line states the outcome
