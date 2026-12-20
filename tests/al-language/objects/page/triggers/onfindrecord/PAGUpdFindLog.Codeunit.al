@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); local objects 70018-70019
+// Fixtures used: Probe Observer (codeunit 69160); local objects 70018-70019; SH Trace (codeunit 53001)
 // local object: the Document/ListPart shape, the part triggers and Qty OnValidate are the behavior under test
 // Probe: from al-runner issue 7820, a Document host and ListPart have no page-level ApplicationArea or UsageCategory.
 //   The ListPart logs OnFindRecord(Which), OnAfterGetRecord and OnAfterGetCurrRecord; Qty OnValidate calls
@@ -34,29 +34,6 @@ table 70019 "PAG UpdFind Line"
     {
         key(PK; "Order No.", "Line No.") { Clustered = true; }
     }
-}
-
-codeunit 70018 "PAG UpdFind Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Clear()
-    begin
-        Entries := '';
-    end;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Get(): Text
-    begin
-        exit(Entries);
-    end;
 }
 
 page 70018 "PAG UpdFind Document"
@@ -113,7 +90,7 @@ page 70019 "PAG UpdFind Part"
 
     trigger OnFindRecord(Which: Text): Boolean
     var
-        ReadLog: Codeunit "PAG UpdFind Log";
+        ReadLog: Codeunit "SH Trace";
     begin
         ReadLog.Add('F' + Which);
         exit(Rec.Find(Which));
@@ -121,14 +98,14 @@ page 70019 "PAG UpdFind Part"
 
     trigger OnAfterGetRecord()
     var
-        ReadLog: Codeunit "PAG UpdFind Log";
+        ReadLog: Codeunit "SH Trace";
     begin
         ReadLog.Add('R' + Format(Rec."Line No." div 10000));
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        ReadLog: Codeunit "PAG UpdFind Log";
+        ReadLog: Codeunit "SH Trace";
     begin
         ReadLog.Add('C' + Format(Rec."Line No." div 10000));
     end;
@@ -182,14 +159,14 @@ codeunit 70019 "PAG UpdFind Tests"
     local procedure ObserveFirstQtySet(var Observer: Codeunit "Probe Observer")
     var
         Header: Record "PAG UpdFind Header";
-        ReadLog: Codeunit "PAG UpdFind Log";
+        ReadLog: Codeunit "SH Trace";
         Host: TestPage "PAG UpdFind Document";
     begin
         Header.Get('O1');
         Host.OpenEdit();
         Host.GoToRecord(Header);
         Host.Lines.First();
-        ReadLog.Clear();
+        ReadLog.Reset();
         Host.Lines.Qty.SetValue(100);
         Observer.Observe('reads', ReadLog.Get());
         Host.Close();
