@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-enableexternalimages-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), LT RLP Routes (56601), LT RLP Log (56600), reports of LtRlpRenderReports.al (56610-56699, extensions 56700-56789)
+// Fixtures used: Probe Observer (codeunit 69160), LT RLP Routes (95901), LT RLP Log (95900), reports of LtRlpRenderReports.al (56610-56699, extensions 56700-56789)
 // Probe: observed values; every literal asserted below is what the BC tiers of the corpus matrix produced. A literal is the result of one
 //   route: ok or the error (the report id replaced by <id>) and its code, for SaveAs whether the stream was written (size>0), and the
 //   triggers that ran in order.
@@ -14,7 +14,7 @@
 // SaveAs Pdf of an RDLC layout is a stub on the BC 29.0 container (the service tier cannot render it): the BC29PLUS branch ignores that result.
 // BC versions: 27-29
 
-codeunit 56602 "LT RLP Render Tests"
+codeunit 95902 "LT RLP Render Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

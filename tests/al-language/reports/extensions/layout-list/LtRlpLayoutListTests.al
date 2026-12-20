@@ -13,7 +13,7 @@
 //   (error code 85132273), so no test can run them.
 // BC versions: 27-29
 
-codeunit 56603 "LT RLP Layout Helper"
+codeunit 95903 "LT RLP Layout Helper"
 {
     // Rows of Report Layout List of one report: one entry per row in the order the platform returns them. pkg is the index of the row's
     // Runtime Package ID among those seen so far, so equal packages show equal numbers; pkgIsApp tells whether it equals the app id.
@@ -38,7 +38,7 @@ codeunit 56603 "LT RLP Layout Helper"
     end;
 }
 
-codeunit 56604 "LT RLP Layout List Tests"
+codeunit 95904 "LT RLP Layout List Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

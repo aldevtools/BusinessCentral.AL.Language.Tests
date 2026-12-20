@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-enableexternalimages-property
 // Scope: in-scope
-// Fixtures used: LT RLP Log (56600), LT RLP Routes (56601), LT RLP Blob (table 56600)
+// Fixtures used: LT RLP Log (95900), LT RLP Routes (95901), LT RLP Blob (table 95900)
 // Facts: reports for the tests of LtRlpRenderTests.al. LT RLP A <kind> On/Off: one report with EnableExternalImages = true and one without,
 //   for four layout shapes (no layout, an RDLCLayout property, a rendering section with an RDLC layout, ProcessingOnly). LT RLP C <shape>:
 //   a report without layout and report extensions that set a layout property and have their own OnPreReport and OnPostReport triggers.

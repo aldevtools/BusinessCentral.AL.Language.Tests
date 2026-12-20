@@ -8,7 +8,7 @@
 // local object: helpers, not tests.
 // BC versions: 27-29
 
-table 56600 "LT RLP Blob"
+table 95900 "LT RLP Blob"
 {
     fields
     {
@@ -21,7 +21,7 @@ table 56600 "LT RLP Blob"
     }
 }
 
-codeunit 56600 "LT RLP Log"
+codeunit 95900 "LT RLP Log"
 {
     SingleInstance = true;
 
@@ -45,7 +45,7 @@ codeunit 56600 "LT RLP Log"
     end;
 }
 
-codeunit 56601 "LT RLP Routes"
+codeunit 95901 "LT RLP Routes"
 {
     var
         Log: Codeunit "LT RLP Log";
