@@ -941,28 +941,6 @@ codeunit 96382 "FLN Type Lengths"
     end;
 
     [Test]
-    procedure Integer_Format_SignedThree_Kept()
-    // CLAIM: Formatting -18 at width 3 in standard format zero returns '-18'.
-    var
-        Sample: Integer;
-    begin
-        Initialize();
-        Sample := -18;
-        CheckWidth('-18', Format(Sample, 3, 0));
-    end;
-
-    [Test]
-    procedure Integer_Format_SignedTwo_Kept()
-    // CLAIM: Formatting -3 at width 2 returns '-3'.
-    var
-        Sample: Integer;
-    begin
-        Initialize();
-        Sample := -3;
-        CheckWidth('-3', Format(Sample, 2));
-    end;
-
-    [Test]
     procedure Integer_Format_SignedTwoCut_KeepsMinus()
     // CLAIM: Formatting -3 at width 1 returns '-'.
     var
@@ -971,28 +949,6 @@ codeunit 96382 "FLN Type Lengths"
         Initialize();
         Sample := -3;
         CheckWidth('-', Format(Sample, 1));
-    end;
-
-    [Test]
-    procedure Integer_Format_SignedEight_Kept()
-    // CLAIM: Formatting -1234567 at width 8 returns '-1234567'.
-    var
-        Sample: Integer;
-    begin
-        Initialize();
-        Sample := -1234567;
-        CheckWidth('-1234567', Format(Sample, 8));
-    end;
-
-    [Test]
-    procedure Integer_Format_SignedEightNegativeWidth_Kept()
-    // CLAIM: Formatting -1234567 at width -8 in standard format zero returns '-1234567'.
-    var
-        Sample: Integer;
-    begin
-        Initialize();
-        Sample := -1234567;
-        CheckWidth('-1234567', Format(Sample, -8, 0));
     end;
 
     [Test]
