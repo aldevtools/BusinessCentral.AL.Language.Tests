@@ -22,9 +22,17 @@
 //   F1  Record.LockTable of the table                                        control
 //   F2  RecordRef.LockTable of the table
 // MEASURED in run 49728139463 (head 5498a987) on BC 27.5, 28.5 and 29.0, identical on all three; every value was predicted before the run.
+//   Only comments changed in this file since that run.
 //   RecordRef.LockTable counts as Record.LockTable: S0, S4 and F0 raise DB:RecordChanged, every other cell writes the row.
 // Not measured: a RecordRef on another company or from GetTable, a lock after the failed Insert, a Delete, a Rename.
 // Object ids 64625 and 64626 (tables), 64627 to 64631 (codeunits).
+// No Initialize(): the helper cleans on purpose. ObserveStaleWrite empties both tables (EmptyTables) before the cell's rows are written and again
+//   at its end, and commits that. An F cell does not empty the tables first: a DeleteAll would put one more write of the table before the lock,
+//   a shape the measured run did not have. It needs none: it empties the tables at its end, and a row left by another test makes
+//   InsertRows' Insert() raise, so the cell fails and cannot read a wrong value.
+// Names: <Shape>_<cell>_<steps>. Each test's CLAIM line states the outcome (raises or writes), so the names stay those of the cited run.
+// The controls S0 to S4, F0 and F1 repeat shapes pinned elsewhere (RU_Stale_InsertBuffer_* of TestRecordStaleBufferWrite.al, corpus pull request
+//   2275) on purpose: they run on this file's tables in the same run as the RecordRef cells, so each RecordRef cell has its control in the file.
 // BC versions: 27, 28, 29 by CI
 table 64625 "REC RefLk Row"
 {
@@ -66,6 +74,7 @@ codeunit 64627 "REC RefLk Stale Tests"
 
     [Test]
     procedure StaleInsertBuffer_S0_NothingBetween()
+    // CLAIM: with no step after the commit, Modify(false) through the old buffer raises DB:RecordChanged and the row keeps the other variable's value.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLk Cells";
@@ -78,6 +87,7 @@ codeunit 64627 "REC RefLk Stale Tests"
 
     [Test]
     procedure StaleInsertBuffer_S1_RecordLock()
+    // CLAIM: after Record.LockTable of the table, Modify(false) through the old buffer writes its value.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLk Cells";
@@ -90,6 +100,7 @@ codeunit 64627 "REC RefLk Stale Tests"
 
     [Test]
     procedure StaleInsertBuffer_S2_OtherTableLocked_RecordLock()
+    // CLAIM: Record.LockTable of another table, then of the table, lets Modify(false) through the old buffer write its value.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLk Cells";
@@ -102,6 +113,7 @@ codeunit 64627 "REC RefLk Stale Tests"
 
     [Test]
     procedure StaleInsertBuffer_S3_OtherTableWritten_RecordLock()
+    // CLAIM: an Insert into another table, then Record.LockTable of the table, lets Modify(false) through the old buffer write its value.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLk Cells";
@@ -114,6 +126,7 @@ codeunit 64627 "REC RefLk Stale Tests"
 
     [Test]
     procedure StaleInsertBuffer_S4_OtherTableLocked()
+    // CLAIM: Record.LockTable of another table alone does not let Modify(false) through the old buffer: DB:RecordChanged, the row is unchanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLk Cells";
@@ -126,6 +139,7 @@ codeunit 64627 "REC RefLk Stale Tests"
 
     [Test]
     procedure StaleInsertBuffer_S5_RecordRefLock()
+    // CLAIM: RecordRef.LockTable of the table lets Modify(false) through the old buffer write its value, as Record.LockTable does.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLk Cells";
@@ -138,6 +152,7 @@ codeunit 64627 "REC RefLk Stale Tests"
 
     [Test]
     procedure StaleInsertBuffer_S6_OtherTableLocked_RecordRefLock()
+    // CLAIM: Record.LockTable of another table, then RecordRef.LockTable of the table, lets Modify(false) through the old buffer write its value.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLk Cells";
@@ -150,6 +165,7 @@ codeunit 64627 "REC RefLk Stale Tests"
 
     [Test]
     procedure StaleInsertBuffer_S7_OtherTableWritten_RecordRefLock()
+    // CLAIM: an Insert into another table, then RecordRef.LockTable of the table, lets Modify(false) through the old buffer write its value.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLk Cells";
@@ -307,6 +323,7 @@ codeunit 64629 "REC RefLk F0"
 
     [Test]
     procedure FailedInsert_F0_NoLock()
+    // CLAIM: without a lock, Modify(true) after the failed Insert raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLk Cells";
@@ -326,6 +343,7 @@ codeunit 64630 "REC RefLk F1"
 
     [Test]
     procedure FailedInsert_F1_RecordLock()
+    // CLAIM: after Record.LockTable of the table, Modify(true) after the failed Insert writes the row.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLk Cells";
@@ -345,6 +363,7 @@ codeunit 64631 "REC RefLk F2"
 
     [Test]
     procedure FailedInsert_F2_RecordRefLock()
+    // CLAIM: after RecordRef.LockTable of the table, Modify(true) after the failed Insert writes the row, as with Record.LockTable.
     var
         Observer: Codeunit "Probe Observer";
         Cells: Codeunit "REC RefLk Cells";
