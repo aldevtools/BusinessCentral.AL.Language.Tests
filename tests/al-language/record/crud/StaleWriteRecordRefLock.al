@@ -22,7 +22,7 @@
 //           ThenCount, ThenFindSet (with Next to the end), ThenModifyOtherRow (row 2), ThenModifyTheRow (row 1, by another variable).
 //   Trigger: the same on a table with an OnModify and an OnDelete of its own. trigger runs: how often one ran, read from the buffer after the write.
 //   OtherCompanyBuffer: the rows, the buffer and the other variable are in another company; the lock is in that company or in the one of the session.
-// MEASURED, all tests except the 14 partial-load and Company-read cells, the same on 27.5, 28.5 and 29.0 (the run is cited in the pull request). Every cell with a RecordRef lock reads as its control with a Record lock. With a
+// MEASURED, all 105 tests, the same on 27.5, 28.5 and 29.0: run 50309655735 (head 047eb2c6) read every one of them. Every cell with a RecordRef lock reads as its control with a Record lock. With a
 //   lock of the table the write passes, whatever the other lock, the order of the two or the read beside them is.
 //   Without a lock, with a lock of another table only, also with a Get of the row after it, and after the Commit it raises DB:RecordChanged. Through a GetBuffer it raises under a lock of the table too (RU_Stale_GetBuffer_OtherLockTableGet of
 //   TestRecordStaleBufferWrite.al has that with a Get under the lock).
@@ -39,13 +39,13 @@
 //   after it, then a lock of the table by a Record or a RecordRef; and a lock by a variable that read the row first, by Get or FindFirst, a Record
 //   (the control) or a RecordRef. The RecordRef Get comes twice: after a Get of a Record (AfterRecordGetThenRefGet, the steps of its Record
 //   control and then the RecordRef) and alone (AfterRefGetOnly). Each write goes through, as with the lock alone.
-// Partial loads and Company reads (NOT MEASURED YET; review of AL Runner PR 10874, round 5): beside a lock of the table in another company by a Record
+// Partial loads and Company reads (measured in run 50309655735; review of AL Runner PR 10874, round 5): beside a lock of the table in another company by a Record
 //   (the control) or a RecordRef, the load of a partial record's missing fields (a partial Get by another variable before the Commit, then a read of
 //   Body or LoadFields(Body); a partial Get after the lock, then a read of Body), and a read of the Company table other than the one filtered FindFirst
 //   of the lock step: a Get, a Count, two FindFirst. And a buffer of another company with a filtered Company.FindFirst before the lock in the company of
-//   the session. Predicted: each raises DB:RecordChanged, as its control. The six partial-load cells also note AreFieldsLoaded(Body) of the partial
-//   record right before and right after the load ('body loaded'). Predicted: not loaded before, loaded after, as a partial Get after the session's own
-//   Insert leaves a field out of the buffer (TestRecPartialLoadNarrow.Codeunit.al:108-111). If Body is loaded before, the cell measures no load.
+//   the session. Measured: each raises DB:RecordChanged, as its control. The six partial-load cells also note AreFieldsLoaded(Body) of the partial
+//   record right before and right after the load ('body loaded'). Measured: not loaded before, loaded after, as a partial Get after the session's own
+//   Insert leaves a field out of the buffer (TestRecPartialLoadNarrow.Codeunit.al:108-111), so each of the six cells measures a load.
 // Not measured: RecordRef.LockTable with arguments, a lock after a failed write, a Rename, triggers of a table extension, events.
 // Object ids 59516, 59517 and 59520 (tables), 59518 and 59519 (codeunits).
 // BC versions: 27, 28, 29 by CI
