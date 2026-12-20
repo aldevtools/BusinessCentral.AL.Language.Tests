@@ -1,9 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-close-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); table 89310 "LT SF Day Row" of testpage/PnF06FindListMoves.al; codeunit 89350; SH Trace (codeunit 53001)
-//   (this file) and local copies of the log, day walker and day list of writer WD in that file: codeunits 53001 and 89352, page
+// Fixtures used: Probe Observer (codeunit 69160); table 89310 "LT SF Day Row" of testpage/PnF06FindListMoves.al; codeunit 89350
+//   (this file) and local copies of the day walker and day list of writer WD in that file: codeunit 89352, page
 //   89353 (a SingleInstance codeunit is not shared between test codeunits); pages 89355 and 89356, the day list made editable
-//   and the day list positioned by its OnOpenPage
+//   and the day list positioned by its OnOpenPage; the log is SH Trace (codeunit 53001)
 // Probe: each test asserts what TestPage.Close() reads of a list served by OnFindRecord, OnNextRecord and OnAfterGetRecord (a
 //   copy of the day list of writer WD), after the open and after a few moves. Observed on BC 27.5, 28.5 and 29.0 by the CI of the
 //   first round, then asserted. Close reads the row the cursor stands on (R<day>), except on a list that opened on its first row
@@ -115,7 +115,7 @@ codeunit 89350 "LT CR Close Read After Open"
     procedure CR_EditableDayList_OpensOnDayThirty_NoMove_Close()
     var
         List: TestPage "LT CR Editable Day List";
-        Log: Codeunit "LT CR Log";
+        Log: Codeunit "SH Trace";
         Walker: Codeunit "LT CR Day Walker";
         Observer: Codeunit "Probe Observer";
     begin
@@ -135,7 +135,7 @@ codeunit 89350 "LT CR Close Read After Open"
     procedure CR_OpenPageDayList_OpensOnDayThirty_NoMove_Close()
     var
         List: TestPage "LT CR Open Day List";
-        Log: Codeunit "LT CR Log";
+        Log: Codeunit "SH Trace";
         Walker: Codeunit "LT CR Day Walker";
         Observer: Codeunit "Probe Observer";
     begin
@@ -456,6 +456,6 @@ page 89356 "LT CR Open Day List"
 
     var
         Walker: Codeunit "LT CR Day Walker";
-        Log: Codeunit "LT CR Log";
+        Log: Codeunit "SH Trace";
         Pos: Date;
 }
