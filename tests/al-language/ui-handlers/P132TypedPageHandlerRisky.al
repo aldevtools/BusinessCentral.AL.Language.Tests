@@ -1,8 +1,24 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-pagehandler-attribute
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own table 74880, page 73733, log 73734 (used only by test codeunit 73735). RISKY: a non-modal [PageHandler] whose parameter is a Page, not a TestPage; the file is dropped when BC refuses that at compile time; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (69160); own table 73732, page 73733, log 73734 (used only by test codeunit 73735). RISKY: a non-modal [PageHandler] whose parameter is a Page, not a TestPage; the file is dropped when BC refuses that at compile time; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 29 (27 and 28 by CI)
+
+table 73732 "LT P132 PH Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Name; Text[20]) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
 
 page 73733 "LT P132 PH Card"
 {

@@ -20,6 +20,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `delegated-validation/`: saving a new Document before variable validation delegates a stored-header lookup.
 - `deleted-rows/`: a page that is open when its rows are deleted (1 AL file).
 - `deleted-rows-navigation/`: moving through a page after its rows are deleted (1 AL file).
+- `dialog-close-refused/`: a page handler returns while OnQueryClosePage refuses the close (Run and RunModal, StandardDialog and Card, OK, Cancel and Close in the handler, a second Run) (1 AL file).
 - `empty-error-text/`: errors with an empty text in page actions and validation (2 AL files).
 - `enum-setvalue-blank/`: TestPage SetValue of a blank value on enum fields (2 AL files).
 - `expression-refresh/`: refreshing Visible and other expressions after a change (1 AL file).
@@ -34,6 +35,7 @@ The page object: page triggers, parts, controls, actions, CurrPage, Run and RunM
 - `list-refill-key-order/`: refilling a list on its key and order (1 AL file).
 - `long-list-open/`: opening and moving in long lists (12 AL files).
 - `lookups/`: Lookup and DrillDown (1 AL file).
+- `marked-only-modal/`: TestPage.OK on a lookup-mode modal list after an action set MarkedOnly: the rows and current row the caller sees, per trigger shape of the page (1 AL file).
 - `missing-object-fqn/`: running a page or report whose fully qualified name does not exist (1 AL file).
 - `modify-denied/`: pages where modify is not allowed (1 AL file).
 - `new-host-key-entry/`: entering the key of a new host row (1 AL file).

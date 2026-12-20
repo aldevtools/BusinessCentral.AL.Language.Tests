@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/recordref/recordref-get-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-runpagelink-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects 95981 - 95984, 93860, 53001 (TP R7138 *); SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (69160); own objects 95980 - 95984, 53001 (TP R7138 *); SH Trace (codeunit 53001)
 // local object: the list's OnOpenPage and OnAfterGetCurrRecord triggers and the card action's RunPageLink are what the test checks
 // Probe: from al-runner issue 7138 (Purchase Order List's attachment FactBox: LoadDataFromRecord(Rec) -> MainRecordRef.Get(MainRecordRef.RecordId)).
 //   A Card action opens a List (Editable = false) with RunObject, RunPageLink = "Project Code" = field(Code) and RunPageView =

@@ -1,11 +1,24 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-pagehandler-attribute
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); table 73140, page 73311, SingleInstance log 73312 (used only by test codeunit 73313); SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); table 73310, page 73311, SingleInstance log 73312 (used only by test codeunit 73313); SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // so that only this probe is lost.
 // Facts: a [PageHandler] with a Page parameter only for a page opened with Page.Run: whether the handler is called, what GetRecord and Caption of the Page give inside it, what happens to the page after the handler returns
 // (triggers OnInit, OnOpenPage, OnAfterGetRecord, OnClosePage that run), and the value it leaves in Response (variant with a Response parameter only).
 // BC versions: 29 (27 and 28 by CI)
+
+table 73310 "LT P129 PHB Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Name; Text[30]) { }
+    }
+
+    keys { key(PK; Id) { Clustered = true; } }
+}
 
 page 73311 "LT P129 PHB Card"
 {

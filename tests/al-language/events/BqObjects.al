@@ -381,13 +381,13 @@ codeunit 82765 "LT BQ Chg Sub"
 // A publisher with a record parameter passed by value, and a subscriber that logs what it receives.
 codeunit 82766 "LT BQ TRV Pub"
 {
-    procedure Raise(R: Record "LT THR Row")
+    procedure Raise(R: Record "LT GT Int Key")
     begin
         OnByValue(R);
     end;
 
     [IntegrationEvent(false, false)]
-    local procedure OnByValue(R: Record "LT THR Row")
+    local procedure OnByValue(R: Record "LT GT Int Key")
     begin
     end;
 }
@@ -397,7 +397,7 @@ codeunit 82767 "LT BQ TRV Sub"
     EventSubscriberInstance = Manual;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"LT BQ TRV Pub", 'OnByValue', '', false, false)]
-    local procedure ByValue(R: Record "LT THR Row")
+    local procedure ByValue(R: Record "LT GT Int Key")
     var
         Log: Codeunit "SH Trace";
     begin

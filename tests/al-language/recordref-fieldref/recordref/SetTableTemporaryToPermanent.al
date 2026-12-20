@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/recordref/recordref-settable-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained table 63400 and codeunit 73749
+// Fixtures used: Probe Observer (codeunit 69160), self-contained table 73883 and codeunit 73749
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: a temporary record with rows into a RecordRef by GetTable, then SetTable into a record variable that is not temporary (IsTemporary, Count, Get, Insert, Modify, Delete and what the permanent table holds afterwards);
 //   the other direction (permanent record into RecordRef, SetTable into a temporary variable); a second SetTable into the same variable.
@@ -13,7 +13,7 @@ codeunit 73749 "LT SetTblTmp Rows"
     Subtype = Test;
     TestPermissions = Disabled;
 
-    local procedure Seed(var Row: Record "PNL Modal Row")
+    local procedure Seed(var Row: Record "LT PnF GR Two")
     begin
         Row.DeleteAll();
         Row.Init();
@@ -25,7 +25,7 @@ codeunit 73749 "LT SetTblTmp Rows"
         Row.Insert();
     end;
 
-    local procedure SeedTemp(var Tmp: Record "PNL Modal Row" temporary)
+    local procedure SeedTemp(var Tmp: Record "LT PnF GR Two" temporary)
     begin
         Tmp.Init();
         Tmp.Code := 'T1';
@@ -43,9 +43,9 @@ codeunit 73749 "LT SetTblTmp Rows"
     procedure SetTable_TempIntoPermanent_State()
     var
         Observer: Codeunit "Probe Observer";
-        Seeded: Record "PNL Modal Row";
-        Tmp: Record "PNL Modal Row" temporary;
-        Perm: Record "PNL Modal Row";
+        Seeded: Record "LT PnF GR Two";
+        Tmp: Record "LT PnF GR Two" temporary;
+        Perm: Record "LT PnF GR Two";
         RR: RecordRef;
     begin
         Seed(Seeded);
@@ -73,10 +73,10 @@ codeunit 73749 "LT SetTblTmp Rows"
     procedure SetTable_TempIntoPermanent_Insert()
     var
         Observer: Codeunit "Probe Observer";
-        Seeded: Record "PNL Modal Row";
-        Tmp: Record "PNL Modal Row" temporary;
-        Perm: Record "PNL Modal Row";
-        Check: Record "PNL Modal Row";
+        Seeded: Record "LT PnF GR Two";
+        Tmp: Record "LT PnF GR Two" temporary;
+        Perm: Record "LT PnF GR Two";
+        Check: Record "LT PnF GR Two";
         RR: RecordRef;
     begin
         Seed(Seeded);
@@ -106,10 +106,10 @@ codeunit 73749 "LT SetTblTmp Rows"
     procedure SetTable_TempIntoPermanent_ModifyDelete()
     var
         Observer: Codeunit "Probe Observer";
-        Seeded: Record "PNL Modal Row";
-        Tmp: Record "PNL Modal Row" temporary;
-        Perm: Record "PNL Modal Row";
-        Check: Record "PNL Modal Row";
+        Seeded: Record "LT PnF GR Two";
+        Tmp: Record "LT PnF GR Two" temporary;
+        Perm: Record "LT PnF GR Two";
+        Check: Record "LT PnF GR Two";
         RR: RecordRef;
     begin
         Seed(Seeded);
@@ -138,10 +138,10 @@ codeunit 73749 "LT SetTblTmp Rows"
     procedure SetTable_PermanentIntoTemporary_State()
     var
         Observer: Codeunit "Probe Observer";
-        Seeded: Record "PNL Modal Row";
-        Perm: Record "PNL Modal Row";
-        Tmp: Record "PNL Modal Row" temporary;
-        Check: Record "PNL Modal Row";
+        Seeded: Record "LT PnF GR Two";
+        Perm: Record "LT PnF GR Two";
+        Tmp: Record "LT PnF GR Two" temporary;
+        Check: Record "LT PnF GR Two";
         RR: RecordRef;
     begin
         Seed(Seeded);
@@ -175,10 +175,10 @@ codeunit 73749 "LT SetTblTmp Rows"
     procedure SetTable_TempIntoPermanent_ThenIntoTemp()
     var
         Observer: Codeunit "Probe Observer";
-        Seeded: Record "PNL Modal Row";
-        Tmp: Record "PNL Modal Row" temporary;
-        Other: Record "PNL Modal Row" temporary;
-        Perm: Record "PNL Modal Row";
+        Seeded: Record "LT PnF GR Two";
+        Tmp: Record "LT PnF GR Two" temporary;
+        Other: Record "LT PnF GR Two" temporary;
+        Perm: Record "LT PnF GR Two";
         RR: RecordRef;
     begin
         Seed(Seeded);
@@ -201,9 +201,9 @@ codeunit 73749 "LT SetTblTmp Rows"
     procedure SetTable_TempIntoPermanent_FilteredSource()
     var
         Observer: Codeunit "Probe Observer";
-        Seeded: Record "PNL Modal Row";
-        Tmp: Record "PNL Modal Row" temporary;
-        Perm: Record "PNL Modal Row";
+        Seeded: Record "LT PnF GR Two";
+        Tmp: Record "LT PnF GR Two" temporary;
+        Perm: Record "LT PnF GR Two";
         RR: RecordRef;
     begin
         Seed(Seeded);

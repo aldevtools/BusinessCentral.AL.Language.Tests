@@ -145,7 +145,7 @@ table 84823 "LT CM Temp Row"
     end;
 }
 
-// Item 36: OnInsert copies the row into "LT P128 PE Row" with the SystemId of the row being inserted, then looks it up by SystemId.
+// Item 36: OnInsert copies the row into "LT P137 Other" with the SystemId of the row being inserted, then looks it up by SystemId.
 table 84824 "LT CM Src"
 {
     DataClassification = SystemMetadata;
@@ -161,8 +161,8 @@ table 84824 "LT CM Src"
 
     trigger OnInsert()
     var
-        Backup: Record "LT P128 PE Row";
-        Found: Record "LT P128 PE Row";
+        Backup: Record "LT P137 Other";
+        Found: Record "LT P137 Other";
         Log: Codeunit "LT CM Log";
     begin
         Log.Add('src.sysid_null=' + Format(IsNullGuid(Rec.SystemId)));

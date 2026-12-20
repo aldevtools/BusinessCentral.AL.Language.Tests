@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-request-pages
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), Temp Blob (System Application); SingleInstance log 53001 is used only by test codeunit 92731
+// Fixtures used: Probe Observer (69160), Temp Blob (System Application); SingleInstance log 53001 is used only by test codeunit 92731; SH Trace (codeunit 53001)
 // Writer Y40 (2026-10-31): an xmlport whose request page has content (a field bound to a global of the xmlport, OnOpenPage and
 // OnQueryClosePage triggers), the shape of the e-document xmlports Microsoft's tests export from code. Export and Import from code
 // (static and instance, does the page open, what the global holds), Xmlport.Run with and without the request window and the
@@ -10,6 +10,22 @@
 //   the globals as code set them. Xmlport.Run(Id, false, false) runs without the page. Xmlport.Run(Id, true, false) and the instance
 //   Run() open the page: OnInitXmlPort runs, then 'Unhandled UI: RequestPage 92728' (MissingUIHandler), also outside a TryFunction.
 // BC versions: 27 - 29
+table 92726 "LT Y40 XRP Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Name; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
+
 xmlport 92728 "LT Y40 XRP Export"
 {
     Direction = Export;

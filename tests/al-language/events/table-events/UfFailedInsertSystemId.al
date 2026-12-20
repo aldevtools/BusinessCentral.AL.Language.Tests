@@ -15,9 +15,9 @@ codeunit 90325 "LT UF Failed Insert SystemId"
     procedure FailedInsert_ThenModify_SystemIdOfVariable()
     var
         Observer: Codeunit "Probe Observer";
-        First: Record "LT Y67 Lay Row";
-        Entry: Record "LT Y67 Lay Row";
-        Stored: Record "LT Y67 Lay Row";
+        First: Record "GUP Row";
+        Entry: Record "GUP Row";
+        Stored: Record "GUP Row";
         NullId: Guid;
     begin
         First.Init();
@@ -54,8 +54,8 @@ codeunit 90325 "LT UF Failed Insert SystemId"
     procedure IfNotInsert_ThenModify_Idiom()
     var
         Observer: Codeunit "Probe Observer";
-        Entry: Record "LT Y67 Lay Row";
-        Stored: Record "LT Y67 Lay Row";
+        Entry: Record "GUP Row";
+        Stored: Record "GUP Row";
         Ref: RecordRef;
         NullId: Guid;
         Round: Integer;
@@ -89,10 +89,10 @@ codeunit 90325 "LT UF Failed Insert SystemId"
     procedure FailedInsert_Variants()
     var
         Observer: Codeunit "Probe Observer";
-        First: Record "LT Y67 Lay Row";
-        Entry: Record "LT Y67 Lay Row";
-        Explicit: Record "LT Y67 Lay Row";
-        Stored: Record "LT Y67 Lay Row";
+        First: Record "GUP Row";
+        Entry: Record "GUP Row";
+        Explicit: Record "GUP Row";
+        Stored: Record "GUP Row";
         Wanted: Guid;
         NullId: Guid;
     begin
@@ -134,7 +134,7 @@ codeunit 90325 "LT UF Failed Insert SystemId"
 
     local procedure CountRows(No: Code[20]): Integer
     var
-        Rows: Record "LT Y67 Lay Row";
+        Rows: Record "GUP Row";
     begin
         Rows.SetRange("No.", No);
         exit(Rows.Count());

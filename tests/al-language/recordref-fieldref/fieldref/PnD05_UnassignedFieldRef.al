@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/fieldref/fieldref-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained objects table 73140, codeunit 72037
+// Fixtures used: Probe Observer (codeunit 69160), self-contained objects table 74416, codeunit 72037
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Settles docs/probes-needed.md row: Builtins refused until a probe pins them: Assigning FieldRef.Value(x) on a FieldRef that was never assigned - Probe wanted: the setter Value(x) and the other members (IsEnum, Class, Active, Relation, Validate)
 // Facts: error text and code (or no error) of every FieldRef member on a FieldRef never assigned; a FieldRef from the RecordRef of an empty table for comparison
@@ -142,12 +142,12 @@ codeunit 72037 "LT PnD Unassigned FieldRef"
     procedure Unassigned_AfterRecordRefFindFoundNothing()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT P128 PE Row";
+        Row: Record "LT P137 Other";
         RecRef: RecordRef;
         FldRef: FieldRef;
     begin
         Row.DeleteAll();
-        RecRef.Open(Database::"LT P128 PE Row");
+        RecRef.Open(Database::"LT P137 Other");
         if RecRef.FindLast() then
             FldRef := RecRef.Field(2);
         asserterror FldRef.Value(5);
@@ -165,12 +165,12 @@ codeunit 72037 "LT PnD Unassigned FieldRef"
     procedure Assigned_FromEmptyTable_ForComparison()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT P128 PE Row";
+        Row: Record "LT P137 Other";
         RecRef: RecordRef;
         FldRef: FieldRef;
     begin
         Row.DeleteAll();
-        RecRef.Open(Database::"LT P128 PE Row");
+        RecRef.Open(Database::"LT P137 Other");
         FldRef := RecRef.Field(2);
         Observer.Observe('isEnum', Format(FldRef.IsEnum()));
         Observer.Observe('class', Format(FldRef.Class()));
