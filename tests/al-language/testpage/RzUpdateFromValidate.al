@@ -53,12 +53,12 @@
 //   Already pinned: the plain Worksheet over the table with both row triggers (RZ_PlainWs_*), page 88915 with only
 //   OnAfterGetCurrRecord (RZG_*), a temporary Worksheet filled before Run with an edit from its first row (PNLORLog.Codeunit.al
 //   TempWs_*). Not pinned: the cells above.
-//   Result: measured on BC 27.5, 28.5 and 29.0, all alike (16 cells asserted): when the header filter leaves the row the page
+//   Result: measured on BC 27.5, 28.5 and 29.0, all alike (18 cells asserted): when the header filter leaves the row the page
 //   stands on, CurrPage.Update moves it to the next row of the new view (B to C, A to B with G2), or to the previous row when the
 //   left row was the last one (F to E); a kept row stays (C). The same on both temporary pages (with or without
 //   OnAfterGetCurrRecord) and on the table page, for Update(false) and Update(true). The page never stops: the action reads the
 //   filtered rows, Next walks them, OK returns LookupOK. A filter that leaves no row gives an empty view on the table page; on
-//   the temporary lookup pages the OK action is then not found (cells RTU_Temp*_B_G9 observe that error, still measuring).
+//   the temporary lookup pages the OK action is then not found (cells RTU_Temp*_B_G9 assert that error, code TestActionNotFound).
 //   Not measured: OnFindRecord/OnNextRecord on the temporary page, a filter in filter group 2, SaveValues, a part.
 // Object ids 88920 (writer RZ), page 88915 (writer RZG), pages 88916 to 88918 (writer RTU).
 // BC versions: 27, 28, 29
@@ -1243,14 +1243,24 @@ codeunit 88920 "LT RZ Update From Validate"
     end;
 
     // TempGetRec: the filter leaves no row.
-    // CLAIM: the row page 88916 stands on and the rows it reads after the filter step, and what its action reads from Rec (measuring).
+    // CLAIM: measured on BC 27.5, 28.5 and 29.0: the filter leaves no row, page 88916 shows an empty view (current row empty, Next false), and OK on that empty lookup view raises TestActionNotFound (The built-in action = OK is not found on the page.).
     [Test]
     [HandlerFunctions('RtuTempGetRecHandler')]
     procedure RTU_TempGetRec_B_G9()
     begin
         asserterror RtuTemp(false, 'B', 'G9', false);
         Observer.ObserveError('ok on the empty view');
-        Observer.Finish();
+        Observer.Expect('opened on', 'A');
+        Observer.Expect('log of the open', 'R:A;R:B;R:C;R:D;R:E;R:F;R:A');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'R:B;A:filter B;A:done B');
+        Observer.Expect('current', '');
+        Observer.Expect('action log', 'S:');
+        Observer.Expect('next', 'No|');
+        Observer.Expect('rows', '');
+        Observer.Expect('ok on the empty view|text', 'The built-in action = OK is not found on the page.');
+        Observer.Expect('ok on the empty view|code', 'TestActionNotFound');
+        Observer.Verify();
     end;
 
     // TempGetRec: CurrPage.Update(true) instead of Update(false).
@@ -1354,14 +1364,24 @@ codeunit 88920 "LT RZ Update From Validate"
     end;
 
     // TempBoth: the filter leaves no row.
-    // CLAIM: the row page 88917 stands on and the rows it reads after the filter step, and what its action reads from Rec (measuring).
+    // CLAIM: measured on BC 27.5, 28.5 and 29.0: the filter leaves no row, page 88917 shows an empty view (current row empty, Next false), and OK on that empty lookup view raises TestActionNotFound (The built-in action = OK is not found on the page.).
     [Test]
     [HandlerFunctions('RtuTempBothHandler')]
     procedure RTU_TempBoth_B_G9()
     begin
         asserterror RtuTemp(true, 'B', 'G9', false);
         Observer.ObserveError('ok on the empty view');
-        Observer.Finish();
+        Observer.Expect('opened on', 'A');
+        Observer.Expect('log of the open', 'R:A;R:B;R:C;R:D;R:E;R:F;R:A;R:A;C:A');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'A:filter B;A:done B;C:');
+        Observer.Expect('current', '');
+        Observer.Expect('action log', 'S:;C:');
+        Observer.Expect('next', 'No|');
+        Observer.Expect('rows', '');
+        Observer.Expect('ok on the empty view|text', 'The built-in action = OK is not found on the page.');
+        Observer.Expect('ok on the empty view|code', 'TestActionNotFound');
+        Observer.Verify();
     end;
 
     // TempBoth: CurrPage.Update(true) instead of Update(false).
