@@ -4,13 +4,20 @@
   "publisher": "AL Language",
   "version": "1.0.0.0",
   "brief": "Probe of what dialogs and session reads do in a web-service session (a test runner called over OData).",
-  "description": "Not run by the main test jobs of ci.yml or by the Windows nightly: both run tests in a session with a client. The job \"BC WebService\" of ci.yml publishes this app with tests/al-language-webservice-runner and calls that app's web service LTWSTestRunner (an ODataV4 unbound action) for the test codeunits 97883 and 97898: Microsoft's test runner (codeunits 130450 and 130454) then runs them in a web-service session, which has no client. Depends on no other app.",
+  "description": "Not run by the main test jobs of ci.yml or by the Windows nightly: both run tests in a session with a client. The job \"BC WebService\" of ci.yml publishes this app with tests/al-language-webservice-runner and calls that app's web service LTWSTestRunner (an ODataV4 unbound action) for the test codeunits 97883, 97891 and 97898: Microsoft's test runner (codeunits 130450 and 130454) then runs them in a web-service session, which has no client. Depends only on Microsoft's Test Runner app: codeunit 97891 reads its table \"Test Method Line\".",
   "privacyStatement": "",
   "EULA": "",
   "help": "",
   "url": "",
   "logo": "",
-  "dependencies": [],
+  "dependencies": [
+    {
+      "id": "23de40a6-dfe8-4f80-80db-d70f83ce8caf",
+      "name": "Test Runner",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    }
+  ],
   "screenshots": [],
   "platform": "27.0.0.0",
   "application": "27.0.0.0",

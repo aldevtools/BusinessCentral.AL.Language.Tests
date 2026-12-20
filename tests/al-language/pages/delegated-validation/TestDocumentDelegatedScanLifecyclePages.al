@@ -1,5 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-opennew-method
-// Scope: Unbounded scan text, helper normalization, and refresh after delegation.
+// Scope: in-scope (Cloud-compatible)
+// BC versions: 27.5, 28.5, 29.0
+// Fixtures used: local delegated scan header, line tables, ListParts and stored-header lookup helper.
 // The pages vary sibling ListParts, a host row trigger, and DelayedInsert.
 // local object: page layout and row trigger presence are the subjects of the probe.
 

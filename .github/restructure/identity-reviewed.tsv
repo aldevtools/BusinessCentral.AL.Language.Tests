@@ -1,0 +1,8 @@
+# path	object name	reason: a test that reads an app identity and names an object of the support app (support-app.py check, "app identity pin"). Listed after reading the test: it does not assert that the object belongs to the app of the test. A test that compares the app of an object with the app of another object (same App Runtime Package ID as an own table) is not listed: that object stays in tests/al-language.
+tests/al-language/datatypes/report/saveas/RXLayoutSelectionTests.Codeunit.al	RX Html Body	reads its own module id to store a layout selection; never compares the id with the app of the fixture
+tests/al-language/datatypes/report/saveas/RXLayoutSelectionTests.Codeunit.al	RX Row	same as RX Html Body
+tests/al-language/metadata/session-system/AllObjNamespace.al	LT P163 PM Row	compares the package ids of the table's own Table Data row with its own AllObj row (the same table), not with another app
+tests/al-language/platform/system-tables/LTPTCloudTables.Codeunit.al	LT PT Ops	filters layouts on the module id of the current app; the helper codeunit is only called
+tests/al-language/record/TestAllObjVirtualTable.al	ALT CRM Entity	reads only its TableType; the module-id and package-id asserts of the file use own tables, pages and codeunits that stay
+tests/al-language/language/properties/obsoletestate/LTXObsLog.Codeunit.al	SH Trace	filters the profile tables on the module id of the current app (its own profiles); SH Trace only records lines and its app is never compared
+tests/al-language/session-system/TestEnvironmentUserTenantContracts.al	SH Trace	asserts the name and publisher of the current module; SH Trace only records lines and its app is never compared

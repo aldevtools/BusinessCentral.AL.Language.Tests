@@ -34,6 +34,10 @@
 //   Measured on BC 27.5, 28.5 and 29.0 (identical values): the OpenView moves drop the row as the OpenEdit cells do; the empty view
 //   (G9) logs no C: token, so under OpenView OnAfterGetCurrRecord does not run when the Update leaves no row (the OpenEdit cell
 //   logs C:;C:); A:g0 shows G1 in the G0 modes and is empty in the G2 modes (the filter lives in filter group 2 there).
+// Writer RZG OpenView G0Before (review of corpus PR 2035): RZG_View_G0Before_* repeat the OpenView moves (current row B or F
+//   drops out, first row A drops out, empty view G9) with the filter set in filter group 0 BEFORE CurrPage.Update(false),
+//   the mode the merged OpenView cells did not cover (they use G2After).
+//   Measured on BC 27.5, 28.5 and 29.0.
 // Object ids 88920 (writer RZ), page 88915 (writer RZG).
 // BC versions: 27, 28, 29
 
@@ -946,6 +950,60 @@ codeunit 88920 "LT RZ Update From Validate"
             until not Lst.Next();
         Observer.Observe('rows', Result);
         Lst.Close();
+    end;
+
+    // ---- Writer RZG OpenView G0Before (review of corpus PR 2035): filter group 0 set BEFORE CurrPage.Update(false) under OpenView.
+
+    // filter group 0 set BEFORE CurrPage.Update(false) under OpenView; start row B, new filter G1.
+    [Test]
+    procedure RZG_View_G0Before_B_G1_DropsRow()
+    begin
+        RzgCurrList(true, 0, 'B', 'G1');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'A:start B;A:updated B;A:done B;C:C');
+        Observer.Expect('current', 'C');
+        Observer.Expect('first', 'Yes|A|C:A');
+        Observer.Expect('rows', 'A,C,E,');
+        Observer.Verify();
+    end;
+
+    // filter group 0 set BEFORE CurrPage.Update(false) under OpenView; start row F (the last row), new filter G1.
+    [Test]
+    procedure RZG_View_G0Before_F_G1_DropsRow()
+    begin
+        RzgCurrList(true, 0, 'F', 'G1');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'A:start F;A:updated F;A:done F;C:E');
+        Observer.Expect('current', 'E');
+        Observer.Expect('first', 'Yes|A|C:A');
+        Observer.Expect('rows', 'A,C,E,');
+        Observer.Verify();
+    end;
+
+    // filter group 0 set BEFORE CurrPage.Update(false) under OpenView; start row A (the first row), new filter G2.
+    [Test]
+    procedure RZG_View_G0Before_A_G2_DropsRow()
+    begin
+        RzgCurrList(true, 0, 'A', 'G2');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'A:start A;A:updated A;A:done A;C:B');
+        Observer.Expect('current', 'B');
+        Observer.Expect('first', 'Yes|B|');
+        Observer.Expect('rows', 'B,D,F,');
+        Observer.Verify();
+    end;
+
+    // filter group 0 set BEFORE CurrPage.Update(false) under OpenView; start row B, new filter G9 (no row).
+    [Test]
+    procedure RZG_View_G0Before_B_G9_EmptyView()
+    begin
+        RzgCurrList(true, 0, 'B', 'G9');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('validate log', 'A:start B;A:updated B;A:done B');
+        Observer.Expect('current', '');
+        Observer.Expect('first', 'No||');
+        Observer.Expect('rows', '');
+        Observer.Verify();
     end;
 }
 
