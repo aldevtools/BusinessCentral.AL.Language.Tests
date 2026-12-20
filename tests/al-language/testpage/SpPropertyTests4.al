@@ -4,6 +4,12 @@
 // Probe: pages P22, P23, P25, P26: see SpPropertyPages.al.
 // Object ids 64173.
 // BC versions: 27, 28, 29
+// Measured (BC 27.5, 28.5 and 29.0 gave the same values for every test of this file): a List page with a header group of four fields whose OnValidate
+//   saves the record (CurrPage.SaveRecord), sets a Group Code filter on FilterGroup 0 or 2, and calls CurrPage.Update(false) before or after setting the filter.
+//   A TestPage opened with OpenEdit or OpenView sets such a field from a chosen row; the tests assert the log of the page triggers, the row the page stands
+//   on, First(), the rows that Next() walks, and the header values and row of a fresh open. Row set: A G1, B G2, C G1, D G2, E G1, F G2.
+// Not measured: Card, Worksheet and other page types; Update(true); a TestPage opened with OpenNew; actions and page parts; more than one header field set in one test;
+//   page extensions with more than one extension; BC versions before 27.
 
 codeunit 64173 "LT SP Property Tests 4"
 {
@@ -15,119 +21,231 @@ codeunit 64173 "LT SP Property Tests 4"
         Log: Codeunit "LT RZ Log Mgt";
 
     // P22: OnValidate between SaveRecord and the Update: CurrPage.LookupMode := true.
+    // CLAIM: page P22 (OnValidate between SaveRecord and the Update: CurrPage.LookupMode := true), TestPage opened with OpenEdit, filter on layer 0, applied before the Update: the validate log, the current row, First(), the rows and Next() are the same as the plain control page P00.
     [Test]
-    procedure SP_P22_Edit_G0Before()
+    procedure SP_P22_ValidateLookupModeTrue_Edit_G0Before()
     begin
         CellsP22(false, 0);
-        Observer.Finish();
+        Observer.Expect('B>G1', 'set=ok|log=A:start B;A:updated B;A:done B;A:f G1|;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,,|next=Yes:E:C:E|next2=Yes::C:');
+        Observer.Expect('F>G1', 'set=ok|log=A:start F;A:updated F;A:done F;A:f G1|;C:E|cur=E|first=Yes:A:C:A|rows=A,C,E,,|next=Yes::C:|next2=No::');
+        Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f G1|;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,,|next=Yes:E:C:E|next2=Yes::C:');
+        Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f G2|;C:B|cur=B|first=Yes:B:|rows=B,D,F,,|next=Yes:D:C:D|next2=Yes:F:C:F');
+        Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f G9|;C:;C:|cur=|first=No::|rows=|next=No::|next2=No::');
+        Observer.Expect('reopen', 'h=///|cur=A|log=C:A');
+        Observer.Verify();
     end;
 
+    // CLAIM: page P22 (OnValidate between SaveRecord and the Update: CurrPage.LookupMode := true), TestPage opened with OpenView, filter on layer 0, applied before the Update: the validate log, the current row, First(), the rows and Next() are the same as the plain control page P00.
     [Test]
-    procedure SP_P22_View_G0Before()
+    procedure SP_P22_ValidateLookupModeTrue_View_G0Before()
     begin
         CellsP22(true, 0);
-        Observer.Finish();
+        Observer.Expect('B>G1', 'set=ok|log=A:start B;A:updated B;A:done B;A:f G1|;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,|next=Yes:E:C:E|next2=No:E:');
+        Observer.Expect('F>G1', 'set=ok|log=A:start F;A:updated F;A:done F;A:f G1|;C:E|cur=E|first=Yes:A:C:A|rows=A,C,E,|next=No:E:|next2=No:E:');
+        Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f G1|;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,|next=Yes:E:C:E|next2=No:E:');
+        Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f G2|;C:B|cur=B|first=Yes:B:|rows=B,D,F,|next=Yes:D:C:D|next2=Yes:F:C:F');
+        Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f G9||cur=|first=No::|rows=|next=No::|next2=No::');
+        Observer.Expect('reopen', 'h=///|cur=A|log=C:A');
+        Observer.Verify();
     end;
 
+    // CLAIM: page P22 (OnValidate between SaveRecord and the Update: CurrPage.LookupMode := true), TestPage opened with OpenEdit, filter on layer 2, applied before the Update: the validate log, the current row, First(), the rows and Next() are the same as the plain control page P00.
     [Test]
-    procedure SP_P22_Edit_G2Before()
+    procedure SP_P22_ValidateLookupModeTrue_Edit_G2Before()
     begin
         CellsP22(false, 1);
-        Observer.Finish();
+        Observer.Expect('B>G1', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G1;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,,|next=Yes:E:C:E|next2=Yes::C:');
+        Observer.Expect('F>G1', 'set=ok|log=A:start F;A:updated F;A:done F;A:f |G1;C:E|cur=E|first=Yes:A:C:A|rows=A,C,E,,|next=Yes::C:|next2=No::');
+        Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f |G1;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,,|next=Yes:E:C:E|next2=Yes::C:');
+        Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f |G2;C:B|cur=B|first=Yes:B:|rows=B,D,F,,|next=Yes:D:C:D|next2=Yes:F:C:F');
+        Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G9;C:;C:|cur=|first=No::|rows=|next=No::|next2=No::');
+        Observer.Expect('reopen', 'h=///|cur=A|log=C:A');
+        Observer.Verify();
     end;
 
+    // CLAIM: page P22 (OnValidate between SaveRecord and the Update: CurrPage.LookupMode := true), TestPage opened with OpenView, filter on layer 2, applied before the Update: the validate log, the current row, First(), the rows and Next() are the same as the plain control page P00.
     [Test]
-    procedure SP_P22_View_G2Before()
+    procedure SP_P22_ValidateLookupModeTrue_View_G2Before()
     begin
         CellsP22(true, 1);
-        Observer.Finish();
+        Observer.Expect('B>G1', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G1;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,|next=Yes:E:C:E|next2=No:E:');
+        Observer.Expect('F>G1', 'set=ok|log=A:start F;A:updated F;A:done F;A:f |G1;C:E|cur=E|first=Yes:A:C:A|rows=A,C,E,|next=No:E:|next2=No:E:');
+        Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f |G1;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,|next=Yes:E:C:E|next2=No:E:');
+        Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f |G2;C:B|cur=B|first=Yes:B:|rows=B,D,F,|next=Yes:D:C:D|next2=Yes:F:C:F');
+        Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G9|cur=|first=No::|rows=|next=No::|next2=No::');
+        Observer.Expect('reopen', 'h=///|cur=A|log=C:A');
+        Observer.Verify();
     end;
 
     // P23: OnValidate between SaveRecord and the Update: CurrPage.Caption := 'x'.
+    // CLAIM: page P23 (OnValidate between SaveRecord and the Update: CurrPage.Caption := 'x'), TestPage opened with OpenEdit, filter on layer 0, applied before the Update: the validate log, the current row, First(), the rows and Next() are the same as the plain control page P00.
     [Test]
-    procedure SP_P23_Edit_G0Before()
+    procedure SP_P23_ValidateCaption_Edit_G0Before()
     begin
         CellsP23(false, 0);
-        Observer.Finish();
+        Observer.Expect('B>G1', 'set=ok|log=A:start B;A:updated B;A:done B;A:f G1|;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,,|next=Yes:E:C:E|next2=Yes::C:');
+        Observer.Expect('F>G1', 'set=ok|log=A:start F;A:updated F;A:done F;A:f G1|;C:E|cur=E|first=Yes:A:C:A|rows=A,C,E,,|next=Yes::C:|next2=No::');
+        Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f G1|;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,,|next=Yes:E:C:E|next2=Yes::C:');
+        Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f G2|;C:B|cur=B|first=Yes:B:|rows=B,D,F,,|next=Yes:D:C:D|next2=Yes:F:C:F');
+        Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f G9|;C:;C:|cur=|first=No::|rows=|next=No::|next2=No::');
+        Observer.Expect('reopen', 'h=///|cur=A|log=C:A');
+        Observer.Verify();
     end;
 
+    // CLAIM: page P23 (OnValidate between SaveRecord and the Update: CurrPage.Caption := 'x'), TestPage opened with OpenView, filter on layer 0, applied before the Update: the validate log, the current row, First(), the rows and Next() are the same as the plain control page P00.
     [Test]
-    procedure SP_P23_View_G0Before()
+    procedure SP_P23_ValidateCaption_View_G0Before()
     begin
         CellsP23(true, 0);
-        Observer.Finish();
+        Observer.Expect('B>G1', 'set=ok|log=A:start B;A:updated B;A:done B;A:f G1|;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,|next=Yes:E:C:E|next2=No:E:');
+        Observer.Expect('F>G1', 'set=ok|log=A:start F;A:updated F;A:done F;A:f G1|;C:E|cur=E|first=Yes:A:C:A|rows=A,C,E,|next=No:E:|next2=No:E:');
+        Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f G1|;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,|next=Yes:E:C:E|next2=No:E:');
+        Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f G2|;C:B|cur=B|first=Yes:B:|rows=B,D,F,|next=Yes:D:C:D|next2=Yes:F:C:F');
+        Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f G9||cur=|first=No::|rows=|next=No::|next2=No::');
+        Observer.Expect('reopen', 'h=///|cur=A|log=C:A');
+        Observer.Verify();
     end;
 
+    // CLAIM: page P23 (OnValidate between SaveRecord and the Update: CurrPage.Caption := 'x'), TestPage opened with OpenEdit, filter on layer 2, applied before the Update: the validate log, the current row, First(), the rows and Next() are the same as the plain control page P00.
     [Test]
-    procedure SP_P23_Edit_G2Before()
+    procedure SP_P23_ValidateCaption_Edit_G2Before()
     begin
         CellsP23(false, 1);
-        Observer.Finish();
+        Observer.Expect('B>G1', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G1;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,,|next=Yes:E:C:E|next2=Yes::C:');
+        Observer.Expect('F>G1', 'set=ok|log=A:start F;A:updated F;A:done F;A:f |G1;C:E|cur=E|first=Yes:A:C:A|rows=A,C,E,,|next=Yes::C:|next2=No::');
+        Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f |G1;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,,|next=Yes:E:C:E|next2=Yes::C:');
+        Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f |G2;C:B|cur=B|first=Yes:B:|rows=B,D,F,,|next=Yes:D:C:D|next2=Yes:F:C:F');
+        Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G9;C:;C:|cur=|first=No::|rows=|next=No::|next2=No::');
+        Observer.Expect('reopen', 'h=///|cur=A|log=C:A');
+        Observer.Verify();
     end;
 
+    // CLAIM: page P23 (OnValidate between SaveRecord and the Update: CurrPage.Caption := 'x'), TestPage opened with OpenView, filter on layer 2, applied before the Update: the validate log, the current row, First(), the rows and Next() are the same as the plain control page P00.
     [Test]
-    procedure SP_P23_View_G2Before()
+    procedure SP_P23_ValidateCaption_View_G2Before()
     begin
         CellsP23(true, 1);
-        Observer.Finish();
+        Observer.Expect('B>G1', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G1;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,|next=Yes:E:C:E|next2=No:E:');
+        Observer.Expect('F>G1', 'set=ok|log=A:start F;A:updated F;A:done F;A:f |G1;C:E|cur=E|first=Yes:A:C:A|rows=A,C,E,|next=No:E:|next2=No:E:');
+        Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f |G1;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,|next=Yes:E:C:E|next2=No:E:');
+        Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f |G2;C:B|cur=B|first=Yes:B:|rows=B,D,F,|next=Yes:D:C:D|next2=Yes:F:C:F');
+        Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G9|cur=|first=No::|rows=|next=No::|next2=No::');
+        Observer.Expect('reopen', 'h=///|cur=A|log=C:A');
+        Observer.Verify();
     end;
 
     // P25: OnValidate before the Update: CurrPage.SetTableView(a record with a No. filter).
+    // CLAIM: page P25 (OnValidate before the Update: CurrPage.SetTableView(a record with a No. filter)), TestPage opened with OpenEdit, filter on layer 0, applied before the Update: the validate log, the current row, First(), the rows and Next() are different from the plain control page P00 for A>G2.
     [Test]
-    procedure SP_P25_Edit_G0Before()
+    procedure SP_P25_ValidateSetTableViewBeforeUpdate_Edit_G0Before()
     begin
         CellsP25(false, 0);
-        Observer.Finish();
+        Observer.Expect('B>G1', 'set=ok|log=A:start B;A:updated B;A:done B;A:f G1|;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,,|next=Yes:E:C:E|next2=Yes::C:');
+        Observer.Expect('F>G1', 'set=ok|log=A:start F;A:updated F;A:done F;A:f G1|;C:E|cur=E|first=Yes:A:C:A|rows=A,C,E,,|next=Yes::C:|next2=No::');
+        Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f G1|;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,,|next=Yes:E:C:E|next2=Yes::C:');
+        Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f G2|;C:B|cur=B|first=Yes:B:|rows=B,D,,|next=Yes:D:C:D|next2=Yes::C:');
+        Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f G9|;C:;C:|cur=|first=No::|rows=|next=No::|next2=No::');
+        Observer.Expect('reopen', 'h=///|cur=A|log=C:A');
+        Observer.Verify();
     end;
 
+    // CLAIM: page P25 (OnValidate before the Update: CurrPage.SetTableView(a record with a No. filter)), TestPage opened with OpenView, filter on layer 0, applied before the Update: the validate log, the current row, First(), the rows and Next() are different from the plain control page P00 for A>G2.
     [Test]
-    procedure SP_P25_View_G0Before()
+    procedure SP_P25_ValidateSetTableViewBeforeUpdate_View_G0Before()
     begin
         CellsP25(true, 0);
-        Observer.Finish();
+        Observer.Expect('B>G1', 'set=ok|log=A:start B;A:updated B;A:done B;A:f G1|;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,|next=Yes:E:C:E|next2=No:E:');
+        Observer.Expect('F>G1', 'set=ok|log=A:start F;A:updated F;A:done F;A:f G1|;C:E|cur=E|first=Yes:A:C:A|rows=A,C,E,|next=No:E:|next2=No:E:');
+        Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f G1|;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,|next=Yes:E:C:E|next2=No:E:');
+        Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f G2|;C:B|cur=B|first=Yes:B:|rows=B,D,|next=Yes:D:C:D|next2=No:D:');
+        Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f G9||cur=|first=No::|rows=|next=No::|next2=No::');
+        Observer.Expect('reopen', 'h=///|cur=A|log=C:A');
+        Observer.Verify();
     end;
 
+    // CLAIM: page P25 (OnValidate before the Update: CurrPage.SetTableView(a record with a No. filter)), TestPage opened with OpenEdit, filter on layer 2, applied before the Update: the validate log, the current row, First(), the rows and Next() are different from the plain control page P00 for A>G2.
     [Test]
-    procedure SP_P25_Edit_G2Before()
+    procedure SP_P25_ValidateSetTableViewBeforeUpdate_Edit_G2Before()
     begin
         CellsP25(false, 1);
-        Observer.Finish();
+        Observer.Expect('B>G1', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G1;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,,|next=Yes:E:C:E|next2=Yes::C:');
+        Observer.Expect('F>G1', 'set=ok|log=A:start F;A:updated F;A:done F;A:f |G1;C:E|cur=E|first=Yes:A:C:A|rows=A,C,E,,|next=Yes::C:|next2=No::');
+        Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f |G1;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,,|next=Yes:E:C:E|next2=Yes::C:');
+        Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f |G2;C:B|cur=B|first=Yes:B:|rows=B,D,,|next=Yes:D:C:D|next2=Yes::C:');
+        Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G9;C:;C:|cur=|first=No::|rows=|next=No::|next2=No::');
+        Observer.Expect('reopen', 'h=///|cur=A|log=C:A');
+        Observer.Verify();
     end;
 
+    // CLAIM: page P25 (OnValidate before the Update: CurrPage.SetTableView(a record with a No. filter)), TestPage opened with OpenView, filter on layer 2, applied before the Update: the validate log, the current row, First(), the rows and Next() are different from the plain control page P00 for A>G2.
     [Test]
-    procedure SP_P25_View_G2Before()
+    procedure SP_P25_ValidateSetTableViewBeforeUpdate_View_G2Before()
     begin
         CellsP25(true, 1);
-        Observer.Finish();
+        Observer.Expect('B>G1', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G1;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,|next=Yes:E:C:E|next2=No:E:');
+        Observer.Expect('F>G1', 'set=ok|log=A:start F;A:updated F;A:done F;A:f |G1;C:E|cur=E|first=Yes:A:C:A|rows=A,C,E,|next=No:E:|next2=No:E:');
+        Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f |G1;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,|next=Yes:E:C:E|next2=No:E:');
+        Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f |G2;C:B|cur=B|first=Yes:B:|rows=B,D,|next=Yes:D:C:D|next2=No:D:');
+        Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G9|cur=|first=No::|rows=|next=No::|next2=No::');
+        Observer.Expect('reopen', 'h=///|cur=A|log=C:A');
+        Observer.Verify();
     end;
 
     // P26: OnValidate after the Update: CurrPage.SetTableView(a record with a No. filter).
+    // CLAIM: page P26 (OnValidate after the Update: CurrPage.SetTableView(a record with a No. filter)), TestPage opened with OpenEdit, filter on layer 0, applied before the Update: the validate log, the current row, First(), the rows and Next() are different from the plain control page P00 for B>G1, F>G1, C>G1, A>G2, B>G9.
     [Test]
-    procedure SP_P26_Edit_G0Before()
+    procedure SP_P26_ValidateSetTableViewAfterUpdate_Edit_G0Before()
     begin
         CellsP26(false, 0);
-        Observer.Finish();
+        Observer.Expect('B>G1', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |;C:B|cur=B|first=Yes:A:C:A|rows=A,B,C,D,E,,|next=Yes:C:C:C|next2=Yes:D:C:D');
+        Observer.Expect('F>G1', 'set=ok|log=A:start F;A:updated F;A:done F;A:f |;C:E|cur=E|first=Yes:A:C:A|rows=A,B,C,D,E,,|next=Yes::C:|next2=No::');
+        Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f |;C:C|cur=C|first=Yes:A:C:A|rows=A,B,C,D,E,,|next=Yes:D:C:D|next2=Yes:E:C:E');
+        Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f |;C:A|cur=A|first=Yes:A:|rows=A,B,C,D,E,,|next=Yes:B:C:B|next2=Yes:C:C:C');
+        Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |;C:B|cur=B|first=Yes:A:C:A|rows=A,B,C,D,E,,|next=Yes:C:C:C|next2=Yes:D:C:D');
+        Observer.Expect('reopen', 'h=///|cur=A|log=C:A');
+        Observer.Verify();
     end;
 
+    // CLAIM: page P26 (OnValidate after the Update: CurrPage.SetTableView(a record with a No. filter)), TestPage opened with OpenView, filter on layer 0, applied before the Update: the validate log, the current row, First(), the rows and Next() are different from the plain control page P00 for B>G1, F>G1, C>G1, A>G2, B>G9.
     [Test]
-    procedure SP_P26_View_G0Before()
+    procedure SP_P26_ValidateSetTableViewAfterUpdate_View_G0Before()
     begin
         CellsP26(true, 0);
-        Observer.Finish();
+        Observer.Expect('B>G1', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |;C:B|cur=B|first=Yes:A:C:A|rows=A,B,C,D,E,|next=Yes:C:C:C|next2=Yes:D:C:D');
+        Observer.Expect('F>G1', 'set=ok|log=A:start F;A:updated F;A:done F;A:f |;C:E|cur=E|first=Yes:A:C:A|rows=A,B,C,D,E,|next=No:E:|next2=No:E:');
+        Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f |;C:C|cur=C|first=Yes:A:C:A|rows=A,B,C,D,E,|next=Yes:D:C:D|next2=Yes:E:C:E');
+        Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f |;C:A|cur=A|first=Yes:A:|rows=A,B,C,D,E,|next=Yes:B:C:B|next2=Yes:C:C:C');
+        Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |;C:B|cur=B|first=Yes:A:C:A|rows=A,B,C,D,E,|next=Yes:C:C:C|next2=Yes:D:C:D');
+        Observer.Expect('reopen', 'h=///|cur=A|log=C:A');
+        Observer.Verify();
     end;
 
+    // CLAIM: page P26 (OnValidate after the Update: CurrPage.SetTableView(a record with a No. filter)), TestPage opened with OpenEdit, filter on layer 2, applied before the Update: the validate log, the current row, First(), the rows and Next() are different from the plain control page P00 for A>G2.
     [Test]
-    procedure SP_P26_Edit_G2Before()
+    procedure SP_P26_ValidateSetTableViewAfterUpdate_Edit_G2Before()
     begin
         CellsP26(false, 1);
-        Observer.Finish();
+        Observer.Expect('B>G1', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G1;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,,|next=Yes:E:C:E|next2=Yes::C:');
+        Observer.Expect('F>G1', 'set=ok|log=A:start F;A:updated F;A:done F;A:f |G1;C:E|cur=E|first=Yes:A:C:A|rows=A,C,E,,|next=Yes::C:|next2=No::');
+        Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f |G1;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,,|next=Yes:E:C:E|next2=Yes::C:');
+        Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f |G2;C:B|cur=B|first=Yes:B:|rows=B,D,,|next=Yes:D:C:D|next2=Yes::C:');
+        Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G9;C:;C:|cur=|first=No::|rows=|next=No::|next2=No::');
+        Observer.Expect('reopen', 'h=///|cur=A|log=C:A');
+        Observer.Verify();
     end;
 
+    // CLAIM: page P26 (OnValidate after the Update: CurrPage.SetTableView(a record with a No. filter)), TestPage opened with OpenView, filter on layer 2, applied before the Update: the validate log, the current row, First(), the rows and Next() are different from the plain control page P00 for A>G2.
     [Test]
-    procedure SP_P26_View_G2Before()
+    procedure SP_P26_ValidateSetTableViewAfterUpdate_View_G2Before()
     begin
         CellsP26(true, 1);
-        Observer.Finish();
+        Observer.Expect('B>G1', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G1;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,|next=Yes:E:C:E|next2=No:E:');
+        Observer.Expect('F>G1', 'set=ok|log=A:start F;A:updated F;A:done F;A:f |G1;C:E|cur=E|first=Yes:A:C:A|rows=A,C,E,|next=No:E:|next2=No:E:');
+        Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f |G1;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,|next=Yes:E:C:E|next2=No:E:');
+        Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f |G2;C:B|cur=B|first=Yes:B:|rows=B,D,|next=Yes:D:C:D|next2=No:D:');
+        Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G9|cur=|first=No::|rows=|next=No::|next2=No::');
+        Observer.Expect('reopen', 'h=///|cur=A|log=C:A');
+        Observer.Verify();
     end;
 
     [TryFunction]

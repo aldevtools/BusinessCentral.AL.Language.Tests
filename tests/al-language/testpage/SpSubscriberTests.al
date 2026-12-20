@@ -4,6 +4,12 @@
 // Probe: subscribers to the page triggers.
 // Object ids 64176.
 // BC versions: 27, 28, 29
+// Measured (BC 27.5, 28.5 and 29.0 gave the same values for every test of this file): a List page with a header group of four fields whose OnValidate
+//   saves the record (CurrPage.SaveRecord), sets a Group Code filter on FilterGroup 0 or 2, and calls CurrPage.Update(false) before or after setting the filter.
+//   A TestPage opened with OpenEdit or OpenView sets such a field from a chosen row; the tests assert the log of the page triggers, the row the page stands
+//   on, First(), the rows that Next() walks, and the header values and row of a fresh open. Row set: A G1, B G2, C G1, D G2, E G1, F G2.
+// Not measured: Card, Worksheet and other page types; Update(true); a TestPage opened with OpenNew; actions and page parts; more than one header field set in one test;
+//   page extensions with more than one extension; BC versions before 27.
 
 codeunit 64176 "LT SP Subscriber Tests"
 {
@@ -15,60 +21,116 @@ codeunit 64176 "LT SP Subscriber Tests"
         Log: Codeunit "LT RZ Log Mgt";
 
     // S1: subscribers to OnOpenPage and OnAfterGetCurrRecord of the page.
+    // CLAIM: page S1 (subscribers to OnOpenPage and OnAfterGetCurrRecord of the page), TestPage opened with OpenEdit, filter on layer 0, applied before the Update: the validate log, the current row, First(), the rows and Next() are as the Expect lines state.
     [Test]
-    procedure SP_S1_Edit_G0Before()
+    procedure SP_S1_Subscribers_Edit_G0Before()
     begin
         CellsS1(false, 0);
-        Observer.Finish();
+        Observer.Expect('B>G1', 'set=ok|log=A:start B;A:updated B;A:done B;A:f G1|;C:C;S:C|cur=C|first=Yes:A:C:A;S:A|rows=A,C,E,,|next=Yes:E:C:E;S:E|next2=Yes::C:;S:');
+        Observer.Expect('F>G1', 'set=ok|log=A:start F;A:updated F;A:done F;A:f G1|;C:E;S:E|cur=E|first=Yes:A:C:A;S:A|rows=A,C,E,,|next=Yes::C:;S:|next2=No::');
+        Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f G1|;C:C;S:C|cur=C|first=Yes:A:C:A;S:A|rows=A,C,E,,|next=Yes:E:C:E;S:E|next2=Yes::C:;S:');
+        Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f G2|;C:B;S:B|cur=B|first=Yes:B:|rows=B,D,F,,|next=Yes:D:C:D;S:D|next2=Yes:F:C:F;S:F');
+        Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f G9|;C:;S:;C:;S:|cur=|first=No::|rows=|next=No::|next2=No::');
+        Observer.Expect('reopen', 'h=///|cur=A|log=S:open;C:A;S:A');
+        Observer.Verify();
     end;
 
+    // CLAIM: page S1 (subscribers to OnOpenPage and OnAfterGetCurrRecord of the page), TestPage opened with OpenView, filter on layer 0, applied before the Update: the validate log, the current row, First(), the rows and Next() are as the Expect lines state.
     [Test]
-    procedure SP_S1_View_G0Before()
+    procedure SP_S1_Subscribers_View_G0Before()
     begin
         CellsS1(true, 0);
-        Observer.Finish();
+        Observer.Expect('B>G1', 'set=ok|log=A:start B;A:updated B;A:done B;A:f G1|;C:C;S:C|cur=C|first=Yes:A:C:A;S:A|rows=A,C,E,|next=Yes:E:C:E;S:E|next2=No:E:');
+        Observer.Expect('F>G1', 'set=ok|log=A:start F;A:updated F;A:done F;A:f G1|;C:E;S:E|cur=E|first=Yes:A:C:A;S:A|rows=A,C,E,|next=No:E:|next2=No:E:');
+        Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f G1|;C:C;S:C|cur=C|first=Yes:A:C:A;S:A|rows=A,C,E,|next=Yes:E:C:E;S:E|next2=No:E:');
+        Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f G2|;C:B;S:B|cur=B|first=Yes:B:|rows=B,D,F,|next=Yes:D:C:D;S:D|next2=Yes:F:C:F;S:F');
+        Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f G9||cur=|first=No::|rows=|next=No::|next2=No::');
+        Observer.Expect('reopen', 'h=///|cur=A|log=S:open;C:A;S:A');
+        Observer.Verify();
     end;
 
+    // CLAIM: page S1 (subscribers to OnOpenPage and OnAfterGetCurrRecord of the page), TestPage opened with OpenEdit, filter on layer 2, applied before the Update: the validate log, the current row, First(), the rows and Next() are as the Expect lines state.
     [Test]
-    procedure SP_S1_Edit_G2Before()
+    procedure SP_S1_Subscribers_Edit_G2Before()
     begin
         CellsS1(false, 1);
-        Observer.Finish();
+        Observer.Expect('B>G1', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G1;C:C;S:C|cur=C|first=Yes:A:C:A;S:A|rows=A,C,E,,|next=Yes:E:C:E;S:E|next2=Yes::C:;S:');
+        Observer.Expect('F>G1', 'set=ok|log=A:start F;A:updated F;A:done F;A:f |G1;C:E;S:E|cur=E|first=Yes:A:C:A;S:A|rows=A,C,E,,|next=Yes::C:;S:|next2=No::');
+        Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f |G1;C:C;S:C|cur=C|first=Yes:A:C:A;S:A|rows=A,C,E,,|next=Yes:E:C:E;S:E|next2=Yes::C:;S:');
+        Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f |G2;C:B;S:B|cur=B|first=Yes:B:|rows=B,D,F,,|next=Yes:D:C:D;S:D|next2=Yes:F:C:F;S:F');
+        Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G9;C:;S:;C:;S:|cur=|first=No::|rows=|next=No::|next2=No::');
+        Observer.Expect('reopen', 'h=///|cur=A|log=S:open;C:A;S:A');
+        Observer.Verify();
     end;
 
+    // CLAIM: page S1 (subscribers to OnOpenPage and OnAfterGetCurrRecord of the page), TestPage opened with OpenView, filter on layer 2, applied before the Update: the validate log, the current row, First(), the rows and Next() are as the Expect lines state.
     [Test]
-    procedure SP_S1_View_G2Before()
+    procedure SP_S1_Subscribers_View_G2Before()
     begin
         CellsS1(true, 1);
-        Observer.Finish();
+        Observer.Expect('B>G1', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G1;C:C;S:C|cur=C|first=Yes:A:C:A;S:A|rows=A,C,E,|next=Yes:E:C:E;S:E|next2=No:E:');
+        Observer.Expect('F>G1', 'set=ok|log=A:start F;A:updated F;A:done F;A:f |G1;C:E;S:E|cur=E|first=Yes:A:C:A;S:A|rows=A,C,E,|next=No:E:|next2=No:E:');
+        Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f |G1;C:C;S:C|cur=C|first=Yes:A:C:A;S:A|rows=A,C,E,|next=Yes:E:C:E;S:E|next2=No:E:');
+        Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f |G2;C:B;S:B|cur=B|first=Yes:B:|rows=B,D,F,|next=Yes:D:C:D;S:D|next2=Yes:F:C:F;S:F');
+        Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G9|cur=|first=No::|rows=|next=No::|next2=No::');
+        Observer.Expect('reopen', 'h=///|cur=A|log=S:open;C:A;S:A');
+        Observer.Verify();
     end;
 
+    // CLAIM: page S1 (subscribers to OnOpenPage and OnAfterGetCurrRecord of the page), TestPage opened with OpenEdit, filter on layer 0, applied after the Update: the validate log, the current row, First(), the rows and Next() are as the Expect lines state.
     [Test]
-    procedure SP_S1_Edit_G0After()
+    procedure SP_S1_Subscribers_Edit_G0After()
     begin
         CellsS1(false, 2);
-        Observer.Finish();
+        Observer.Expect('B>G1', 'set=ok|log=A:start B;A:updated B;A:done B;A:f G1|;C:C;S:C|cur=C|first=Yes:A:C:A;S:A|rows=A,C,E,,|next=Yes:E:C:E;S:E|next2=Yes::C:;S:');
+        Observer.Expect('F>G1', 'set=ok|log=A:start F;A:updated F;A:done F;A:f G1|;C:E;S:E|cur=E|first=Yes:A:C:A;S:A|rows=A,C,E,,|next=Yes::C:;S:|next2=No::');
+        Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f G1|;C:C;S:C|cur=C|first=Yes:A:C:A;S:A|rows=A,C,E,,|next=Yes:E:C:E;S:E|next2=Yes::C:;S:');
+        Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f G2|;C:B;S:B|cur=B|first=Yes:B:|rows=B,D,F,,|next=Yes:D:C:D;S:D|next2=Yes:F:C:F;S:F');
+        Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f G9|;C:;S:;C:;S:|cur=|first=No::|rows=|next=No::|next2=No::');
+        Observer.Expect('reopen', 'h=///|cur=A|log=S:open;C:A;S:A');
+        Observer.Verify();
     end;
 
+    // CLAIM: page S1 (subscribers to OnOpenPage and OnAfterGetCurrRecord of the page), TestPage opened with OpenView, filter on layer 0, applied after the Update: the validate log, the current row, First(), the rows and Next() are as the Expect lines state.
     [Test]
-    procedure SP_S1_View_G0After()
+    procedure SP_S1_Subscribers_View_G0After()
     begin
         CellsS1(true, 2);
-        Observer.Finish();
+        Observer.Expect('B>G1', 'set=ok|log=A:start B;A:updated B;A:done B;A:f G1|;C:C;S:C|cur=C|first=Yes:A:C:A;S:A|rows=A,C,E,|next=Yes:E:C:E;S:E|next2=No:E:');
+        Observer.Expect('F>G1', 'set=ok|log=A:start F;A:updated F;A:done F;A:f G1|;C:E;S:E|cur=E|first=Yes:A:C:A;S:A|rows=A,C,E,|next=No:E:|next2=No:E:');
+        Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f G1|;C:C;S:C|cur=C|first=Yes:A:C:A;S:A|rows=A,C,E,|next=Yes:E:C:E;S:E|next2=No:E:');
+        Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f G2|;C:B;S:B|cur=B|first=Yes:B:|rows=B,D,F,|next=Yes:D:C:D;S:D|next2=Yes:F:C:F;S:F');
+        Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f G9||cur=|first=No::|rows=|next=No::|next2=No::');
+        Observer.Expect('reopen', 'h=///|cur=A|log=S:open;C:A;S:A');
+        Observer.Verify();
     end;
 
+    // CLAIM: page S1 (subscribers to OnOpenPage and OnAfterGetCurrRecord of the page), TestPage opened with OpenEdit, filter on layer 2, applied after the Update: the validate log, the current row, First(), the rows and Next() are as the Expect lines state.
     [Test]
-    procedure SP_S1_Edit_G2After()
+    procedure SP_S1_Subscribers_Edit_G2After()
     begin
         CellsS1(false, 3);
-        Observer.Finish();
+        Observer.Expect('B>G1', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G1;C:C;S:C|cur=C|first=Yes:A:C:A;S:A|rows=A,C,E,,|next=Yes:E:C:E;S:E|next2=Yes::C:;S:');
+        Observer.Expect('F>G1', 'set=ok|log=A:start F;A:updated F;A:done F;A:f |G1;C:E;S:E|cur=E|first=Yes:A:C:A;S:A|rows=A,C,E,,|next=Yes::C:;S:|next2=No::');
+        Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f |G1;C:C;S:C|cur=C|first=Yes:A:C:A;S:A|rows=A,C,E,,|next=Yes:E:C:E;S:E|next2=Yes::C:;S:');
+        Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f |G2;C:B;S:B|cur=B|first=Yes:B:|rows=B,D,F,,|next=Yes:D:C:D;S:D|next2=Yes:F:C:F;S:F');
+        Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G9;C:;S:;C:;S:|cur=|first=No::|rows=|next=No::|next2=No::');
+        Observer.Expect('reopen', 'h=///|cur=A|log=S:open;C:A;S:A');
+        Observer.Verify();
     end;
 
+    // CLAIM: page S1 (subscribers to OnOpenPage and OnAfterGetCurrRecord of the page), TestPage opened with OpenView, filter on layer 2, applied after the Update: the validate log, the current row, First(), the rows and Next() are as the Expect lines state.
     [Test]
-    procedure SP_S1_View_G2After()
+    procedure SP_S1_Subscribers_View_G2After()
     begin
         CellsS1(true, 3);
-        Observer.Finish();
+        Observer.Expect('B>G1', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G1;C:C;S:C|cur=C|first=Yes:A:C:A;S:A|rows=A,C,E,|next=Yes:E:C:E;S:E|next2=No:E:');
+        Observer.Expect('F>G1', 'set=ok|log=A:start F;A:updated F;A:done F;A:f |G1;C:E;S:E|cur=E|first=Yes:A:C:A;S:A|rows=A,C,E,|next=No:E:|next2=No:E:');
+        Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f |G1;C:C;S:C|cur=C|first=Yes:A:C:A;S:A|rows=A,C,E,|next=Yes:E:C:E;S:E|next2=No:E:');
+        Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f |G2;C:B;S:B|cur=B|first=Yes:B:|rows=B,D,F,|next=Yes:D:C:D;S:D|next2=Yes:F:C:F;S:F');
+        Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G9|cur=|first=No::|rows=|next=No::|next2=No::');
+        Observer.Expect('reopen', 'h=///|cur=A|log=S:open;C:A;S:A');
+        Observer.Verify();
     end;
 
     [TryFunction]
