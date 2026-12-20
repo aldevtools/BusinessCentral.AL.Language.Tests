@@ -154,7 +154,7 @@ page 84348 "LT CE ClearAll Card"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT CE Ext Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('base AGR before ClearAll flag=' + Format(BaseFlag));
         ClearAll();
@@ -174,7 +174,7 @@ pageextension 84356 "LT CE ClearAll Ext" extends "LT CE ClearAll Card"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT CE Ext Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('ext AGR flag=' + Format(ExtFlag));
     end;
@@ -188,7 +188,7 @@ pageextension 84357 "LT CE Cust Entry Stat Ext" extends "Customer Entry Statisti
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT CE Ext Log";
+        Log: Codeunit "SH Trace";
     begin
         ExtFlag := true;
         Log.Add('ext OnOpenPage');
@@ -196,7 +196,7 @@ pageextension 84357 "LT CE Cust Entry Stat Ext" extends "Customer Entry Statisti
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT CE Ext Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('ext AGR flag=' + Format(ExtFlag));
     end;
@@ -303,24 +303,3 @@ codeunit 84361 "LT CE Log"
 }
 
 // Separate from "LT CE Log": a SingleInstance log is used by one test codeunit only.
-codeunit 84364 "LT CE Ext Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
