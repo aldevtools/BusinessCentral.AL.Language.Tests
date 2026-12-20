@@ -16,6 +16,7 @@ Thank you for contributing! This repo is an executable specification proving AL 
 - [Local development](#local-development)
 - [Running CI locally](#running-ci-locally)
 - [Test selection in CI](#test-selection-in-ci)
+- [Push that changes only comments](#push-that-changes-only-comments)
 - [Slim app in pull requests](#slim-app-in-pull-requests)
 - [Pull request checklist](#pull-request-checklist)
 
@@ -463,6 +464,17 @@ python3 .github/scripts/select-tests.py --head HEAD --codeunits '{"tests/al-lang
 ```
 
 ---
+
+## Push that changes only comments
+
+A push to a pull request that changes only comments, blank lines or `.md` files does not run the BC test legs again, when an earlier head of the same pull request had every required BC check (`BC <version> / test`, `BC OnPrem <version> / test`, `BC OnPrem DotNet <version> / test`) green. The step `skip` of the job `prepare` (`.github/scripts/skip-comment-only.py`) gives every leg no shard, so each leg reports success without starting BC, as a leg with nothing affected does. The summary of `prepare` says in one line why, and names the green run. The cheap checks (object ids, id ranges, coverage facts, cited runs, the script self-tests) are other jobs and always run. Any doubt means the tests run:
+
+- The earlier head is found through the API (a commit of the pull request, a run of `ci.yml` for the same head repository and branch), never from a commit message. It must be an ancestor of the head, and no commit in between is a merge (master merged into the branch).
+- A `.al` file counts as unchanged when the text without comments and blank lines is the same, byte for byte (`//` and `/* */` outside text literals and quoted identifiers; a comment on a `#if`, `#pragma` or `#region` line is code). A file that was added, deleted or renamed, and every other file type (`app.json`, `.yml`, `.py`, `.xlf`, `.rdlc`, `.txt`, `.tsv`), is code.
+- A comment that a script reads as data (`// @expect`, `@from`, `@until`, `@target`, `@depends`, `@tags`, `singleinstance-shared-on-purpose`, `Cited CI runs`) counts as code, so changing one runs the tests.
+- The label `full-run`, a corpus bump (`al-runtime-rs-staging`) and any API error also run the tests. A pull request from a fork works: the step only reads, with the read-only token.
+
+Dry run on a pull request: `GH_TOKEN=... python3 .github/scripts/skip-comment-only.py decide --repo aldevtools/BusinessCentral.AL.Language.Tests --pr <n> --head <head sha>` prints the decision and writes nothing.
 
 ## Slim app in pull requests
 
