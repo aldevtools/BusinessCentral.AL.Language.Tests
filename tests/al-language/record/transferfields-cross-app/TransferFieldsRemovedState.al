@@ -403,8 +403,6 @@ codeunit 65060 "REC TRS State Tests"
                     Rem.Init();
                     if Arg = 1 then
                         Rem."No." := 'K1';
-                    if Seed then begin
-                    end;
                     Ok := TryRem(Rem, S, Arg);
                     if not Ok then
                         Err := GetLastErrorCode();
@@ -525,12 +523,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Target_Untouched_Seeded()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Fill(S);
@@ -546,12 +539,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Target_Untouched()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Fill(S);
@@ -566,12 +554,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Target_AfterInit()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Fill(S);
@@ -587,12 +570,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Target_AfterInit_Seeded()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Fill(S);
@@ -609,12 +587,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Target_SeededThenCleared()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Fill(S);
@@ -631,12 +604,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Target_AfterClear_Seeded()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Fill(S);
@@ -653,12 +621,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Target_AfterReset_Seeded()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Fill(S);
@@ -675,12 +638,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Target_AfterValidate_Seeded()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Fill(S);
@@ -697,12 +655,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Target_AfterGet()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Fill(S);
@@ -719,12 +672,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Target_AfterGet_Seeded()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Fill(S);
@@ -742,12 +690,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Target_AfterInsert_Seeded()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Fill(S);
@@ -765,12 +708,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Target_Filtered_Seeded()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Fill(S);
@@ -787,12 +725,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Target_Temporary_Seeded()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
         TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Fill(S);
@@ -808,12 +741,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Target_Temporary_AfterInit()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
         TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Fill(S);
@@ -829,12 +757,8 @@ codeunit 65060 "REC TRS State Tests"
     procedure Target_AssignedFromOther()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
         O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Fill(S);
@@ -852,12 +776,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Target_SecondCall_SourceChanged()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Fill(S);
@@ -878,12 +797,8 @@ codeunit 65060 "REC TRS State Tests"
     procedure Target_AfterTransferFromOtherTarget()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
         O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Fill(S);
@@ -901,12 +816,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Source_Built_Insert_TargetAfterInit()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Fill(S);
@@ -924,12 +834,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Source_Built_InsertWithTrigger_RouteOff_TargetAfterInit()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Fill(S);
@@ -947,12 +852,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Source_AfterGet_TargetAfterInit()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         StoreSrc();
@@ -970,12 +870,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Source_AfterGetAndModify_TargetAfterInit()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         StoreSrc();
@@ -995,12 +890,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Source_AfterGetAndModifyWithTrigger_TargetAfterInit()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         StoreSrc();
@@ -1020,12 +910,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Source_AfterGetAndUnsavedEdit_TargetAfterInit()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         StoreSrc();
@@ -1044,12 +929,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Source_AfterSetRangeFindFirst_TargetAfterInit()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         StoreSrc();
@@ -1068,12 +948,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Source_AfterFindSet_TargetAfterInit()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         StoreSrc();
@@ -1091,12 +966,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Source_AfterFindLast_TargetAfterInit()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         StoreSrc();
@@ -1114,12 +984,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Source_AfterGetThenReset_TargetAfterInit()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         StoreSrc();
@@ -1138,12 +1003,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Source_BuiltThenReset_TargetAfterInit()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Fill(S);
@@ -1161,12 +1021,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Source_AfterInit_TargetAfterInit()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         S.Init();
@@ -1186,12 +1041,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Source_AfterGetThenInit_TargetAfterInit()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         StoreSrc();
@@ -1212,12 +1062,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Source_AfterValidate_TargetAfterInit()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         S.Validate("No.", 'C1');
@@ -1236,11 +1081,7 @@ codeunit 65060 "REC TRS State Tests"
     var
         S: Record "REC TRS Src";
         O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Fill(O);
@@ -1259,11 +1100,7 @@ codeunit 65060 "REC TRS State Tests"
     var
         S: Record "REC TRS Src";
         O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         StoreSrc();
@@ -1281,13 +1118,8 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Source_TemporaryInserted_TargetAfterInit()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
         ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Fill(ST);
@@ -1304,13 +1136,8 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Source_TemporaryBuilt_TargetAfterInit()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
         ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Fill(ST);
@@ -1326,13 +1153,9 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Source_TemporaryAssignedFromStored_TargetAfterInit()
     var
-        S: Record "REC TRS Src";
         O: Record "REC TRS Src";
         ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         StoreSrc();
@@ -1352,11 +1175,7 @@ codeunit 65060 "REC TRS State Tests"
     var
         S: Record "REC TRS Src";
         O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         StoreSrc();
@@ -1378,11 +1197,7 @@ codeunit 65060 "REC TRS State Tests"
     var
         S: Record "REC TRS Src";
         O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         StoreSrc();
@@ -1402,12 +1217,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Source_DeletedByItself_TargetAfterInit()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         StoreSrc();
@@ -1426,12 +1236,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Source_CommitAfterGet_TargetAfterInit()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         StoreSrc();
@@ -1450,12 +1255,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Source_GetAfterCommit_TargetAfterInit()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         StoreSrc();
@@ -1474,12 +1274,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Source_AfterRename_TargetAfterInit()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         StoreSrc();
@@ -1499,11 +1294,7 @@ codeunit 65060 "REC TRS State Tests"
     var
         S: Record "REC TRS Src";
         O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         StoreSrc();
@@ -1525,12 +1316,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Source_PartiallyLoaded_TargetAfterInit()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         StoreSrc();
@@ -1550,11 +1336,7 @@ codeunit 65060 "REC TRS State Tests"
     var
         S: Record "REC TRS Src";
         O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         StoreSrc();
@@ -1573,12 +1355,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Trigger_OnInsert_RecInline()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(1, 0, 0);
@@ -1594,12 +1370,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Trigger_OnInsert_RecByVarToCodeunit()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(0, 0, 0);
@@ -1615,12 +1385,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Trigger_OnAfterInsertSubscriber()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(2, 0, 0);
@@ -1638,12 +1402,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Trigger_OnInsert_SourceInsertedWithoutTrigger()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(0, 0, 0);
@@ -1658,12 +1416,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Arguments_False_TargetAfterInit_SourceBuilt()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Fill(S);
@@ -1680,12 +1433,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Arguments_False_TargetAfterInit_SourceAfterGet()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         StoreSrc();
@@ -1703,12 +1451,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Arguments_False_InOnInsert_Codeunit()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(0, 0, 1);
@@ -1724,12 +1466,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Arguments_False_InOnInsert_Inline()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(1, 0, 1);
@@ -1745,12 +1481,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Arguments_TrueTrue_TargetAfterInit_SourceBuilt()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Fill(S);
@@ -1767,12 +1498,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Arguments_TrueTrue_TargetAfterInit_SourceAfterGetAndModify()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         StoreSrc();
@@ -1792,12 +1518,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Arguments_TrueTrue_InOnInsert_Codeunit()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(0, 0, 2);
@@ -1813,12 +1533,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Arguments_TrueTrue_InOnInsert_Inline()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(1, 0, 2);
@@ -1834,12 +1548,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Chain_InsertWithTrigger()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(0, 0, 0);
@@ -1857,12 +1565,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Chain_InsertWithoutTrigger_Control()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(0, 0, 0);
@@ -1877,12 +1579,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Chain_TwoSourcesInARow()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(0, 0, 0);
@@ -1905,11 +1601,6 @@ codeunit 65060 "REC TRS State Tests"
     var
         S: Record "REC TRS Src";
         O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(0, 0, 0);
@@ -1931,12 +1622,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Chain_AfterCommit()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(0, 0, 0);
@@ -1953,12 +1638,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Chain_CommitBetweenTwoSources()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(0, 0, 0);
@@ -1981,12 +1660,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Chain_TargetModifiedAfterwards()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(0, 0, 0);
@@ -2005,12 +1679,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Chain_SourceModifiedAfterwards()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(0, 0, 0);
@@ -2030,13 +1698,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Chain_TemporarySourceInsertWithTrigger()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
         ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(0, 0, 0);
@@ -2053,13 +1715,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Chain_TemporarySourceInsertWithoutTrigger()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
         ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(0, 0, 0);
@@ -2074,12 +1730,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Chain_SourceVariableUsedBeforeForAGet()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(0, 0, 0);
@@ -2098,12 +1748,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Chain_NoCommit_InsertWithTrigger_Direct()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(0, 0, 0);
@@ -2119,12 +1763,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Chain_NoCommit_Inline_Direct()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(1, 0, 0);
@@ -2139,13 +1777,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Chain_NoCommit_TemporarySource_Direct()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
         ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(0, 0, 0);
@@ -2163,12 +1795,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Chain_NoCommit_TwoSourcesInARow_Direct()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(0, 0, 0);
@@ -2190,12 +1816,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Pair1_C5_TargetAfterInit()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Fill(S);
@@ -2209,12 +1829,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Pair1_C5_SourceAfterGetAndModify()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         StoreSrc();
@@ -2231,12 +1845,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Pair1_C5_SourceInOnInsert()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(0, 1, 0);
@@ -2252,12 +1860,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Pair1_C5_SourceInOnInsertInline()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(1, 1, 0);
@@ -2273,12 +1875,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Pair2_C250_TargetAfterInit()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Fill(S);
@@ -2292,12 +1888,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Pair2_C250_SourceAfterGetAndModify()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         StoreSrc();
@@ -2314,12 +1904,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Pair2_C250_SourceInOnInsert()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(0, 2, 0);
@@ -2335,12 +1919,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Pair2_C250_SourceInOnInsertInline()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(1, 2, 0);
@@ -2356,12 +1934,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Pair3_T5_TargetAfterInit()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Fill(S);
@@ -2375,12 +1947,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Pair3_T5_SourceAfterGetAndModify()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         StoreSrc();
@@ -2397,12 +1963,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Pair3_T5_SourceInOnInsert()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(0, 3, 0);
@@ -2418,12 +1978,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Pair3_T5_SourceInOnInsertInline()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(1, 3, 0);
@@ -2439,12 +1993,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Pair4_T2048_TargetAfterInit()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Fill(S);
@@ -2458,12 +2006,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Pair4_T2048_SourceAfterGetAndModify()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         StoreSrc();
@@ -2480,12 +2022,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Pair4_T2048_SourceInOnInsert()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(0, 4, 0);
@@ -2501,12 +2037,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Pair4_T2048_SourceInOnInsertInline()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(1, 4, 0);
@@ -2522,12 +2052,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Pair5_Live_TargetAfterInit()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Fill(S);
@@ -2541,12 +2065,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Pair5_Live_SourceAfterGetAndModify()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         StoreSrc();
@@ -2563,12 +2081,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Pair5_Live_SourceInOnInsert()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(0, 5, 0);
@@ -2584,12 +2096,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Pair5_Live_SourceInOnInsertInline()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(1, 5, 0);
@@ -2605,12 +2111,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Pair6_Rem_TargetAfterInit()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Fill(S);
@@ -2624,12 +2124,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Pair6_Rem_SourceAfterGetAndModify()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         StoreSrc();
@@ -2646,12 +2140,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Pair6_Rem_SourceInOnInsert()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(0, 6, 0);
@@ -2667,12 +2155,6 @@ codeunit 65060 "REC TRS State Tests"
     procedure Pair6_Rem_SourceInOnInsertInline()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
-        Cust: Record Customer;
     begin
         Initialize();
         Mode.SetAll(1, 6, 0);
@@ -2687,12 +2169,6 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Real_CustomerInsertWithTrigger_ContactCreated()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
         Cust: Record Customer;
     begin
         Initialize();
@@ -2709,12 +2185,6 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Real_CustomerAfterGetAndModify_ContactAfterInit()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
         Cust: Record Customer;
     begin
         Initialize();
@@ -2734,12 +2204,6 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Real_CustomerBuilt_ContactAfterInit()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
         Cust: Record Customer;
     begin
         Initialize();
@@ -2753,12 +2217,6 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Real_CustomerInsertWithTrigger_TwoInARow()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        O2: Record "REC TRS Main Tgt";
         Cust: Record Customer;
     begin
         Initialize();
@@ -3333,16 +2791,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Both_SourceStored_TargetStored_Seeded()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -3362,16 +2811,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Both_SourceStored_TargetTemporary_Seeded()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
         TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -3392,17 +2832,8 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Both_SourceTemporary_TargetStored_Seeded()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
         ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -3421,17 +2852,8 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Both_SourceTemporary_TargetTemporary_Seeded()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
         ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
         TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -3453,16 +2875,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Arguments_TrueTrue_TargetAfterInit_SourceAfterGet()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -3481,16 +2894,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Arguments_False_TargetAfterInit_SourceAfterGetAndModify()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -3511,16 +2915,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure ByValue_Source_Built()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -3542,16 +2937,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure ByValue_Source_AfterGet()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -3574,16 +2960,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure ByValue_Target_Built()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -3605,16 +2982,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure ByValue_Target_AfterGet()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -3637,16 +3005,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure ByValue_Both_Built()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -3668,16 +3027,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure ByValue_Both_AfterGet()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -3699,17 +3049,8 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure TargetFrame_Procedure_SourceBuilt_Seeded()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
         FS: Record "REC TRS Frm Src";
         FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -3726,17 +3067,8 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure TargetFrame_Procedure_SourceAfterGet_Seeded()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
         FS: Record "REC TRS Frm Src";
         FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -3754,16 +3086,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure TargetFrame_OnInsert_SourceAfterGetInTrigger_Seeded()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
         FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
         FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
@@ -3783,16 +3106,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure TargetFrame_OnModify_SourceAfterGetInTrigger_Seeded()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
         FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
         FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
@@ -3813,16 +3127,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure TargetFrame_OnValidate_SourceAfterGetInTrigger_Seeded()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
         FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
         FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
@@ -3842,16 +3147,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure SourceFrame_OnModify_Rec()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
         FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
         FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
@@ -3872,16 +3168,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure SourceFrame_OnModify_xRec()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
         FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
         FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
@@ -3902,16 +3189,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure SourceFrame_OnDelete_Rec()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
         FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
         FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
@@ -3932,16 +3210,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure SourceFrame_OnRename_Rec()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
         FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
         FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
@@ -3962,16 +3231,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure SourceFrame_OnRename_xRec()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
         FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
         FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
@@ -3992,16 +3252,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure SourceFrame_OnValidate_Rec()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
         FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
         FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
@@ -4022,17 +3273,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Enum_Fixed_Live_SourceBuilt_TargetAfterInit()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
         ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -4047,17 +3288,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Enum_Fixed_Live_SourceAfterGetAndModify()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
         ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -4075,17 +3306,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Enum_Fixed_Removed_SourceBuilt_TargetAfterInit()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
         ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -4100,17 +3321,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Enum_Fixed_Removed_SourceAfterGetAndModify()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
         ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -4128,17 +3339,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Own1_OC5_TargetAfterInit()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
         OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -4153,17 +3354,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Own1_OC5_SourceAfterGetAndModify()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
         OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -4181,17 +3372,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Own1_OC5_SourceInOnInsert()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
         OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -4207,17 +3388,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Own1_OC5_SourceInOnInsertInline()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
         OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -4233,17 +3404,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Own2_OC250_TargetAfterInit()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
         OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -4258,17 +3419,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Own2_OC250_SourceAfterGetAndModify()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
         OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -4286,17 +3437,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Own2_OC250_SourceInOnInsert()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
         OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -4312,17 +3453,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Own2_OC250_SourceInOnInsertInline()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
         OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -4338,17 +3469,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Own3_OT5_TargetAfterInit()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
         OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -4363,17 +3484,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Own3_OT5_SourceAfterGetAndModify()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
         OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -4391,17 +3502,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Own3_OT5_SourceInOnInsert()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
         OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -4417,17 +3518,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Own3_OT5_SourceInOnInsertInline()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
         OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -4443,17 +3534,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Own4_OT2048_TargetAfterInit()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
         OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -4468,17 +3549,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Own4_OT2048_SourceAfterGetAndModify()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
         OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -4496,17 +3567,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Own4_OT2048_SourceInOnInsert()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
         OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -4522,17 +3583,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Own4_OT2048_SourceInOnInsertInline()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
         OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -4549,16 +3600,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Both_SourceStored_TargetStored_Unseeded()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -4575,18 +3617,6 @@ codeunit 65060 "REC TRS State Tests"
 
     [Test]
     procedure Chain_Modify_Codeunit_Unseeded()
-    var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -4602,18 +3632,6 @@ codeunit 65060 "REC TRS State Tests"
 
     [Test]
     procedure Chain_Modify_Codeunit_Seeded()
-    var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -4629,18 +3647,6 @@ codeunit 65060 "REC TRS State Tests"
 
     [Test]
     procedure Chain_Modify_Inline_Unseeded()
-    var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -4656,18 +3662,6 @@ codeunit 65060 "REC TRS State Tests"
 
     [Test]
     procedure Chain_Modify_Inline_Seeded()
-    var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -4684,17 +3678,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Real_CustomerModify_AfterInsert_Unseeded()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
         Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -4720,17 +3704,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Real_CustomerModify_AfterInsert_Seeded()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
         Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -4757,17 +3731,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Real_CustomerModify_ContactNameBlank_Unseeded()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
         Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -4793,17 +3757,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Real_CustomerModify_ContactNameBlank_Seeded()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
         Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -4830,16 +3784,6 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Page_AfterGetRecord_RecAsSource()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
         FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
@@ -4856,16 +3800,6 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Page_TestPageInvokedAction_RecAsSource()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
         FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
@@ -4974,17 +3908,8 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure SourceFrame_Procedure_SourceBuilt_Seeded()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
         FS: Record "REC TRS Frm Src";
         FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -5001,17 +3926,8 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure SourceFrame_Procedure_SourceBuilt_Unseeded()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
         FS: Record "REC TRS Frm Src";
         FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -5027,17 +3943,8 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure SourceFrame_Procedure_SourceAfterGet_Seeded()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
         FS: Record "REC TRS Frm Src";
         FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -5055,17 +3962,8 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure SourceFrame_Procedure_SourceAfterGet_Unseeded()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
         FS: Record "REC TRS Frm Src";
         FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -5082,16 +3980,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure SourceFrame_CodeunitTableNo_SourceBuilt_Seeded()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
         FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
         FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
@@ -5108,16 +3997,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure SourceFrame_CodeunitTableNo_SourceBuilt_Unseeded()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
         FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
         FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
@@ -5134,16 +4014,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure SourceFrame_CodeunitTableNo_SourceAfterGet_Seeded()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
         FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
         FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
@@ -5161,16 +4032,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure SourceFrame_CodeunitTableNo_SourceAfterGet_Unseeded()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
         FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
         FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
@@ -5188,17 +4050,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure TargetFrame_CodeunitTableNo_SourceBuilt_Seeded()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
         FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -5214,17 +4066,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure TargetFrame_CodeunitTableNo_SourceBuilt_Unseeded()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
         FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -5239,17 +4081,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure TargetFrame_CodeunitTableNo_SourceAfterGet_Seeded()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
         FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -5266,17 +4098,7 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure TargetFrame_CodeunitTableNo_SourceAfterGet_Unseeded()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
         FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -5291,18 +4113,6 @@ codeunit 65060 "REC TRS State Tests"
 
     [Test]
     procedure Page_AfterGetRecord_RecAsTarget_Seeded()
-    var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -5318,18 +4128,6 @@ codeunit 65060 "REC TRS State Tests"
 
     [Test]
     procedure Page_AfterGetRecord_RecAsTarget_Unseeded()
-    var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -5345,18 +4143,6 @@ codeunit 65060 "REC TRS State Tests"
 
     [Test]
     procedure Page_InvokedAction_RecAsTarget_Seeded()
-    var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -5372,18 +4158,6 @@ codeunit 65060 "REC TRS State Tests"
 
     [Test]
     procedure Page_InvokedAction_RecAsTarget_Unseeded()
-    var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -5401,16 +4175,7 @@ codeunit 65060 "REC TRS State Tests"
     procedure Both_SourceStored_TargetTemporary_Unseeded()
     var
         S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
-        ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
         TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -5430,17 +4195,8 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Both_SourceTemporary_TargetStored_Unseeded()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
         ST: Record "REC TRS Src" temporary;
         T: Record "REC TRS Main Tgt";
-        TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
@@ -5458,17 +4214,8 @@ codeunit 65060 "REC TRS State Tests"
     [Test]
     procedure Both_SourceTemporary_TargetTemporary_Unseeded()
     var
-        S: Record "REC TRS Src";
-        O: Record "REC TRS Src";
         ST: Record "REC TRS Src" temporary;
-        T: Record "REC TRS Main Tgt";
         TT: Record "REC TRS Main Tgt" temporary;
-        FS: Record "REC TRS Frm Src";
-        FT: Record "REC TRS Frm Tgt";
-        ES: Record "REC TRS Enum Src";
-        OS: Record "REC TRS Own Src";
-        Cust: Record Customer;
-        FrameMode: Codeunit "REC TRS Frame Mode";
     begin
         Initialize();
         Initialize2();
