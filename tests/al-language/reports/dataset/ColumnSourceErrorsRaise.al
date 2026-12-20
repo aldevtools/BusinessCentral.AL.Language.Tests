@@ -1,3 +1,49 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-object
+//   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-saveas-method
+// Scope: in-scope
+// Fixtures used: Probe Observer (69160)
+// local object: the table 92660, codeunits 92662-92664, reports 92670-92678 and the test codeunits 92665-92667 of this file (92661 is not used).
+// Probe (al-runtime issue 6924, runner pull request 11000): follow-up of ColumnSourceErrors.al, ColumnSourceErrorsMore.al,
+//   ColumnSourceErrorsArgs.al and ColumnSourceErrorsFormats.al. Those measured a few error forms. This file measures every way a call
+//   can fail that is the source of a report column, as a matrix: the same 74 raise sites for three call targets (Rep_<Site>: a
+//   procedure of the report; Tab_<Site>: a procedure of a table, called on a global Record variable of the report; Cu_<Site>: a
+//   procedure of a codeunit, called on a global Codeunit variable of the report), and the same 16 argument failures for the same
+//   three targets (Rep_Arg_<Kind>, Tab_Arg_<Kind>, Cu_Arg_<Kind>: the error is raised while an argument of the call is evaluated,
+//   one report with 16 columns per target). Every cell runs Report.SaveAs as Xml in a TryFunction, as a statement and as
+//   Ok := Report.SaveAs; Scoped_<Site> cells run the site in a procedure with ErrorBehavior(Collect).
+//   Sites: Error with a local Text, a concatenation, StrSubstNo, a literal with arguments, a global Label, Text, Text[20], Code;
+//   FieldError with a global Label, Text, Code and a local Text; TestField and FieldError with ErrorInfo (collectible or not);
+//   Error(ErrorInfo); operators and overflows in the body; Modify, Delete, Rename, FindFirst, FindSet, Get and GetBySystemId of
+//   a missing or empty row; a Validate trigger that fails; Codeunit.Run; Evaluate of Decimal, Date, Boolean and Option; TestField,
+//   FieldError and Get on a temporary record; the Id a record variable of the row table shows (see the last bullet).
+// Result (measured on BC 27.5, 28.5 and 29.0; 28.5 and 29.0 are alike; the target and the site make no difference unless said):
+//   - Every error raised inside the called procedure is wrapped: the error code is ReportSourceExpression and the text is
+//     "The SourceExpr for report control '<column>' is not valid. The following error occurred: <original text>". The row count
+//     is unchanged, as a statement the save raises, Ok := Report.SaveAs answers false and leaves the same error as the last error.
+//     The call stack facts (frames of the test codeunit, a frame of an object of the target) are in the assertions.
+//   - The wrapper does not depend on the form of the text (local, concatenated, StrSubstNo, literal arguments, global Label, Text,
+//     Text[20], Code), on ErrorInfo (collectible or not) or on a procedure with ErrorBehavior(Collect) (Scoped_ cells: a
+//     collectible error is rethrown with a frame of the target in the stack; two collected errors give "Multiple errors occurred
+//     during the operation the first of which is: ..."; a collectible error with an empty message gives a wrapper with an empty
+//     message; an Internal error gives the text with a Correlation Id).
+//   - Insert of an existing row is not wrapped: the code is DB:RecordExists and the text is the Insert text of the table.
+//     Substring(2, 5) of 'abc' raises nothing. A Code[3] parameter given a Code[20] value of length 8 raises the length error, wrapped.
+//   - Errors while an argument is evaluated (division by zero, modulus, overflow of Integer, BigInteger, Decimal, Duration, a Code
+//     value too long for a Code[3] parameter) are wrapped on BC 28 and 29. On BC 27 the operator and overflow errors are not wrapped:
+//     the code is AL:DivideByZero or AL:Overflow, the text is the error text, and Ok := Report.SaveAs raises the error instead of
+//     answering false (the keys of the test differ, see the #if BC28PLUS blocks).
+//   - The Id of a record variable of the row table that is never assigned, read inside the call: in the report that holds the
+//     procedure (Rep_), the first global variable (Setup) shows the Id of the row being processed (1), also when a table procedure
+//     is called on it (Rep_GlobalMethodIdRead); a second global of the same table (Setup2), a local variable and a temporary
+//     record show 0 (Rep_Global2IdRead, Rep_LocalIdRead, Rep_Global2MethodIdRead, Rep_TmpTestField). In the table and codeunit
+//     targets every such variable, also the global record variable of the report that the method is called on (Tab_), shows 0.
+//     TestField and TestField with a value show this Id in their text ("...in RCE Row: Id=1." for Rep_TfPlain, Id=0 for Tab_TfPlain
+//     and Cu_TfPlain). The probe passes no record anywhere (no value, var or Init is involved); every variable is read as declared.
+//     Why the first global of the report is bound to the row is not measured; this is the answer for these shapes only.
+// Not measured: a second company, an error raised only on a later row, report
+//   extensions, layouts other than none, formats other than Xml (ColumnSourceErrorsFormats.al).
+// BC versions: 27-29
+
 table 92660 "RCE Row"
 {
     DataClassification = SystemMetadata;
@@ -46,12 +92,18 @@ table 92660 "RCE Row"
         key(PK; Id) { Clustered = true; }
     }
 
+    procedure RaiseId()
+    begin
+        Error('Method Id %1', Rec.Id);
+    end;
+
     var
         GText: Text;
         GText20: Text[20];
         GCode: Code[20];
         GLabel: Label 'Global label %1', Comment = '%1 = number';
         GLabel2: Label 'must be set from a label';
+        Setup2: Record "RCE Row";
 
     procedure TakeInt(N: Integer): Text
     begin
@@ -433,6 +485,34 @@ table 92660 "RCE Row"
                 begin
                     TmpRec.Get(999);
                 end;
+            68:
+                begin
+                    Error('Global Id %1', Rec.Id);
+                end;
+            69:
+                begin
+                    Error('Second global Id %1', Setup2.Id);
+                end;
+            70:
+                begin
+                    Error('Local Id %1', Other.Id);
+                end;
+            71:
+                begin
+                    Other.TestField("Report Id");
+                end;
+            72:
+                begin
+                    Rec.RaiseId();
+                end;
+            73:
+                begin
+                    Setup2.RaiseId();
+                end;
+            74:
+                begin
+                    Setup2.TestField("Report Id");
+                end;
         end;
         exit('Value ' + Format(No));
     end;
@@ -467,6 +547,7 @@ codeunit 92663 "RCE Meth"
         GCode: Code[20];
         GLabel: Label 'Global label %1', Comment = '%1 = number';
         GLabel2: Label 'must be set from a label';
+        Setup2: Record "RCE Row";
 
     procedure Plain(Mode: Integer; No: Integer): Text
     var
@@ -822,6 +903,34 @@ codeunit 92663 "RCE Meth"
             67:
                 begin
                     TmpRec.Get(999);
+                end;
+            68:
+                begin
+                    Error('Global Id %1', Setup.Id);
+                end;
+            69:
+                begin
+                    Error('Second global Id %1', Setup2.Id);
+                end;
+            70:
+                begin
+                    Error('Local Id %1', Other.Id);
+                end;
+            71:
+                begin
+                    Other.TestField("Report Id");
+                end;
+            72:
+                begin
+                    Setup.RaiseId();
+                end;
+            73:
+                begin
+                    Setup2.RaiseId();
+                end;
+            74:
+                begin
+                    Setup2.TestField("Report Id");
                 end;
         end;
         exit('Value ' + Format(No));
@@ -881,6 +990,7 @@ report 92670 "RCE Rep Plain"
         GCode: Code[20];
         GLabel: Label 'Global label %1', Comment = '%1 = number';
         GLabel2: Label 'must be set from a label';
+        Setup2: Record "RCE Row";
 
 
     procedure TakeInt(N: Integer): Text
@@ -1262,6 +1372,34 @@ report 92670 "RCE Rep Plain"
             67:
                 begin
                     TmpRec.Get(999);
+                end;
+            68:
+                begin
+                    Error('Global Id %1', Setup.Id);
+                end;
+            69:
+                begin
+                    Error('Second global Id %1', Setup2.Id);
+                end;
+            70:
+                begin
+                    Error('Local Id %1', Other.Id);
+                end;
+            71:
+                begin
+                    Other.TestField("Report Id");
+                end;
+            72:
+                begin
+                    Setup.RaiseId();
+                end;
+            73:
+                begin
+                    Setup2.RaiseId();
+                end;
+            74:
+                begin
+                    Setup2.TestField("Report Id");
                 end;
         end;
         exit('Value ' + Format(No));
@@ -1294,6 +1432,7 @@ report 92671 "RCE Rep Scoped"
         GCode: Code[20];
         GLabel: Label 'Global label %1', Comment = '%1 = number';
         GLabel2: Label 'must be set from a label';
+        Setup2: Record "RCE Row";
 
 
     procedure TakeInt(N: Integer): Text
@@ -1675,6 +1814,34 @@ report 92671 "RCE Rep Scoped"
             67:
                 begin
                     TmpRec.Get(999);
+                end;
+            68:
+                begin
+                    Error('Global Id %1', Setup.Id);
+                end;
+            69:
+                begin
+                    Error('Second global Id %1', Setup2.Id);
+                end;
+            70:
+                begin
+                    Error('Local Id %1', Other.Id);
+                end;
+            71:
+                begin
+                    Other.TestField("Report Id");
+                end;
+            72:
+                begin
+                    Setup.RaiseId();
+                end;
+            73:
+                begin
+                    Setup2.RaiseId();
+                end;
+            74:
+                begin
+                    Setup2.TestField("Report Id");
                 end;
         end;
         exit('Value ' + Format(No));
@@ -1722,6 +1889,7 @@ report 92672 "RCE Rep Args"
         GCode: Code[20];
         GLabel: Label 'Global label %1', Comment = '%1 = number';
         GLabel2: Label 'must be set from a label';
+        Setup2: Record "RCE Row";
 
 
     procedure TakeInt(N: Integer): Text
@@ -2054,7 +2222,13 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: a column whose source is a call of a procedure of the report and raises nothing writes its value (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the columns, the row count and the last error are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 0, false);
-        Observer.Finish();
+        Observer.Expect('stmt|columns', '[<Column name="Val">Value 1</Column>]');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('ok|columns', '[<Column name="Val">Value 1</Column>]');
+        Observer.Expect('ok|last|text', '');
+        Observer.Expect('ok|last|code', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2062,7 +2236,13 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: all arguments of a call of a procedure of the report that is the source of 16 columns evaluate without an error: the columns are the observed ones.
     begin
         Run(Report::"RCE Rep Args", 0, true);
-        Observer.Finish();
+        Observer.Expect('stmt|columns', '[<Column name="IntDiv">I7</Column>][<Column name="IntMod">I0</Column>][<Column name="DecSlash">D5</Column>][<Column name="DecDiv">I5</Column>][<Column name="IntDivDecZero">I7</Column>][<Column name="BigDiv">B5</Column>][<Column name="BigMod">B0</Column>][<Column name="DurSlash">U5 seconds</Column>][<Column name="DurDiv">I5000</Column>][<Column name="DurMod">I0</Column>][<Column name="IntOverflow">I2147483647</Column>][<Column name="IntMinDiv">I-2147483648</Column>][<Column name="IntMinMod">I0</Column>][<Column name="DecOverflow">D100,000,000,000,000</Column>][<Column name="BigOverflow">B9223372036854775807</Column>][<Column name="CodeLen">CAB</Column>]');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('ok|columns', '[<Column name="IntDiv">I7</Column>][<Column name="IntMod">I0</Column>][<Column name="DecSlash">D5</Column>][<Column name="DecDiv">I5</Column>][<Column name="IntDivDecZero">I7</Column>][<Column name="BigDiv">B5</Column>][<Column name="BigMod">B0</Column>][<Column name="DurSlash">U5 seconds</Column>][<Column name="DurDiv">I5000</Column>][<Column name="DurMod">I0</Column>][<Column name="IntOverflow">I2147483647</Column>][<Column name="IntMinDiv">I-2147483648</Column>][<Column name="IntMinMod">I0</Column>][<Column name="DecOverflow">D100,000,000,000,000</Column>][<Column name="BigOverflow">B9223372036854775807</Column>][<Column name="CodeLen">CAB</Column>]');
+        Observer.Expect('ok|last|text', '');
+        Observer.Expect('ok|last|code', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2070,7 +2250,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Error of a local Text variable, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 1, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Local text failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Local text failure');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2078,7 +2266,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Error of a concatenation, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 2, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Concat 1');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Concat 1');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2086,7 +2282,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Error of StrSubstNo, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 3, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Subst 1');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Subst 1');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2094,7 +2298,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Error of a literal with two substitution values, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 4, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal 1 and x');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal 1 and x');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2102,7 +2314,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Error of a global Label with a substitution value, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 5, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global label 1');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global label 1');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2110,7 +2330,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Error of a global Text, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 6, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global text failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global text failure');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2118,7 +2346,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Error of a global Text with a substitution value, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 7, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global text 1');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global text 1');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2126,7 +2362,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Error of a global Text[20], raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 8, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global text twenty');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global text twenty');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2134,7 +2378,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Error of a global Code, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 9, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: GLOBALCODE');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: GLOBALCODE');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2142,7 +2394,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Error of a global Code with a substitution value, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 10, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: CODE 1');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: CODE 1');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2150,7 +2410,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: FieldError(Field, <global Label>), raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 11, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be set from a label in RCE Row Id=''1''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be set from a label in RCE Row Id=''1''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2158,7 +2426,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: FieldError(Field, <global Text>), raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 12, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be set globally in RCE Row Id=''1''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be set globally in RCE Row Id=''1''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2166,7 +2442,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: FieldError(Field, <global Code>), raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 13, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id MUSTBESET in RCE Row Id=''1''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id MUSTBESET in RCE Row Id=''1''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2174,7 +2458,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: FieldError(Field, <local Text>), raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 14, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be set locally in RCE Row Id=''1''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be set locally in RCE Row Id=''1''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2182,7 +2474,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: TestField(Field, ErrorInfo) with a not collectible ErrorInfo with a Message, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 15, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=1. It cannot be zero or empty.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=1. It cannot be zero or empty.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2190,7 +2490,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: TestField(Field, ErrorInfo) with a collectible ErrorInfo with a Message, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 16, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=1. It cannot be zero or empty.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=1. It cannot be zero or empty.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2198,7 +2506,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: TestField(Field, Value, ErrorInfo) with a not collectible ErrorInfo with a Message, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 17, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be equal to ''5''  in RCE Row: Id=1. Current value is ''0''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be equal to ''5''  in RCE Row: Id=1. Current value is ''0''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2206,7 +2522,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: TestField(Field, Value, ErrorInfo) with a collectible ErrorInfo with a Message, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 18, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be equal to ''5''  in RCE Row: Id=1. Current value is ''0''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be equal to ''5''  in RCE Row: Id=1. Current value is ''0''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2214,7 +2538,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: FieldError(Field, ErrorInfo) with a not collectible ErrorInfo with a Message, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 19, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id Info message in RCE Row Id=''1''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id Info message in RCE Row Id=''1''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2222,7 +2554,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: FieldError(Field, ErrorInfo) with a collectible ErrorInfo with a Message, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 20, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id Info message in RCE Row Id=''1''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id Info message in RCE Row Id=''1''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2230,7 +2570,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Error(ErrorInfo) with a Message, not collectible, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 21, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2238,7 +2586,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Error(ErrorInfo) with a Message, collectible, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 22, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2246,7 +2602,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: two collectible Error(ErrorInfo) with a Message, one after the other, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 23, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2254,7 +2618,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Error(ErrorInfo) collectible with no Message, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 24, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException'' was thrown.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException'' was thrown.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2262,7 +2634,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: a collectible Error(ErrorInfo) with a Message, then a plain Error, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 25, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2270,7 +2650,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Error(ErrorInfo) of ErrorType Internal with a Message, not collectible, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 26, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: An error has occurred. If the error persists, please contact your system administrator.\Correlation ID: x');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: An error has occurred. If the error persists, please contact your system administrator.\Correlation ID: x');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2278,7 +2666,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Error(ErrorInfo) of ErrorType Internal with a Message, collectible, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 27, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: An error has occurred. If the error persists, please contact your system administrator.\Correlation ID: x');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: An error has occurred. If the error persists, please contact your system administrator.\Correlation ID: x');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2286,7 +2682,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: a plain Error with a literal, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 28, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Plain failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Plain failure');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2294,7 +2698,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: TestField(Field), raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 29, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=1. It cannot be zero or empty.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=1. It cannot be zero or empty.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2302,7 +2714,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Get of a missing row, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 30, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2310,7 +2730,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Integer div by a zero Integer, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 31, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2318,7 +2746,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Integer mod by a zero Integer, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 32, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2326,7 +2762,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Decimal / by a zero Decimal, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 33, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2334,7 +2778,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Decimal div by a zero Decimal, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 34, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2342,7 +2794,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Integer div by a Decimal zero, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 35, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2350,7 +2810,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: BigInteger div by a zero BigInteger, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 36, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2358,7 +2826,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: BigInteger mod by a zero BigInteger, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 37, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2366,7 +2842,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Byte div by a zero Byte, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 38, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2374,7 +2858,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Byte mod by a zero Byte, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 39, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2382,7 +2874,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Char div by a zero Char, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 40, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2390,7 +2890,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Option div by a zero Integer, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 41, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2398,7 +2906,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Duration / by a zero Integer, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 42, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2406,7 +2922,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Duration div by a zero Integer, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 43, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2414,7 +2938,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Duration mod by a zero Integer, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 44, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2422,7 +2954,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Duration / by a zero Duration, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 45, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2430,7 +2970,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Integer overflow (MaxInt + 1), raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 46, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2438,7 +2986,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Integer overflow (MinInt div -1), raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 47, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2446,7 +3002,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Integer overflow (MinInt mod -1), raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 48, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2454,7 +3018,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Decimal overflow (1e18 * 1e18 * 1e18), raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 49, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Value was either too large or too small for a Decimal.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Value was either too large or too small for a Decimal.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2462,7 +3034,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: BigInteger overflow (MaxBigInt + 1), raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 50, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2470,7 +3050,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Modify of a missing row, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 51, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2478,7 +3066,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Insert of an existing row, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 52, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The record in table RCE Row already exists. Identification fields and values: Id=''1''');
+        Observer.Expect('stmt|code', 'DB:RecordExists');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The record in table RCE Row already exists. Identification fields and values: Id=''1''');
+        Observer.Expect('ok|last|code', 'DB:RecordExists');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2486,7 +3082,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Delete of a missing row, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 53, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2494,7 +3098,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Rename of a missing row, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 54, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2502,7 +3114,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: FindFirst of an empty range, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 55, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: There is no RCE Row within the filter.\\Filters: Id: 999');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: There is no RCE Row within the filter.\\Filters: Id: 999');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2510,7 +3130,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: FindSet of an empty range, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 56, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: There is no RCE Row within the filter.\\Filters: Id: 999');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: There is no RCE Row within the filter.\\Filters: Id: 999');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2518,7 +3146,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: GetBySystemId of a missing row, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 57, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: {x}');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: {x}');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2526,7 +3162,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Validate of a field whose OnValidate raises, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 58, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Validate trigger failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Validate trigger failure');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2534,7 +3178,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Codeunit.Run of a codeunit whose OnRun raises, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 59, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Run failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Run failure');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2542,7 +3194,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Evaluate of a text into a Decimal, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 60, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The value "x" can''t be evaluated into type Decimal.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The value "x" can''t be evaluated into type Decimal.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2550,7 +3210,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Evaluate of a text into a Date, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 61, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The format of the Date ''x'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The format of the Date ''x'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2558,7 +3226,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Evaluate of a text into a Boolean, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 62, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The value "x" can''t be evaluated into type Boolean.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The value "x" can''t be evaluated into type Boolean.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2566,7 +3242,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Evaluate of a text into an Option, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 63, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: ''zzz'' is not an option. The existing options are: A,B');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: ''zzz'' is not an option. The existing options are: A,B');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2574,7 +3258,13 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Substring with a count past the end, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 64, false);
-        Observer.Finish();
+        Observer.Expect('stmt|columns', '[<Column name="Val">Value 1</Column>]');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('ok|columns', '[<Column name="Val">Value 1</Column>]');
+        Observer.Expect('ok|last|text', '');
+        Observer.Expect('ok|last|code', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2582,7 +3272,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: TestField on a temporary record, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 65, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2590,7 +3288,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: FieldError on a temporary record, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 66, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be set in RCE Row Id=''0''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be set in RCE Row Id=''0''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2598,7 +3304,127 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Get of a missing row on a temporary record, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Plain", 67, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Rep_GlobalIdRead()
+    // CLAIM: Error that shows the Id of the first global record variable of the row table, never assigned, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
+    begin
+        Run(Report::"RCE Rep Plain", 68, false);
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global Id 1');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global Id 1');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Rep_Global2IdRead()
+    // CLAIM: Error that shows the Id of a second global record variable of the row table, never assigned, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
+    begin
+        Run(Report::"RCE Rep Plain", 69, false);
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Second global Id 0');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Second global Id 0');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Rep_LocalIdRead()
+    // CLAIM: Error that shows the Id of a local record variable of the row table, never assigned, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
+    begin
+        Run(Report::"RCE Rep Plain", 70, false);
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Local Id 0');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Local Id 0');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Rep_LocalTestField()
+    // CLAIM: TestField on a local record variable of the row table, never assigned, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
+    begin
+        Run(Report::"RCE Rep Plain", 71, false);
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Rep_GlobalMethodIdRead()
+    // CLAIM: Call of a table procedure that shows its Rec.Id, on the first global record variable of the row table, never assigned, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
+    begin
+        Run(Report::"RCE Rep Plain", 72, false);
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Method Id 1');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Method Id 1');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Rep_Global2MethodIdRead()
+    // CLAIM: Call of a table procedure that shows its Rec.Id, on a second global record variable of the row table, never assigned, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
+    begin
+        Run(Report::"RCE Rep Plain", 73, false);
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Method Id 0');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Method Id 0');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Rep_Global2TestField()
+    // CLAIM: TestField on a second global record variable of the row table, never assigned, raised inside a procedure of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
+    begin
+        Run(Report::"RCE Rep Plain", 74, false);
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2606,7 +3432,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Error of a global Text, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Scoped", 6, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global text failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global text failure');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2614,7 +3448,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Error of a global Code, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Scoped", 9, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: GLOBALCODE');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: GLOBALCODE');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2622,7 +3464,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: TestField(Field, ErrorInfo) with a not collectible ErrorInfo with a Message, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Scoped", 15, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=1. It cannot be zero or empty.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=1. It cannot be zero or empty.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2630,7 +3480,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: TestField(Field, ErrorInfo) with a collectible ErrorInfo with a Message, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Scoped", 16, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=Yes');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2638,7 +3496,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: TestField(Field, Value, ErrorInfo) with a not collectible ErrorInfo with a Message, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Scoped", 17, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be equal to ''5''  in RCE Row: Id=1. Current value is ''0''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be equal to ''5''  in RCE Row: Id=1. Current value is ''0''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2646,7 +3512,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: TestField(Field, Value, ErrorInfo) with a collectible ErrorInfo with a Message, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Scoped", 18, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=Yes');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2654,7 +3528,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: FieldError(Field, ErrorInfo) with a not collectible ErrorInfo with a Message, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Scoped", 19, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id Info message in RCE Row Id=''1''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id Info message in RCE Row Id=''1''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2662,7 +3544,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: FieldError(Field, ErrorInfo) with a collectible ErrorInfo with a Message, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Scoped", 20, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=Yes');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id Info message in RCE Row Id=''1''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id Info message in RCE Row Id=''1''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2670,7 +3560,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Error(ErrorInfo) with a Message, not collectible, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Scoped", 21, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2678,7 +3576,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Error(ErrorInfo) with a Message, collectible, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Scoped", 22, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=Yes');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2686,7 +3592,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: two collectible Error(ErrorInfo) with a Message, one after the other, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Scoped", 23, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=Yes');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Multiple errors occurred during the operation the first of which is: Info message. All errors can be found under ''Detailed Information''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Multiple errors occurred during the operation the first of which is: Info message. All errors can be found under ''Detailed Information''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2694,7 +3608,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Error(ErrorInfo) collectible with no Message, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Scoped", 24, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=Yes');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: ');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: ');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2702,7 +3624,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: a collectible Error(ErrorInfo) with a Message, then a plain Error, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Scoped", 25, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Plain after collected');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Plain after collected');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2710,7 +3640,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Error(ErrorInfo) of ErrorType Internal with a Message, not collectible, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Scoped", 26, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: An error has occurred. If the error persists, please contact your system administrator.\Correlation ID: x');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: An error has occurred. If the error persists, please contact your system administrator.\Correlation ID: x');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2718,7 +3656,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Error(ErrorInfo) of ErrorType Internal with a Message, collectible, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Scoped", 27, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=Yes');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: An error has occurred. If the error persists, please contact your system administrator.\Correlation ID: x');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: An error has occurred. If the error persists, please contact your system administrator.\Correlation ID: x');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2726,7 +3672,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: a plain Error with a literal, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Scoped", 28, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Plain failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Plain failure');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2734,7 +3688,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: TestField(Field), raised inside a procedure with ErrorBehavior(Collect) that is a procedure of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Scoped", 29, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=1. It cannot be zero or empty.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=1. It cannot be zero or empty.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2742,7 +3704,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Get of a missing row, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Scoped", 30, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2750,7 +3720,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Integer div by a zero Integer, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Rep Scoped", 31, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -2758,7 +3736,24 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Integer div by a zero Integer field, evaluated as an argument of the column source call of a procedure of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Rep Args", 1, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''IntDiv'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''IntDiv'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'AL:DivideByZero');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Attempted to divide by zero.');
+        Observer.Expect('ok|try|code', 'AL:DivideByZero');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -2766,7 +3761,24 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Integer mod by a zero Integer field, evaluated as an argument of the column source call of a procedure of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Rep Args", 2, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''IntMod'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''IntMod'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'AL:DivideByZero');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Attempted to divide by zero.');
+        Observer.Expect('ok|try|code', 'AL:DivideByZero');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -2774,7 +3786,24 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Decimal / by a zero Decimal field, evaluated as an argument of the column source call of a procedure of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Rep Args", 3, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''DecSlash'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''DecSlash'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'AL:DivideByZero');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Attempted to divide by zero.');
+        Observer.Expect('ok|try|code', 'AL:DivideByZero');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -2782,7 +3811,24 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Decimal div by a zero Decimal field, evaluated as an argument of the column source call of a procedure of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Rep Args", 4, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''DecDiv'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''DecDiv'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'AL:DivideByZero');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Attempted to divide by zero.');
+        Observer.Expect('ok|try|code', 'AL:DivideByZero');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -2790,7 +3836,24 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Integer div by a Decimal field holding zero, evaluated as an argument of the column source call of a procedure of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Rep Args", 5, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''IntDivDecZero'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''IntDivDecZero'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'AL:DivideByZero');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Attempted to divide by zero.');
+        Observer.Expect('ok|try|code', 'AL:DivideByZero');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -2798,7 +3861,24 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: BigInteger div by a zero BigInteger field, evaluated as an argument of the column source call of a procedure of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Rep Args", 6, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''BigDiv'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''BigDiv'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'AL:DivideByZero');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Attempted to divide by zero.');
+        Observer.Expect('ok|try|code', 'AL:DivideByZero');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -2806,7 +3886,24 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: BigInteger mod by a zero BigInteger field, evaluated as an argument of the column source call of a procedure of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Rep Args", 7, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''BigMod'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''BigMod'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'AL:DivideByZero');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Attempted to divide by zero.');
+        Observer.Expect('ok|try|code', 'AL:DivideByZero');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -2814,7 +3911,24 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Duration / by a zero Duration field, evaluated as an argument of the column source call of a procedure of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Rep Args", 8, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''DurSlash'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''DurSlash'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'AL:DivideByZero');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Attempted to divide by zero.');
+        Observer.Expect('ok|try|code', 'AL:DivideByZero');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -2822,7 +3936,24 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Duration div by a zero Duration field, evaluated as an argument of the column source call of a procedure of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Rep Args", 9, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''DurDiv'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''DurDiv'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'AL:DivideByZero');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Attempted to divide by zero.');
+        Observer.Expect('ok|try|code', 'AL:DivideByZero');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -2830,7 +3961,24 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Duration mod by a zero Duration field, evaluated as an argument of the column source call of a procedure of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Rep Args", 10, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''DurMod'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''DurMod'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'AL:DivideByZero');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Attempted to divide by zero.');
+        Observer.Expect('ok|try|code', 'AL:DivideByZero');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -2838,7 +3986,24 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Integer overflow (MaxInt + 1), evaluated as an argument of the column source call of a procedure of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Rep Args", 11, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''IntOverflow'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''IntOverflow'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'AL:Overflow');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|try|code', 'AL:Overflow');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -2846,7 +4011,24 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Integer overflow (MinInt div -1), evaluated as an argument of the column source call of a procedure of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Rep Args", 12, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''IntMinDiv'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''IntMinDiv'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'AL:Overflow');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|try|code', 'AL:Overflow');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -2854,7 +4036,24 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Integer overflow (MinInt mod -1), evaluated as an argument of the column source call of a procedure of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Rep Args", 13, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''IntMinMod'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''IntMinMod'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'AL:Overflow');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|try|code', 'AL:Overflow');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -2862,7 +4061,24 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: Decimal overflow, evaluated as an argument of the column source call of a procedure of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Rep Args", 14, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''DecOverflow'' is not valid. The following error occurred: Value was either too large or too small for a Decimal.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''DecOverflow'' is not valid. The following error occurred: Value was either too large or too small for a Decimal.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Value was either too large or too small for a Decimal.');
+        Observer.Expect('stmt|code', 'AL:Overflow');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Value was either too large or too small for a Decimal.');
+        Observer.Expect('ok|try|code', 'AL:Overflow');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -2870,7 +4086,24 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: BigInteger overflow (MaxBigInt + 1), evaluated as an argument of the column source call of a procedure of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Rep Args", 15, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''BigOverflow'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''BigOverflow'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'AL:Overflow');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|try|code', 'AL:Overflow');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -2878,7 +4111,15 @@ codeunit 92665 "LT ColErrRaise Rep"
     // CLAIM: a Code[20] value longer than the Code[3] parameter, evaluated as an argument of the column source call of a procedure of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Rep Args", 16, true);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''CodeLen'' is not valid. The following error occurred: The length of the string is 8, but it must be less than or equal to 3 characters. Value: ABCDEFGH');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''CodeLen'' is not valid. The following error occurred: The length of the string is 8, but it must be less than or equal to 3 characters. Value: ABCDEFGH');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 }
 
@@ -3051,7 +4292,13 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: a column whose source is a call of a procedure of a table (a global Record variable of the report) and raises nothing writes its value (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the columns, the row count and the last error are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 0, false);
-        Observer.Finish();
+        Observer.Expect('stmt|columns', '[<Column name="Val">Value 1</Column>]');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('ok|columns', '[<Column name="Val">Value 1</Column>]');
+        Observer.Expect('ok|last|text', '');
+        Observer.Expect('ok|last|code', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3059,7 +4306,13 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: all arguments of a call of a procedure of a table (a global Record variable of the report) that is the source of 16 columns evaluate without an error: the columns are the observed ones.
     begin
         Run(Report::"RCE Tab Args", 0, true);
-        Observer.Finish();
+        Observer.Expect('stmt|columns', '[<Column name="IntDiv">I7</Column>][<Column name="IntMod">I0</Column>][<Column name="DecSlash">D5</Column>][<Column name="DecDiv">I5</Column>][<Column name="IntDivDecZero">I7</Column>][<Column name="BigDiv">B5</Column>][<Column name="BigMod">B0</Column>][<Column name="DurSlash">U5 seconds</Column>][<Column name="DurDiv">I5000</Column>][<Column name="DurMod">I0</Column>][<Column name="IntOverflow">I2147483647</Column>][<Column name="IntMinDiv">I-2147483648</Column>][<Column name="IntMinMod">I0</Column>][<Column name="DecOverflow">D100,000,000,000,000</Column>][<Column name="BigOverflow">B9223372036854775807</Column>][<Column name="CodeLen">CAB</Column>]');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('ok|columns', '[<Column name="IntDiv">I7</Column>][<Column name="IntMod">I0</Column>][<Column name="DecSlash">D5</Column>][<Column name="DecDiv">I5</Column>][<Column name="IntDivDecZero">I7</Column>][<Column name="BigDiv">B5</Column>][<Column name="BigMod">B0</Column>][<Column name="DurSlash">U5 seconds</Column>][<Column name="DurDiv">I5000</Column>][<Column name="DurMod">I0</Column>][<Column name="IntOverflow">I2147483647</Column>][<Column name="IntMinDiv">I-2147483648</Column>][<Column name="IntMinMod">I0</Column>][<Column name="DecOverflow">D100,000,000,000,000</Column>][<Column name="BigOverflow">B9223372036854775807</Column>][<Column name="CodeLen">CAB</Column>]');
+        Observer.Expect('ok|last|text', '');
+        Observer.Expect('ok|last|code', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3067,7 +4320,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Error of a local Text variable, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 1, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Local text failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Local text failure');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3075,7 +4336,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Error of a concatenation, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 2, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Concat 1');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Concat 1');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3083,7 +4352,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Error of StrSubstNo, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 3, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Subst 1');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Subst 1');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3091,7 +4368,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Error of a literal with two substitution values, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 4, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal 1 and x');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal 1 and x');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3099,7 +4384,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Error of a global Label with a substitution value, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 5, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global label 1');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global label 1');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3107,7 +4400,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Error of a global Text, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 6, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global text failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global text failure');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3115,7 +4416,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Error of a global Text with a substitution value, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 7, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global text 1');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global text 1');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3123,7 +4432,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Error of a global Text[20], raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 8, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global text twenty');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global text twenty');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3131,7 +4448,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Error of a global Code, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 9, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: GLOBALCODE');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: GLOBALCODE');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3139,7 +4464,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Error of a global Code with a substitution value, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 10, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: CODE 1');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: CODE 1');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3147,7 +4480,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: FieldError(Field, <global Label>), raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 11, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be set from a label in RCE Row Id=''0''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be set from a label in RCE Row Id=''0''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3155,7 +4496,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: FieldError(Field, <global Text>), raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 12, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be set globally in RCE Row Id=''0''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be set globally in RCE Row Id=''0''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3163,7 +4512,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: FieldError(Field, <global Code>), raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 13, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id MUSTBESET in RCE Row Id=''0''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id MUSTBESET in RCE Row Id=''0''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3171,7 +4528,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: FieldError(Field, <local Text>), raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 14, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be set locally in RCE Row Id=''0''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be set locally in RCE Row Id=''0''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3179,7 +4544,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: TestField(Field, ErrorInfo) with a not collectible ErrorInfo with a Message, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 15, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3187,7 +4560,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: TestField(Field, ErrorInfo) with a collectible ErrorInfo with a Message, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 16, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3195,7 +4576,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: TestField(Field, Value, ErrorInfo) with a not collectible ErrorInfo with a Message, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 17, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be equal to ''5''  in RCE Row: Id=0. Current value is ''0''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be equal to ''5''  in RCE Row: Id=0. Current value is ''0''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3203,7 +4592,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: TestField(Field, Value, ErrorInfo) with a collectible ErrorInfo with a Message, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 18, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be equal to ''5''  in RCE Row: Id=0. Current value is ''0''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be equal to ''5''  in RCE Row: Id=0. Current value is ''0''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3211,7 +4608,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: FieldError(Field, ErrorInfo) with a not collectible ErrorInfo with a Message, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 19, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id Info message in RCE Row Id=''0''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id Info message in RCE Row Id=''0''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3219,7 +4624,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: FieldError(Field, ErrorInfo) with a collectible ErrorInfo with a Message, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 20, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id Info message in RCE Row Id=''0''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id Info message in RCE Row Id=''0''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3227,7 +4640,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Error(ErrorInfo) with a Message, not collectible, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 21, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3235,7 +4656,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Error(ErrorInfo) with a Message, collectible, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 22, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3243,7 +4672,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: two collectible Error(ErrorInfo) with a Message, one after the other, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 23, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3251,7 +4688,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Error(ErrorInfo) collectible with no Message, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 24, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException'' was thrown.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException'' was thrown.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3259,7 +4704,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: a collectible Error(ErrorInfo) with a Message, then a plain Error, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 25, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3267,7 +4720,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Error(ErrorInfo) of ErrorType Internal with a Message, not collectible, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 26, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: An error has occurred. If the error persists, please contact your system administrator.\Correlation ID: x');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: An error has occurred. If the error persists, please contact your system administrator.\Correlation ID: x');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3275,7 +4736,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Error(ErrorInfo) of ErrorType Internal with a Message, collectible, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 27, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: An error has occurred. If the error persists, please contact your system administrator.\Correlation ID: x');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: An error has occurred. If the error persists, please contact your system administrator.\Correlation ID: x');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3283,7 +4752,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: a plain Error with a literal, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 28, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Plain failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Plain failure');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3291,7 +4768,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: TestField(Field), raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 29, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3299,7 +4784,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Get of a missing row, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 30, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3307,7 +4800,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Integer div by a zero Integer, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 31, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3315,7 +4816,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Integer mod by a zero Integer, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 32, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3323,7 +4832,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Decimal / by a zero Decimal, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 33, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3331,7 +4848,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Decimal div by a zero Decimal, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 34, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3339,7 +4864,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Integer div by a Decimal zero, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 35, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3347,7 +4880,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: BigInteger div by a zero BigInteger, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 36, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3355,7 +4896,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: BigInteger mod by a zero BigInteger, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 37, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3363,7 +4912,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Byte div by a zero Byte, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 38, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3371,7 +4928,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Byte mod by a zero Byte, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 39, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3379,7 +4944,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Char div by a zero Char, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 40, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3387,7 +4960,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Option div by a zero Integer, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 41, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3395,7 +4976,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Duration / by a zero Integer, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 42, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3403,7 +4992,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Duration div by a zero Integer, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 43, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3411,7 +5008,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Duration mod by a zero Integer, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 44, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3419,7 +5024,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Duration / by a zero Duration, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 45, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3427,7 +5040,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Integer overflow (MaxInt + 1), raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 46, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3435,7 +5056,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Integer overflow (MinInt div -1), raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 47, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3443,7 +5072,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Integer overflow (MinInt mod -1), raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 48, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3451,7 +5088,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Decimal overflow (1e18 * 1e18 * 1e18), raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 49, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Value was either too large or too small for a Decimal.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Value was either too large or too small for a Decimal.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3459,7 +5104,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: BigInteger overflow (MaxBigInt + 1), raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 50, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3467,7 +5120,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Modify of a missing row, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 51, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3475,7 +5136,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Insert of an existing row, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 52, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The record in table RCE Row already exists. Identification fields and values: Id=''1''');
+        Observer.Expect('stmt|code', 'DB:RecordExists');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The record in table RCE Row already exists. Identification fields and values: Id=''1''');
+        Observer.Expect('ok|last|code', 'DB:RecordExists');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3483,7 +5152,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Delete of a missing row, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 53, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3491,7 +5168,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Rename of a missing row, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 54, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3499,7 +5184,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: FindFirst of an empty range, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 55, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: There is no RCE Row within the filter.\\Filters: Id: 999');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: There is no RCE Row within the filter.\\Filters: Id: 999');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3507,7 +5200,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: FindSet of an empty range, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 56, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: There is no RCE Row within the filter.\\Filters: Id: 999');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: There is no RCE Row within the filter.\\Filters: Id: 999');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3515,7 +5216,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: GetBySystemId of a missing row, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 57, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: {x}');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: {x}');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3523,7 +5232,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Validate of a field whose OnValidate raises, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 58, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Validate trigger failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Validate trigger failure');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3531,7 +5248,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Codeunit.Run of a codeunit whose OnRun raises, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 59, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Run failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Run failure');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3539,7 +5264,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Evaluate of a text into a Decimal, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 60, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The value "x" can''t be evaluated into type Decimal.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The value "x" can''t be evaluated into type Decimal.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3547,7 +5280,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Evaluate of a text into a Date, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 61, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The format of the Date ''x'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The format of the Date ''x'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3555,7 +5296,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Evaluate of a text into a Boolean, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 62, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The value "x" can''t be evaluated into type Boolean.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The value "x" can''t be evaluated into type Boolean.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3563,7 +5312,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Evaluate of a text into an Option, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 63, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: ''zzz'' is not an option. The existing options are: A,B');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: ''zzz'' is not an option. The existing options are: A,B');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3571,7 +5328,13 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Substring with a count past the end, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 64, false);
-        Observer.Finish();
+        Observer.Expect('stmt|columns', '[<Column name="Val">Value 1</Column>]');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('ok|columns', '[<Column name="Val">Value 1</Column>]');
+        Observer.Expect('ok|last|text', '');
+        Observer.Expect('ok|last|code', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3579,7 +5342,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: TestField on a temporary record, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 65, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3587,7 +5358,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: FieldError on a temporary record, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 66, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be set in RCE Row Id=''0''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be set in RCE Row Id=''0''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3595,7 +5374,127 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Get of a missing row on a temporary record, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Plain", 67, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Tab_GlobalIdRead()
+    // CLAIM: Error that shows the Id of the first global record variable of the row table, never assigned, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
+    begin
+        Run(Report::"RCE Tab Plain", 68, false);
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global Id 0');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global Id 0');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Tab_Global2IdRead()
+    // CLAIM: Error that shows the Id of a second global record variable of the row table, never assigned, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
+    begin
+        Run(Report::"RCE Tab Plain", 69, false);
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Second global Id 0');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Second global Id 0');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Tab_LocalIdRead()
+    // CLAIM: Error that shows the Id of a local record variable of the row table, never assigned, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
+    begin
+        Run(Report::"RCE Tab Plain", 70, false);
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Local Id 0');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Local Id 0');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Tab_LocalTestField()
+    // CLAIM: TestField on a local record variable of the row table, never assigned, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
+    begin
+        Run(Report::"RCE Tab Plain", 71, false);
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Tab_GlobalMethodIdRead()
+    // CLAIM: Call of a table procedure that shows its Rec.Id, on the first global record variable of the row table, never assigned, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
+    begin
+        Run(Report::"RCE Tab Plain", 72, false);
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Method Id 0');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Method Id 0');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Tab_Global2MethodIdRead()
+    // CLAIM: Call of a table procedure that shows its Rec.Id, on a second global record variable of the row table, never assigned, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
+    begin
+        Run(Report::"RCE Tab Plain", 73, false);
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Method Id 0');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Method Id 0');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Tab_Global2TestField()
+    // CLAIM: TestField on a second global record variable of the row table, never assigned, raised inside a procedure of a table (a global Record variable of the report) that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
+    begin
+        Run(Report::"RCE Tab Plain", 74, false);
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3603,7 +5502,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Error of a global Text, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a table (a global Record variable of the report) and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Scoped", 6, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global text failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global text failure');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3611,7 +5518,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Error of a global Code, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a table (a global Record variable of the report) and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Scoped", 9, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: GLOBALCODE');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: GLOBALCODE');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3619,7 +5534,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: TestField(Field, ErrorInfo) with a not collectible ErrorInfo with a Message, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a table (a global Record variable of the report) and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Scoped", 15, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3627,7 +5550,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: TestField(Field, ErrorInfo) with a collectible ErrorInfo with a Message, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a table (a global Record variable of the report) and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Scoped", 16, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=Yes');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3635,7 +5566,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: TestField(Field, Value, ErrorInfo) with a not collectible ErrorInfo with a Message, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a table (a global Record variable of the report) and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Scoped", 17, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be equal to ''5''  in RCE Row: Id=0. Current value is ''0''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be equal to ''5''  in RCE Row: Id=0. Current value is ''0''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3643,7 +5582,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: TestField(Field, Value, ErrorInfo) with a collectible ErrorInfo with a Message, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a table (a global Record variable of the report) and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Scoped", 18, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=Yes');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3651,7 +5598,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: FieldError(Field, ErrorInfo) with a not collectible ErrorInfo with a Message, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a table (a global Record variable of the report) and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Scoped", 19, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id Info message in RCE Row Id=''0''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id Info message in RCE Row Id=''0''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3659,7 +5614,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: FieldError(Field, ErrorInfo) with a collectible ErrorInfo with a Message, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a table (a global Record variable of the report) and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Scoped", 20, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=Yes');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id Info message in RCE Row Id=''0''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id Info message in RCE Row Id=''0''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3667,7 +5630,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Error(ErrorInfo) with a Message, not collectible, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a table (a global Record variable of the report) and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Scoped", 21, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3675,7 +5646,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Error(ErrorInfo) with a Message, collectible, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a table (a global Record variable of the report) and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Scoped", 22, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=Yes');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3683,7 +5662,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: two collectible Error(ErrorInfo) with a Message, one after the other, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a table (a global Record variable of the report) and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Scoped", 23, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=Yes');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Multiple errors occurred during the operation the first of which is: Info message. All errors can be found under ''Detailed Information''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Multiple errors occurred during the operation the first of which is: Info message. All errors can be found under ''Detailed Information''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3691,7 +5678,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Error(ErrorInfo) collectible with no Message, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a table (a global Record variable of the report) and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Scoped", 24, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=Yes');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: ');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: ');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3699,7 +5694,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: a collectible Error(ErrorInfo) with a Message, then a plain Error, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a table (a global Record variable of the report) and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Scoped", 25, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Plain after collected');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Plain after collected');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3707,7 +5710,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Error(ErrorInfo) of ErrorType Internal with a Message, not collectible, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a table (a global Record variable of the report) and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Scoped", 26, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: An error has occurred. If the error persists, please contact your system administrator.\Correlation ID: x');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: An error has occurred. If the error persists, please contact your system administrator.\Correlation ID: x');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3715,7 +5726,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Error(ErrorInfo) of ErrorType Internal with a Message, collectible, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a table (a global Record variable of the report) and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Scoped", 27, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=Yes');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: An error has occurred. If the error persists, please contact your system administrator.\Correlation ID: x');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: An error has occurred. If the error persists, please contact your system administrator.\Correlation ID: x');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3723,7 +5742,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: a plain Error with a literal, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a table (a global Record variable of the report) and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Scoped", 28, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Plain failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Plain failure');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3731,7 +5758,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: TestField(Field), raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a table (a global Record variable of the report) and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Scoped", 29, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3739,7 +5774,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Get of a missing row, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a table (a global Record variable of the report) and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Scoped", 30, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3747,7 +5790,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Integer div by a zero Integer, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a table (a global Record variable of the report) and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Tab Scoped", 31, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -3755,7 +5806,24 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Integer div by a zero Integer field, evaluated as an argument of the column source call of a procedure of a table (a global Record variable of the report) (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Tab Args", 1, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''IntDiv'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''IntDiv'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'AL:DivideByZero');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Attempted to divide by zero.');
+        Observer.Expect('ok|try|code', 'AL:DivideByZero');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -3763,7 +5831,24 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Integer mod by a zero Integer field, evaluated as an argument of the column source call of a procedure of a table (a global Record variable of the report) (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Tab Args", 2, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''IntMod'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''IntMod'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'AL:DivideByZero');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Attempted to divide by zero.');
+        Observer.Expect('ok|try|code', 'AL:DivideByZero');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -3771,7 +5856,24 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Decimal / by a zero Decimal field, evaluated as an argument of the column source call of a procedure of a table (a global Record variable of the report) (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Tab Args", 3, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''DecSlash'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''DecSlash'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'AL:DivideByZero');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Attempted to divide by zero.');
+        Observer.Expect('ok|try|code', 'AL:DivideByZero');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -3779,7 +5881,24 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Decimal div by a zero Decimal field, evaluated as an argument of the column source call of a procedure of a table (a global Record variable of the report) (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Tab Args", 4, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''DecDiv'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''DecDiv'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'AL:DivideByZero');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Attempted to divide by zero.');
+        Observer.Expect('ok|try|code', 'AL:DivideByZero');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -3787,7 +5906,24 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Integer div by a Decimal field holding zero, evaluated as an argument of the column source call of a procedure of a table (a global Record variable of the report) (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Tab Args", 5, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''IntDivDecZero'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''IntDivDecZero'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'AL:DivideByZero');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Attempted to divide by zero.');
+        Observer.Expect('ok|try|code', 'AL:DivideByZero');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -3795,7 +5931,24 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: BigInteger div by a zero BigInteger field, evaluated as an argument of the column source call of a procedure of a table (a global Record variable of the report) (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Tab Args", 6, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''BigDiv'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''BigDiv'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'AL:DivideByZero');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Attempted to divide by zero.');
+        Observer.Expect('ok|try|code', 'AL:DivideByZero');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -3803,7 +5956,24 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: BigInteger mod by a zero BigInteger field, evaluated as an argument of the column source call of a procedure of a table (a global Record variable of the report) (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Tab Args", 7, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''BigMod'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''BigMod'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'AL:DivideByZero');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Attempted to divide by zero.');
+        Observer.Expect('ok|try|code', 'AL:DivideByZero');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -3811,7 +5981,24 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Duration / by a zero Duration field, evaluated as an argument of the column source call of a procedure of a table (a global Record variable of the report) (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Tab Args", 8, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''DurSlash'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''DurSlash'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'AL:DivideByZero');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Attempted to divide by zero.');
+        Observer.Expect('ok|try|code', 'AL:DivideByZero');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -3819,7 +6006,24 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Duration div by a zero Duration field, evaluated as an argument of the column source call of a procedure of a table (a global Record variable of the report) (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Tab Args", 9, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''DurDiv'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''DurDiv'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'AL:DivideByZero');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Attempted to divide by zero.');
+        Observer.Expect('ok|try|code', 'AL:DivideByZero');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -3827,7 +6031,24 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Duration mod by a zero Duration field, evaluated as an argument of the column source call of a procedure of a table (a global Record variable of the report) (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Tab Args", 10, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''DurMod'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''DurMod'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'AL:DivideByZero');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Attempted to divide by zero.');
+        Observer.Expect('ok|try|code', 'AL:DivideByZero');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -3835,7 +6056,24 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Integer overflow (MaxInt + 1), evaluated as an argument of the column source call of a procedure of a table (a global Record variable of the report) (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Tab Args", 11, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''IntOverflow'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''IntOverflow'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'AL:Overflow');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|try|code', 'AL:Overflow');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -3843,7 +6081,24 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Integer overflow (MinInt div -1), evaluated as an argument of the column source call of a procedure of a table (a global Record variable of the report) (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Tab Args", 12, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''IntMinDiv'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''IntMinDiv'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'AL:Overflow');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|try|code', 'AL:Overflow');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -3851,7 +6106,24 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Integer overflow (MinInt mod -1), evaluated as an argument of the column source call of a procedure of a table (a global Record variable of the report) (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Tab Args", 13, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''IntMinMod'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''IntMinMod'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'AL:Overflow');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|try|code', 'AL:Overflow');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -3859,7 +6131,24 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: Decimal overflow, evaluated as an argument of the column source call of a procedure of a table (a global Record variable of the report) (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Tab Args", 14, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''DecOverflow'' is not valid. The following error occurred: Value was either too large or too small for a Decimal.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''DecOverflow'' is not valid. The following error occurred: Value was either too large or too small for a Decimal.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Value was either too large or too small for a Decimal.');
+        Observer.Expect('stmt|code', 'AL:Overflow');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Value was either too large or too small for a Decimal.');
+        Observer.Expect('ok|try|code', 'AL:Overflow');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -3867,7 +6156,24 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: BigInteger overflow (MaxBigInt + 1), evaluated as an argument of the column source call of a procedure of a table (a global Record variable of the report) (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Tab Args", 15, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''BigOverflow'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''BigOverflow'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'AL:Overflow');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|try|code', 'AL:Overflow');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -3875,7 +6181,15 @@ codeunit 92666 "LT ColErrRaise Tab"
     // CLAIM: a Code[20] value longer than the Code[3] parameter, evaluated as an argument of the column source call of a procedure of a table (a global Record variable of the report) (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Tab Args", 16, true);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''CodeLen'' is not valid. The following error occurred: The length of the string is 8, but it must be less than or equal to 3 characters. Value: ABCDEFGH');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''CodeLen'' is not valid. The following error occurred: The length of the string is 8, but it must be less than or equal to 3 characters. Value: ABCDEFGH');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 }
 
@@ -4048,7 +6362,13 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: a column whose source is a call of a procedure of a codeunit variable of the report and raises nothing writes its value (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the columns, the row count and the last error are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 0, false);
-        Observer.Finish();
+        Observer.Expect('stmt|columns', '[<Column name="Val">Value 1</Column>]');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('ok|columns', '[<Column name="Val">Value 1</Column>]');
+        Observer.Expect('ok|last|text', '');
+        Observer.Expect('ok|last|code', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4056,7 +6376,13 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: all arguments of a call of a procedure of a codeunit variable of the report that is the source of 16 columns evaluate without an error: the columns are the observed ones.
     begin
         Run(Report::"RCE Cu Args", 0, true);
-        Observer.Finish();
+        Observer.Expect('stmt|columns', '[<Column name="IntDiv">I7</Column>][<Column name="IntMod">I0</Column>][<Column name="DecSlash">D5</Column>][<Column name="DecDiv">I5</Column>][<Column name="IntDivDecZero">I7</Column>][<Column name="BigDiv">B5</Column>][<Column name="BigMod">B0</Column>][<Column name="DurSlash">U5 seconds</Column>][<Column name="DurDiv">I5000</Column>][<Column name="DurMod">I0</Column>][<Column name="IntOverflow">I2147483647</Column>][<Column name="IntMinDiv">I-2147483648</Column>][<Column name="IntMinMod">I0</Column>][<Column name="DecOverflow">D100,000,000,000,000</Column>][<Column name="BigOverflow">B9223372036854775807</Column>][<Column name="CodeLen">CAB</Column>]');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('ok|columns', '[<Column name="IntDiv">I7</Column>][<Column name="IntMod">I0</Column>][<Column name="DecSlash">D5</Column>][<Column name="DecDiv">I5</Column>][<Column name="IntDivDecZero">I7</Column>][<Column name="BigDiv">B5</Column>][<Column name="BigMod">B0</Column>][<Column name="DurSlash">U5 seconds</Column>][<Column name="DurDiv">I5000</Column>][<Column name="DurMod">I0</Column>][<Column name="IntOverflow">I2147483647</Column>][<Column name="IntMinDiv">I-2147483648</Column>][<Column name="IntMinMod">I0</Column>][<Column name="DecOverflow">D100,000,000,000,000</Column>][<Column name="BigOverflow">B9223372036854775807</Column>][<Column name="CodeLen">CAB</Column>]');
+        Observer.Expect('ok|last|text', '');
+        Observer.Expect('ok|last|code', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4064,7 +6390,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Error of a local Text variable, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 1, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Local text failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Local text failure');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4072,7 +6406,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Error of a concatenation, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 2, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Concat 1');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Concat 1');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4080,7 +6422,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Error of StrSubstNo, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 3, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Subst 1');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Subst 1');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4088,7 +6438,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Error of a literal with two substitution values, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 4, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal 1 and x');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Literal 1 and x');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4096,7 +6454,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Error of a global Label with a substitution value, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 5, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global label 1');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global label 1');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4104,7 +6470,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Error of a global Text, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 6, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global text failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global text failure');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4112,7 +6486,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Error of a global Text with a substitution value, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 7, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global text 1');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global text 1');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4120,7 +6502,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Error of a global Text[20], raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 8, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global text twenty');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global text twenty');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4128,7 +6518,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Error of a global Code, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 9, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: GLOBALCODE');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: GLOBALCODE');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4136,7 +6534,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Error of a global Code with a substitution value, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 10, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: CODE 1');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: CODE 1');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4144,7 +6550,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: FieldError(Field, <global Label>), raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 11, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be set from a label in RCE Row Id=''0''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be set from a label in RCE Row Id=''0''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4152,7 +6566,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: FieldError(Field, <global Text>), raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 12, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be set globally in RCE Row Id=''0''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be set globally in RCE Row Id=''0''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4160,7 +6582,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: FieldError(Field, <global Code>), raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 13, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id MUSTBESET in RCE Row Id=''0''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id MUSTBESET in RCE Row Id=''0''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4168,7 +6598,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: FieldError(Field, <local Text>), raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 14, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be set locally in RCE Row Id=''0''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be set locally in RCE Row Id=''0''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4176,7 +6614,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: TestField(Field, ErrorInfo) with a not collectible ErrorInfo with a Message, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 15, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4184,7 +6630,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: TestField(Field, ErrorInfo) with a collectible ErrorInfo with a Message, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 16, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4192,7 +6646,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: TestField(Field, Value, ErrorInfo) with a not collectible ErrorInfo with a Message, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 17, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be equal to ''5''  in RCE Row: Id=0. Current value is ''0''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be equal to ''5''  in RCE Row: Id=0. Current value is ''0''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4200,7 +6662,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: TestField(Field, Value, ErrorInfo) with a collectible ErrorInfo with a Message, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 18, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be equal to ''5''  in RCE Row: Id=0. Current value is ''0''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be equal to ''5''  in RCE Row: Id=0. Current value is ''0''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4208,7 +6678,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: FieldError(Field, ErrorInfo) with a not collectible ErrorInfo with a Message, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 19, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id Info message in RCE Row Id=''0''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id Info message in RCE Row Id=''0''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4216,7 +6694,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: FieldError(Field, ErrorInfo) with a collectible ErrorInfo with a Message, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 20, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id Info message in RCE Row Id=''0''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id Info message in RCE Row Id=''0''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4224,7 +6710,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Error(ErrorInfo) with a Message, not collectible, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 21, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4232,7 +6726,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Error(ErrorInfo) with a Message, collectible, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 22, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4240,7 +6742,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: two collectible Error(ErrorInfo) with a Message, one after the other, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 23, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4248,7 +6758,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Error(ErrorInfo) collectible with no Message, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 24, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException'' was thrown.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Exception of type ''Microsoft.Dynamics.Nav.Types.Exceptions.NavNCLDialogException'' was thrown.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4256,7 +6774,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: a collectible Error(ErrorInfo) with a Message, then a plain Error, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 25, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4264,7 +6790,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Error(ErrorInfo) of ErrorType Internal with a Message, not collectible, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 26, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: An error has occurred. If the error persists, please contact your system administrator.\Correlation ID: x');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: An error has occurred. If the error persists, please contact your system administrator.\Correlation ID: x');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4272,7 +6806,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Error(ErrorInfo) of ErrorType Internal with a Message, collectible, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 27, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: An error has occurred. If the error persists, please contact your system administrator.\Correlation ID: x');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: An error has occurred. If the error persists, please contact your system administrator.\Correlation ID: x');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4280,7 +6822,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: a plain Error with a literal, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 28, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Plain failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Plain failure');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4288,7 +6838,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: TestField(Field), raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 29, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4296,7 +6854,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Get of a missing row, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 30, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4304,7 +6870,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Integer div by a zero Integer, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 31, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4312,7 +6886,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Integer mod by a zero Integer, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 32, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4320,7 +6902,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Decimal / by a zero Decimal, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 33, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4328,7 +6918,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Decimal div by a zero Decimal, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 34, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4336,7 +6934,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Integer div by a Decimal zero, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 35, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4344,7 +6950,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: BigInteger div by a zero BigInteger, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 36, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4352,7 +6966,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: BigInteger mod by a zero BigInteger, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 37, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4360,7 +6982,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Byte div by a zero Byte, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 38, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4368,7 +6998,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Byte mod by a zero Byte, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 39, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4376,7 +7014,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Char div by a zero Char, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 40, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4384,7 +7030,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Option div by a zero Integer, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 41, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4392,7 +7046,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Duration / by a zero Integer, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 42, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4400,7 +7062,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Duration div by a zero Integer, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 43, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4408,7 +7078,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Duration mod by a zero Integer, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 44, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4416,7 +7094,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Duration / by a zero Duration, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 45, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4424,7 +7110,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Integer overflow (MaxInt + 1), raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 46, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4432,7 +7126,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Integer overflow (MinInt div -1), raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 47, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4440,7 +7142,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Integer overflow (MinInt mod -1), raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 48, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4448,7 +7158,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Decimal overflow (1e18 * 1e18 * 1e18), raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 49, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Value was either too large or too small for a Decimal.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Value was either too large or too small for a Decimal.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4456,7 +7174,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: BigInteger overflow (MaxBigInt + 1), raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 50, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4464,7 +7190,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Modify of a missing row, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 51, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4472,7 +7206,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Insert of an existing row, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 52, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The record in table RCE Row already exists. Identification fields and values: Id=''1''');
+        Observer.Expect('stmt|code', 'DB:RecordExists');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The record in table RCE Row already exists. Identification fields and values: Id=''1''');
+        Observer.Expect('ok|last|code', 'DB:RecordExists');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4480,7 +7222,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Delete of a missing row, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 53, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4488,7 +7238,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Rename of a missing row, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 54, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4496,7 +7254,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: FindFirst of an empty range, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 55, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: There is no RCE Row within the filter.\\Filters: Id: 999');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: There is no RCE Row within the filter.\\Filters: Id: 999');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4504,7 +7270,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: FindSet of an empty range, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 56, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: There is no RCE Row within the filter.\\Filters: Id: 999');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: There is no RCE Row within the filter.\\Filters: Id: 999');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4512,7 +7286,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: GetBySystemId of a missing row, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 57, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: {x}');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: {x}');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4520,7 +7302,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Validate of a field whose OnValidate raises, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 58, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Validate trigger failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Validate trigger failure');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4528,7 +7318,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Codeunit.Run of a codeunit whose OnRun raises, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 59, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Run failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Run failure');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4536,7 +7334,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Evaluate of a text into a Decimal, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 60, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The value "x" can''t be evaluated into type Decimal.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The value "x" can''t be evaluated into type Decimal.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4544,7 +7350,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Evaluate of a text into a Date, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 61, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The format of the Date ''x'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The format of the Date ''x'' does not match your device''s date settings.\\Make sure that the day, month, and year are in the correct order and use the correct separator (such as - or /). Alternatively, you can always use the format ''yyyy-mm-dd''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4552,7 +7366,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Evaluate of a text into a Boolean, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 62, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The value "x" can''t be evaluated into type Boolean.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The value "x" can''t be evaluated into type Boolean.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4560,7 +7382,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Evaluate of a text into an Option, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 63, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: ''zzz'' is not an option. The existing options are: A,B');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: ''zzz'' is not an option. The existing options are: A,B');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4568,7 +7398,13 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Substring with a count past the end, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 64, false);
-        Observer.Finish();
+        Observer.Expect('stmt|columns', '[<Column name="Val">Value 1</Column>]');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('ok|columns', '[<Column name="Val">Value 1</Column>]');
+        Observer.Expect('ok|last|text', '');
+        Observer.Expect('ok|last|code', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4576,7 +7412,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: TestField on a temporary record, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 65, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4584,7 +7428,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: FieldError on a temporary record, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 66, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be set in RCE Row Id=''0''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be set in RCE Row Id=''0''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4592,7 +7444,127 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Get of a missing row on a temporary record, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Plain", 67, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Cu_GlobalIdRead()
+    // CLAIM: Error that shows the Id of the first global record variable of the row table, never assigned, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
+    begin
+        Run(Report::"RCE Cu Plain", 68, false);
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global Id 0');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global Id 0');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Cu_Global2IdRead()
+    // CLAIM: Error that shows the Id of a second global record variable of the row table, never assigned, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
+    begin
+        Run(Report::"RCE Cu Plain", 69, false);
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Second global Id 0');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Second global Id 0');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Cu_LocalIdRead()
+    // CLAIM: Error that shows the Id of a local record variable of the row table, never assigned, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
+    begin
+        Run(Report::"RCE Cu Plain", 70, false);
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Local Id 0');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Local Id 0');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Cu_LocalTestField()
+    // CLAIM: TestField on a local record variable of the row table, never assigned, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
+    begin
+        Run(Report::"RCE Cu Plain", 71, false);
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Cu_GlobalMethodIdRead()
+    // CLAIM: Call of a table procedure that shows its Rec.Id, on the first global record variable of the row table, never assigned, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
+    begin
+        Run(Report::"RCE Cu Plain", 72, false);
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Method Id 0');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Method Id 0');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Cu_Global2MethodIdRead()
+    // CLAIM: Call of a table procedure that shows its Rec.Id, on a second global record variable of the row table, never assigned, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
+    begin
+        Run(Report::"RCE Cu Plain", 73, false);
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Method Id 0');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Method Id 0');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Cu_Global2TestField()
+    // CLAIM: TestField on a second global record variable of the row table, never assigned, raised inside a procedure of a codeunit variable of the report that is a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
+    begin
+        Run(Report::"RCE Cu Plain", 74, false);
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4600,7 +7572,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Error of a global Text, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a codeunit variable of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Scoped", 6, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global text failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Global text failure');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4608,7 +7588,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Error of a global Code, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a codeunit variable of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Scoped", 9, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: GLOBALCODE');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: GLOBALCODE');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4616,7 +7604,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: TestField(Field, ErrorInfo) with a not collectible ErrorInfo with a Message, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a codeunit variable of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Scoped", 15, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4624,7 +7620,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: TestField(Field, ErrorInfo) with a collectible ErrorInfo with a Message, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a codeunit variable of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Scoped", 16, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=Yes');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4632,7 +7636,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: TestField(Field, Value, ErrorInfo) with a not collectible ErrorInfo with a Message, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a codeunit variable of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Scoped", 17, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be equal to ''5''  in RCE Row: Id=0. Current value is ''0''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must be equal to ''5''  in RCE Row: Id=0. Current value is ''0''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4640,7 +7652,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: TestField(Field, Value, ErrorInfo) with a collectible ErrorInfo with a Message, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a codeunit variable of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Scoped", 18, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=Yes');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4648,7 +7668,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: FieldError(Field, ErrorInfo) with a not collectible ErrorInfo with a Message, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a codeunit variable of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Scoped", 19, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id Info message in RCE Row Id=''0''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id Info message in RCE Row Id=''0''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4656,7 +7684,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: FieldError(Field, ErrorInfo) with a collectible ErrorInfo with a Message, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a codeunit variable of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Scoped", 20, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=Yes');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id Info message in RCE Row Id=''0''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id Info message in RCE Row Id=''0''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4664,7 +7700,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Error(ErrorInfo) with a Message, not collectible, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a codeunit variable of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Scoped", 21, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4672,7 +7716,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Error(ErrorInfo) with a Message, collectible, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a codeunit variable of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Scoped", 22, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=Yes');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Info message');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4680,7 +7732,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: two collectible Error(ErrorInfo) with a Message, one after the other, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a codeunit variable of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Scoped", 23, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=Yes');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Multiple errors occurred during the operation the first of which is: Info message. All errors can be found under ''Detailed Information''.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Multiple errors occurred during the operation the first of which is: Info message. All errors can be found under ''Detailed Information''.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4688,7 +7748,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Error(ErrorInfo) collectible with no Message, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a codeunit variable of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Scoped", 24, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=Yes');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: ');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: ');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4696,7 +7764,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: a collectible Error(ErrorInfo) with a Message, then a plain Error, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a codeunit variable of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Scoped", 25, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Plain after collected');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Plain after collected');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4704,7 +7780,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Error(ErrorInfo) of ErrorType Internal with a Message, not collectible, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a codeunit variable of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Scoped", 26, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: An error has occurred. If the error persists, please contact your system administrator.\Correlation ID: x');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: An error has occurred. If the error persists, please contact your system administrator.\Correlation ID: x');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4712,7 +7796,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Error(ErrorInfo) of ErrorType Internal with a Message, collectible, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a codeunit variable of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Scoped", 27, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=Yes');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: An error has occurred. If the error persists, please contact your system administrator.\Correlation ID: x');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: An error has occurred. If the error persists, please contact your system administrator.\Correlation ID: x');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4720,7 +7812,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: a plain Error with a literal, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a codeunit variable of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Scoped", 28, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Plain failure');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Plain failure');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4728,7 +7828,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: TestField(Field), raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a codeunit variable of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Scoped", 29, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Report Id must have a value in RCE Row: Id=0. It cannot be zero or empty.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4736,7 +7844,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Get of a missing row, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a codeunit variable of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Scoped", 30, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: The RCE Row does not exist. Identification fields and values: Id=''999''');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4744,7 +7860,15 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Integer div by a zero Integer, raised inside a procedure with ErrorBehavior(Collect) that is a procedure of a codeunit variable of the report and a column's source call (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the row count are the observed ones.
     begin
         Run(Report::"RCE Cu Scoped", 31, false);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''Val'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 
     [Test]
@@ -4752,7 +7876,24 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Integer div by a zero Integer field, evaluated as an argument of the column source call of a procedure of a codeunit variable of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Cu Args", 1, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''IntDiv'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''IntDiv'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'AL:DivideByZero');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Attempted to divide by zero.');
+        Observer.Expect('ok|try|code', 'AL:DivideByZero');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -4760,7 +7901,24 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Integer mod by a zero Integer field, evaluated as an argument of the column source call of a procedure of a codeunit variable of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Cu Args", 2, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''IntMod'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''IntMod'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'AL:DivideByZero');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Attempted to divide by zero.');
+        Observer.Expect('ok|try|code', 'AL:DivideByZero');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -4768,7 +7926,24 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Decimal / by a zero Decimal field, evaluated as an argument of the column source call of a procedure of a codeunit variable of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Cu Args", 3, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''DecSlash'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''DecSlash'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'AL:DivideByZero');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Attempted to divide by zero.');
+        Observer.Expect('ok|try|code', 'AL:DivideByZero');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -4776,7 +7951,24 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Decimal div by a zero Decimal field, evaluated as an argument of the column source call of a procedure of a codeunit variable of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Cu Args", 4, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''DecDiv'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''DecDiv'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'AL:DivideByZero');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Attempted to divide by zero.');
+        Observer.Expect('ok|try|code', 'AL:DivideByZero');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -4784,7 +7976,24 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Integer div by a Decimal field holding zero, evaluated as an argument of the column source call of a procedure of a codeunit variable of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Cu Args", 5, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''IntDivDecZero'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''IntDivDecZero'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'AL:DivideByZero');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Attempted to divide by zero.');
+        Observer.Expect('ok|try|code', 'AL:DivideByZero');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -4792,7 +8001,24 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: BigInteger div by a zero BigInteger field, evaluated as an argument of the column source call of a procedure of a codeunit variable of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Cu Args", 6, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''BigDiv'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''BigDiv'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'AL:DivideByZero');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Attempted to divide by zero.');
+        Observer.Expect('ok|try|code', 'AL:DivideByZero');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -4800,7 +8026,24 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: BigInteger mod by a zero BigInteger field, evaluated as an argument of the column source call of a procedure of a codeunit variable of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Cu Args", 7, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''BigMod'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''BigMod'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'AL:DivideByZero');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Attempted to divide by zero.');
+        Observer.Expect('ok|try|code', 'AL:DivideByZero');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -4808,7 +8051,24 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Duration / by a zero Duration field, evaluated as an argument of the column source call of a procedure of a codeunit variable of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Cu Args", 8, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''DurSlash'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''DurSlash'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'AL:DivideByZero');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Attempted to divide by zero.');
+        Observer.Expect('ok|try|code', 'AL:DivideByZero');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -4816,7 +8076,24 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Duration div by a zero Duration field, evaluated as an argument of the column source call of a procedure of a codeunit variable of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Cu Args", 9, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''DurDiv'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''DurDiv'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'AL:DivideByZero');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Attempted to divide by zero.');
+        Observer.Expect('ok|try|code', 'AL:DivideByZero');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -4824,7 +8101,24 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Duration mod by a zero Duration field, evaluated as an argument of the column source call of a procedure of a codeunit variable of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Cu Args", 10, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''DurMod'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''DurMod'' is not valid. The following error occurred: Attempted to divide by zero.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Attempted to divide by zero.');
+        Observer.Expect('stmt|code', 'AL:DivideByZero');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Attempted to divide by zero.');
+        Observer.Expect('ok|try|code', 'AL:DivideByZero');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -4832,7 +8126,24 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Integer overflow (MaxInt + 1), evaluated as an argument of the column source call of a procedure of a codeunit variable of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Cu Args", 11, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''IntOverflow'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''IntOverflow'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'AL:Overflow');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|try|code', 'AL:Overflow');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -4840,7 +8151,24 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Integer overflow (MinInt div -1), evaluated as an argument of the column source call of a procedure of a codeunit variable of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Cu Args", 12, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''IntMinDiv'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''IntMinDiv'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'AL:Overflow');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|try|code', 'AL:Overflow');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -4848,7 +8176,24 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Integer overflow (MinInt mod -1), evaluated as an argument of the column source call of a procedure of a codeunit variable of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Cu Args", 13, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''IntMinMod'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''IntMinMod'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'AL:Overflow');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|try|code', 'AL:Overflow');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -4856,7 +8201,24 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: Decimal overflow, evaluated as an argument of the column source call of a procedure of a codeunit variable of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Cu Args", 14, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''DecOverflow'' is not valid. The following error occurred: Value was either too large or too small for a Decimal.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''DecOverflow'' is not valid. The following error occurred: Value was either too large or too small for a Decimal.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Value was either too large or too small for a Decimal.');
+        Observer.Expect('stmt|code', 'AL:Overflow');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Value was either too large or too small for a Decimal.');
+        Observer.Expect('ok|try|code', 'AL:Overflow');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -4864,7 +8226,24 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: BigInteger overflow (MaxBigInt + 1), evaluated as an argument of the column source call of a procedure of a codeunit variable of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Cu Args", 15, true);
-        Observer.Finish();
+#if BC28PLUS
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''BigOverflow'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''BigOverflow'' is not valid. The following error occurred: Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+#else
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'Arithmetic operation resulted in an overflow.');
+        Observer.Expect('stmt|code', 'AL:Overflow');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok|try|text', 'Arithmetic operation resulted in an overflow.');
+        Observer.Expect('ok|try|code', 'AL:Overflow');
+#endif
+        Observer.Verify();
     end;
 
     [Test]
@@ -4872,6 +8251,14 @@ codeunit 92667 "LT ColErrRaise Cu"
     // CLAIM: a Code[20] value longer than the Code[3] parameter, evaluated as an argument of the column source call of a procedure of a codeunit variable of the report (Report.SaveAs as Xml in a TryFunction, as a statement and as Ok :=): the error text, the error code, the call stack facts and the columns are the observed ones.
     begin
         Run(Report::"RCE Cu Args", 16, true);
-        Observer.Finish();
+        Observer.Expect('stmt|stack', 'own=3 target=No');
+        Observer.Expect('stmt|text', 'The SourceExpr for report control ''CodeLen'' is not valid. The following error occurred: The length of the string is 8, but it must be less than or equal to 3 characters. Value: ABCDEFGH');
+        Observer.Expect('stmt|code', 'ReportSourceExpression');
+        Observer.Expect('stmt|rows', '1');
+        Observer.Expect('ok', 'No');
+        Observer.Expect('ok|columns', '');
+        Observer.Expect('ok|last|text', 'The SourceExpr for report control ''CodeLen'' is not valid. The following error occurred: The length of the string is 8, but it must be less than or equal to 3 characters. Value: ABCDEFGH');
+        Observer.Expect('ok|last|code', 'ReportSourceExpression');
+        Observer.Verify();
     end;
 }
