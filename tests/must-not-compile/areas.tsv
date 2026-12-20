@@ -2791,3 +2791,4 @@ stem	area
 5681-tableext-field-all-triggers	table-objects
 5764-tablerelation-if-const-blank-option-not-defined	table-objects
 5765-tablerelation-if-const-named-option-not-defined	table-objects
+5766-tablerelation-if-filter-option-not-defined	table-objects
