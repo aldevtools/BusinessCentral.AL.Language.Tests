@@ -4,9 +4,17 @@
 // Probe: written against BC 29.0, observed on BC 27.5, 28.5 and 29.0 (local observation).
 // Decimal columns hold 20 decimal places. Insert, Modify and Get cut a longer Decimal key value to 20 places (RcAGetFind.al). This file measures the
 // key operations that file does not: Delete(), Find with each search mode, and (DecimalKeyFilters.al) SetRange/SetFilter on a key field.
-// Facts, equal on BC 27.5, 28.5 and 29.0:
-// - Insert of 0.00012345678901234567 followed by the extra places 1, 4, 5, 6, 9, 91 or 891 stores ...567 (cut); followed by 99, 999 or 9999 stores
-//   ...568 (the carry of the 21st and 22nd place counts). Value_Matrix_Insert records it with Get() and Delete() of the same literal.
+// Facts, equal on BC 27.5, 28.5 and 29.0 (Linux containers; see DecimalKeyFilters.al for the platform note). Value_Over20, Value_Exact20 and
+// Value_Over20OtherTail partly repeat Record_Insert_HighScaleDecimal_TruncatesStoredValue of RcAGetFind.al (Insert and read of the same value); what is new
+// here is the primary key table, Get() and Delete() of the same literal, and the matrix below.
+// - Value_Matrix_Insert (first significant digit at place 4, 20-place value 0.00012345678901234567): the extra places 1, 4, 49, 499, 4999, 5, 50, 51, 6, 9, 91
+//   and 891 store ...567; the extra places 99, 999 and 9999 store ...568. Get() and Delete() of the same literal find the row in every cell.
+// - The matrix by position of the first significant digit and by extra places 49, 5, 50, 51, 99, 999 (each test inserts the value, compares the stored value
+//   with the 20-place value Lo and with Lo + 1E-20 Hi, then Get() and Delete() of the same literal; every cell finds the row):
+//   Value_Matrix_Place1 (0.12345678901234567890 and extra places): the stored value equals Lo and Hi in every cell.
+//   Value_Matrix_Place19 (0.00000000000000000012), Value_Matrix_Place20 (0.00000000000000000001) and Value_Matrix_Zero (0): the stored value is Lo in every
+//   cell, including 99 and 999; none of them stores Hi.
+//   So the carry seen at place 4 with 99, 999 and 9999 is not seen at place 19, place 20 or at a zero base. The cells state no rule beyond these values.
 // - Delete() and every Find mode (=, >, <, >=, <=) convert the key value the way Insert does: Delete of ...567891 removes the ...567 row; of a value
 //   with 22 places that Insert stores as 0 it removes the 0 row. A Delete of a missing key returns false.
 // BC versions: 27, 28, 29
@@ -839,7 +847,13 @@ codeunit 64683 "REC DecKeyOps Delete Find"
         ObserveInsert('51', 0.1234567890123456789051, Lo, Hi);
         ObserveInsert('99', 0.1234567890123456789099, Lo, Hi);
         ObserveInsert('999', 0.12345678901234567890999, Lo, Hi);
-        Observer.Finish();
+        Observer.Expect('49', 'lo=Yes,hi=Yes,get=Yes,del=Yes');
+        Observer.Expect('5', 'lo=Yes,hi=Yes,get=Yes,del=Yes');
+        Observer.Expect('50', 'lo=Yes,hi=Yes,get=Yes,del=Yes');
+        Observer.Expect('51', 'lo=Yes,hi=Yes,get=Yes,del=Yes');
+        Observer.Expect('99', 'lo=Yes,hi=Yes,get=Yes,del=Yes');
+        Observer.Expect('999', 'lo=Yes,hi=Yes,get=Yes,del=Yes');
+        Observer.Verify();
     end;
 
     // First significant digit at place 19: the 20-place value is 0.00000000000000000012.
@@ -857,7 +871,13 @@ codeunit 64683 "REC DecKeyOps Delete Find"
         ObserveInsert('51', 0.0000000000000000001251, Lo, Hi);
         ObserveInsert('99', 0.0000000000000000001299, Lo, Hi);
         ObserveInsert('999', 0.00000000000000000012999, Lo, Hi);
-        Observer.Finish();
+        Observer.Expect('49', 'lo=Yes,hi=No,get=Yes,del=Yes');
+        Observer.Expect('5', 'lo=Yes,hi=No,get=Yes,del=Yes');
+        Observer.Expect('50', 'lo=Yes,hi=No,get=Yes,del=Yes');
+        Observer.Expect('51', 'lo=Yes,hi=No,get=Yes,del=Yes');
+        Observer.Expect('99', 'lo=Yes,hi=No,get=Yes,del=Yes');
+        Observer.Expect('999', 'lo=Yes,hi=No,get=Yes,del=Yes');
+        Observer.Verify();
     end;
 
     // First significant digit at place 20: the 20-place value is 0.00000000000000000001.
@@ -875,7 +895,13 @@ codeunit 64683 "REC DecKeyOps Delete Find"
         ObserveInsert('51', 0.0000000000000000000151, Lo, Hi);
         ObserveInsert('99', 0.0000000000000000000199, Lo, Hi);
         ObserveInsert('999', 0.00000000000000000001999, Lo, Hi);
-        Observer.Finish();
+        Observer.Expect('49', 'lo=Yes,hi=No,get=Yes,del=Yes');
+        Observer.Expect('5', 'lo=Yes,hi=No,get=Yes,del=Yes');
+        Observer.Expect('50', 'lo=Yes,hi=No,get=Yes,del=Yes');
+        Observer.Expect('51', 'lo=Yes,hi=No,get=Yes,del=Yes');
+        Observer.Expect('99', 'lo=Yes,hi=No,get=Yes,del=Yes');
+        Observer.Expect('999', 'lo=Yes,hi=No,get=Yes,del=Yes');
+        Observer.Verify();
     end;
 
     // No significant digit within 20 places: the 20-place value is 0 and the extra places are places 21 and 22 (or 21 to 23).
@@ -893,7 +919,13 @@ codeunit 64683 "REC DecKeyOps Delete Find"
         ObserveInsert('51', 0.0000000000000000000051, Lo, Hi);
         ObserveInsert('99', 0.0000000000000000000099, Lo, Hi);
         ObserveInsert('999', 0.00000000000000000000999, Lo, Hi);
-        Observer.Finish();
+        Observer.Expect('49', 'lo=Yes,hi=No,get=Yes,del=Yes');
+        Observer.Expect('5', 'lo=Yes,hi=No,get=Yes,del=Yes');
+        Observer.Expect('50', 'lo=Yes,hi=No,get=Yes,del=Yes');
+        Observer.Expect('51', 'lo=Yes,hi=No,get=Yes,del=Yes');
+        Observer.Expect('99', 'lo=Yes,hi=No,get=Yes,del=Yes');
+        Observer.Expect('999', 'lo=Yes,hi=No,get=Yes,del=Yes');
+        Observer.Verify();
     end;
 
     local procedure ObserveInsert(Name: Text; Value: Decimal; Lo: Decimal; Hi: Decimal)

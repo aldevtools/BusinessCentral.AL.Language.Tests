@@ -17,6 +17,9 @@
 // - The handler calls OK: OnQueryClosePage runs with OK (refused), then once more with Cancel after the handler returned.
 //   The handler calls Cancel: the refused close runs twice, both with Cancel. Nothing closes the page.
 // - The handler calls Close: Run goes on without error; RunModal raises that it could not close a page that is already closed.
+// - The variable that takes the RunModal result is set to LookupOK, a value no cell expects, before every RunModal call, so a value read after the call
+//   is the value of that call and not a default or the value of the test before. A RunModal that returns after a refused close gives None. A RunModal
+//   that raises "already closed" (handler calls Close) never assigns it: it still reads LookupOK, with the close refused and with it allowed.
 // - A second Run on the same page variable opens a second page; a second RunModal raises InvalidFormHandle.
 // Filed from al-runner issue 10549.
 // BC versions: 27, 28, 29
@@ -439,7 +442,7 @@ codeunit 64657 "CRD Close Tests"
         Observer.Expect('MClose:end', 'returning');
         Observer.Expect('run|text', 'The RunModal procedure could not close the page 64656 as it has already been closed.');
         Observer.Expect('run|code', 'TestCodeUnit');
-        Observer.Expect('modalresult', 'None');
+        Observer.Expect('modalresult', 'LookupOK');
         Observer.Expect('events', 'open,handler,qc:Cancel');
         Observer.Expect('next', 'reached');
         Observer.Verify();
@@ -544,7 +547,7 @@ codeunit 64657 "CRD Close Tests"
         Observer.Expect('MClose:end', 'returning');
         Observer.Expect('run|text', 'The RunModal procedure could not close the page 64656 as it has already been closed.');
         Observer.Expect('run|code', 'TestCodeUnit');
-        Observer.Expect('modalresult', 'Cancel');
+        Observer.Expect('modalresult', 'LookupOK');
         Observer.Expect('events', 'open,handler,qc:Cancel,close');
         Observer.Expect('next', 'reached');
         Observer.Verify();

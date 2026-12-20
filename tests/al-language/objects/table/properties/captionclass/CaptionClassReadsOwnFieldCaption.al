@@ -13,7 +13,9 @@
 // Facts, equal on BC 27.5, 28.5 and 29.0 (all asserted below):
 // - A field whose CaptionClass is '3,' + FieldCaption(<its own field>) does not recurse. Rec.FieldCaption, FieldRef.Caption and a TestPage field Caption()
 //   return the Caption of the field ('End Date'), or the field name when it has no Caption. Reading ANOTHER field's FieldCaption, also one hop
-//   through a field that has its own CaptionClass, returns that field's Caption. Two fields that read each other do not recurse either.
+//   through a field that has its own CaptionClass, returns that field's Caption. Two fields that read each other do not recurse either; Rec.FieldCaption
+//   returns each field's own Caption, FieldRef.Caption and a TestPage field Caption() return the other field's Caption (A gives 'Mutual B Cap', B gives
+//   'Mutual A Cap'; Mutual_FieldRef_Caption, Mutual_TestPage_Caption).
 // - Where the expression adds text (FieldCaption(own) + ' x'), the reader decides: Rec.FieldCaption gives 'Txt Rec x', FieldRef.Caption and the TestPage
 //   give 'Txt FR x x' every time; the order of the readers does not change this.
 // BC versions: 27, 28, 29
@@ -338,7 +340,9 @@ codeunit 64672 "CP Mutual Caption Tests"
         Observer.Observe('mutual a', FldRef.Caption);
         FldRef := RecRef.Field(Rec.FieldNo("Mutual B"));
         Observer.Observe('mutual b', FldRef.Caption);
-        Observer.Finish();
+        Observer.Expect('mutual a', 'Mutual B Cap');
+        Observer.Expect('mutual b', 'Mutual A Cap');
+        Observer.Verify();
     end;
 
     [Test]
@@ -351,6 +355,8 @@ codeunit 64672 "CP Mutual Caption Tests"
         Observer.Observe('mutual a', Card."Mutual A".Caption());
         Observer.Observe('mutual b', Card."Mutual B".Caption());
         Card.Close();
-        Observer.Finish();
+        Observer.Expect('mutual a', 'Mutual B Cap');
+        Observer.Expect('mutual b', 'Mutual A Cap');
+        Observer.Verify();
     end;
 }
