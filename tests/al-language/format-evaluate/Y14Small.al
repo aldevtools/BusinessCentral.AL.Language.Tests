@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-evaluate-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained tables 91690-91691 and 91695, page 91696, xmlports 91693-91694, codeunits 91692 and 91697
+// Fixtures used: Probe Observer (codeunit 69160); self-contained tables 91690-91691 and 91695, page 91696, xmlports 91693-91694, codeunits 91692 and 91697; SH Trace (codeunit 53001)
 // Probe: observe probe (writer Y14, 2026-10-31, runtime asks from partner-app triage); every literal asserted below is what the BC service tier produced.
 // Facts: (1) Evaluate(RecordId, 'Table: key') with a Text[50] primary key holding blanks, commas, quotes and the empty string; Format(RecordId) of the same keys.
 //   (2) TestPage SetValue with a Decimal (1.11) on a Text control. (3) SetFilter with a '%1' text that contains '>' and '@', with and without a leading '@':
@@ -63,38 +63,16 @@ table 91695 "LT Y14 SM Trig"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT Y14 SM Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('insert(' + Format(Id) + ')');
     end;
 
     trigger OnModify()
     var
-        Log: Codeunit "LT Y14 SM Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('modify(' + Format(Id) + ')');
-    end;
-}
-
-codeunit 91692 "LT Y14 SM Log"
-{
-    SingleInstance = true;
-
-    var
-        Text: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Text += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Text;
-        Text := '';
-        exit(Result);
     end;
 }
 
@@ -419,7 +397,7 @@ codeunit 91697 "LT Y14 SM Tests"
     procedure XmlPortImport_TemporaryTableElement_Triggers()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y14 SM Log";
+        Log: Codeunit "SH Trace";
         T: Record "LT Y14 SM Trig";
         TempBlob: Codeunit "Temp Blob";
         PortTemp: XmlPort "LT Y14 SM Import Temp";
@@ -427,6 +405,7 @@ codeunit 91697 "LT Y14 SM Tests"
         OutS: OutStream;
         InS: InStream;
     begin
+        Log.Reset();
         T.DeleteAll();
         Commit();
         ClearLastError();

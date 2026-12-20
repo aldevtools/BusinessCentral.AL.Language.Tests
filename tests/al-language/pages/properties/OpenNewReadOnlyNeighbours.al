@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-opennew-method
 // Scope: in-scope (Cloud). TestPage.
-// Fixtures used: Probe Observer (69160); own table 81705, pages 81706 to 81729, page extensions to 81733, codeunits
+// Fixtures used: Probe Observer (69160); own table 81705, pages 81706 to 81729, page extensions to 81733, codeunits; SH Trace (codeunit 53001)
 //   81734 (a SingleInstance trigger log) and 81735
 // local object: the pages under test (their page types, properties, triggers and extensions are what the cells measure),
 //   the table they show and the log their triggers write to.
@@ -369,7 +369,7 @@ page 81716 "LT ONX RO Trig Card"
     end;
 
     var
-        Log: Codeunit "LT ONX Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 81717 "LT ONX RO Code Card"
@@ -467,7 +467,7 @@ page 81718 "LT ONX InsOff Trig Card"
     end;
 
     var
-        Log: Codeunit "LT ONX Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 81719 "LT ONX Ext RO Card"
@@ -559,7 +559,7 @@ page 81722 "LT ONX RO ExtAdd Card"
     end;
 
     var
-        Log: Codeunit "LT ONX Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 81723 "LT ONX RO Card"
@@ -756,32 +756,7 @@ pageextension 81733 "LT ONX Ext Add" extends "LT ONX RO ExtAdd Card"
     end;
 
     var
-        Log: Codeunit "LT ONX Log";
-}
-
-codeunit 81734 "LT ONX Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        if Entries <> '' then
-            Entries += ';';
-        Entries += Entry;
-    end;
-
-    procedure Get(): Text
-    begin
-        exit(Entries);
-    end;
-
-    procedure Reset()
-    begin
-        Entries := '';
-    end;
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 81735 "LT ONX Tests"
@@ -1201,12 +1176,15 @@ codeunit 81735 "LT ONX Tests"
         P: TestPage "LT ONX RO Trig Card";
         Observer: Codeunit "Probe Observer";
         Row: Record "LT ONX Row";
-        Log: Codeunit "LT ONX Log";
+        Log: Codeunit "SH Trace";
         Result: Text;
         Read: Boolean;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Initialize(2);
         Log.Reset();
+        Log.SetSeparator(';', true);
         Read := TryRoTrigCard(P, 'open:OpenNew', Result);
         ObserveRead(Observer, 'open', Read, Result);
         Read := TryRoTrigCard(P, 'No', Result);
@@ -1244,12 +1222,15 @@ codeunit 81735 "LT ONX Tests"
         P: TestPage "LT ONX RO Trig Card";
         Observer: Codeunit "Probe Observer";
         Row: Record "LT ONX Row";
-        Log: Codeunit "LT ONX Log";
+        Log: Codeunit "SH Trace";
         Result: Text;
         Read: Boolean;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Initialize(2);
         Log.Reset();
+        Log.SetSeparator(';', true);
         Read := TryRoTrigCard(P, 'open:OpenView', Result);
         ObserveRead(Observer, 'open', Read, Result);
         Read := TryRoTrigCard(P, 'No', Result);
@@ -1287,12 +1268,15 @@ codeunit 81735 "LT ONX Tests"
         P: TestPage "LT ONX RO Trig Card";
         Observer: Codeunit "Probe Observer";
         Row: Record "LT ONX Row";
-        Log: Codeunit "LT ONX Log";
+        Log: Codeunit "SH Trace";
         Result: Text;
         Read: Boolean;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Initialize(2);
         Log.Reset();
+        Log.SetSeparator(';', true);
         Read := TryRoTrigCard(P, 'open:OpenEdit', Result);
         ObserveRead(Observer, 'open', Read, Result);
         Read := TryRoTrigCard(P, 'No', Result);
@@ -1369,12 +1353,15 @@ codeunit 81735 "LT ONX Tests"
         P: TestPage "LT ONX InsOff Trig Card";
         Observer: Codeunit "Probe Observer";
         Row: Record "LT ONX Row";
-        Log: Codeunit "LT ONX Log";
+        Log: Codeunit "SH Trace";
         Result: Text;
         Read: Boolean;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Initialize(2);
         Log.Reset();
+        Log.SetSeparator(';', true);
         Read := TryInsOffTrigCard(P, 'open:OpenNew', Result);
         ObserveRead(Observer, 'open', Read, Result);
         Read := TryInsOffTrigCard(P, 'No', Result);
@@ -1545,12 +1532,15 @@ codeunit 81735 "LT ONX Tests"
         P: TestPage "LT ONX RO ExtAdd Card";
         Observer: Codeunit "Probe Observer";
         Row: Record "LT ONX Row";
-        Log: Codeunit "LT ONX Log";
+        Log: Codeunit "SH Trace";
         Result: Text;
         Read: Boolean;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Initialize(2);
         Log.Reset();
+        Log.SetSeparator(';', true);
         Read := TryRoExtAddCard(P, 'open:OpenNew', Result);
         ObserveRead(Observer, 'open', Read, Result);
         Read := TryRoExtAddCard(P, 'No', Result);

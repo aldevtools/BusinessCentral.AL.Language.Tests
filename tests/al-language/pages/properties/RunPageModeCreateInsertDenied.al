@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-runpagemode-property
 // Scope: in-scope (Cloud). Page actions, TestPage.
-// Fixtures used: Probe Observer (69160); own table 81460, pages 81461 to 81476 and 81480, page extension 81479, codeunits
+// Fixtures used: Probe Observer (69160); own table 81460, pages 81461 to 81476 and 81480, page extension 81479, codeunits; SH Trace (codeunit 53001)
 //   81477 (a SingleInstance trigger log) and 81478
 // local object: the pages under test (their page types, properties, triggers and extensions are what the cells measure), the
 //   launcher pages whose actions run them, the table they show and the log their triggers write to.
@@ -333,7 +333,7 @@ page 81470 "LT RCI InsOff Trig Card"
     end;
 
     var
-        Log: Codeunit "LT RCI Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 81471 "LT RCI InsOff View Desc Card"
@@ -598,31 +598,6 @@ page 81476 "LT RCI Launch List"
 pageextension 81479 "LT RCI Ext InsOff" extends "LT RCI Ext InsOff Card"
 {
     InsertAllowed = false;
-}
-
-codeunit 81477 "LT RCI Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        if Entries <> '' then
-            Entries += ';';
-        Entries += Entry;
-    end;
-
-    procedure Get(): Text
-    begin
-        exit(Entries);
-    end;
-
-    procedure Reset()
-    begin
-        Entries := '';
-    end;
 }
 
 codeunit 81478 "LT RCI Tests"
@@ -1165,10 +1140,12 @@ codeunit 81478 "LT RCI Tests"
         Launch: TestPage "LT RCI Launch Card";
         Observer: Codeunit "Probe Observer";
         Row: Record "LT RCI Row";
-        Log: Codeunit "LT RCI Log";
+        Log: Codeunit "SH Trace";
         Result: Text;
         Read: Boolean;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Initialize(2);
         Read := TryLaunchCard(Launch, 'open:OpenEdit', Result);
         ObserveRead(Observer, 'launch', Read, Result);
@@ -1214,10 +1191,12 @@ codeunit 81478 "LT RCI Tests"
         P: TestPage "LT RCI InsOff Trig Card";
         Observer: Codeunit "Probe Observer";
         Row: Record "LT RCI Row";
-        Log: Codeunit "LT RCI Log";
+        Log: Codeunit "SH Trace";
         Result: Text;
         Read: Boolean;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Initialize(2);
         Read := TryInsOffTrigCard(P, 'open:OpenEdit', Result);
         ObserveRead(Observer, 'open', Read, Result);
@@ -1539,10 +1518,12 @@ codeunit 81478 "LT RCI Tests"
         Launch: TestPage "LT RCI Launch Card";
         Observer: Codeunit "Probe Observer";
         Row: Record "LT RCI Row";
-        Log: Codeunit "LT RCI Log";
+        Log: Codeunit "SH Trace";
         Result: Text;
         Read: Boolean;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Initialize(2);
         Read := TryLaunchCard(Launch, 'open:OpenEdit', Result);
         ObserveRead(Observer, 'launch', Read, Result);
@@ -1967,10 +1948,11 @@ codeunit 81478 "LT RCI Tests"
     local procedure Initialize(RowCount: Integer)
     var
         Row: Record "LT RCI Row";
-        Log: Codeunit "LT RCI Log";
+        Log: Codeunit "SH Trace";
     begin
         Row.DeleteAll();
         Log.Reset();
+        Log.SetSeparator(';', true);
         HandlerReads := '';
         // Inserted in reverse, so the first row by key (R1) is not the first one inserted.
         if RowCount >= 2 then begin

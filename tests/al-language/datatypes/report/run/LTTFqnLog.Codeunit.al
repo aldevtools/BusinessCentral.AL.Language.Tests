@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-run-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained table 69383, log codeunit 69384, report 69385, page 69386, test codeunit 69387
+// Fixtures used: Probe Observer (codeunit 69160); self-contained table 69383, log codeunit 69384, report 69385, page 69386, test codeunit 69387; SH Trace (codeunit 53001)
 // Facts: the fully qualified name overloads of Report.Run, Report.RunModal, Report.Execute, Page.Run, Page.RunModal, RecordRef.Open and RecordRef.FullyQualifiedName (runtime 17.0, BC 28 and later).
 // BC versions: 28.0 and later
 
@@ -26,28 +26,6 @@ table 69383 "LT T Fqn Row"
     }
 }
 
-codeunit 69384 "LT T Fqn Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Log += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
-    end;
-}
-
 report 69385 "LT T Fqn Report"
 {
     ProcessingOnly = true;
@@ -65,7 +43,7 @@ report 69385 "LT T Fqn Report"
     }
 
     var
-        FqnLog: Codeunit "LT T Fqn Log";
+        FqnLog: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -101,7 +79,7 @@ codeunit 69387 "LT T Fqn Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        FqnLog: Codeunit "LT T Fqn Log";
+        FqnLog: Codeunit "SH Trace";
         Seen: Text;
         ActionSeen: Text;
 
@@ -126,6 +104,7 @@ codeunit 69387 "LT T Fqn Tests"
     var
         RecRef: RecordRef;
     begin
+        FqnLog.Reset();
         RecRef.Open(Database::"LT T Fqn Row");
         Observer.Observe('table fqn', RecRef.FullyQualifiedName());
         Observer.Observe('table fqn property', RecRef.FullyQualifiedName);
@@ -158,6 +137,7 @@ codeunit 69387 "LT T Fqn Tests"
     var
         Number: Integer;
     begin
+        FqnLog.Reset();
         Observer.Observe('object name part, other case', Format(TryOpen('LT.T.Fqn.lt t fqn row', Number)) + ' ' + Format(Number));
         Number := 0;
         Observer.Observe('namespace part, other case', Format(TryOpen('lt.t.fqn.LT T Fqn Row', Number)) + ' ' + Format(Number) + ' ' + GetLastErrorText());
@@ -172,6 +152,7 @@ codeunit 69387 "LT T Fqn Tests"
     var
         RecRef: RecordRef;
     begin
+        FqnLog.Reset();
         RecRef.Open('LT.T.Fqn.LT T Fqn Row');
         Observer.Observe('plain name number', Format(RecRef.Number));
         RecRef.Close();
@@ -194,6 +175,7 @@ codeunit 69387 "LT T Fqn Tests"
         Other: RecordRef;
         Name: Text;
     begin
+        FqnLog.Reset();
         RecRef.Open(Database::"LT T Fqn Row");
         Name := RecRef.FullyQualifiedName();
         RecRef.Close();
@@ -223,6 +205,7 @@ codeunit 69387 "LT T Fqn Tests"
         RecRef: RecordRef;
         Name: Text;
     begin
+        FqnLog.Reset();
         Seed();
         RecRef.Open(Database::"LT T Fqn Row");
         Name := RecRef.FullyQualifiedName();
@@ -260,6 +243,7 @@ codeunit 69387 "LT T Fqn Tests"
     var
         Row: Record "LT T Fqn Row";
     begin
+        FqnLog.Reset();
         Seed();
         Row.Get(3);
         Seen := '';
@@ -289,6 +273,7 @@ codeunit 69387 "LT T Fqn Tests"
         FRef: FieldRef;
         Result: Action;
     begin
+        FqnLog.Reset();
         Seed();
         Row.Get(2);
         Seen := '';
@@ -322,6 +307,7 @@ codeunit 69387 "LT T Fqn Tests"
         Row: Record "LT T Fqn Row";
         Result: Action;
     begin
+        FqnLog.Reset();
         Seed();
         Row.Get(2);
         Result := Page.RunModal('LT.T.Fqn.LT T Fqn Page', Row, Row.Txt);

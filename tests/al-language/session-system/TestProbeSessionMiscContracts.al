@@ -505,9 +505,9 @@ codeunit 69815 "PA Misc Contracts"
         O.Expect('dataversion_equals_appversion', 'Yes');
         O.Expect('publisher_isempty', 'No');
         // 9 since the three cross-app fixtures (CONTRIBUTING.md, "Multi-app fixtures") became dependencies of this app, 10 since the
-        // support app (CONTRIBUTING.md, "Support app") did. Dependencies() lists the apps in ascending app id order (the earlier
+        // support app (CONTRIBUTING.md, "Support app") did, 11 since cross-app fixture D (the long list probe) did. Dependencies() lists the apps in ascending app id order (the earlier
         // entries were already in that order).
-        O.Expect('dependencies_count', '10');
+        O.Expect('dependencies_count', '11');
         O.Expect('dependency_AL Language XApp C', '{0DF0FADC-D339-4B0F-A1D5-51DC51F10900} Bravo Probe Publisher');
         O.Expect('dependency_AL Language Coverage Tests Support', '{3F6A9C52-8D1E-4B7A-9C40-5E2B7D1A6F38} AL Language Support');
         O.Expect('dependency_Permissions Mock', '{40860557-A18D-42AD-AECB-22B7DD80DC80} Microsoft');
@@ -517,6 +517,7 @@ codeunit 69815 "PA Misc Contracts"
         O.Expect('dependency_Application', '{C1335042-3002-4257-BF8A-75C898CCB1B8} Microsoft');
         O.Expect('dependency_AL Language XApp B', '{C87CED6D-11A6-4AD2-87C7-AC10083D0A2F} Zulu Probe Publisher');
         O.Expect('dependency_AL Language XApp A', '{CD6A4292-F27B-4AF9-89BC-15A5956F5C71} AL Language');
+        O.Expect('dependency_AL Language XApp D', '{E92BE076-DE11-44ED-895E-17031341DF29} Mike Probe Publisher');
         O.Expect('dependency_AL Internals Test Fixture', '{F1E2D3C4-B5A6-7890-FEDC-BA9876543210} AL Language');
         O.Verify();
     end;
