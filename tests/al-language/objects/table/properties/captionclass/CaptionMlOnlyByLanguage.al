@@ -8,8 +8,12 @@
 //   Readers: TableCaption, RecordRef.Caption, FieldCaption (also of the key field), FieldRef.Caption, FieldError with and without a text,
 //   TestField with and without a value, and the TableRelation error of Validate with a value that is not in the related table.
 //   The platform texts of the errors come in the session language; the table and field captions inside them come from CaptionML.
-// Observe form: every test ends with Finish(), which reports the observed values.
-// BC versions: 27, 28, 29 (corpus CI)
+// Facts, equal on BC 27.5, 28.5 and 29.0 (all asserted below):
+// - TableCaption, RecordRef.Caption, FieldCaption, FieldRef.Caption, FieldError, TestField and the TableRelation error use the CaptionML entry of the
+//   session language (1031 gives 'ML Tabelle' and 'ML Feld Kap', 1033 gives 'ML Table' and 'ML Field Cap').
+// - A language without an entry (1036) and a table with an ENU entry only (under 1031) use the ENU entry, never the object name.
+// - The platform text of the errors is in the session language; the captions inside it follow the rule above.
+// BC versions: 27, 28, 29
 
 table 57010 "CP ML Both"
 {

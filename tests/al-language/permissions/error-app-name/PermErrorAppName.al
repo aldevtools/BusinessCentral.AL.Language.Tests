@@ -13,6 +13,7 @@
 //   name of the app that owns the table. A table of XApp A, B, C, Base Application or this app prints this app's name when this app's code does
 //   the operation, and the name of XApp A, B or C when the operation is done by a codeunit of that app. Publisher plays no part.
 // BC versions: 27, 28, 29
+// local object: the table, the permission sets and the codeunits are the thing under test; the error text names them (standing rule 2).
 
 table 99640 "LT PEN Row"
 {

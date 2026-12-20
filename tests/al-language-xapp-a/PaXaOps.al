@@ -2,6 +2,8 @@
 // Scope: in-scope
 // Fixtures used: tests/al-language/permissions/PermErrorAppName.al (the tests). A table and a codeunit that do one operation on a record reference.
 // Probe: al-runner permission error text, "which app name does BC print"; see PermErrorAppName.al.
+// BC versions: 27, 28, 29
+// local object: a table and a codeunit of this app are what the permission error names (standing rule 2).
 
 table 99660 "LT PEN A Row"
 {

@@ -10,8 +10,13 @@
 //   Readers: Rec.FieldCaption, FieldRef.Caption, a TestPage field Caption(). The ' x' text fields show how often the expression is evaluated:
 //   each of them is read through its own sequence (one reader, then another) so the order of the readers is part of the case.
 // Neighbours (not repeated here): CaptionClassOwnArea.al (an own area resolved by a subscriber), R6985FieldCaptionArea.al (FieldCaption of a literal own area).
-// Observe form: every test ends with Finish(), which reports the observed values.
-// BC versions: 27, 28, 29 (corpus CI)
+// Facts, equal on BC 27.5, 28.5 and 29.0 (all asserted below):
+// - A field whose CaptionClass is '3,' + FieldCaption(<its own field>) does not recurse. Rec.FieldCaption, FieldRef.Caption and a TestPage field Caption()
+//   return the Caption of the field ('End Date'), or the field name when it has no Caption. Reading ANOTHER field's FieldCaption, also one hop
+//   through a field that has its own CaptionClass, returns that field's Caption. Two fields that read each other do not recurse either.
+// - Where the expression adds text (FieldCaption(own) + ' x'), the reader decides: Rec.FieldCaption gives 'Txt Rec x', FieldRef.Caption and the TestPage
+//   give 'Txt FR x x' every time; the order of the readers does not change this.
+// BC versions: 27, 28, 29
 
 table 57000 "CP Self Caption"
 {

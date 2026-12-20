@@ -17,6 +17,8 @@
 // - The handler calls Close: Run goes on without error; RunModal raises that it could not close a page that is already closed.
 // - A second Run on the same page variable opens a second page; a second RunModal raises InvalidFormHandle.
 // Filed from al-runner issue 10549.
+// BC versions: 27, 28, 29
+// local object: the pages, their triggers and the log are the thing under test (standing rule 2).
 
 codeunit 67142 "CRD Log"
 {

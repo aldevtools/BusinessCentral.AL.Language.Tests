@@ -10,6 +10,8 @@
 // current mark, MarkedOnly). The scenarios: one mark with and without MarkedOnly, no mark, several marks, and the client rows
 // the handler reads before OK. Where the test names "Enumerated" the handler reads every row of the TestPage first.
 // Filed from al-runner issue 10550.
+// BC versions: 27, 28, 29
+// local object: the list pages, their triggers, the Mark field and the MarkedOnly action are the thing under test (standing rule 2).
 
 codeunit 67144 "MOM Log"
 {
