@@ -4,7 +4,7 @@
 // local object: a repeater column whose source is a function (declared by the page or by a page extension), a list that offers the blank line
 //   (Editable, OpenEdit) and the row count of the view decide the read log of Last() and the moves after it
 // Fixtures used: Probe Observer (codeunit 69160); own objects 95205 to 95217
-// Probe (al-runtime-rs issue 6924, runner PR 10951, review round 3): TestPage.Last() on a list page with 20 to 60 rows. Pages: without a column function
+// Probe (al-runtime-rs issue 6924, runner PR 10951): TestPage.Last() on a list page with 20 to 60 rows. Pages: without a column function
 //   (R<id> = OnAfterGetRecord, C<id> = OnAfterGetCurrRecord), with a column Calc() of the page (F<id>), with a column ExtFn() added to the repeater by a
 //   page extension (X<id>), each not editable (OpenView) or editable (OpenEdit; the list then offers the blank line), and an editable page without
 //   OnAfterGetCurrRecord. Per cell: the log of the open, Last(), the column values and the log of every move after it (Previous, Next, First).

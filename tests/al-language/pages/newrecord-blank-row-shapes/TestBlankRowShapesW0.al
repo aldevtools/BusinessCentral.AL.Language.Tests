@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (69160); own objects: this folder (tables, log, pages, test codeunits)
 // local object: pages, tables and the SingleInstance log of the blank-row shapes probe; each test codeunit opens one page shape
 // Probe: al-runner issue 6924, pull request 10950; every literal asserted below is what BC produced on 27.5, 28.5 and 29.0.
-// Not asserted here: the cells that make BC abort the open with an uncatchable FormAbortException (OpenNew over a table with rows and a held error, TestField after a filter); TestBlankRowShapesC0.al describes them.
+// OnNewRecord does not run when OpenNew is refused: over a table with one or four rows BC gives NotSupportedPageViewMode for the OnNewRecord modes 0, 1 and 3, trail empty, rows kept (W0_OpenNew_OneRow_Quiet_First, _ErrorText_First, _TestField_First and the FourRows cells).
 // Existing cases compared (corpus standing rule 4): pages/newrecord-blank-row (open pull request) pins the empty-view open of the plain page types,
 //   the held OnNewRecord error and the calls on the blank row. The cells here add what that folder does not hold: the calls after a row appears,
 //   page variable and Rec field controls after the held error, InsertAllowed = false with the repeater Editable true and false, pages with a part,
@@ -893,7 +893,7 @@ codeunit 55054 "BRY T W0"
 
     [Test]
     procedure W0_OpenNew_OneRow_Quiet_First()
-    // CLAIM: A Worksheet page (W0), opened with TestPage.OpenNew over a table with one row: BC refuses the open with NotSupportedPageViewMode; no page trigger runs (OnNewRecord does not run, so its mode makes no difference) and the table keeps its 1 row.
+    // CLAIM: A Worksheet page (W0), opened with TestPage.OpenNew over a table with one row, where OnNewRecord only logs, then First(): BC ran these page triggers and steps, in order:  (rows and call results follow in the Expect lines).
     begin
         Initialize(1, false, 0, 'F');
         OpenAndRun('New');
@@ -906,10 +906,66 @@ codeunit 55054 "BRY T W0"
     end;
 
     [Test]
+    procedure W0_OpenNew_OneRow_ErrorText_First()
+    // CLAIM: A Worksheet page (W0), opened with TestPage.OpenNew over a table with one row, where OnNewRecord calls Error with a text, then First(): BC ran these page triggers and steps, in order:  (rows and call results follow in the Expect lines).
+    begin
+        Initialize(1, false, 1, 'F');
+        OpenAndRun('New');
+        Dump();
+        Observer.Expect('trail', '');
+        Observer.Expect('open', 'ERR:The view mode ''Create'' is not supported by the page ID ''<pageid>''.');
+        Observer.Expect('open.code', 'NotSupportedPageViewMode');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W0_OpenNew_OneRow_TestField_First()
+    // CLAIM: A Worksheet page (W0), opened with TestPage.OpenNew over a table with one row, where OnNewRecord calls TestField on the Id field, then First(): BC ran these page triggers and steps, in order:  (rows and call results follow in the Expect lines).
+    begin
+        Initialize(1, false, 3, 'F');
+        OpenAndRun('New');
+        Dump();
+        Observer.Expect('trail', '');
+        Observer.Expect('open', 'ERR:The view mode ''Create'' is not supported by the page ID ''<pageid>''.');
+        Observer.Expect('open.code', 'NotSupportedPageViewMode');
+        Observer.Expect('rows', '1');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure W0_OpenNew_FourRows_Quiet_First()
-    // CLAIM: A Worksheet page (W0), opened with TestPage.OpenNew over a table with four rows: BC refuses the open with NotSupportedPageViewMode; no page trigger runs (OnNewRecord does not run, so its mode makes no difference) and the table keeps its 4 rows.
+    // CLAIM: A Worksheet page (W0), opened with TestPage.OpenNew over a table with four rows, where OnNewRecord only logs, then First(): BC ran these page triggers and steps, in order:  (rows and call results follow in the Expect lines).
     begin
         Initialize(4, false, 0, 'F');
+        OpenAndRun('New');
+        Dump();
+        Observer.Expect('trail', '');
+        Observer.Expect('open', 'ERR:The view mode ''Create'' is not supported by the page ID ''<pageid>''.');
+        Observer.Expect('open.code', 'NotSupportedPageViewMode');
+        Observer.Expect('rows', '4');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W0_OpenNew_FourRows_ErrorText_First()
+    // CLAIM: A Worksheet page (W0), opened with TestPage.OpenNew over a table with four rows, where OnNewRecord calls Error with a text, then First(): BC ran these page triggers and steps, in order:  (rows and call results follow in the Expect lines).
+    begin
+        Initialize(4, false, 1, 'F');
+        OpenAndRun('New');
+        Dump();
+        Observer.Expect('trail', '');
+        Observer.Expect('open', 'ERR:The view mode ''Create'' is not supported by the page ID ''<pageid>''.');
+        Observer.Expect('open.code', 'NotSupportedPageViewMode');
+        Observer.Expect('rows', '4');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure W0_OpenNew_FourRows_TestField_First()
+    // CLAIM: A Worksheet page (W0), opened with TestPage.OpenNew over a table with four rows, where OnNewRecord calls TestField on the Id field, then First(): BC ran these page triggers and steps, in order:  (rows and call results follow in the Expect lines).
+    begin
+        Initialize(4, false, 3, 'F');
         OpenAndRun('New');
         Dump();
         Observer.Expect('trail', '');

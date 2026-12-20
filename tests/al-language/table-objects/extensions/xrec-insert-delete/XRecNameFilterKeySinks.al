@@ -13,7 +13,8 @@
 //  sink lines, and out = xRec and Rec after the call). In every cell the parameter the sink receives carries what the procedure set on xRec by name: after F the
 //  filter V: bee with key K ascending, after K no filter with key V descending, after C no filter with key K ascending. The cells of PgRun and PgMod give the same log,
 //  and so do RpSt and RpRun, for the same statement, host and step (56 pairs); every other sink gives its own log.
-// Not measured: shapes other than those in the cells (see the test names).
+// Not measured: a filter or key on a field other than V; SetFilter, Reset or Copy on xRec; a second filter or key before the sink; sinks other than the seven
+//  above; xRec handed on by value; a subscriber codeunit as the host; a nested statement on a second variable (see XRecNestedInsertTests.Codeunit.al).
 // BC versions: 27, 28, 29
 
 table 96719 "XWN Tbl"

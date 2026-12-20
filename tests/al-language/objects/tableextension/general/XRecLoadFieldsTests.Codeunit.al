@@ -682,6 +682,7 @@ codeunit 89160 "LT XRL LoadFields Tests"
         O.Get('OLD');
         O.A := 'chgA';
         O.Modify(false);
+        // 'stored OLD' is not asserted in this cell: it was not observed, and no measurement shows what the row holds after the failed Delete.
         asserterror T.Delete(true);
         Observer.ObserveError('err');
         ObserveLog(Observer);

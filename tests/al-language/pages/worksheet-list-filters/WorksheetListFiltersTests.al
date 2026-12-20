@@ -15,7 +15,7 @@
 // What BC did (identical on 27.5, 28.5 and 29.0 in every cell):
 //   - TestPage.Filter.SetFilter(DocType, '=Order') is called only in the cells named drop (36 cells: Edit and View). There the cursor is first
 //     moved with GoToKey(3) (the cell observes Id 3 as pos3), then SetFilter returns true, GetFilter returns '', the trigger log starts with
-//     H.Find:- (a reload of all rows, no filter applied) and the cursor is on row 1 afterwards; the rows stay Id 1 to 6 and the blank row.
+//     H.Find:- (a reload of all rows, no filter applied) and the cursor is on row 1 afterwards; all rows and the blank row stay.
 //     A page part, a database source table, host triggers and the row count do not change that.
 //   - A Worksheet shows one extra blank row after the last record in Edit and in View mode: Last() lands on the last record, the next Next()
 //     returns true on Id 0 (trigger log: OnAfterGetCurrRecord only, no OnFindRecord and no OnNextRecord). A List shows the blank row in Edit

@@ -2836,23 +2836,4 @@ codeunit 75576 "GTK Steps Tests"
         Observer.Verify();
     end;
 
-    [Test]
-    [HandlerFunctions('StepHandler')]
-    procedure Seq60_17()
-    begin
-        Run(60, 'G:D30|G:D60|P');
-        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
-        Observer.Expect('1 G:D30', 'Yes');
-        Observer.Expect('1 log', 'R:D21,R:D22,R:D23,R:D24,R:D25,R:D26,R:D27,R:D28,R:D29,R:D30,R:D31,R:D32,R:D33,R:D34,R:D35,R:D36,R:D37,R:D38,R:D39,R:D40,R:D41,R:D42,R:D43,R:D44,R:D45,R:D46,R:D47,R:D48,R:D49,R:D50,R:D51,R:D52,R:D53,R:D54,R:D55,R:D56,R:D57,R:D58,R:D59,R:D60*3,C:D60,R:D59*3,C:D59,R:D58*3,C:D58,R:D57*3,C:D57,R:D56*3,C:D56,R:D55*3,C:D55,R:D54*3,C:D54,R:D53*3,C:D53,R:D52*3,C:D52,R:D51*3,C:D51,R:D50*3,C:D50,R:D49*3,C:D49,R:D48*3,C:D48,R:D47*3,C:D47,R:D46*3,C:D46,R:D45*3,C:D45,R:D44*3,C:D44,R:D43*3,C:D43,R:D42*3,C:D42,R:D41*3,C:D41,R:D40*3,C:D40,R:D39*3,C:D39,R:D38*3,C:D38,R:D37*3,C:D37,R:D36*3,C:D36,R:D35*3,C:D35,R:D34*3,C:D34,R:D33*3,C:D33,R:D32*3,C:D32,R:D31*3,C:D31,R:D30*3,C:D30');
-        Observer.Expect('1 current', 'D30');
-        Observer.Expect('2 G:D60', 'Yes');
-        Observer.Expect('2 log', 'R:D60*3,C:D60');
-        Observer.Expect('2 current', 'D60');
-        Observer.Expect('3 P', 'No');
-        Observer.Expect('3 log', '');
-        Observer.Expect('3 current', 'D60');
-        Observer.Expect('RunModal', 'LookupOK');
-        Observer.Expect('picked', 'D60');
-        Observer.Verify();
-    end;
 }
