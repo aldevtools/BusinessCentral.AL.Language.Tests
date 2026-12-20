@@ -1,6 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/fieldref/fieldref-setfilter-method
-// Scope: in-scope. FieldRef.SetFilter with a filter text on a FieldRef that holds no field: never assigned and after Clear. The
-//   empty text is measured in FieldRefUnassignedEnumCount.al (after Clear) and LTFrUUnassignedFilters.Codeunit.al.
+// Scope: in-scope. FieldRef.SetFilter with a filter text on a FieldRef that holds no field: never assigned and after Clear.
+//   Pinned already: SetFilter('A') and SetFilter('') in both states (datatypes/fieldref/setrange/LTFrUUnassignedFilters.Codeunit.al,
+//   Unassigned_SetFilter_GetFilter_Range and Cleared_Filter_Members), SetFilter('') after Clear (FieldRefUnassignedEnumCount.al),
+//   SetFilter('>%1', 1) never assigned (PnD05_UnassignedFieldRef.al, Unassigned_OtherMembers_B) and SetRange in both states.
+//   New here are the texts of al-runner issue 7964: a range, an operator, and a placeholder with another value, in both states.
 // Fixtures used: Probe Observer (codeunit 69160); own objects table 82998 "FRT Row", codeunit 82998 "FieldRef Unassigned FilterText"
 // Probe: al-runner issue 7964 (does the filter text change what BC does for SetFilter on an unassigned FieldRef?).
 // PREDICTED, not measured yet: each text, '1..5', '<>0' and '%1' with the value 5, raises
