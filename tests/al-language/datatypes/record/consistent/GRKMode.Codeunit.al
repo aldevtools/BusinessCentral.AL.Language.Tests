@@ -3,7 +3,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-filtergroup-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own objects 99538-99546 (GRK X, GRK Y, GRK Mode, GRK Steps, GRK Inner X,
-//   GRK Inner Z, GRK Z, GRK Kind, GRK Tests), 99547-99550 (GRK X3, GRK Z3, GRK Inner X3, GRK Inner Z3)
+//   GRK Inner Z, GRK Z, GRA Kind, GRK Tests), 99547-99550 (GRK X3, GRK Z3, GRK Inner X3, GRK Inner Z3)
 // Probe: from al-runner issue 9188 (follow-up of al-runner PR 9182, issue 8970). Same cells as ConsistentGuardedRunRecPage.al, but the
 //   record argument of Codeunit.Run(Id, Rec) belongs to a table with a two-field primary key (an Enum field and a Code field), like
 //   Purchase Header (Document Type, No.) and Warehouse Activity Header (Type, No.), or a three-field primary key (an Option, a Code
@@ -53,13 +53,13 @@ table 99538 "GRK X"
 
     fields
     {
-        field(1; "Doc Kind"; Enum "GRK Kind") { }
+        field(1; "Doc Kind"; Enum "GRA Kind") { }
         field(2; "No."; Code[20]) { }
         field(3; Name; Text[30]) { }
         field(4; "Doc Type"; Integer) { }
         field(5; Amount; Decimal) { }
         field(6; "Date Filter"; Date) { FieldClass = FlowFilter; }
-        field(7; Kind; Enum "GRK Kind") { }
+        field(7; Kind; Enum "GRA Kind") { }
     }
 
     keys
@@ -90,28 +90,19 @@ table 99544 "GRK Z"
 
     fields
     {
-        field(1; "Doc Kind"; Enum "GRK Kind") { }
+        field(1; "Doc Kind"; Enum "GRA Kind") { }
         field(2; "No."; Code[20]) { }
         field(3; Name; Text[30]) { }
         field(4; "Doc Type"; Integer) { }
         field(5; Amount; Decimal) { }
         field(6; "Date Filter"; Date) { FieldClass = FlowFilter; }
-        field(7; Kind; Enum "GRK Kind") { }
+        field(7; Kind; Enum "GRA Kind") { }
     }
 
     keys
     {
         key(PK; "Doc Kind", "No.") { Clustered = true; }
     }
-}
-
-enum 99545 "GRK Kind"
-{
-    Extensible = false;
-
-    value(0; Quote) { }
-    value(1; Order) { }
-    value(2; Invoice) { }
 }
 
 table 99547 "GRK X3"
@@ -429,7 +420,7 @@ codeunit 99546 "GRK Tests"
         Mode.Set(Steps);
     end;
 
-    local procedure InsertRow(var X: Record "GRK X"; var Z: Record "GRK Z"; DocKind: Enum "GRK Kind"; No: Code[20]; NewName: Text[30]; DocType: Integer; NewAmount: Decimal)
+    local procedure InsertRow(var X: Record "GRK X"; var Z: Record "GRK Z"; DocKind: Enum "GRA Kind"; No: Code[20]; NewName: Text[30]; DocType: Integer; NewAmount: Decimal)
     begin
         X.Init();
         X."Doc Kind" := DocKind;

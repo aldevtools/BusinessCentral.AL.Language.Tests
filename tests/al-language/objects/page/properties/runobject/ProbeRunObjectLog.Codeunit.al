@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-runobject-property
 // Scope: in-scope
-// Fixtures used: ALT Universal (60000), ALTFixtureCleanup (60019), shared Assert (60021),
+// Fixtures used: ALT Universal (60000), ALTFixtureCleanup (60019), shared Assert (60021),; SH Trace (codeunit 53001)
 //                its own log codeunit 68193 "Probe RunObject Log";
 //                self-contained pages 68180..68189 and codeunits 68190..68192
 // Probe: written against a real BC 27.5 service tier; every literal below is what that tier
@@ -14,33 +14,11 @@
 // and what an actionref answers.
 // BC versions: 27.5
 
-codeunit 68193 "Probe RunObject Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Log += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
-    end;
-}
-
 page 68180 "Probe RO Card"
 {
     PageType = Card; SourceTable = "ALT Universal"; ApplicationArea = All;
     layout { area(Content) { field("Entry No."; Rec."Entry No.") { ApplicationArea = All; } field("Text Field"; Rec."Text Field") { ApplicationArea = All; } } }
-    var L: Codeunit "Probe RunObject Log";
+    var L: Codeunit "SH Trace";
     trigger OnInit() begin L.Add('card.OnInit'); end;
     trigger OnOpenPage() begin L.Add('card.OnOpenPage'); end;
     trigger OnAfterGetCurrRecord() begin L.Add('card.AGCR(' + Format(Rec."Entry No.") + ')'); end;
@@ -52,14 +30,14 @@ page 68181 "Probe RO Card Plain"
 {
     PageType = Card; SourceTable = "ALT Universal"; ApplicationArea = All;
     layout { area(Content) { field("Entry No."; Rec."Entry No.") { ApplicationArea = All; } } }
-    var L: Codeunit "Probe RunObject Log";
+    var L: Codeunit "SH Trace";
     trigger OnOpenPage() begin L.Add('plain.OnOpenPage'); end;
 }
 
 page 68182 "Probe RO Dialog"
 {
     PageType = StandardDialog; ApplicationArea = All;
-    var L: Codeunit "Probe RunObject Log";
+    var L: Codeunit "SH Trace";
     trigger OnOpenPage() begin L.Add('dialog.OnOpenPage'); end;
     trigger OnQueryClosePage(CloseAction: Action): Boolean begin L.Add('dialog.OnQueryClosePage(' + Format(CloseAction) + ')'); exit(true); end;
 }
@@ -68,7 +46,7 @@ page 68183 "Probe RO List"
 {
     PageType = List; SourceTable = "ALT Universal"; ApplicationArea = All;
     layout { area(Content) { repeater(R) { field("Entry No."; Rec."Entry No.") { ApplicationArea = All; } } } }
-    var L: Codeunit "Probe RunObject Log";
+    var L: Codeunit "SH Trace";
     trigger OnOpenPage() begin L.Add('list.OnOpenPage'); end;
 }
 
@@ -99,7 +77,7 @@ codeunit 68190 "Probe RO Cu"
 {
     TableNo = "ALT Universal";
     trigger OnRun()
-    var L: Codeunit "Probe RunObject Log";
+    var L: Codeunit "SH Trace";
     begin
         L.Add('cu.OnRun(rec=' + Format(Rec."Entry No.") + ')');
         Rec."Text Field" := 'cu-set';
@@ -111,7 +89,7 @@ codeunit 68191 "Probe RO Cu2"
 {
     TableNo = "ALT Universal";
     trigger OnRun()
-    var L: Codeunit "Probe RunObject Log";
+    var L: Codeunit "SH Trace";
     begin
         L.Add('cu2.OnRun(rec=' + Format(Rec."Entry No.") + ')');
     end;
@@ -143,7 +121,7 @@ page 68189 "Probe RO Host"
         }
         area(Promoted) { actionref(RefCard; ActCard) { } }
     }
-    var L: Codeunit "Probe RunObject Log";
+    var L: Codeunit "SH Trace";
     trigger OnAfterGetRecord() begin L.Add('host.AGR(' + Format(Rec."Entry No.") + ')'); end;
     trigger OnAfterGetCurrRecord() begin L.Add('host.AGCR(' + Format(Rec."Entry No.") + ')'); end;
 }
@@ -156,7 +134,7 @@ codeunit 68192 "Probe RunObject Contracts"
     var
         Assert: Codeunit Assert;
         Cleanup: Codeunit ALTFixtureCleanup;
-        PageLog: Codeunit "Probe RunObject Log";
+        PageLog: Codeunit "SH Trace";
 
     local procedure Initialize()
     var
@@ -179,6 +157,7 @@ codeunit 68192 "Probe RunObject Contracts"
     var
         Host: TestPage "Probe RO Host";
     begin
+        PageLog.Reset();
         Initialize();
         Host.OpenEdit();
         PageLog.Take();
@@ -197,6 +176,7 @@ codeunit 68192 "Probe RunObject Contracts"
     var
         Host: TestPage "Probe RO Host";
     begin
+        PageLog.Reset();
         Initialize();
         Host.OpenEdit();
         Host.GoToKey(1);
@@ -220,6 +200,7 @@ codeunit 68192 "Probe RunObject Contracts"
     var
         Host: TestPage "Probe RO Host";
     begin
+        PageLog.Reset();
         Initialize();
         Host.OpenEdit();
         PageLog.Take();
@@ -242,6 +223,7 @@ codeunit 68192 "Probe RunObject Contracts"
     var
         Host: TestPage "Probe RO Host";
     begin
+        PageLog.Reset();
         Initialize();
         Host.OpenEdit();
         Host.GoToKey(1);
@@ -265,6 +247,7 @@ codeunit 68192 "Probe RunObject Contracts"
     var
         Host: TestPage "Probe RO Host";
     begin
+        PageLog.Reset();
         Initialize();
         Host.OpenEdit();
         Host.GoToKey(1);
@@ -286,6 +269,7 @@ codeunit 68192 "Probe RunObject Contracts"
     var
         Host: TestPage "Probe RO Host";
     begin
+        PageLog.Reset();
         Initialize();
         Host.OpenEdit();
         PageLog.Take();
@@ -335,6 +319,7 @@ codeunit 68192 "Probe RunObject Contracts"
     var
         Host: TestPage "Probe RO Host";
     begin
+        PageLog.Reset();
         Initialize();
         Host.OpenEdit();
 
@@ -349,6 +334,7 @@ codeunit 68192 "Probe RunObject Contracts"
     var
         Host: TestPage "Probe RO Host";
     begin
+        PageLog.Reset();
         Initialize();
         Host.OpenEdit();
         Host.GoToKey(1);
@@ -368,6 +354,7 @@ codeunit 68192 "Probe RunObject Contracts"
     var
         Host: TestPage "Probe RO Host";
     begin
+        PageLog.Reset();
         Initialize();
         Host.OpenEdit();
         Host.GoToKey(1);
@@ -391,6 +378,7 @@ codeunit 68192 "Probe RunObject Contracts"
     var
         Host: TestPage "Probe RO Host";
     begin
+        PageLog.Reset();
         Initialize();
         Host.OpenEdit();
         Host.GoToKey(1);

@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-modify-method
 // Scope: in-scope
 // local object: the triggers and subscribers of the table are what is under test, so the probe needs its own table and subscriber
-// Fixtures used: Probe Observer (codeunit 69160); own table 99674, codeunits 99672 to 99674
+// Fixtures used: Probe Observer (codeunit 69160); own table 99674, codeunits 99673 to 99674, 53001; SH Trace (codeunit 53001)
 // Probe (al-runner issue 7464): a Modify through a record variable whose own last Modify an asserterror rolled back, on a table with an OnModify
 //   trigger and OnBeforeModifyEvent and OnAfterModifyEvent subscribers. record/StaleBuffer.al pins the table without triggers: the buffer
 //   keeps what the rolled-back Modify wrote, a later Modify of an unchanged buffer answers true and writes nothing, a changed one writes the
@@ -9,28 +9,6 @@
 //   Cells: Modify and Modify(false); the buffer unchanged, a field changed or set to the value it holds; the rollback by an error in OnValidate
 //   (the report) and by Error; a Commit before the first Modify or none (then the Insert is rolled back too); two Modify before the error.
 // BC versions: 27, 28, 29
-
-codeunit 99672 "LT MRB Log"
-{
-    SingleInstance = true;
-
-    var
-        Text1: Text;
-
-    procedure Add(Value: Text)
-    begin
-        Text1 += Value + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Text1;
-        Text1 := '';
-        exit(Result);
-    end;
-}
 
 table 99674 "LT MRB Line"
 {
@@ -55,7 +33,7 @@ table 99674 "LT MRB Line"
 
     trigger OnModify()
     var
-        Log: Codeunit "LT MRB Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('T rec=' + Format(Status) + '/' + Other + '/' + Format(Counter) + ' x=' + Format(xRec.Status) + '/' + xRec.Other + '/' + Format(xRec.Counter));
     end;
@@ -66,7 +44,7 @@ codeunit 99673 "LT MRB Subscriber"
     [EventSubscriber(ObjectType::Table, Database::"LT MRB Line", OnBeforeModifyEvent, '', false, false)]
     local procedure OnBeforeModify(var Rec: Record "LT MRB Line"; var xRec: Record "LT MRB Line"; RunTrigger: Boolean)
     var
-        Log: Codeunit "LT MRB Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('B rec=' + Format(Rec.Status) + '/' + Rec.Other + '/' + Format(Rec.Counter) + ' x=' + Format(xRec.Status) + '/' + xRec.Other + '/' + Format(xRec.Counter) + ' run=' + Format(RunTrigger));
     end;
@@ -74,7 +52,7 @@ codeunit 99673 "LT MRB Subscriber"
     [EventSubscriber(ObjectType::Table, Database::"LT MRB Line", OnAfterModifyEvent, '', false, false)]
     local procedure OnAfterModify(var Rec: Record "LT MRB Line"; var xRec: Record "LT MRB Line"; RunTrigger: Boolean)
     var
-        Log: Codeunit "LT MRB Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('A rec=' + Format(Rec.Status) + '/' + Rec.Other + '/' + Format(Rec.Counter) + ' x=' + Format(xRec.Status) + '/' + xRec.Other + '/' + Format(xRec.Counter) + ' run=' + Format(RunTrigger));
     end;
@@ -86,7 +64,7 @@ codeunit 99674 "LT MRB Modify After Rollback"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT MRB Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed(var Line: Record "LT MRB Line"; CommitAfterInsert: Boolean)
     var
@@ -126,6 +104,7 @@ codeunit 99674 "LT MRB Modify After Rollback"
         Observer: Codeunit "Probe Observer";
         Line: Record "LT MRB Line";
     begin
+        Log.Reset();
         Seed(Line, true);
         Line.Validate(Status, Line.Status::Registered);
         Line.Modify();
@@ -155,6 +134,7 @@ codeunit 99674 "LT MRB Modify After Rollback"
         Observer: Codeunit "Probe Observer";
         Line: Record "LT MRB Line";
     begin
+        Log.Reset();
         Seed(Line, true);
         Line.Validate(Status, Line.Status::Registered);
         Line.Modify(false);
@@ -180,6 +160,7 @@ codeunit 99674 "LT MRB Modify After Rollback"
         Observer: Codeunit "Probe Observer";
         Line: Record "LT MRB Line";
     begin
+        Log.Reset();
         Seed(Line, true);
         Line.Status := Line.Status::Registered;
         Line.Modify();
@@ -204,6 +185,7 @@ codeunit 99674 "LT MRB Modify After Rollback"
         Observer: Codeunit "Probe Observer";
         Line: Record "LT MRB Line";
     begin
+        Log.Reset();
         Seed(Line, true);
         Line.Status := Line.Status::Registered;
         Line.Modify();
@@ -229,6 +211,7 @@ codeunit 99674 "LT MRB Modify After Rollback"
         Observer: Codeunit "Probe Observer";
         Line: Record "LT MRB Line";
     begin
+        Log.Reset();
         Seed(Line, true);
         Line.Status := Line.Status::Registered;
         Line.Modify();
@@ -254,6 +237,7 @@ codeunit 99674 "LT MRB Modify After Rollback"
         Observer: Codeunit "Probe Observer";
         Line: Record "LT MRB Line";
     begin
+        Log.Reset();
         Seed(Line, true);
         Line.Status := Line.Status::Registered;
         Line.Modify();
@@ -283,6 +267,7 @@ codeunit 99674 "LT MRB Modify After Rollback"
         Observer: Codeunit "Probe Observer";
         Line: Record "LT MRB Line";
     begin
+        Log.Reset();
         Seed(Line, false);
         Line.Status := Line.Status::Registered;
         Line.Modify();
@@ -310,6 +295,7 @@ codeunit 99674 "LT MRB Modify After Rollback"
         Observer: Codeunit "Probe Observer";
         Line: Record "LT MRB Line";
     begin
+        Log.Reset();
         Seed(Line, true);
         Line.Status := Line.Status::Registered;
         Line.Modify();
@@ -340,6 +326,7 @@ codeunit 99674 "LT MRB Modify After Rollback"
         Observer: Codeunit "Probe Observer";
         Line: Record "LT MRB Line";
     begin
+        Log.Reset();
         Seed(Line, true);
         Line.Status := Line.Status::Registered;
         Line.Modify(true);
@@ -365,6 +352,7 @@ codeunit 99674 "LT MRB Modify After Rollback"
         Observer: Codeunit "Probe Observer";
         Line: Record "LT MRB Line";
     begin
+        Log.Reset();
         Seed(Line, true);
         Line.Status := Line.Status::Registered;
         Line.Modify(true);

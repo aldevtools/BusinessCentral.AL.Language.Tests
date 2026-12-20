@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/xmlport/xmlport-skip-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 93225, xmlports 93225-93229 and 93235, codeunits 93225-93226.
+// Fixtures used: Probe Observer (codeunit 69160); own table 93225, xmlports 93225-93229 and 93235, codeunits 93226, 53001; SH Trace (codeunit 53001)
 // Probe (gap cycle 6, G6-07): triggers of a container text element (a text element with children) on export, with currXMLport.Skip():
 // a container below the root that fills its leaves and skips when they are empty (with and without leaf triggers that skip); two nested
 // containers (MinOccurs = Zero, MaxOccurs = Once) that both skip; a container two levels below a table element whose leaves and text
@@ -29,28 +29,6 @@ table 93225 "LT Y60 CS Src"
     {
         key(PK; Id) { Clustered = true; }
     }
-}
-
-codeunit 93225 "LT Y60 CS Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 xmlport 93225 "LT Y60 CS Period"
@@ -125,7 +103,7 @@ xmlport 93225 "LT Y60 CS Period"
     end;
 
     var
-        Log: Codeunit "LT Y60 CS Log";
+        Log: Codeunit "SH Trace";
         FillPeriod: Integer;
 }
 
@@ -215,7 +193,7 @@ xmlport 93226 "LT Y60 CS Period Leaf"
     end;
 
     var
-        Log: Codeunit "LT Y60 CS Log";
+        Log: Codeunit "SH Trace";
         FillPeriod: Integer;
 }
 
@@ -294,7 +272,7 @@ xmlport 93227 "LT Y60 CS Billing"
     end;
 
     var
-        Log: Codeunit "LT Y60 CS Log";
+        Log: Codeunit "SH Trace";
         BillRef: Text;
         InvRef: Text;
 }
@@ -429,7 +407,7 @@ xmlport 93228 "LT Y60 CS Attach"
     end;
 
     var
-        Log: Codeunit "LT Y60 CS Log";
+        Log: Codeunit "SH Trace";
         Mode: Integer;
         UriValue: Text;
 }
@@ -530,7 +508,7 @@ xmlport 93229 "LT Y60 CS Attach Integer"
     end;
 
     var
-        Log: Codeunit "LT Y60 CS Log";
+        Log: Codeunit "SH Trace";
 }
 
 xmlport 93235 "LT Y60 CS Billing Import"
@@ -589,7 +567,7 @@ xmlport 93235 "LT Y60 CS Billing Import"
     end;
 
     var
-        Log: Codeunit "LT Y60 CS Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 93226 "LT Y60 CS Tests"
@@ -598,7 +576,7 @@ codeunit 93226 "LT Y60 CS Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT Y60 CS Log";
+        Log: Codeunit "SH Trace";
 
     local procedure ReadLines(var TempBlob: Codeunit "Temp Blob"): Text
     var
@@ -719,6 +697,7 @@ codeunit 93226 "LT Y60 CS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         ExportPeriod(Observer, 'both empty', 0);
         ExportPeriod(Observer, 'both filled', 1);
         ExportPeriod(Observer, 'end empty', 2);
@@ -736,6 +715,7 @@ codeunit 93226 "LT Y60 CS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         ExportPeriodLeaf(Observer, 'both empty', 0);
         ExportPeriodLeaf(Observer, 'both filled', 1);
         ExportPeriodLeaf(Observer, 'end empty', 2);
@@ -753,6 +733,7 @@ codeunit 93226 "LT Y60 CS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         ExportBilling(Observer, 'all empty', '', '');
         ExportBilling(Observer, 'bill only', 'B1', '');
         ExportBilling(Observer, 'all set', 'B1', 'I1');
@@ -773,6 +754,7 @@ codeunit 93226 "LT Y60 CS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         ExportAttach(Observer, 'all filled', 1);
         ExportAttach(Observer, 'uri empty on two', 2);
@@ -788,6 +770,7 @@ codeunit 93226 "LT Y60 CS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         ExportAttach(Observer, 'row one skipped', 3);
         ExportAttach(Observer, 'blob empty', 4);
@@ -805,6 +788,7 @@ codeunit 93226 "LT Y60 CS Tests"
         TempBlob: Codeunit "Temp Blob";
         OutS: OutStream;
     begin
+        Log.Reset();
         Seed();
         Log.Take();
         TempBlob.CreateOutStream(OutS);
@@ -821,6 +805,7 @@ codeunit 93226 "LT Y60 CS Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         ImportBilling(Observer, 'full', '<Doc><Billing><InvDoc><RefId>x</RefId><RefDate>d</RefDate></InvDoc></Billing></Doc>');
         ImportBilling(Observer, 'refid only', '<Doc><Billing><InvDoc><RefId>x</RefId></InvDoc></Billing></Doc>');
         ImportBilling(Observer, 'empty billing', '<Doc><Billing/></Doc>');
