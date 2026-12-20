@@ -13,7 +13,7 @@
 // local object: shares the tables of DecimalKeyOps.al.
 
 // SetRange and SetFilter on a Decimal primary key field and on a unique-key field.
-codeunit 74909 "REC DecKeyOps Filters"
+codeunit 64684 "REC DecKeyOps Filters"
 {
     Subtype = Test;
     TestPermissions = Disabled;

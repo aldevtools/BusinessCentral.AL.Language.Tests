@@ -12,7 +12,7 @@
 // BC versions: 27, 28, 29
 // local object: the probe needs its own tables with a Decimal primary key, a composite primary key ending in a Decimal and a unique Decimal key.
 
-table 74905 "REC DecKeyOps Pk"
+table 64680 "REC DecKeyOps Pk"
 {
     DataClassification = SystemMetadata;
 
@@ -28,7 +28,7 @@ table 74905 "REC DecKeyOps Pk"
     }
 }
 
-table 74906 "REC DecKeyOps Comp"
+table 64681 "REC DecKeyOps Comp"
 {
     DataClassification = SystemMetadata;
 
@@ -45,7 +45,7 @@ table 74906 "REC DecKeyOps Comp"
     }
 }
 
-table 74907 "REC DecKeyOps Uq"
+table 64682 "REC DecKeyOps Uq"
 {
     DataClassification = SystemMetadata;
 
@@ -64,7 +64,7 @@ table 74907 "REC DecKeyOps Uq"
 }
 
 // Delete and Find on a Decimal primary key (alone and last in a composite key).
-codeunit 74908 "REC DecKeyOps Delete Find"
+codeunit 64683 "REC DecKeyOps Delete Find"
 {
     Subtype = Test;
     TestPermissions = Disabled;
