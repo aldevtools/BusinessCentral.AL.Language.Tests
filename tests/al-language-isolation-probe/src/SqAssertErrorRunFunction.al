@@ -31,10 +31,10 @@
 //   N3K F: A: a row, Commit(), then as N3 C.
 // Values: S = the first number drawn in this run of the cell; every later number is relative to it. range(3) = the first number of the block;
 //   next = the number Next returned; cur = Current.
-// PREDICTED, not measured yet: no draw is undone, by the failed run, by the inner asserterror or by the outer one. Each trapped error undoes the rows since
+// MEASURED by CI on head ac3ba9c6, the same on BC 27.5, 28.5 and 29.0, every cell as predicted: no draw is undone, by the failed run, by the inner asserterror or by the outer one. Each trapped error undoes the rows since
 //   the last Commit(), and the end of a test all rows, as corpus pull requests 2341 and 2342 measured.
-// Weak predictions: G2, where the rollback of the failed run lies over its own Next, and N3, where both asserterrors lie over the Next. If that Next is
-//   undone, the Next after the asserterror returns S+3 again.
+// G2, where the rollback of the failed run lies over its own Next, and N3, where both asserterrors lie over the Next, were the weak predictions: that
+//   Next is not undone either.
 // Not measured: a failed run with a Commit() inside; a Codeunit.Run that fails inside an asserterror of an earlier test; an asserterror around a TryFunction;
 //   another isolation than Function.
 // Object ids 55775-55779 (the helpers) and 55780-55793 (the cells in the order above).
