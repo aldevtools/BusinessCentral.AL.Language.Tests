@@ -2,8 +2,10 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own tables 79006 "LT FCK Row" and 79007 "LT FCK Child", test codeunit 79008
 // Probe: al-runner issue 8001, item 8. FieldRef.CalcField() of a field that is not a FlowField: which text and code BC raises for each
-//   field kind. "LT AS FieldRef CalcField"/CodeField_CalcField (LTASFieldRefCalcField.Codeunit.al) pins a Code field; this file adds
-//   the other kinds, a key field and a FlowFilter, a Record.CalcFields twin of the Decimal cell, and a FlowField control.
+//   field kind. "LT AS FieldRef CalcField"/CodeField_CalcField (LTASFieldRefCalcField.Codeunit.al) pins a Code field, and
+//   CalcField_Errors_NonFlowField (recordref-fieldref/recordref/RfTFieldFilters.al) an Integer field and an Integer FlowFilter. This
+//   file adds the other kinds, a key field and a Date FlowFilter, a Record.CalcFields twin of the Decimal cell, and a FlowField
+//   control; its Integer cell repeats the RfTFieldFilters shape on this file's table, so all kinds are read on one table.
 // PREDICTED, not measured yet: every non-FlowField cell raises "The <field> field in the LT FCK Row table must be a FlowField.", code
 //   DB:Ok, as the Code field of LT AS and the Record.CalcFields cells of "CalcFields Field Class Tests" do. The Decimal cell was read
 //   on a local BC 29 from a reduced repro of Microsoft's Data Classification tests (al-runner issue 8001): that text and DB:Ok.
