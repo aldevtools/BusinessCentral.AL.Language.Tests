@@ -1,10 +1,11 @@
 // Scope: in-scope
 // BC versions: 27 series (local de-DE measurement); the corpus CI matrix (27.5, 28.5, 29.0) has not run on this pull request.
-// Fixtures used: Probe Observer (codeunit 69160); own tables 76032-76036 with their tableextensions 76040-76044, and the app's
+// Fixtures used: Probe Observer (codeunit 69160); own tables 76032-76036 and 76059 with their tableextensions 76040-76044
+//   and 76060-76062, and the app's
 //   Translations/AL Language Coverage Tests.de-DE.xlf.
 // Probe: own-app table extension caption cells. A table whose extensions all belong to its own app, and none of them declares a
 //   Caption or CaptionML: the app's "Table <table> - Property Caption" unit in its de-DE translation file gives the caption.
-//   Under GlobalLanguage 1031, one extension with and without a field, two extensions and a table in a namespace are read
+//   Under GlobalLanguage 1031, one extension with and without a field, two and three extensions and a table in a namespace are read
 //   through TableCaption, RecordRef.Caption, the Get(RecordId) error text and Format(RecordId, 0, 1); Format(RecordId, 0, 9)
 //   names the table.
 // Values: measured on a local BC 27 series (build 48260.2) setup running with de-DE under GlobalLanguage 1031. They are not
@@ -87,6 +88,32 @@ table 76035 "TlCap Plain"
     {
         key(PK; "No.") { }
     }
+}
+
+
+table 76059 "TlCap Three Ext"
+{
+    Caption = 'TlCap Three Ext';
+    fields
+    {
+        field(1; "No."; Code[20]) { }
+    }
+    keys
+    {
+        key(PK; "No.") { }
+    }
+}
+
+tableextension 76060 "TlCap Three Ext A" extends "TlCap Three Ext"
+{
+}
+
+tableextension 76061 "TlCap Three Ext B" extends "TlCap Three Ext"
+{
+}
+
+tableextension 76062 "TlCap Three Ext C" extends "TlCap Three Ext"
+{
 }
 
 codeunit 76037 "TlCaptionExtendedTable"
@@ -363,6 +390,38 @@ codeunit 76037 "TlCaptionExtendedTable"
         GlobalLanguage(Saved);
         Observer.Expect('error_text',
             'Ein RecordID-Wert aus der Tabelle ''Eigene Beschriftung'' kann nicht mit einem Datensatz aus der Tabelle ''Schlicht'' verwendet werden.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure TableCaption_ThreeExtensions()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "TlCap Three Ext";
+        Saved: Integer;
+    begin
+        Saved := GlobalLanguage();
+        GlobalLanguage(1031);
+        Observer.Observe('table_caption', R.TableCaption());
+        GlobalLanguage(Saved);
+        Observer.Expect('table_caption', 'Drei Erweiterungen');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RecordRefCaption_ThreeExtensions()
+    var
+        Observer: Codeunit "Probe Observer";
+        RR: RecordRef;
+        Saved: Integer;
+    begin
+        Saved := GlobalLanguage();
+        GlobalLanguage(1031);
+        RR.Open(DATABASE::"TlCap Three Ext");
+        Observer.Observe('recref_caption', RR.Caption());
+        RR.Close();
+        GlobalLanguage(Saved);
+        Observer.Expect('recref_caption', 'Drei Erweiterungen');
         Observer.Verify();
     end;
 }

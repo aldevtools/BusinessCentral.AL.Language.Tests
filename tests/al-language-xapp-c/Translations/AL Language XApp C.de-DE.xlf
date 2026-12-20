@@ -14,6 +14,56 @@
           <target>Fremde Basis</target>
           <note from="Xliff Generator" annotates="general" priority="3">Table TlCap Foreign Base - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 3383216501 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TlCap Three Own Ext</source>
+          <target>Drei eigene</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table TlCap Three Own Ext - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 815570012 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TlCap Two Foreign</source>
+          <target>Zwei fremde</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table TlCap Two Foreign - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3734135055 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TlCap Two Apps A</source>
+          <target>Zwei Apps A</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table TlCap Two Apps A - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 1352257610 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TlCap Two Apps B</source>
+          <target>Zwei Apps B</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table TlCap Two Apps B - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2153105896 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TlCap Three Foreign Two Apps</source>
+          <target>Drei fremde zwei Apps</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table TlCap Three Foreign Two Apps - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 9128192 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TlCap Four Foreign Two Apps</source>
+          <target>Vier fremde zwei Apps</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table TlCap Four Foreign Two Apps - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 94436465 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TlCap Three Foreign One App</source>
+          <target>Drei fremde eine App</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table TlCap Three Foreign One App - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3218074173 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TlCap Mixed Own First</source>
+          <target>Gemischt eigene zuerst</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table TlCap Mixed Own First - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 2866248005 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TlCap Mixed Foreign First</source>
+          <target>Gemischt fremde zuerst</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table TlCap Mixed Foreign First - Property Caption</note>
+        </trans-unit>
+        <trans-unit id="Table 3092989823 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TlCap Own And Two Foreign</source>
+          <target>Eigene und zwei fremde</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table TlCap Own And Two Foreign - Property Caption</note>
+        </trans-unit>
       </group>
     </body>
   </file>

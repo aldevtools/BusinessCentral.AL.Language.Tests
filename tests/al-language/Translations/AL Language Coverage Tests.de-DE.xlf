@@ -28,6 +28,11 @@
           <target>Namensraum</target>
           <note from="Xliff Generator" annotates="general" priority="3">Table TlCap Ns Ext - Property Caption</note>
         </trans-unit>
+        <trans-unit id="Table 2140812007 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
+          <source>TlCap Three Ext</source>
+          <target>Drei Erweiterungen</target>
+          <note from="Xliff Generator" annotates="general" priority="3">Table TlCap Three Ext - Property Caption</note>
+        </trans-unit>
       </group>
     </body>
   </file>
