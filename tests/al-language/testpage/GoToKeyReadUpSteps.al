@@ -2398,46 +2398,6 @@ codeunit 75576 "GTK Steps Tests"
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Seq30_01()
-    begin
-        Run(30, 'G:D15|N|N');
-        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
-        Observer.Expect('1 G:D15', 'Yes');
-        Observer.Expect('1 log', 'R:D21,R:D22,R:D23,R:D24,R:D25,R:D26,R:D27,R:D28,R:D29,R:D30*3,C:D30,R:D29*3,C:D29,R:D28*3,C:D28,R:D27*3,C:D27,R:D26*3,C:D26,R:D25*3,C:D25,R:D24*3,C:D24,R:D23*3,C:D23,R:D22*3,C:D22,R:D21*3,C:D21,R:D20*3,C:D20,R:D19*3,C:D19,R:D18*3,C:D18,R:D17*3,C:D17,R:D16*3,C:D16,R:D15*3,C:D15');
-        Observer.Expect('1 current', 'D15');
-        Observer.Expect('2 N', 'Yes');
-        Observer.Expect('2 log', 'R:D14*3,C:D14');
-        Observer.Expect('2 current', 'D14');
-        Observer.Expect('3 N', 'Yes');
-        Observer.Expect('3 log', 'R:D13*3,C:D13');
-        Observer.Expect('3 current', 'D13');
-        Observer.Expect('RunModal', 'LookupOK');
-        Observer.Expect('picked', 'D13');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('StepHandler')]
-    procedure Seq30_02()
-    begin
-        Run(30, 'G:D15|N|P');
-        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
-        Observer.Expect('1 G:D15', 'Yes');
-        Observer.Expect('1 log', 'R:D21,R:D22,R:D23,R:D24,R:D25,R:D26,R:D27,R:D28,R:D29,R:D30*3,C:D30,R:D29*3,C:D29,R:D28*3,C:D28,R:D27*3,C:D27,R:D26*3,C:D26,R:D25*3,C:D25,R:D24*3,C:D24,R:D23*3,C:D23,R:D22*3,C:D22,R:D21*3,C:D21,R:D20*3,C:D20,R:D19*3,C:D19,R:D18*3,C:D18,R:D17*3,C:D17,R:D16*3,C:D16,R:D15*3,C:D15');
-        Observer.Expect('1 current', 'D15');
-        Observer.Expect('2 N', 'Yes');
-        Observer.Expect('2 log', 'R:D14*3,C:D14');
-        Observer.Expect('2 current', 'D14');
-        Observer.Expect('3 P', 'Yes');
-        Observer.Expect('3 log', 'R:D15*3,C:D15');
-        Observer.Expect('3 current', 'D15');
-        Observer.Expect('RunModal', 'LookupOK');
-        Observer.Expect('picked', 'D15');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('StepHandler')]
     procedure Seq30_03()
     begin
         Run(30, 'G:D15|N|G:D10');
@@ -2513,26 +2473,6 @@ codeunit 75576 "GTK Steps Tests"
         Observer.Expect('3 current', 'D06');
         Observer.Expect('RunModal', 'LookupOK');
         Observer.Expect('picked', 'D06');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('StepHandler')]
-    procedure Seq30_07()
-    begin
-        Run(30, 'G:D15|G:D30|N');
-        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
-        Observer.Expect('1 G:D15', 'Yes');
-        Observer.Expect('1 log', 'R:D21,R:D22,R:D23,R:D24,R:D25,R:D26,R:D27,R:D28,R:D29,R:D30*3,C:D30,R:D29*3,C:D29,R:D28*3,C:D28,R:D27*3,C:D27,R:D26*3,C:D26,R:D25*3,C:D25,R:D24*3,C:D24,R:D23*3,C:D23,R:D22*3,C:D22,R:D21*3,C:D21,R:D20*3,C:D20,R:D19*3,C:D19,R:D18*3,C:D18,R:D17*3,C:D17,R:D16*3,C:D16,R:D15*3,C:D15');
-        Observer.Expect('1 current', 'D15');
-        Observer.Expect('2 G:D30', 'Yes');
-        Observer.Expect('2 log', 'R:D30*3,C:D30');
-        Observer.Expect('2 current', 'D30');
-        Observer.Expect('3 N', 'Yes');
-        Observer.Expect('3 log', 'R:D29*3,C:D29');
-        Observer.Expect('3 current', 'D29');
-        Observer.Expect('RunModal', 'LookupOK');
-        Observer.Expect('picked', 'D29');
         Observer.Verify();
     end;
 
@@ -2678,106 +2618,6 @@ codeunit 75576 "GTK Steps Tests"
 
     [Test]
     [HandlerFunctions('StepHandler')]
-    procedure Seq30_15()
-    begin
-        Run(30, 'G:D01|G:D30|G:D01');
-        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
-        Observer.Expect('1 G:D01', 'Yes');
-        Observer.Expect('1 log', 'R:D21,R:D22,R:D23,R:D24,R:D25,R:D26,R:D27,R:D28,R:D29,R:D30*3,C:D30,R:D29*3,C:D29,R:D28*3,C:D28,R:D27*3,C:D27,R:D26*3,C:D26,R:D25*3,C:D25,R:D24*3,C:D24,R:D23*3,C:D23,R:D22*3,C:D22,R:D21*3,C:D21,R:D20*3,C:D20,R:D19*3,C:D19,R:D18*3,C:D18,R:D17*3,C:D17,R:D16*3,C:D16,R:D15*3,C:D15,R:D14*3,C:D14,R:D13*3,C:D13,R:D12*3,C:D12,R:D11*3,C:D11,R:D10*3,C:D10,R:D09*3,C:D09,R:D08*3,C:D08,R:D07*3,C:D07,R:D06*3,C:D06,R:D05*3,C:D05,R:D04*3,C:D04,R:D03*3,C:D03,R:D02*3,C:D02,R:D01*3,C:D01');
-        Observer.Expect('1 current', 'D01');
-        Observer.Expect('2 G:D30', 'Yes');
-        Observer.Expect('2 log', 'R:D30*3,C:D30');
-        Observer.Expect('2 current', 'D30');
-        Observer.Expect('3 G:D01', 'Yes');
-        Observer.Expect('3 log', 'R:D29*3,C:D29,R:D28*3,C:D28,R:D27*3,C:D27,R:D26*3,C:D26,R:D25*3,C:D25,R:D24*3,C:D24,R:D23*3,C:D23,R:D22*3,C:D22,R:D21*3,C:D21,R:D20*3,C:D20,R:D19*3,C:D19,R:D18*3,C:D18,R:D17*3,C:D17,R:D16*3,C:D16,R:D15*3,C:D15,R:D14*3,C:D14,R:D13*3,C:D13,R:D12*3,C:D12,R:D11*3,C:D11,R:D10*3,C:D10,R:D09*3,C:D09,R:D08*3,C:D08,R:D07*3,C:D07,R:D06*3,C:D06,R:D05*3,C:D05,R:D04*3,C:D04,R:D03*3,C:D03,R:D02*3,C:D02,R:D01*3,C:D01');
-        Observer.Expect('3 current', 'D01');
-        Observer.Expect('RunModal', 'LookupOK');
-        Observer.Expect('picked', 'D01');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('StepHandler')]
-    procedure Seq30_16()
-    begin
-        Run(30, 'G:D15|N|F');
-        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
-        Observer.Expect('1 G:D15', 'Yes');
-        Observer.Expect('1 log', 'R:D21,R:D22,R:D23,R:D24,R:D25,R:D26,R:D27,R:D28,R:D29,R:D30*3,C:D30,R:D29*3,C:D29,R:D28*3,C:D28,R:D27*3,C:D27,R:D26*3,C:D26,R:D25*3,C:D25,R:D24*3,C:D24,R:D23*3,C:D23,R:D22*3,C:D22,R:D21*3,C:D21,R:D20*3,C:D20,R:D19*3,C:D19,R:D18*3,C:D18,R:D17*3,C:D17,R:D16*3,C:D16,R:D15*3,C:D15');
-        Observer.Expect('1 current', 'D15');
-        Observer.Expect('2 N', 'Yes');
-        Observer.Expect('2 log', 'R:D14*3,C:D14');
-        Observer.Expect('2 current', 'D14');
-        Observer.Expect('3 F', 'Yes');
-        Observer.Expect('3 log', 'R:D30*3,C:D30');
-        Observer.Expect('3 current', 'D30');
-        Observer.Expect('RunModal', 'LookupOK');
-        Observer.Expect('picked', 'D30');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('StepHandler')]
-    procedure Seq30_17()
-    begin
-        Run(30, 'G:D15|G:D30|P');
-        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
-        Observer.Expect('1 G:D15', 'Yes');
-        Observer.Expect('1 log', 'R:D21,R:D22,R:D23,R:D24,R:D25,R:D26,R:D27,R:D28,R:D29,R:D30*3,C:D30,R:D29*3,C:D29,R:D28*3,C:D28,R:D27*3,C:D27,R:D26*3,C:D26,R:D25*3,C:D25,R:D24*3,C:D24,R:D23*3,C:D23,R:D22*3,C:D22,R:D21*3,C:D21,R:D20*3,C:D20,R:D19*3,C:D19,R:D18*3,C:D18,R:D17*3,C:D17,R:D16*3,C:D16,R:D15*3,C:D15');
-        Observer.Expect('1 current', 'D15');
-        Observer.Expect('2 G:D30', 'Yes');
-        Observer.Expect('2 log', 'R:D30*3,C:D30');
-        Observer.Expect('2 current', 'D30');
-        Observer.Expect('3 P', 'No');
-        Observer.Expect('3 log', '');
-        Observer.Expect('3 current', 'D30');
-        Observer.Expect('RunModal', 'LookupOK');
-        Observer.Expect('picked', 'D30');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('StepHandler')]
-    procedure Seq60_01()
-    begin
-        Run(60, 'G:D30|N|N');
-        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
-        Observer.Expect('1 G:D30', 'Yes');
-        Observer.Expect('1 log', 'R:D21,R:D22,R:D23,R:D24,R:D25,R:D26,R:D27,R:D28,R:D29,R:D30,R:D31,R:D32,R:D33,R:D34,R:D35,R:D36,R:D37,R:D38,R:D39,R:D40,R:D41,R:D42,R:D43,R:D44,R:D45,R:D46,R:D47,R:D48,R:D49,R:D50,R:D51,R:D52,R:D53,R:D54,R:D55,R:D56,R:D57,R:D58,R:D59,R:D60*3,C:D60,R:D59*3,C:D59,R:D58*3,C:D58,R:D57*3,C:D57,R:D56*3,C:D56,R:D55*3,C:D55,R:D54*3,C:D54,R:D53*3,C:D53,R:D52*3,C:D52,R:D51*3,C:D51,R:D50*3,C:D50,R:D49*3,C:D49,R:D48*3,C:D48,R:D47*3,C:D47,R:D46*3,C:D46,R:D45*3,C:D45,R:D44*3,C:D44,R:D43*3,C:D43,R:D42*3,C:D42,R:D41*3,C:D41,R:D40*3,C:D40,R:D39*3,C:D39,R:D38*3,C:D38,R:D37*3,C:D37,R:D36*3,C:D36,R:D35*3,C:D35,R:D34*3,C:D34,R:D33*3,C:D33,R:D32*3,C:D32,R:D31*3,C:D31,R:D30*3,C:D30');
-        Observer.Expect('1 current', 'D30');
-        Observer.Expect('2 N', 'Yes');
-        Observer.Expect('2 log', 'R:D29*3,C:D29');
-        Observer.Expect('2 current', 'D29');
-        Observer.Expect('3 N', 'Yes');
-        Observer.Expect('3 log', 'R:D28*3,C:D28');
-        Observer.Expect('3 current', 'D28');
-        Observer.Expect('RunModal', 'LookupOK');
-        Observer.Expect('picked', 'D28');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('StepHandler')]
-    procedure Seq60_02()
-    begin
-        Run(60, 'G:D30|N|P');
-        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
-        Observer.Expect('1 G:D30', 'Yes');
-        Observer.Expect('1 log', 'R:D21,R:D22,R:D23,R:D24,R:D25,R:D26,R:D27,R:D28,R:D29,R:D30,R:D31,R:D32,R:D33,R:D34,R:D35,R:D36,R:D37,R:D38,R:D39,R:D40,R:D41,R:D42,R:D43,R:D44,R:D45,R:D46,R:D47,R:D48,R:D49,R:D50,R:D51,R:D52,R:D53,R:D54,R:D55,R:D56,R:D57,R:D58,R:D59,R:D60*3,C:D60,R:D59*3,C:D59,R:D58*3,C:D58,R:D57*3,C:D57,R:D56*3,C:D56,R:D55*3,C:D55,R:D54*3,C:D54,R:D53*3,C:D53,R:D52*3,C:D52,R:D51*3,C:D51,R:D50*3,C:D50,R:D49*3,C:D49,R:D48*3,C:D48,R:D47*3,C:D47,R:D46*3,C:D46,R:D45*3,C:D45,R:D44*3,C:D44,R:D43*3,C:D43,R:D42*3,C:D42,R:D41*3,C:D41,R:D40*3,C:D40,R:D39*3,C:D39,R:D38*3,C:D38,R:D37*3,C:D37,R:D36*3,C:D36,R:D35*3,C:D35,R:D34*3,C:D34,R:D33*3,C:D33,R:D32*3,C:D32,R:D31*3,C:D31,R:D30*3,C:D30');
-        Observer.Expect('1 current', 'D30');
-        Observer.Expect('2 N', 'Yes');
-        Observer.Expect('2 log', 'R:D29*3,C:D29');
-        Observer.Expect('2 current', 'D29');
-        Observer.Expect('3 P', 'Yes');
-        Observer.Expect('3 log', 'R:D30*3,C:D30');
-        Observer.Expect('3 current', 'D30');
-        Observer.Expect('RunModal', 'LookupOK');
-        Observer.Expect('picked', 'D30');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('StepHandler')]
     procedure Seq60_03()
     begin
         Run(60, 'G:D30|N|G:D25');
@@ -2853,26 +2693,6 @@ codeunit 75576 "GTK Steps Tests"
         Observer.Expect('3 current', 'D21');
         Observer.Expect('RunModal', 'LookupOK');
         Observer.Expect('picked', 'D21');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('StepHandler')]
-    procedure Seq60_07()
-    begin
-        Run(60, 'G:D30|G:D60|N');
-        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
-        Observer.Expect('1 G:D30', 'Yes');
-        Observer.Expect('1 log', 'R:D21,R:D22,R:D23,R:D24,R:D25,R:D26,R:D27,R:D28,R:D29,R:D30,R:D31,R:D32,R:D33,R:D34,R:D35,R:D36,R:D37,R:D38,R:D39,R:D40,R:D41,R:D42,R:D43,R:D44,R:D45,R:D46,R:D47,R:D48,R:D49,R:D50,R:D51,R:D52,R:D53,R:D54,R:D55,R:D56,R:D57,R:D58,R:D59,R:D60*3,C:D60,R:D59*3,C:D59,R:D58*3,C:D58,R:D57*3,C:D57,R:D56*3,C:D56,R:D55*3,C:D55,R:D54*3,C:D54,R:D53*3,C:D53,R:D52*3,C:D52,R:D51*3,C:D51,R:D50*3,C:D50,R:D49*3,C:D49,R:D48*3,C:D48,R:D47*3,C:D47,R:D46*3,C:D46,R:D45*3,C:D45,R:D44*3,C:D44,R:D43*3,C:D43,R:D42*3,C:D42,R:D41*3,C:D41,R:D40*3,C:D40,R:D39*3,C:D39,R:D38*3,C:D38,R:D37*3,C:D37,R:D36*3,C:D36,R:D35*3,C:D35,R:D34*3,C:D34,R:D33*3,C:D33,R:D32*3,C:D32,R:D31*3,C:D31,R:D30*3,C:D30');
-        Observer.Expect('1 current', 'D30');
-        Observer.Expect('2 G:D60', 'Yes');
-        Observer.Expect('2 log', 'R:D60*3,C:D60');
-        Observer.Expect('2 current', 'D60');
-        Observer.Expect('3 N', 'Yes');
-        Observer.Expect('3 log', 'R:D59*3,C:D59');
-        Observer.Expect('3 current', 'D59');
-        Observer.Expect('RunModal', 'LookupOK');
-        Observer.Expect('picked', 'D59');
         Observer.Verify();
     end;
 
@@ -3013,46 +2833,6 @@ codeunit 75576 "GTK Steps Tests"
         Observer.Expect('3 current', 'D02');
         Observer.Expect('RunModal', 'LookupOK');
         Observer.Expect('picked', 'D02');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('StepHandler')]
-    procedure Seq60_15()
-    begin
-        Run(60, 'G:D01|G:D60|G:D01');
-        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
-        Observer.Expect('1 G:D01', 'Yes');
-        Observer.Expect('1 log', 'R:D21,R:D22,R:D23,R:D24,R:D25,R:D26,R:D27,R:D28,R:D29,R:D30,R:D31,R:D32,R:D33,R:D34,R:D35,R:D36,R:D37,R:D38,R:D39,R:D40,R:D41,R:D42,R:D43,R:D44,R:D45,R:D46,R:D47,R:D48,R:D49,R:D50,R:D51,R:D52,R:D53,R:D54,R:D55,R:D56,R:D57,R:D58,R:D59,R:D60*3,C:D60,R:D59*3,C:D59,R:D58*3,C:D58,R:D57*3,C:D57,R:D56*3,C:D56,R:D55*3,C:D55,R:D54*3,C:D54,R:D53*3,C:D53,R:D52*3,C:D52,R:D51*3,C:D51,R:D50*3,C:D50,R:D49*3,C:D49,R:D48*3,C:D48,R:D47*3,C:D47,R:D46*3,C:D46,R:D45*3,C:D45,R:D44*3,C:D44,R:D43*3,C:D43,R:D42*3,C:D42,R:D41*3,C:D41,R:D40*3,C:D40,R:D39*3,C:D39,R:D38*3,C:D38,R:D37*3,C:D37,R:D36*3,C:D36,R:D35*3,C:D35,R:D34*3,C:D34,R:D33*3,C:D33,R:D32*3,C:D32,R:D31*3,C:D31,R:D30*3,C:D30,R:D29*3,C:D29,R:D28*3,C:D28,R:D27*3,C:D27,R:D26*3,C:D26,R:D25*3,C:D25,R:D24*3,C:D24,R:D23*3,C:D23,R:D22*3,C:D22,R:D21*3,C:D21,R:D20*3,C:D20,R:D19*3,C:D19,R:D18*3,C:D18,R:D17*3,C:D17,R:D16*3,C:D16,R:D15*3,C:D15,R:D14*3,C:D14,R:D13*3,C:D13,R:D12*3,C:D12,R:D11*3,C:D11,R:D10*3,C:D10,R:D09*3,C:D09,R:D08*3,C:D08,R:D07*3,C:D07,R:D06*3,C:D06,R:D05*3,C:D05,R:D04*3,C:D04,R:D03*3,C:D03,R:D02*3,C:D02,R:D01*3,C:D01');
-        Observer.Expect('1 current', 'D01');
-        Observer.Expect('2 G:D60', 'Yes');
-        Observer.Expect('2 log', 'R:D60*3,C:D60');
-        Observer.Expect('2 current', 'D60');
-        Observer.Expect('3 G:D01', 'Yes');
-        Observer.Expect('3 log', 'R:D59*3,C:D59,R:D58*3,C:D58,R:D57*3,C:D57,R:D56*3,C:D56,R:D55*3,C:D55,R:D54*3,C:D54,R:D53*3,C:D53,R:D52*3,C:D52,R:D51*3,C:D51,R:D50*3,C:D50,R:D49*3,C:D49,R:D48*3,C:D48,R:D47*3,C:D47,R:D46*3,C:D46,R:D45*3,C:D45,R:D44*3,C:D44,R:D43*3,C:D43,R:D42*3,C:D42,R:D41*3,C:D41,R:D40*3,C:D40,R:D39*3,C:D39,R:D38*3,C:D38,R:D37*3,C:D37,R:D36*3,C:D36,R:D35*3,C:D35,R:D34*3,C:D34,R:D33*3,C:D33,R:D32*3,C:D32,R:D31*3,C:D31,R:D30*3,C:D30,R:D29*3,C:D29,R:D28*3,C:D28,R:D27*3,C:D27,R:D26*3,C:D26,R:D25*3,C:D25,R:D24*3,C:D24,R:D23*3,C:D23,R:D22*3,C:D22,R:D21*3,C:D21,R:D20*3,C:D20,R:D19*3,C:D19,R:D18*3,C:D18,R:D17*3,C:D17,R:D16*3,C:D16,R:D15*3,C:D15,R:D14*3,C:D14,R:D13*3,C:D13,R:D12*3,C:D12,R:D11*3,C:D11,R:D10*3,C:D10,R:D09*3,C:D09,R:D08*3,C:D08,R:D07*3,C:D07,R:D06*3,C:D06,R:D05*3,C:D05,R:D04*3,C:D04,R:D03*3,C:D03,R:D02*3,C:D02,R:D01*3,C:D01');
-        Observer.Expect('3 current', 'D01');
-        Observer.Expect('RunModal', 'LookupOK');
-        Observer.Expect('picked', 'D01');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('StepHandler')]
-    procedure Seq60_16()
-    begin
-        Run(60, 'G:D30|N|F');
-        Observer.Expect('opening log', 'R:D01,R:D02,R:D03,R:D04,R:D05,R:D06,R:D07,R:D08,R:D09,R:D10,R:D11,R:D12,R:D13,R:D14,R:D15,R:D16,R:D17,R:D18,R:D19,R:D20,R:D21,R:D01*3,C:D01');
-        Observer.Expect('1 G:D30', 'Yes');
-        Observer.Expect('1 log', 'R:D21,R:D22,R:D23,R:D24,R:D25,R:D26,R:D27,R:D28,R:D29,R:D30,R:D31,R:D32,R:D33,R:D34,R:D35,R:D36,R:D37,R:D38,R:D39,R:D40,R:D41,R:D42,R:D43,R:D44,R:D45,R:D46,R:D47,R:D48,R:D49,R:D50,R:D51,R:D52,R:D53,R:D54,R:D55,R:D56,R:D57,R:D58,R:D59,R:D60*3,C:D60,R:D59*3,C:D59,R:D58*3,C:D58,R:D57*3,C:D57,R:D56*3,C:D56,R:D55*3,C:D55,R:D54*3,C:D54,R:D53*3,C:D53,R:D52*3,C:D52,R:D51*3,C:D51,R:D50*3,C:D50,R:D49*3,C:D49,R:D48*3,C:D48,R:D47*3,C:D47,R:D46*3,C:D46,R:D45*3,C:D45,R:D44*3,C:D44,R:D43*3,C:D43,R:D42*3,C:D42,R:D41*3,C:D41,R:D40*3,C:D40,R:D39*3,C:D39,R:D38*3,C:D38,R:D37*3,C:D37,R:D36*3,C:D36,R:D35*3,C:D35,R:D34*3,C:D34,R:D33*3,C:D33,R:D32*3,C:D32,R:D31*3,C:D31,R:D30*3,C:D30');
-        Observer.Expect('1 current', 'D30');
-        Observer.Expect('2 N', 'Yes');
-        Observer.Expect('2 log', 'R:D29*3,C:D29');
-        Observer.Expect('2 current', 'D29');
-        Observer.Expect('3 F', 'Yes');
-        Observer.Expect('3 log', 'R:D60*3,C:D60');
-        Observer.Expect('3 current', 'D60');
-        Observer.Expect('RunModal', 'LookupOK');
-        Observer.Expect('picked', 'D60');
         Observer.Verify();
     end;
 

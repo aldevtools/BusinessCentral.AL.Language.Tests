@@ -5,7 +5,7 @@
 // local object: a repeater column whose source is a function and the row count of the view (21, 30, 39, 40, 41) decide the read log, the current row
 //   and the column value of a second Last(), GoToKey(...) and GoToRecord(...) after Last(), and of one Previous() after each of them
 // Fixtures used: Probe Observer (codeunit 69160); own objects 95232 to 95238
-// Probe (al-runtime-rs issue 6924, runner PR 10951, review round 5, HIGH 1): list page opened with OpenView, then Last(), then one step, then Previous().
+// Probe (al-runtime-rs issue 6924, runner PR 10951): list page opened with OpenView, then Last(), then one step, then Previous().
 //   Steps: none, a second Last(), GoToKey and GoToRecord to the last row, row N div 2, row 21, row 1 and a missing row. Pages: a column whose source is a
 //   function of the page (F<id> = the function call, R<id> = OnAfterGetRecord, C<id> = OnAfterGetCurrRecord) and a control page with row triggers only.
 //   Per step: the result, the id and the column value the TestPage shows, and the log of the calls the step made.
@@ -17,6 +17,7 @@
 //   destination row (R<j>;R<j>;F<j>;C<j>;F<j>) and shows that row; Previous() onto row 0 answers No, stays on row 1 and logs nothing. The control page
 //   without a function column logs the same with no F entries. Previous() after the GoToRecord of a missing row is not asserted (see the neighbor
 //   file LastOnLongListGoToAfterLast.al of corpus pull request 2357: that state is not stable across runs).
+// Route: these cells open a list page with OpenView or OpenEdit, and the open reads rows 1 to 20. GoToKeyReadUpMatrix.al (RunModal with a handler on a descending view) reads 21 rows; the routes differ and no cell compares them.
 // BC versions: 27, 28, 29
 
 table 95232 "LLS Row"

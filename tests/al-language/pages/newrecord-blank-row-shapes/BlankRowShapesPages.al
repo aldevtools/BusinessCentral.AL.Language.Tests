@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); own objects: this folder (tables, log, pages, test codeunits)
 // local object: pages, tables and the SingleInstance log of the blank-row shapes probe; each test codeunit opens one page shape
-// Probe: al-runner issue 6924, pull request 10950 review findings; every literal asserted below is what BC produced on 27.5, 28.5 and 29.0.
+// Probe: al-runner issue 6924, pull request 10950; every literal asserted below is what BC produced on 27.5, 28.5 and 29.0.
 // Existing cases compared (corpus standing rule 4): pages/newrecord-blank-row (open pull request) pins the empty-view open of the plain page types,
 //   the held OnNewRecord error and the calls on the blank row. The cells here add what that folder does not hold: the calls after a row appears,
 //   page variable and Rec field controls after the held error, InsertAllowed = false with the repeater Editable true and false, pages with a part,

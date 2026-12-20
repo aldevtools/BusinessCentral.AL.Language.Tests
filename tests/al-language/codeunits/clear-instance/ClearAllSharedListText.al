@@ -2,8 +2,8 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); table "CSL Row" of ClearAllSharedRow.al (84476); self-contained objects 84488 to 84495
 //   (formatter, SingleInstance codeunit, nested codeunit, store, two owners, holder and tests of this file)
-// Probe: al-runner issue 10622 (runner PR 10983, review round 1, HIGH 1); measured on BC 27.5, 28.5 and 29.0 by a local observation of a
-//   standalone app, then asserted. Corpus CI has not run these cases yet.
+// Probe: al-runner issue 10622 (runner PR 10983); measured on BC 27.5, 28.5 and 29.0 by a local observation of a
+//   standalone app, then asserted.
 // Shape: one List of [Text] that a SingleInstance codeunit ("CSL LT Sess") keeps for the session, and a second variable that holds the same
 //   list object. The store ("CSL LT Store") is a codeunit with a TableNo, a temporary record (two rows), the SingleInstance codeunit, a
 //   nested plain codeunit ("CSL LT Nest", global NL) and a global L. Owners hold the store and an Integer: "CSL LT TN Owner" (a TableNo)

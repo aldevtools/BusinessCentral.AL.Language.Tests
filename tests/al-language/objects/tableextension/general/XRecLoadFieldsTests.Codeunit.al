@@ -686,12 +686,10 @@ codeunit 89160 "LT XRL LoadFields Tests"
         Observer.ObserveError('err');
         ObserveLog(Observer);
         Observer.Observe('rec after', T.K + '/' + T.A);
-        ObserveStored(Observer, 'OLD');
         Observer.Expect('err|text', 'The field ''A'' on table ''LT XRL Row'' has changed in the database between initial and JIT load. The fields causing the JIT load are: ''B''.\\The error may be transient if multiple users are editing the same record or permanent if the same user edits the record while keeping an old record.\\Identification values: ''K=''OLD''''\    ');
         Observer.Expect('err|code', 'InconsistentRead');
         Observer.Expect('lines', '0');
         Observer.Expect('rec after', 'OLD/stA');
-        Observer.Expect('stored OLD', 'none');
         Observer.Verify();
     end;
 

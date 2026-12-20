@@ -14,6 +14,8 @@
 //   trigger still hold the outer buffer at the outer call (NEW/buf, OLD/buf): the nested statement does not change them. The same in the
 //   table's own OnInsert and OnDelete as host of the act, for the act one procedure deeper, and for the nested Delete(true). A nested
 //   Insert(false) runs no triggers (8 lines instead of 16). Row OLD/stored and OLD2/stored2 exist before every test.
+//   In the 32 cells with a nested Insert(false) the row IN is stored with V = inner after the outer statement (observed as 'stored IN'): the
+//   nested act ran although it leaves no trace in the log.
 //   Measured in a standalone app and the same on BC 27.5, 28.5 and 29.0.
 // BC versions: 27, 28, 29
 
@@ -48,6 +50,17 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Observe('lines', Format(Log.Count()));
         for i := 1 to Log.Count() do
             Observer.Observe('l' + Format(i), Log.Line(i));
+    end;
+
+    // The nested Insert(false) leaves no trace in the log: the stored row IN shows that the act ran.
+    local procedure ObserveStoredIn(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "LT XRN Row";
+    begin
+        if Row.Get('IN') then
+            Observer.Observe('stored IN', Row.V)
+        else
+            Observer.Observe('stored IN', 'none');
     end;
 
     local procedure Outer(Which: Integer)
@@ -245,6 +258,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('TO', 4);
         Outer(11);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeInsert after R=NEW/buf X=NEW/buf');
@@ -254,6 +268,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnInsert after R=NEW/buf X=NEW/buf');
         Observer.Expect('l7', 'd0 E.OnAfterInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l8', 'd0 E.OnAfterInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 
@@ -266,6 +281,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('TO', 4);
         Outer(12);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeInsert after R=NEW/buf X=NEW/buf');
@@ -275,6 +291,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnInsert after R=NEW/buf X=NEW/buf');
         Observer.Expect('l7', 'd0 E.OnAfterInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l8', 'd0 E.OnAfterInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 
@@ -577,6 +594,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('TO', 14);
         Outer(11);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeInsert after R=NEW/buf X=NEW/buf');
@@ -586,6 +604,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnInsert after R=NEW/buf X=NEW/buf');
         Observer.Expect('l7', 'd0 E.OnAfterInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l8', 'd0 E.OnAfterInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 
@@ -598,6 +617,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('TO', 14);
         Outer(12);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeInsert after R=NEW/buf X=NEW/buf');
@@ -607,6 +627,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnInsert after R=NEW/buf X=NEW/buf');
         Observer.Expect('l7', 'd0 E.OnAfterInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l8', 'd0 E.OnAfterInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 
@@ -909,6 +930,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('EBI', 4);
         Outer(11);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeInsert after R=NEW/buf X=NEW/buf');
@@ -918,6 +940,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnInsert after R=NEW/buf X=NEW/buf');
         Observer.Expect('l7', 'd0 E.OnAfterInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l8', 'd0 E.OnAfterInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 
@@ -930,6 +953,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('EBI', 4);
         Outer(12);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeInsert after R=NEW/buf X=NEW/buf');
@@ -939,6 +963,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnInsert after R=NEW/buf X=NEW/buf');
         Observer.Expect('l7', 'd0 E.OnAfterInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l8', 'd0 E.OnAfterInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 
@@ -1241,6 +1266,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('EBI', 14);
         Outer(11);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeInsert after R=NEW/buf X=NEW/buf');
@@ -1250,6 +1276,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnInsert after R=NEW/buf X=NEW/buf');
         Observer.Expect('l7', 'd0 E.OnAfterInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l8', 'd0 E.OnAfterInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 
@@ -1262,6 +1289,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('EBI', 14);
         Outer(12);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeInsert after R=NEW/buf X=NEW/buf');
@@ -1271,6 +1299,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnInsert after R=NEW/buf X=NEW/buf');
         Observer.Expect('l7', 'd0 E.OnAfterInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l8', 'd0 E.OnAfterInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 
@@ -1573,6 +1602,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('EI', 4);
         Outer(11);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeInsert after R=NEW/buf X=NEW/buf');
@@ -1582,6 +1612,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnInsert after R=NEW/buf X=NEW/buf');
         Observer.Expect('l7', 'd0 E.OnAfterInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l8', 'd0 E.OnAfterInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 
@@ -1594,6 +1625,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('EI', 4);
         Outer(12);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeInsert after R=NEW/buf X=NEW/buf');
@@ -1603,6 +1635,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnInsert after R=NEW/buf X=NEW/buf');
         Observer.Expect('l7', 'd0 E.OnAfterInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l8', 'd0 E.OnAfterInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 
@@ -1905,6 +1938,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('EI', 14);
         Outer(11);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeInsert after R=NEW/buf X=NEW/buf');
@@ -1914,6 +1948,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnInsert after R=NEW/buf X=NEW/buf');
         Observer.Expect('l7', 'd0 E.OnAfterInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l8', 'd0 E.OnAfterInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 
@@ -1926,6 +1961,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('EI', 14);
         Outer(12);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeInsert after R=NEW/buf X=NEW/buf');
@@ -1935,6 +1971,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnInsert after R=NEW/buf X=NEW/buf');
         Observer.Expect('l7', 'd0 E.OnAfterInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l8', 'd0 E.OnAfterInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 
@@ -2237,6 +2274,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('EAI', 4);
         Outer(11);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeInsert after R=NEW/buf X=NEW/buf');
@@ -2246,6 +2284,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnInsert after R=NEW/buf X=NEW/buf');
         Observer.Expect('l7', 'd0 E.OnAfterInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l8', 'd0 E.OnAfterInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 
@@ -2258,6 +2297,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('EAI', 4);
         Outer(12);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeInsert after R=NEW/buf X=NEW/buf');
@@ -2267,6 +2307,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnInsert after R=NEW/buf X=NEW/buf');
         Observer.Expect('l7', 'd0 E.OnAfterInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l8', 'd0 E.OnAfterInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 
@@ -2569,6 +2610,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('EAI', 14);
         Outer(11);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeInsert after R=NEW/buf X=NEW/buf');
@@ -2578,6 +2620,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnInsert after R=NEW/buf X=NEW/buf');
         Observer.Expect('l7', 'd0 E.OnAfterInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l8', 'd0 E.OnAfterInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 
@@ -2590,6 +2633,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('EAI', 14);
         Outer(12);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeInsert after R=NEW/buf X=NEW/buf');
@@ -2599,6 +2643,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnInsert after R=NEW/buf X=NEW/buf');
         Observer.Expect('l7', 'd0 E.OnAfterInsert R=NEW/buf X=NEW/buf');
         Observer.Expect('l8', 'd0 E.OnAfterInsert after R=NEW/buf X=NEW/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 
@@ -2901,6 +2946,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('TD', 4);
         Outer(21);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeDelete after R=OLD/buf X=OLD/buf');
@@ -2910,6 +2956,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnDelete after R=OLD/buf X=OLD/buf');
         Observer.Expect('l7', 'd0 E.OnAfterDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l8', 'd0 E.OnAfterDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 
@@ -2922,6 +2969,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('TD', 4);
         Outer(22);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeDelete after R=OLD/buf X=OLD/buf');
@@ -2931,6 +2979,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnDelete after R=OLD/buf X=OLD/buf');
         Observer.Expect('l7', 'd0 E.OnAfterDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l8', 'd0 E.OnAfterDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 
@@ -3233,6 +3282,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('TD', 14);
         Outer(21);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeDelete after R=OLD/buf X=OLD/buf');
@@ -3242,6 +3292,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnDelete after R=OLD/buf X=OLD/buf');
         Observer.Expect('l7', 'd0 E.OnAfterDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l8', 'd0 E.OnAfterDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 
@@ -3254,6 +3305,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('TD', 14);
         Outer(22);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeDelete after R=OLD/buf X=OLD/buf');
@@ -3263,6 +3315,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnDelete after R=OLD/buf X=OLD/buf');
         Observer.Expect('l7', 'd0 E.OnAfterDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l8', 'd0 E.OnAfterDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 
@@ -3565,6 +3618,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('EBD', 4);
         Outer(21);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeDelete after R=OLD/buf X=OLD/buf');
@@ -3574,6 +3628,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnDelete after R=OLD/buf X=OLD/buf');
         Observer.Expect('l7', 'd0 E.OnAfterDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l8', 'd0 E.OnAfterDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 
@@ -3586,6 +3641,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('EBD', 4);
         Outer(22);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeDelete after R=OLD/buf X=OLD/buf');
@@ -3595,6 +3651,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnDelete after R=OLD/buf X=OLD/buf');
         Observer.Expect('l7', 'd0 E.OnAfterDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l8', 'd0 E.OnAfterDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 
@@ -3897,6 +3954,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('EBD', 14);
         Outer(21);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeDelete after R=OLD/buf X=OLD/buf');
@@ -3906,6 +3964,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnDelete after R=OLD/buf X=OLD/buf');
         Observer.Expect('l7', 'd0 E.OnAfterDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l8', 'd0 E.OnAfterDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 
@@ -3918,6 +3977,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('EBD', 14);
         Outer(22);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeDelete after R=OLD/buf X=OLD/buf');
@@ -3927,6 +3987,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnDelete after R=OLD/buf X=OLD/buf');
         Observer.Expect('l7', 'd0 E.OnAfterDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l8', 'd0 E.OnAfterDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 
@@ -4229,6 +4290,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('ED', 4);
         Outer(21);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeDelete after R=OLD/buf X=OLD/buf');
@@ -4238,6 +4300,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnDelete after R=OLD/buf X=OLD/buf');
         Observer.Expect('l7', 'd0 E.OnAfterDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l8', 'd0 E.OnAfterDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 
@@ -4250,6 +4313,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('ED', 4);
         Outer(22);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeDelete after R=OLD/buf X=OLD/buf');
@@ -4259,6 +4323,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnDelete after R=OLD/buf X=OLD/buf');
         Observer.Expect('l7', 'd0 E.OnAfterDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l8', 'd0 E.OnAfterDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 
@@ -4561,6 +4626,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('ED', 14);
         Outer(21);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeDelete after R=OLD/buf X=OLD/buf');
@@ -4570,6 +4636,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnDelete after R=OLD/buf X=OLD/buf');
         Observer.Expect('l7', 'd0 E.OnAfterDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l8', 'd0 E.OnAfterDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 
@@ -4582,6 +4649,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('ED', 14);
         Outer(22);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeDelete after R=OLD/buf X=OLD/buf');
@@ -4591,6 +4659,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnDelete after R=OLD/buf X=OLD/buf');
         Observer.Expect('l7', 'd0 E.OnAfterDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l8', 'd0 E.OnAfterDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 
@@ -4893,6 +4962,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('EAD', 4);
         Outer(21);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeDelete after R=OLD/buf X=OLD/buf');
@@ -4902,6 +4972,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnDelete after R=OLD/buf X=OLD/buf');
         Observer.Expect('l7', 'd0 E.OnAfterDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l8', 'd0 E.OnAfterDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 
@@ -4914,6 +4985,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('EAD', 4);
         Outer(22);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeDelete after R=OLD/buf X=OLD/buf');
@@ -4923,6 +4995,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnDelete after R=OLD/buf X=OLD/buf');
         Observer.Expect('l7', 'd0 E.OnAfterDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l8', 'd0 E.OnAfterDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 
@@ -5225,6 +5298,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('EAD', 14);
         Outer(21);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeDelete after R=OLD/buf X=OLD/buf');
@@ -5234,6 +5308,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnDelete after R=OLD/buf X=OLD/buf');
         Observer.Expect('l7', 'd0 E.OnAfterDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l8', 'd0 E.OnAfterDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 
@@ -5246,6 +5321,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Setup.Arm('EAD', 14);
         Outer(22);
         ObserveLog(Observer);
+        ObserveStoredIn(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'd0 E.OnBeforeDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l2', 'd0 E.OnBeforeDelete after R=OLD/buf X=OLD/buf');
@@ -5255,6 +5331,7 @@ codeunit 89156 "LT XRN Nested Tests"
         Observer.Expect('l6', 'd0 E.OnDelete after R=OLD/buf X=OLD/buf');
         Observer.Expect('l7', 'd0 E.OnAfterDelete R=OLD/buf X=OLD/buf');
         Observer.Expect('l8', 'd0 E.OnAfterDelete after R=OLD/buf X=OLD/buf');
+        Observer.Expect('stored IN', 'inner');
         Observer.Verify();
     end;
 

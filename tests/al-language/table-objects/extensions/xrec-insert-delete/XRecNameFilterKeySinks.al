@@ -5,7 +5,14 @@
 // Probe (al-runner issue 10290): in the Insert, Delete, Modify and Rename trigger of the table (T) or of a table extension (EB: before, EA: after the table trigger body) a procedure gets xRec as a var parameter. It
 //  sets a filter (F), a sorting (K) or a clear (C) on xRec by the name xRec, then hands the parameter on to a sink (Cf, PgRun, PgMod, RpSt, RpRun, XpSt, Url: see the sink procedures). Each cell logs filters, key and
 //  values at the sink.
-// Result (measured, identical on 27.5, 28.5 and 29.0): see the Expect lines.
+// Cells: name = <statement>_<host>_<step><sink>. Statement: Ins, Del, Mod, Ren (Insert, Delete, Modify, Rename). Host: T (table trigger), EB or EA
+//  (extension trigger before or after the table trigger body). Step on xRec by the name xRec: F = SetRange(V, 'bee'), K = SetCurrentKey(V) and Ascending(false),
+//  C = nothing (control, host T only). Sink: Cf = CopyFilters to a second record, PgRun = Page.Run, PgMod = Page.RunModal, RpSt = report SetTableView, RpRun = Report.Run,
+//  XpSt = xmlport SetTableView, Url = GetUrl. 196 cells: 4 statements x (T with 3 steps + EB and EA with 2 steps) x 7 sinks.
+// Result (measured, identical on 27.5, 28.5 and 29.0): the Expect line of a cell is the log in call order (E.BI, T.I, E.AI and so on for the host trigger lines, the
+//  sink lines, and out = xRec and Rec after the call). In every cell the parameter the sink receives carries what the procedure set on xRec by name: after F the
+//  filter V: bee with key K ascending, after K no filter with key V descending, after C no filter with key K ascending. The cells of PgRun and PgMod give the same log,
+//  and so do RpSt and RpRun, for the same statement, host and step (56 pairs); every other sink gives its own log.
 // Not measured: shapes other than those in the cells (see the test names).
 // BC versions: 27, 28, 29
 
@@ -559,7 +566,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_T_FCf()
-    // CLAIM: xRec handed on in cell Ins_T_FCf: the file header describes the cells.
+    // CLAIM: Insert in the table trigger: with a filter set on xRec by name the parameter xRec handed to the sink Cf carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'T.I', 'FCf');
         Observer.Observe('log', Runner.Dump());
@@ -569,7 +576,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_EB_FCf()
-    // CLAIM: xRec handed on in cell Ins_EB_FCf: the file header describes the cells.
+    // CLAIM: Insert in the extension trigger before the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink Cf carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'E.BI', 'FCf');
         Observer.Observe('log', Runner.Dump());
@@ -579,7 +586,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_EA_FCf()
-    // CLAIM: xRec handed on in cell Ins_EA_FCf: the file header describes the cells.
+    // CLAIM: Insert in the extension trigger after the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink Cf carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'E.AI', 'FCf');
         Observer.Observe('log', Runner.Dump());
@@ -589,7 +596,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_T_FCf()
-    // CLAIM: xRec handed on in cell Del_T_FCf: the file header describes the cells.
+    // CLAIM: Delete in the table trigger: with a filter set on xRec by name the parameter xRec handed to the sink Cf carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'T.D', 'FCf');
         Observer.Observe('log', Runner.Dump());
@@ -599,7 +606,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_EB_FCf()
-    // CLAIM: xRec handed on in cell Del_EB_FCf: the file header describes the cells.
+    // CLAIM: Delete in the extension trigger before the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink Cf carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'E.BD', 'FCf');
         Observer.Observe('log', Runner.Dump());
@@ -609,7 +616,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_EA_FCf()
-    // CLAIM: xRec handed on in cell Del_EA_FCf: the file header describes the cells.
+    // CLAIM: Delete in the extension trigger after the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink Cf carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'E.AD', 'FCf');
         Observer.Observe('log', Runner.Dump());
@@ -619,7 +626,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_T_FCf()
-    // CLAIM: xRec handed on in cell Mod_T_FCf: the file header describes the cells.
+    // CLAIM: Modify in the table trigger: with a filter set on xRec by name the parameter xRec handed to the sink Cf carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'T.M', 'FCf');
         Observer.Observe('log', Runner.Dump());
@@ -629,7 +636,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_EB_FCf()
-    // CLAIM: xRec handed on in cell Mod_EB_FCf: the file header describes the cells.
+    // CLAIM: Modify in the extension trigger before the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink Cf carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'E.BM', 'FCf');
         Observer.Observe('log', Runner.Dump());
@@ -639,7 +646,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_EA_FCf()
-    // CLAIM: xRec handed on in cell Mod_EA_FCf: the file header describes the cells.
+    // CLAIM: Modify in the extension trigger after the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink Cf carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'E.AM', 'FCf');
         Observer.Observe('log', Runner.Dump());
@@ -649,7 +656,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_T_FCf()
-    // CLAIM: xRec handed on in cell Ren_T_FCf: the file header describes the cells.
+    // CLAIM: Rename in the table trigger: with a filter set on xRec by name the parameter xRec handed to the sink Cf carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'T.R', 'FCf');
         Observer.Observe('log', Runner.Dump());
@@ -659,7 +666,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_EB_FCf()
-    // CLAIM: xRec handed on in cell Ren_EB_FCf: the file header describes the cells.
+    // CLAIM: Rename in the extension trigger before the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink Cf carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'E.BR', 'FCf');
         Observer.Observe('log', Runner.Dump());
@@ -669,7 +676,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_EA_FCf()
-    // CLAIM: xRec handed on in cell Ren_EA_FCf: the file header describes the cells.
+    // CLAIM: Rename in the extension trigger after the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink Cf carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'E.AR', 'FCf');
         Observer.Observe('log', Runner.Dump());
@@ -679,7 +686,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_T_KCf()
-    // CLAIM: xRec handed on in cell Ins_T_KCf: the file header describes the cells.
+    // CLAIM: Insert in the table trigger: with a key and a descending order set on xRec by name the parameter xRec handed to the sink Cf carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'T.I', 'KCf');
         Observer.Observe('log', Runner.Dump());
@@ -689,7 +696,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_EB_KCf()
-    // CLAIM: xRec handed on in cell Ins_EB_KCf: the file header describes the cells.
+    // CLAIM: Insert in the extension trigger before the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink Cf carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'E.BI', 'KCf');
         Observer.Observe('log', Runner.Dump());
@@ -699,7 +706,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_EA_KCf()
-    // CLAIM: xRec handed on in cell Ins_EA_KCf: the file header describes the cells.
+    // CLAIM: Insert in the extension trigger after the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink Cf carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'E.AI', 'KCf');
         Observer.Observe('log', Runner.Dump());
@@ -709,7 +716,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_T_KCf()
-    // CLAIM: xRec handed on in cell Del_T_KCf: the file header describes the cells.
+    // CLAIM: Delete in the table trigger: with a key and a descending order set on xRec by name the parameter xRec handed to the sink Cf carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'T.D', 'KCf');
         Observer.Observe('log', Runner.Dump());
@@ -719,7 +726,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_EB_KCf()
-    // CLAIM: xRec handed on in cell Del_EB_KCf: the file header describes the cells.
+    // CLAIM: Delete in the extension trigger before the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink Cf carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'E.BD', 'KCf');
         Observer.Observe('log', Runner.Dump());
@@ -729,7 +736,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_EA_KCf()
-    // CLAIM: xRec handed on in cell Del_EA_KCf: the file header describes the cells.
+    // CLAIM: Delete in the extension trigger after the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink Cf carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'E.AD', 'KCf');
         Observer.Observe('log', Runner.Dump());
@@ -739,7 +746,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_T_KCf()
-    // CLAIM: xRec handed on in cell Mod_T_KCf: the file header describes the cells.
+    // CLAIM: Modify in the table trigger: with a key and a descending order set on xRec by name the parameter xRec handed to the sink Cf carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'T.M', 'KCf');
         Observer.Observe('log', Runner.Dump());
@@ -749,7 +756,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_EB_KCf()
-    // CLAIM: xRec handed on in cell Mod_EB_KCf: the file header describes the cells.
+    // CLAIM: Modify in the extension trigger before the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink Cf carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'E.BM', 'KCf');
         Observer.Observe('log', Runner.Dump());
@@ -759,7 +766,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_EA_KCf()
-    // CLAIM: xRec handed on in cell Mod_EA_KCf: the file header describes the cells.
+    // CLAIM: Modify in the extension trigger after the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink Cf carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'E.AM', 'KCf');
         Observer.Observe('log', Runner.Dump());
@@ -769,7 +776,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_T_KCf()
-    // CLAIM: xRec handed on in cell Ren_T_KCf: the file header describes the cells.
+    // CLAIM: Rename in the table trigger: with a key and a descending order set on xRec by name the parameter xRec handed to the sink Cf carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'T.R', 'KCf');
         Observer.Observe('log', Runner.Dump());
@@ -779,7 +786,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_EB_KCf()
-    // CLAIM: xRec handed on in cell Ren_EB_KCf: the file header describes the cells.
+    // CLAIM: Rename in the extension trigger before the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink Cf carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'E.BR', 'KCf');
         Observer.Observe('log', Runner.Dump());
@@ -789,7 +796,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_EA_KCf()
-    // CLAIM: xRec handed on in cell Ren_EA_KCf: the file header describes the cells.
+    // CLAIM: Rename in the extension trigger after the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink Cf carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'E.AR', 'KCf');
         Observer.Observe('log', Runner.Dump());
@@ -799,7 +806,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_T_CCf()
-    // CLAIM: xRec handed on in cell Ins_T_CCf: the file header describes the cells.
+    // CLAIM: Insert in the table trigger: with nothing set on xRec (control) the parameter xRec handed to the sink Cf carries no filter and key K ascending; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'T.I', 'CCf');
         Observer.Observe('log', Runner.Dump());
@@ -809,7 +816,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_T_CCf()
-    // CLAIM: xRec handed on in cell Del_T_CCf: the file header describes the cells.
+    // CLAIM: Delete in the table trigger: with nothing set on xRec (control) the parameter xRec handed to the sink Cf carries no filter and key K ascending; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'T.D', 'CCf');
         Observer.Observe('log', Runner.Dump());
@@ -819,7 +826,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_T_CCf()
-    // CLAIM: xRec handed on in cell Mod_T_CCf: the file header describes the cells.
+    // CLAIM: Modify in the table trigger: with nothing set on xRec (control) the parameter xRec handed to the sink Cf carries no filter and key K ascending; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'T.M', 'CCf');
         Observer.Observe('log', Runner.Dump());
@@ -829,7 +836,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_T_CCf()
-    // CLAIM: xRec handed on in cell Ren_T_CCf: the file header describes the cells.
+    // CLAIM: Rename in the table trigger: with nothing set on xRec (control) the parameter xRec handed to the sink Cf carries no filter and key K ascending; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'T.R', 'CCf');
         Observer.Observe('log', Runner.Dump());
@@ -840,7 +847,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('PH')]
     procedure Ins_T_FPgRun()
-    // CLAIM: xRec handed on in cell Ins_T_FPgRun: the file header describes the cells.
+    // CLAIM: Insert in the table trigger: with a filter set on xRec by name the parameter xRec handed to the sink PgRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'T.I', 'FPgRun');
         Observer.Observe('log', Runner.Dump());
@@ -851,7 +858,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('PH')]
     procedure Ins_EB_FPgRun()
-    // CLAIM: xRec handed on in cell Ins_EB_FPgRun: the file header describes the cells.
+    // CLAIM: Insert in the extension trigger before the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink PgRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'E.BI', 'FPgRun');
         Observer.Observe('log', Runner.Dump());
@@ -862,7 +869,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('PH')]
     procedure Ins_EA_FPgRun()
-    // CLAIM: xRec handed on in cell Ins_EA_FPgRun: the file header describes the cells.
+    // CLAIM: Insert in the extension trigger after the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink PgRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'E.AI', 'FPgRun');
         Observer.Observe('log', Runner.Dump());
@@ -873,7 +880,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('PH')]
     procedure Del_T_FPgRun()
-    // CLAIM: xRec handed on in cell Del_T_FPgRun: the file header describes the cells.
+    // CLAIM: Delete in the table trigger: with a filter set on xRec by name the parameter xRec handed to the sink PgRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'T.D', 'FPgRun');
         Observer.Observe('log', Runner.Dump());
@@ -884,7 +891,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('PH')]
     procedure Del_EB_FPgRun()
-    // CLAIM: xRec handed on in cell Del_EB_FPgRun: the file header describes the cells.
+    // CLAIM: Delete in the extension trigger before the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink PgRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'E.BD', 'FPgRun');
         Observer.Observe('log', Runner.Dump());
@@ -895,7 +902,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('PH')]
     procedure Del_EA_FPgRun()
-    // CLAIM: xRec handed on in cell Del_EA_FPgRun: the file header describes the cells.
+    // CLAIM: Delete in the extension trigger after the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink PgRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'E.AD', 'FPgRun');
         Observer.Observe('log', Runner.Dump());
@@ -906,7 +913,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('PH')]
     procedure Mod_T_FPgRun()
-    // CLAIM: xRec handed on in cell Mod_T_FPgRun: the file header describes the cells.
+    // CLAIM: Modify in the table trigger: with a filter set on xRec by name the parameter xRec handed to the sink PgRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'T.M', 'FPgRun');
         Observer.Observe('log', Runner.Dump());
@@ -917,7 +924,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('PH')]
     procedure Mod_EB_FPgRun()
-    // CLAIM: xRec handed on in cell Mod_EB_FPgRun: the file header describes the cells.
+    // CLAIM: Modify in the extension trigger before the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink PgRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'E.BM', 'FPgRun');
         Observer.Observe('log', Runner.Dump());
@@ -928,7 +935,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('PH')]
     procedure Mod_EA_FPgRun()
-    // CLAIM: xRec handed on in cell Mod_EA_FPgRun: the file header describes the cells.
+    // CLAIM: Modify in the extension trigger after the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink PgRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'E.AM', 'FPgRun');
         Observer.Observe('log', Runner.Dump());
@@ -939,7 +946,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('PH')]
     procedure Ren_T_FPgRun()
-    // CLAIM: xRec handed on in cell Ren_T_FPgRun: the file header describes the cells.
+    // CLAIM: Rename in the table trigger: with a filter set on xRec by name the parameter xRec handed to the sink PgRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'T.R', 'FPgRun');
         Observer.Observe('log', Runner.Dump());
@@ -950,7 +957,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('PH')]
     procedure Ren_EB_FPgRun()
-    // CLAIM: xRec handed on in cell Ren_EB_FPgRun: the file header describes the cells.
+    // CLAIM: Rename in the extension trigger before the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink PgRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'E.BR', 'FPgRun');
         Observer.Observe('log', Runner.Dump());
@@ -961,7 +968,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('PH')]
     procedure Ren_EA_FPgRun()
-    // CLAIM: xRec handed on in cell Ren_EA_FPgRun: the file header describes the cells.
+    // CLAIM: Rename in the extension trigger after the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink PgRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'E.AR', 'FPgRun');
         Observer.Observe('log', Runner.Dump());
@@ -972,7 +979,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('PH')]
     procedure Ins_T_KPgRun()
-    // CLAIM: xRec handed on in cell Ins_T_KPgRun: the file header describes the cells.
+    // CLAIM: Insert in the table trigger: with a key and a descending order set on xRec by name the parameter xRec handed to the sink PgRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'T.I', 'KPgRun');
         Observer.Observe('log', Runner.Dump());
@@ -983,7 +990,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('PH')]
     procedure Ins_EB_KPgRun()
-    // CLAIM: xRec handed on in cell Ins_EB_KPgRun: the file header describes the cells.
+    // CLAIM: Insert in the extension trigger before the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink PgRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'E.BI', 'KPgRun');
         Observer.Observe('log', Runner.Dump());
@@ -994,7 +1001,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('PH')]
     procedure Ins_EA_KPgRun()
-    // CLAIM: xRec handed on in cell Ins_EA_KPgRun: the file header describes the cells.
+    // CLAIM: Insert in the extension trigger after the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink PgRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'E.AI', 'KPgRun');
         Observer.Observe('log', Runner.Dump());
@@ -1005,7 +1012,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('PH')]
     procedure Del_T_KPgRun()
-    // CLAIM: xRec handed on in cell Del_T_KPgRun: the file header describes the cells.
+    // CLAIM: Delete in the table trigger: with a key and a descending order set on xRec by name the parameter xRec handed to the sink PgRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'T.D', 'KPgRun');
         Observer.Observe('log', Runner.Dump());
@@ -1016,7 +1023,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('PH')]
     procedure Del_EB_KPgRun()
-    // CLAIM: xRec handed on in cell Del_EB_KPgRun: the file header describes the cells.
+    // CLAIM: Delete in the extension trigger before the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink PgRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'E.BD', 'KPgRun');
         Observer.Observe('log', Runner.Dump());
@@ -1027,7 +1034,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('PH')]
     procedure Del_EA_KPgRun()
-    // CLAIM: xRec handed on in cell Del_EA_KPgRun: the file header describes the cells.
+    // CLAIM: Delete in the extension trigger after the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink PgRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'E.AD', 'KPgRun');
         Observer.Observe('log', Runner.Dump());
@@ -1038,7 +1045,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('PH')]
     procedure Mod_T_KPgRun()
-    // CLAIM: xRec handed on in cell Mod_T_KPgRun: the file header describes the cells.
+    // CLAIM: Modify in the table trigger: with a key and a descending order set on xRec by name the parameter xRec handed to the sink PgRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'T.M', 'KPgRun');
         Observer.Observe('log', Runner.Dump());
@@ -1049,7 +1056,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('PH')]
     procedure Mod_EB_KPgRun()
-    // CLAIM: xRec handed on in cell Mod_EB_KPgRun: the file header describes the cells.
+    // CLAIM: Modify in the extension trigger before the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink PgRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'E.BM', 'KPgRun');
         Observer.Observe('log', Runner.Dump());
@@ -1060,7 +1067,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('PH')]
     procedure Mod_EA_KPgRun()
-    // CLAIM: xRec handed on in cell Mod_EA_KPgRun: the file header describes the cells.
+    // CLAIM: Modify in the extension trigger after the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink PgRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'E.AM', 'KPgRun');
         Observer.Observe('log', Runner.Dump());
@@ -1071,7 +1078,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('PH')]
     procedure Ren_T_KPgRun()
-    // CLAIM: xRec handed on in cell Ren_T_KPgRun: the file header describes the cells.
+    // CLAIM: Rename in the table trigger: with a key and a descending order set on xRec by name the parameter xRec handed to the sink PgRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'T.R', 'KPgRun');
         Observer.Observe('log', Runner.Dump());
@@ -1082,7 +1089,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('PH')]
     procedure Ren_EB_KPgRun()
-    // CLAIM: xRec handed on in cell Ren_EB_KPgRun: the file header describes the cells.
+    // CLAIM: Rename in the extension trigger before the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink PgRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'E.BR', 'KPgRun');
         Observer.Observe('log', Runner.Dump());
@@ -1093,7 +1100,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('PH')]
     procedure Ren_EA_KPgRun()
-    // CLAIM: xRec handed on in cell Ren_EA_KPgRun: the file header describes the cells.
+    // CLAIM: Rename in the extension trigger after the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink PgRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'E.AR', 'KPgRun');
         Observer.Observe('log', Runner.Dump());
@@ -1104,7 +1111,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('PH')]
     procedure Ins_T_CPgRun()
-    // CLAIM: xRec handed on in cell Ins_T_CPgRun: the file header describes the cells.
+    // CLAIM: Insert in the table trigger: with nothing set on xRec (control) the parameter xRec handed to the sink PgRun carries no filter and key K ascending; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'T.I', 'CPgRun');
         Observer.Observe('log', Runner.Dump());
@@ -1115,7 +1122,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('PH')]
     procedure Del_T_CPgRun()
-    // CLAIM: xRec handed on in cell Del_T_CPgRun: the file header describes the cells.
+    // CLAIM: Delete in the table trigger: with nothing set on xRec (control) the parameter xRec handed to the sink PgRun carries no filter and key K ascending; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'T.D', 'CPgRun');
         Observer.Observe('log', Runner.Dump());
@@ -1126,7 +1133,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('PH')]
     procedure Mod_T_CPgRun()
-    // CLAIM: xRec handed on in cell Mod_T_CPgRun: the file header describes the cells.
+    // CLAIM: Modify in the table trigger: with nothing set on xRec (control) the parameter xRec handed to the sink PgRun carries no filter and key K ascending; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'T.M', 'CPgRun');
         Observer.Observe('log', Runner.Dump());
@@ -1137,7 +1144,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('PH')]
     procedure Ren_T_CPgRun()
-    // CLAIM: xRec handed on in cell Ren_T_CPgRun: the file header describes the cells.
+    // CLAIM: Rename in the table trigger: with nothing set on xRec (control) the parameter xRec handed to the sink PgRun carries no filter and key K ascending; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'T.R', 'CPgRun');
         Observer.Observe('log', Runner.Dump());
@@ -1148,7 +1155,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('MPH')]
     procedure Ins_T_FPgMod()
-    // CLAIM: xRec handed on in cell Ins_T_FPgMod: the file header describes the cells.
+    // CLAIM: Insert in the table trigger: with a filter set on xRec by name the parameter xRec handed to the sink PgMod carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'T.I', 'FPgMod');
         Observer.Observe('log', Runner.Dump());
@@ -1159,7 +1166,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('MPH')]
     procedure Ins_EB_FPgMod()
-    // CLAIM: xRec handed on in cell Ins_EB_FPgMod: the file header describes the cells.
+    // CLAIM: Insert in the extension trigger before the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink PgMod carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'E.BI', 'FPgMod');
         Observer.Observe('log', Runner.Dump());
@@ -1170,7 +1177,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('MPH')]
     procedure Ins_EA_FPgMod()
-    // CLAIM: xRec handed on in cell Ins_EA_FPgMod: the file header describes the cells.
+    // CLAIM: Insert in the extension trigger after the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink PgMod carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'E.AI', 'FPgMod');
         Observer.Observe('log', Runner.Dump());
@@ -1181,7 +1188,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('MPH')]
     procedure Del_T_FPgMod()
-    // CLAIM: xRec handed on in cell Del_T_FPgMod: the file header describes the cells.
+    // CLAIM: Delete in the table trigger: with a filter set on xRec by name the parameter xRec handed to the sink PgMod carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'T.D', 'FPgMod');
         Observer.Observe('log', Runner.Dump());
@@ -1192,7 +1199,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('MPH')]
     procedure Del_EB_FPgMod()
-    // CLAIM: xRec handed on in cell Del_EB_FPgMod: the file header describes the cells.
+    // CLAIM: Delete in the extension trigger before the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink PgMod carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'E.BD', 'FPgMod');
         Observer.Observe('log', Runner.Dump());
@@ -1203,7 +1210,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('MPH')]
     procedure Del_EA_FPgMod()
-    // CLAIM: xRec handed on in cell Del_EA_FPgMod: the file header describes the cells.
+    // CLAIM: Delete in the extension trigger after the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink PgMod carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'E.AD', 'FPgMod');
         Observer.Observe('log', Runner.Dump());
@@ -1214,7 +1221,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('MPH')]
     procedure Mod_T_FPgMod()
-    // CLAIM: xRec handed on in cell Mod_T_FPgMod: the file header describes the cells.
+    // CLAIM: Modify in the table trigger: with a filter set on xRec by name the parameter xRec handed to the sink PgMod carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'T.M', 'FPgMod');
         Observer.Observe('log', Runner.Dump());
@@ -1225,7 +1232,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('MPH')]
     procedure Mod_EB_FPgMod()
-    // CLAIM: xRec handed on in cell Mod_EB_FPgMod: the file header describes the cells.
+    // CLAIM: Modify in the extension trigger before the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink PgMod carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'E.BM', 'FPgMod');
         Observer.Observe('log', Runner.Dump());
@@ -1236,7 +1243,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('MPH')]
     procedure Mod_EA_FPgMod()
-    // CLAIM: xRec handed on in cell Mod_EA_FPgMod: the file header describes the cells.
+    // CLAIM: Modify in the extension trigger after the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink PgMod carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'E.AM', 'FPgMod');
         Observer.Observe('log', Runner.Dump());
@@ -1247,7 +1254,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('MPH')]
     procedure Ren_T_FPgMod()
-    // CLAIM: xRec handed on in cell Ren_T_FPgMod: the file header describes the cells.
+    // CLAIM: Rename in the table trigger: with a filter set on xRec by name the parameter xRec handed to the sink PgMod carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'T.R', 'FPgMod');
         Observer.Observe('log', Runner.Dump());
@@ -1258,7 +1265,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('MPH')]
     procedure Ren_EB_FPgMod()
-    // CLAIM: xRec handed on in cell Ren_EB_FPgMod: the file header describes the cells.
+    // CLAIM: Rename in the extension trigger before the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink PgMod carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'E.BR', 'FPgMod');
         Observer.Observe('log', Runner.Dump());
@@ -1269,7 +1276,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('MPH')]
     procedure Ren_EA_FPgMod()
-    // CLAIM: xRec handed on in cell Ren_EA_FPgMod: the file header describes the cells.
+    // CLAIM: Rename in the extension trigger after the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink PgMod carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'E.AR', 'FPgMod');
         Observer.Observe('log', Runner.Dump());
@@ -1280,7 +1287,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('MPH')]
     procedure Ins_T_KPgMod()
-    // CLAIM: xRec handed on in cell Ins_T_KPgMod: the file header describes the cells.
+    // CLAIM: Insert in the table trigger: with a key and a descending order set on xRec by name the parameter xRec handed to the sink PgMod carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'T.I', 'KPgMod');
         Observer.Observe('log', Runner.Dump());
@@ -1291,7 +1298,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('MPH')]
     procedure Ins_EB_KPgMod()
-    // CLAIM: xRec handed on in cell Ins_EB_KPgMod: the file header describes the cells.
+    // CLAIM: Insert in the extension trigger before the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink PgMod carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'E.BI', 'KPgMod');
         Observer.Observe('log', Runner.Dump());
@@ -1302,7 +1309,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('MPH')]
     procedure Ins_EA_KPgMod()
-    // CLAIM: xRec handed on in cell Ins_EA_KPgMod: the file header describes the cells.
+    // CLAIM: Insert in the extension trigger after the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink PgMod carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'E.AI', 'KPgMod');
         Observer.Observe('log', Runner.Dump());
@@ -1313,7 +1320,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('MPH')]
     procedure Del_T_KPgMod()
-    // CLAIM: xRec handed on in cell Del_T_KPgMod: the file header describes the cells.
+    // CLAIM: Delete in the table trigger: with a key and a descending order set on xRec by name the parameter xRec handed to the sink PgMod carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'T.D', 'KPgMod');
         Observer.Observe('log', Runner.Dump());
@@ -1324,7 +1331,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('MPH')]
     procedure Del_EB_KPgMod()
-    // CLAIM: xRec handed on in cell Del_EB_KPgMod: the file header describes the cells.
+    // CLAIM: Delete in the extension trigger before the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink PgMod carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'E.BD', 'KPgMod');
         Observer.Observe('log', Runner.Dump());
@@ -1335,7 +1342,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('MPH')]
     procedure Del_EA_KPgMod()
-    // CLAIM: xRec handed on in cell Del_EA_KPgMod: the file header describes the cells.
+    // CLAIM: Delete in the extension trigger after the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink PgMod carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'E.AD', 'KPgMod');
         Observer.Observe('log', Runner.Dump());
@@ -1346,7 +1353,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('MPH')]
     procedure Mod_T_KPgMod()
-    // CLAIM: xRec handed on in cell Mod_T_KPgMod: the file header describes the cells.
+    // CLAIM: Modify in the table trigger: with a key and a descending order set on xRec by name the parameter xRec handed to the sink PgMod carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'T.M', 'KPgMod');
         Observer.Observe('log', Runner.Dump());
@@ -1357,7 +1364,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('MPH')]
     procedure Mod_EB_KPgMod()
-    // CLAIM: xRec handed on in cell Mod_EB_KPgMod: the file header describes the cells.
+    // CLAIM: Modify in the extension trigger before the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink PgMod carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'E.BM', 'KPgMod');
         Observer.Observe('log', Runner.Dump());
@@ -1368,7 +1375,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('MPH')]
     procedure Mod_EA_KPgMod()
-    // CLAIM: xRec handed on in cell Mod_EA_KPgMod: the file header describes the cells.
+    // CLAIM: Modify in the extension trigger after the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink PgMod carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'E.AM', 'KPgMod');
         Observer.Observe('log', Runner.Dump());
@@ -1379,7 +1386,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('MPH')]
     procedure Ren_T_KPgMod()
-    // CLAIM: xRec handed on in cell Ren_T_KPgMod: the file header describes the cells.
+    // CLAIM: Rename in the table trigger: with a key and a descending order set on xRec by name the parameter xRec handed to the sink PgMod carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'T.R', 'KPgMod');
         Observer.Observe('log', Runner.Dump());
@@ -1390,7 +1397,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('MPH')]
     procedure Ren_EB_KPgMod()
-    // CLAIM: xRec handed on in cell Ren_EB_KPgMod: the file header describes the cells.
+    // CLAIM: Rename in the extension trigger before the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink PgMod carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'E.BR', 'KPgMod');
         Observer.Observe('log', Runner.Dump());
@@ -1401,7 +1408,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('MPH')]
     procedure Ren_EA_KPgMod()
-    // CLAIM: xRec handed on in cell Ren_EA_KPgMod: the file header describes the cells.
+    // CLAIM: Rename in the extension trigger after the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink PgMod carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'E.AR', 'KPgMod');
         Observer.Observe('log', Runner.Dump());
@@ -1412,7 +1419,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('MPH')]
     procedure Ins_T_CPgMod()
-    // CLAIM: xRec handed on in cell Ins_T_CPgMod: the file header describes the cells.
+    // CLAIM: Insert in the table trigger: with nothing set on xRec (control) the parameter xRec handed to the sink PgMod carries no filter and key K ascending; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'T.I', 'CPgMod');
         Observer.Observe('log', Runner.Dump());
@@ -1423,7 +1430,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('MPH')]
     procedure Del_T_CPgMod()
-    // CLAIM: xRec handed on in cell Del_T_CPgMod: the file header describes the cells.
+    // CLAIM: Delete in the table trigger: with nothing set on xRec (control) the parameter xRec handed to the sink PgMod carries no filter and key K ascending; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'T.D', 'CPgMod');
         Observer.Observe('log', Runner.Dump());
@@ -1434,7 +1441,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('MPH')]
     procedure Mod_T_CPgMod()
-    // CLAIM: xRec handed on in cell Mod_T_CPgMod: the file header describes the cells.
+    // CLAIM: Modify in the table trigger: with nothing set on xRec (control) the parameter xRec handed to the sink PgMod carries no filter and key K ascending; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'T.M', 'CPgMod');
         Observer.Observe('log', Runner.Dump());
@@ -1445,7 +1452,7 @@ codeunit 96748 "XWN Tests"
     [Test]
     [HandlerFunctions('MPH')]
     procedure Ren_T_CPgMod()
-    // CLAIM: xRec handed on in cell Ren_T_CPgMod: the file header describes the cells.
+    // CLAIM: Rename in the table trigger: with nothing set on xRec (control) the parameter xRec handed to the sink PgMod carries no filter and key K ascending; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'T.R', 'CPgMod');
         Observer.Observe('log', Runner.Dump());
@@ -1455,7 +1462,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_T_FRpSt()
-    // CLAIM: xRec handed on in cell Ins_T_FRpSt: the file header describes the cells.
+    // CLAIM: Insert in the table trigger: with a filter set on xRec by name the parameter xRec handed to the sink RpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'T.I', 'FRpSt');
         Observer.Observe('log', Runner.Dump());
@@ -1465,7 +1472,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_EB_FRpSt()
-    // CLAIM: xRec handed on in cell Ins_EB_FRpSt: the file header describes the cells.
+    // CLAIM: Insert in the extension trigger before the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink RpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'E.BI', 'FRpSt');
         Observer.Observe('log', Runner.Dump());
@@ -1475,7 +1482,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_EA_FRpSt()
-    // CLAIM: xRec handed on in cell Ins_EA_FRpSt: the file header describes the cells.
+    // CLAIM: Insert in the extension trigger after the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink RpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'E.AI', 'FRpSt');
         Observer.Observe('log', Runner.Dump());
@@ -1485,7 +1492,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_T_FRpSt()
-    // CLAIM: xRec handed on in cell Del_T_FRpSt: the file header describes the cells.
+    // CLAIM: Delete in the table trigger: with a filter set on xRec by name the parameter xRec handed to the sink RpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'T.D', 'FRpSt');
         Observer.Observe('log', Runner.Dump());
@@ -1495,7 +1502,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_EB_FRpSt()
-    // CLAIM: xRec handed on in cell Del_EB_FRpSt: the file header describes the cells.
+    // CLAIM: Delete in the extension trigger before the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink RpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'E.BD', 'FRpSt');
         Observer.Observe('log', Runner.Dump());
@@ -1505,7 +1512,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_EA_FRpSt()
-    // CLAIM: xRec handed on in cell Del_EA_FRpSt: the file header describes the cells.
+    // CLAIM: Delete in the extension trigger after the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink RpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'E.AD', 'FRpSt');
         Observer.Observe('log', Runner.Dump());
@@ -1515,7 +1522,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_T_FRpSt()
-    // CLAIM: xRec handed on in cell Mod_T_FRpSt: the file header describes the cells.
+    // CLAIM: Modify in the table trigger: with a filter set on xRec by name the parameter xRec handed to the sink RpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'T.M', 'FRpSt');
         Observer.Observe('log', Runner.Dump());
@@ -1525,7 +1532,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_EB_FRpSt()
-    // CLAIM: xRec handed on in cell Mod_EB_FRpSt: the file header describes the cells.
+    // CLAIM: Modify in the extension trigger before the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink RpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'E.BM', 'FRpSt');
         Observer.Observe('log', Runner.Dump());
@@ -1535,7 +1542,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_EA_FRpSt()
-    // CLAIM: xRec handed on in cell Mod_EA_FRpSt: the file header describes the cells.
+    // CLAIM: Modify in the extension trigger after the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink RpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'E.AM', 'FRpSt');
         Observer.Observe('log', Runner.Dump());
@@ -1545,7 +1552,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_T_FRpSt()
-    // CLAIM: xRec handed on in cell Ren_T_FRpSt: the file header describes the cells.
+    // CLAIM: Rename in the table trigger: with a filter set on xRec by name the parameter xRec handed to the sink RpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'T.R', 'FRpSt');
         Observer.Observe('log', Runner.Dump());
@@ -1555,7 +1562,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_EB_FRpSt()
-    // CLAIM: xRec handed on in cell Ren_EB_FRpSt: the file header describes the cells.
+    // CLAIM: Rename in the extension trigger before the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink RpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'E.BR', 'FRpSt');
         Observer.Observe('log', Runner.Dump());
@@ -1565,7 +1572,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_EA_FRpSt()
-    // CLAIM: xRec handed on in cell Ren_EA_FRpSt: the file header describes the cells.
+    // CLAIM: Rename in the extension trigger after the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink RpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'E.AR', 'FRpSt');
         Observer.Observe('log', Runner.Dump());
@@ -1575,7 +1582,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_T_KRpSt()
-    // CLAIM: xRec handed on in cell Ins_T_KRpSt: the file header describes the cells.
+    // CLAIM: Insert in the table trigger: with a key and a descending order set on xRec by name the parameter xRec handed to the sink RpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'T.I', 'KRpSt');
         Observer.Observe('log', Runner.Dump());
@@ -1585,7 +1592,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_EB_KRpSt()
-    // CLAIM: xRec handed on in cell Ins_EB_KRpSt: the file header describes the cells.
+    // CLAIM: Insert in the extension trigger before the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink RpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'E.BI', 'KRpSt');
         Observer.Observe('log', Runner.Dump());
@@ -1595,7 +1602,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_EA_KRpSt()
-    // CLAIM: xRec handed on in cell Ins_EA_KRpSt: the file header describes the cells.
+    // CLAIM: Insert in the extension trigger after the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink RpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'E.AI', 'KRpSt');
         Observer.Observe('log', Runner.Dump());
@@ -1605,7 +1612,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_T_KRpSt()
-    // CLAIM: xRec handed on in cell Del_T_KRpSt: the file header describes the cells.
+    // CLAIM: Delete in the table trigger: with a key and a descending order set on xRec by name the parameter xRec handed to the sink RpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'T.D', 'KRpSt');
         Observer.Observe('log', Runner.Dump());
@@ -1615,7 +1622,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_EB_KRpSt()
-    // CLAIM: xRec handed on in cell Del_EB_KRpSt: the file header describes the cells.
+    // CLAIM: Delete in the extension trigger before the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink RpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'E.BD', 'KRpSt');
         Observer.Observe('log', Runner.Dump());
@@ -1625,7 +1632,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_EA_KRpSt()
-    // CLAIM: xRec handed on in cell Del_EA_KRpSt: the file header describes the cells.
+    // CLAIM: Delete in the extension trigger after the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink RpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'E.AD', 'KRpSt');
         Observer.Observe('log', Runner.Dump());
@@ -1635,7 +1642,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_T_KRpSt()
-    // CLAIM: xRec handed on in cell Mod_T_KRpSt: the file header describes the cells.
+    // CLAIM: Modify in the table trigger: with a key and a descending order set on xRec by name the parameter xRec handed to the sink RpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'T.M', 'KRpSt');
         Observer.Observe('log', Runner.Dump());
@@ -1645,7 +1652,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_EB_KRpSt()
-    // CLAIM: xRec handed on in cell Mod_EB_KRpSt: the file header describes the cells.
+    // CLAIM: Modify in the extension trigger before the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink RpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'E.BM', 'KRpSt');
         Observer.Observe('log', Runner.Dump());
@@ -1655,7 +1662,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_EA_KRpSt()
-    // CLAIM: xRec handed on in cell Mod_EA_KRpSt: the file header describes the cells.
+    // CLAIM: Modify in the extension trigger after the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink RpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'E.AM', 'KRpSt');
         Observer.Observe('log', Runner.Dump());
@@ -1665,7 +1672,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_T_KRpSt()
-    // CLAIM: xRec handed on in cell Ren_T_KRpSt: the file header describes the cells.
+    // CLAIM: Rename in the table trigger: with a key and a descending order set on xRec by name the parameter xRec handed to the sink RpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'T.R', 'KRpSt');
         Observer.Observe('log', Runner.Dump());
@@ -1675,7 +1682,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_EB_KRpSt()
-    // CLAIM: xRec handed on in cell Ren_EB_KRpSt: the file header describes the cells.
+    // CLAIM: Rename in the extension trigger before the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink RpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'E.BR', 'KRpSt');
         Observer.Observe('log', Runner.Dump());
@@ -1685,7 +1692,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_EA_KRpSt()
-    // CLAIM: xRec handed on in cell Ren_EA_KRpSt: the file header describes the cells.
+    // CLAIM: Rename in the extension trigger after the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink RpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'E.AR', 'KRpSt');
         Observer.Observe('log', Runner.Dump());
@@ -1695,7 +1702,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_T_CRpSt()
-    // CLAIM: xRec handed on in cell Ins_T_CRpSt: the file header describes the cells.
+    // CLAIM: Insert in the table trigger: with nothing set on xRec (control) the parameter xRec handed to the sink RpSt carries no filter and key K ascending; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'T.I', 'CRpSt');
         Observer.Observe('log', Runner.Dump());
@@ -1705,7 +1712,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_T_CRpSt()
-    // CLAIM: xRec handed on in cell Del_T_CRpSt: the file header describes the cells.
+    // CLAIM: Delete in the table trigger: with nothing set on xRec (control) the parameter xRec handed to the sink RpSt carries no filter and key K ascending; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'T.D', 'CRpSt');
         Observer.Observe('log', Runner.Dump());
@@ -1715,7 +1722,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_T_CRpSt()
-    // CLAIM: xRec handed on in cell Mod_T_CRpSt: the file header describes the cells.
+    // CLAIM: Modify in the table trigger: with nothing set on xRec (control) the parameter xRec handed to the sink RpSt carries no filter and key K ascending; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'T.M', 'CRpSt');
         Observer.Observe('log', Runner.Dump());
@@ -1725,7 +1732,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_T_CRpSt()
-    // CLAIM: xRec handed on in cell Ren_T_CRpSt: the file header describes the cells.
+    // CLAIM: Rename in the table trigger: with nothing set on xRec (control) the parameter xRec handed to the sink RpSt carries no filter and key K ascending; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'T.R', 'CRpSt');
         Observer.Observe('log', Runner.Dump());
@@ -1735,7 +1742,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_T_FRpRun()
-    // CLAIM: xRec handed on in cell Ins_T_FRpRun: the file header describes the cells.
+    // CLAIM: Insert in the table trigger: with a filter set on xRec by name the parameter xRec handed to the sink RpRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'T.I', 'FRpRun');
         Observer.Observe('log', Runner.Dump());
@@ -1745,7 +1752,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_EB_FRpRun()
-    // CLAIM: xRec handed on in cell Ins_EB_FRpRun: the file header describes the cells.
+    // CLAIM: Insert in the extension trigger before the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink RpRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'E.BI', 'FRpRun');
         Observer.Observe('log', Runner.Dump());
@@ -1755,7 +1762,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_EA_FRpRun()
-    // CLAIM: xRec handed on in cell Ins_EA_FRpRun: the file header describes the cells.
+    // CLAIM: Insert in the extension trigger after the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink RpRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'E.AI', 'FRpRun');
         Observer.Observe('log', Runner.Dump());
@@ -1765,7 +1772,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_T_FRpRun()
-    // CLAIM: xRec handed on in cell Del_T_FRpRun: the file header describes the cells.
+    // CLAIM: Delete in the table trigger: with a filter set on xRec by name the parameter xRec handed to the sink RpRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'T.D', 'FRpRun');
         Observer.Observe('log', Runner.Dump());
@@ -1775,7 +1782,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_EB_FRpRun()
-    // CLAIM: xRec handed on in cell Del_EB_FRpRun: the file header describes the cells.
+    // CLAIM: Delete in the extension trigger before the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink RpRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'E.BD', 'FRpRun');
         Observer.Observe('log', Runner.Dump());
@@ -1785,7 +1792,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_EA_FRpRun()
-    // CLAIM: xRec handed on in cell Del_EA_FRpRun: the file header describes the cells.
+    // CLAIM: Delete in the extension trigger after the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink RpRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'E.AD', 'FRpRun');
         Observer.Observe('log', Runner.Dump());
@@ -1795,7 +1802,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_T_FRpRun()
-    // CLAIM: xRec handed on in cell Mod_T_FRpRun: the file header describes the cells.
+    // CLAIM: Modify in the table trigger: with a filter set on xRec by name the parameter xRec handed to the sink RpRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'T.M', 'FRpRun');
         Observer.Observe('log', Runner.Dump());
@@ -1805,7 +1812,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_EB_FRpRun()
-    // CLAIM: xRec handed on in cell Mod_EB_FRpRun: the file header describes the cells.
+    // CLAIM: Modify in the extension trigger before the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink RpRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'E.BM', 'FRpRun');
         Observer.Observe('log', Runner.Dump());
@@ -1815,7 +1822,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_EA_FRpRun()
-    // CLAIM: xRec handed on in cell Mod_EA_FRpRun: the file header describes the cells.
+    // CLAIM: Modify in the extension trigger after the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink RpRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'E.AM', 'FRpRun');
         Observer.Observe('log', Runner.Dump());
@@ -1825,7 +1832,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_T_FRpRun()
-    // CLAIM: xRec handed on in cell Ren_T_FRpRun: the file header describes the cells.
+    // CLAIM: Rename in the table trigger: with a filter set on xRec by name the parameter xRec handed to the sink RpRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'T.R', 'FRpRun');
         Observer.Observe('log', Runner.Dump());
@@ -1835,7 +1842,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_EB_FRpRun()
-    // CLAIM: xRec handed on in cell Ren_EB_FRpRun: the file header describes the cells.
+    // CLAIM: Rename in the extension trigger before the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink RpRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'E.BR', 'FRpRun');
         Observer.Observe('log', Runner.Dump());
@@ -1845,7 +1852,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_EA_FRpRun()
-    // CLAIM: xRec handed on in cell Ren_EA_FRpRun: the file header describes the cells.
+    // CLAIM: Rename in the extension trigger after the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink RpRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'E.AR', 'FRpRun');
         Observer.Observe('log', Runner.Dump());
@@ -1855,7 +1862,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_T_KRpRun()
-    // CLAIM: xRec handed on in cell Ins_T_KRpRun: the file header describes the cells.
+    // CLAIM: Insert in the table trigger: with a key and a descending order set on xRec by name the parameter xRec handed to the sink RpRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'T.I', 'KRpRun');
         Observer.Observe('log', Runner.Dump());
@@ -1865,7 +1872,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_EB_KRpRun()
-    // CLAIM: xRec handed on in cell Ins_EB_KRpRun: the file header describes the cells.
+    // CLAIM: Insert in the extension trigger before the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink RpRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'E.BI', 'KRpRun');
         Observer.Observe('log', Runner.Dump());
@@ -1875,7 +1882,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_EA_KRpRun()
-    // CLAIM: xRec handed on in cell Ins_EA_KRpRun: the file header describes the cells.
+    // CLAIM: Insert in the extension trigger after the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink RpRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'E.AI', 'KRpRun');
         Observer.Observe('log', Runner.Dump());
@@ -1885,7 +1892,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_T_KRpRun()
-    // CLAIM: xRec handed on in cell Del_T_KRpRun: the file header describes the cells.
+    // CLAIM: Delete in the table trigger: with a key and a descending order set on xRec by name the parameter xRec handed to the sink RpRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'T.D', 'KRpRun');
         Observer.Observe('log', Runner.Dump());
@@ -1895,7 +1902,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_EB_KRpRun()
-    // CLAIM: xRec handed on in cell Del_EB_KRpRun: the file header describes the cells.
+    // CLAIM: Delete in the extension trigger before the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink RpRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'E.BD', 'KRpRun');
         Observer.Observe('log', Runner.Dump());
@@ -1905,7 +1912,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_EA_KRpRun()
-    // CLAIM: xRec handed on in cell Del_EA_KRpRun: the file header describes the cells.
+    // CLAIM: Delete in the extension trigger after the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink RpRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'E.AD', 'KRpRun');
         Observer.Observe('log', Runner.Dump());
@@ -1915,7 +1922,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_T_KRpRun()
-    // CLAIM: xRec handed on in cell Mod_T_KRpRun: the file header describes the cells.
+    // CLAIM: Modify in the table trigger: with a key and a descending order set on xRec by name the parameter xRec handed to the sink RpRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'T.M', 'KRpRun');
         Observer.Observe('log', Runner.Dump());
@@ -1925,7 +1932,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_EB_KRpRun()
-    // CLAIM: xRec handed on in cell Mod_EB_KRpRun: the file header describes the cells.
+    // CLAIM: Modify in the extension trigger before the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink RpRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'E.BM', 'KRpRun');
         Observer.Observe('log', Runner.Dump());
@@ -1935,7 +1942,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_EA_KRpRun()
-    // CLAIM: xRec handed on in cell Mod_EA_KRpRun: the file header describes the cells.
+    // CLAIM: Modify in the extension trigger after the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink RpRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'E.AM', 'KRpRun');
         Observer.Observe('log', Runner.Dump());
@@ -1945,7 +1952,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_T_KRpRun()
-    // CLAIM: xRec handed on in cell Ren_T_KRpRun: the file header describes the cells.
+    // CLAIM: Rename in the table trigger: with a key and a descending order set on xRec by name the parameter xRec handed to the sink RpRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'T.R', 'KRpRun');
         Observer.Observe('log', Runner.Dump());
@@ -1955,7 +1962,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_EB_KRpRun()
-    // CLAIM: xRec handed on in cell Ren_EB_KRpRun: the file header describes the cells.
+    // CLAIM: Rename in the extension trigger before the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink RpRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'E.BR', 'KRpRun');
         Observer.Observe('log', Runner.Dump());
@@ -1965,7 +1972,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_EA_KRpRun()
-    // CLAIM: xRec handed on in cell Ren_EA_KRpRun: the file header describes the cells.
+    // CLAIM: Rename in the extension trigger after the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink RpRun carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'E.AR', 'KRpRun');
         Observer.Observe('log', Runner.Dump());
@@ -1975,7 +1982,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_T_CRpRun()
-    // CLAIM: xRec handed on in cell Ins_T_CRpRun: the file header describes the cells.
+    // CLAIM: Insert in the table trigger: with nothing set on xRec (control) the parameter xRec handed to the sink RpRun carries no filter and key K ascending; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'T.I', 'CRpRun');
         Observer.Observe('log', Runner.Dump());
@@ -1985,7 +1992,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_T_CRpRun()
-    // CLAIM: xRec handed on in cell Del_T_CRpRun: the file header describes the cells.
+    // CLAIM: Delete in the table trigger: with nothing set on xRec (control) the parameter xRec handed to the sink RpRun carries no filter and key K ascending; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'T.D', 'CRpRun');
         Observer.Observe('log', Runner.Dump());
@@ -1995,7 +2002,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_T_CRpRun()
-    // CLAIM: xRec handed on in cell Mod_T_CRpRun: the file header describes the cells.
+    // CLAIM: Modify in the table trigger: with nothing set on xRec (control) the parameter xRec handed to the sink RpRun carries no filter and key K ascending; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'T.M', 'CRpRun');
         Observer.Observe('log', Runner.Dump());
@@ -2005,7 +2012,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_T_CRpRun()
-    // CLAIM: xRec handed on in cell Ren_T_CRpRun: the file header describes the cells.
+    // CLAIM: Rename in the table trigger: with nothing set on xRec (control) the parameter xRec handed to the sink RpRun carries no filter and key K ascending; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'T.R', 'CRpRun');
         Observer.Observe('log', Runner.Dump());
@@ -2015,7 +2022,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_T_FXpSt()
-    // CLAIM: xRec handed on in cell Ins_T_FXpSt: the file header describes the cells.
+    // CLAIM: Insert in the table trigger: with a filter set on xRec by name the parameter xRec handed to the sink XpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'T.I', 'FXpSt');
         Observer.Observe('log', Runner.Dump());
@@ -2025,7 +2032,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_EB_FXpSt()
-    // CLAIM: xRec handed on in cell Ins_EB_FXpSt: the file header describes the cells.
+    // CLAIM: Insert in the extension trigger before the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink XpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'E.BI', 'FXpSt');
         Observer.Observe('log', Runner.Dump());
@@ -2035,7 +2042,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_EA_FXpSt()
-    // CLAIM: xRec handed on in cell Ins_EA_FXpSt: the file header describes the cells.
+    // CLAIM: Insert in the extension trigger after the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink XpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'E.AI', 'FXpSt');
         Observer.Observe('log', Runner.Dump());
@@ -2045,7 +2052,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_T_FXpSt()
-    // CLAIM: xRec handed on in cell Del_T_FXpSt: the file header describes the cells.
+    // CLAIM: Delete in the table trigger: with a filter set on xRec by name the parameter xRec handed to the sink XpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'T.D', 'FXpSt');
         Observer.Observe('log', Runner.Dump());
@@ -2055,7 +2062,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_EB_FXpSt()
-    // CLAIM: xRec handed on in cell Del_EB_FXpSt: the file header describes the cells.
+    // CLAIM: Delete in the extension trigger before the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink XpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'E.BD', 'FXpSt');
         Observer.Observe('log', Runner.Dump());
@@ -2065,7 +2072,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_EA_FXpSt()
-    // CLAIM: xRec handed on in cell Del_EA_FXpSt: the file header describes the cells.
+    // CLAIM: Delete in the extension trigger after the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink XpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'E.AD', 'FXpSt');
         Observer.Observe('log', Runner.Dump());
@@ -2075,7 +2082,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_T_FXpSt()
-    // CLAIM: xRec handed on in cell Mod_T_FXpSt: the file header describes the cells.
+    // CLAIM: Modify in the table trigger: with a filter set on xRec by name the parameter xRec handed to the sink XpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'T.M', 'FXpSt');
         Observer.Observe('log', Runner.Dump());
@@ -2085,7 +2092,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_EB_FXpSt()
-    // CLAIM: xRec handed on in cell Mod_EB_FXpSt: the file header describes the cells.
+    // CLAIM: Modify in the extension trigger before the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink XpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'E.BM', 'FXpSt');
         Observer.Observe('log', Runner.Dump());
@@ -2095,7 +2102,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_EA_FXpSt()
-    // CLAIM: xRec handed on in cell Mod_EA_FXpSt: the file header describes the cells.
+    // CLAIM: Modify in the extension trigger after the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink XpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'E.AM', 'FXpSt');
         Observer.Observe('log', Runner.Dump());
@@ -2105,7 +2112,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_T_FXpSt()
-    // CLAIM: xRec handed on in cell Ren_T_FXpSt: the file header describes the cells.
+    // CLAIM: Rename in the table trigger: with a filter set on xRec by name the parameter xRec handed to the sink XpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'T.R', 'FXpSt');
         Observer.Observe('log', Runner.Dump());
@@ -2115,7 +2122,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_EB_FXpSt()
-    // CLAIM: xRec handed on in cell Ren_EB_FXpSt: the file header describes the cells.
+    // CLAIM: Rename in the extension trigger before the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink XpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'E.BR', 'FXpSt');
         Observer.Observe('log', Runner.Dump());
@@ -2125,7 +2132,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_EA_FXpSt()
-    // CLAIM: xRec handed on in cell Ren_EA_FXpSt: the file header describes the cells.
+    // CLAIM: Rename in the extension trigger after the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink XpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'E.AR', 'FXpSt');
         Observer.Observe('log', Runner.Dump());
@@ -2135,7 +2142,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_T_KXpSt()
-    // CLAIM: xRec handed on in cell Ins_T_KXpSt: the file header describes the cells.
+    // CLAIM: Insert in the table trigger: with a key and a descending order set on xRec by name the parameter xRec handed to the sink XpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'T.I', 'KXpSt');
         Observer.Observe('log', Runner.Dump());
@@ -2145,7 +2152,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_EB_KXpSt()
-    // CLAIM: xRec handed on in cell Ins_EB_KXpSt: the file header describes the cells.
+    // CLAIM: Insert in the extension trigger before the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink XpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'E.BI', 'KXpSt');
         Observer.Observe('log', Runner.Dump());
@@ -2155,7 +2162,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_EA_KXpSt()
-    // CLAIM: xRec handed on in cell Ins_EA_KXpSt: the file header describes the cells.
+    // CLAIM: Insert in the extension trigger after the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink XpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'E.AI', 'KXpSt');
         Observer.Observe('log', Runner.Dump());
@@ -2165,7 +2172,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_T_KXpSt()
-    // CLAIM: xRec handed on in cell Del_T_KXpSt: the file header describes the cells.
+    // CLAIM: Delete in the table trigger: with a key and a descending order set on xRec by name the parameter xRec handed to the sink XpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'T.D', 'KXpSt');
         Observer.Observe('log', Runner.Dump());
@@ -2175,7 +2182,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_EB_KXpSt()
-    // CLAIM: xRec handed on in cell Del_EB_KXpSt: the file header describes the cells.
+    // CLAIM: Delete in the extension trigger before the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink XpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'E.BD', 'KXpSt');
         Observer.Observe('log', Runner.Dump());
@@ -2185,7 +2192,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_EA_KXpSt()
-    // CLAIM: xRec handed on in cell Del_EA_KXpSt: the file header describes the cells.
+    // CLAIM: Delete in the extension trigger after the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink XpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'E.AD', 'KXpSt');
         Observer.Observe('log', Runner.Dump());
@@ -2195,7 +2202,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_T_KXpSt()
-    // CLAIM: xRec handed on in cell Mod_T_KXpSt: the file header describes the cells.
+    // CLAIM: Modify in the table trigger: with a key and a descending order set on xRec by name the parameter xRec handed to the sink XpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'T.M', 'KXpSt');
         Observer.Observe('log', Runner.Dump());
@@ -2205,7 +2212,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_EB_KXpSt()
-    // CLAIM: xRec handed on in cell Mod_EB_KXpSt: the file header describes the cells.
+    // CLAIM: Modify in the extension trigger before the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink XpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'E.BM', 'KXpSt');
         Observer.Observe('log', Runner.Dump());
@@ -2215,7 +2222,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_EA_KXpSt()
-    // CLAIM: xRec handed on in cell Mod_EA_KXpSt: the file header describes the cells.
+    // CLAIM: Modify in the extension trigger after the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink XpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'E.AM', 'KXpSt');
         Observer.Observe('log', Runner.Dump());
@@ -2225,7 +2232,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_T_KXpSt()
-    // CLAIM: xRec handed on in cell Ren_T_KXpSt: the file header describes the cells.
+    // CLAIM: Rename in the table trigger: with a key and a descending order set on xRec by name the parameter xRec handed to the sink XpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'T.R', 'KXpSt');
         Observer.Observe('log', Runner.Dump());
@@ -2235,7 +2242,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_EB_KXpSt()
-    // CLAIM: xRec handed on in cell Ren_EB_KXpSt: the file header describes the cells.
+    // CLAIM: Rename in the extension trigger before the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink XpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'E.BR', 'KXpSt');
         Observer.Observe('log', Runner.Dump());
@@ -2245,7 +2252,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_EA_KXpSt()
-    // CLAIM: xRec handed on in cell Ren_EA_KXpSt: the file header describes the cells.
+    // CLAIM: Rename in the extension trigger after the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink XpSt carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'E.AR', 'KXpSt');
         Observer.Observe('log', Runner.Dump());
@@ -2255,7 +2262,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_T_CXpSt()
-    // CLAIM: xRec handed on in cell Ins_T_CXpSt: the file header describes the cells.
+    // CLAIM: Insert in the table trigger: with nothing set on xRec (control) the parameter xRec handed to the sink XpSt carries no filter and key K ascending; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'T.I', 'CXpSt');
         Observer.Observe('log', Runner.Dump());
@@ -2265,7 +2272,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_T_CXpSt()
-    // CLAIM: xRec handed on in cell Del_T_CXpSt: the file header describes the cells.
+    // CLAIM: Delete in the table trigger: with nothing set on xRec (control) the parameter xRec handed to the sink XpSt carries no filter and key K ascending; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'T.D', 'CXpSt');
         Observer.Observe('log', Runner.Dump());
@@ -2275,7 +2282,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_T_CXpSt()
-    // CLAIM: xRec handed on in cell Mod_T_CXpSt: the file header describes the cells.
+    // CLAIM: Modify in the table trigger: with nothing set on xRec (control) the parameter xRec handed to the sink XpSt carries no filter and key K ascending; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'T.M', 'CXpSt');
         Observer.Observe('log', Runner.Dump());
@@ -2285,7 +2292,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_T_CXpSt()
-    // CLAIM: xRec handed on in cell Ren_T_CXpSt: the file header describes the cells.
+    // CLAIM: Rename in the table trigger: with nothing set on xRec (control) the parameter xRec handed to the sink XpSt carries no filter and key K ascending; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'T.R', 'CXpSt');
         Observer.Observe('log', Runner.Dump());
@@ -2295,7 +2302,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_T_FUrl()
-    // CLAIM: xRec handed on in cell Ins_T_FUrl: the file header describes the cells.
+    // CLAIM: Insert in the table trigger: with a filter set on xRec by name the parameter xRec handed to the sink Url carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'T.I', 'FUrl');
         Observer.Observe('log', Runner.Dump());
@@ -2305,7 +2312,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_EB_FUrl()
-    // CLAIM: xRec handed on in cell Ins_EB_FUrl: the file header describes the cells.
+    // CLAIM: Insert in the extension trigger before the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink Url carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'E.BI', 'FUrl');
         Observer.Observe('log', Runner.Dump());
@@ -2315,7 +2322,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_EA_FUrl()
-    // CLAIM: xRec handed on in cell Ins_EA_FUrl: the file header describes the cells.
+    // CLAIM: Insert in the extension trigger after the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink Url carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'E.AI', 'FUrl');
         Observer.Observe('log', Runner.Dump());
@@ -2325,7 +2332,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_T_FUrl()
-    // CLAIM: xRec handed on in cell Del_T_FUrl: the file header describes the cells.
+    // CLAIM: Delete in the table trigger: with a filter set on xRec by name the parameter xRec handed to the sink Url carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'T.D', 'FUrl');
         Observer.Observe('log', Runner.Dump());
@@ -2335,7 +2342,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_EB_FUrl()
-    // CLAIM: xRec handed on in cell Del_EB_FUrl: the file header describes the cells.
+    // CLAIM: Delete in the extension trigger before the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink Url carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'E.BD', 'FUrl');
         Observer.Observe('log', Runner.Dump());
@@ -2345,7 +2352,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_EA_FUrl()
-    // CLAIM: xRec handed on in cell Del_EA_FUrl: the file header describes the cells.
+    // CLAIM: Delete in the extension trigger after the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink Url carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'E.AD', 'FUrl');
         Observer.Observe('log', Runner.Dump());
@@ -2355,7 +2362,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_T_FUrl()
-    // CLAIM: xRec handed on in cell Mod_T_FUrl: the file header describes the cells.
+    // CLAIM: Modify in the table trigger: with a filter set on xRec by name the parameter xRec handed to the sink Url carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'T.M', 'FUrl');
         Observer.Observe('log', Runner.Dump());
@@ -2365,7 +2372,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_EB_FUrl()
-    // CLAIM: xRec handed on in cell Mod_EB_FUrl: the file header describes the cells.
+    // CLAIM: Modify in the extension trigger before the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink Url carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'E.BM', 'FUrl');
         Observer.Observe('log', Runner.Dump());
@@ -2375,7 +2382,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_EA_FUrl()
-    // CLAIM: xRec handed on in cell Mod_EA_FUrl: the file header describes the cells.
+    // CLAIM: Modify in the extension trigger after the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink Url carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'E.AM', 'FUrl');
         Observer.Observe('log', Runner.Dump());
@@ -2385,7 +2392,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_T_FUrl()
-    // CLAIM: xRec handed on in cell Ren_T_FUrl: the file header describes the cells.
+    // CLAIM: Rename in the table trigger: with a filter set on xRec by name the parameter xRec handed to the sink Url carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'T.R', 'FUrl');
         Observer.Observe('log', Runner.Dump());
@@ -2395,7 +2402,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_EB_FUrl()
-    // CLAIM: xRec handed on in cell Ren_EB_FUrl: the file header describes the cells.
+    // CLAIM: Rename in the extension trigger before the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink Url carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'E.BR', 'FUrl');
         Observer.Observe('log', Runner.Dump());
@@ -2405,7 +2412,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_EA_FUrl()
-    // CLAIM: xRec handed on in cell Ren_EA_FUrl: the file header describes the cells.
+    // CLAIM: Rename in the extension trigger after the table trigger body: with a filter set on xRec by name the parameter xRec handed to the sink Url carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'E.AR', 'FUrl');
         Observer.Observe('log', Runner.Dump());
@@ -2415,7 +2422,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_T_KUrl()
-    // CLAIM: xRec handed on in cell Ins_T_KUrl: the file header describes the cells.
+    // CLAIM: Insert in the table trigger: with a key and a descending order set on xRec by name the parameter xRec handed to the sink Url carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'T.I', 'KUrl');
         Observer.Observe('log', Runner.Dump());
@@ -2425,7 +2432,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_EB_KUrl()
-    // CLAIM: xRec handed on in cell Ins_EB_KUrl: the file header describes the cells.
+    // CLAIM: Insert in the extension trigger before the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink Url carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'E.BI', 'KUrl');
         Observer.Observe('log', Runner.Dump());
@@ -2435,7 +2442,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_EA_KUrl()
-    // CLAIM: xRec handed on in cell Ins_EA_KUrl: the file header describes the cells.
+    // CLAIM: Insert in the extension trigger after the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink Url carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'E.AI', 'KUrl');
         Observer.Observe('log', Runner.Dump());
@@ -2445,7 +2452,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_T_KUrl()
-    // CLAIM: xRec handed on in cell Del_T_KUrl: the file header describes the cells.
+    // CLAIM: Delete in the table trigger: with a key and a descending order set on xRec by name the parameter xRec handed to the sink Url carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'T.D', 'KUrl');
         Observer.Observe('log', Runner.Dump());
@@ -2455,7 +2462,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_EB_KUrl()
-    // CLAIM: xRec handed on in cell Del_EB_KUrl: the file header describes the cells.
+    // CLAIM: Delete in the extension trigger before the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink Url carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'E.BD', 'KUrl');
         Observer.Observe('log', Runner.Dump());
@@ -2465,7 +2472,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_EA_KUrl()
-    // CLAIM: xRec handed on in cell Del_EA_KUrl: the file header describes the cells.
+    // CLAIM: Delete in the extension trigger after the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink Url carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'E.AD', 'KUrl');
         Observer.Observe('log', Runner.Dump());
@@ -2475,7 +2482,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_T_KUrl()
-    // CLAIM: xRec handed on in cell Mod_T_KUrl: the file header describes the cells.
+    // CLAIM: Modify in the table trigger: with a key and a descending order set on xRec by name the parameter xRec handed to the sink Url carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'T.M', 'KUrl');
         Observer.Observe('log', Runner.Dump());
@@ -2485,7 +2492,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_EB_KUrl()
-    // CLAIM: xRec handed on in cell Mod_EB_KUrl: the file header describes the cells.
+    // CLAIM: Modify in the extension trigger before the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink Url carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'E.BM', 'KUrl');
         Observer.Observe('log', Runner.Dump());
@@ -2495,7 +2502,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_EA_KUrl()
-    // CLAIM: xRec handed on in cell Mod_EA_KUrl: the file header describes the cells.
+    // CLAIM: Modify in the extension trigger after the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink Url carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'E.AM', 'KUrl');
         Observer.Observe('log', Runner.Dump());
@@ -2505,7 +2512,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_T_KUrl()
-    // CLAIM: xRec handed on in cell Ren_T_KUrl: the file header describes the cells.
+    // CLAIM: Rename in the table trigger: with a key and a descending order set on xRec by name the parameter xRec handed to the sink Url carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'T.R', 'KUrl');
         Observer.Observe('log', Runner.Dump());
@@ -2515,7 +2522,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_EB_KUrl()
-    // CLAIM: xRec handed on in cell Ren_EB_KUrl: the file header describes the cells.
+    // CLAIM: Rename in the extension trigger before the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink Url carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'E.BR', 'KUrl');
         Observer.Observe('log', Runner.Dump());
@@ -2525,7 +2532,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_EA_KUrl()
-    // CLAIM: xRec handed on in cell Ren_EA_KUrl: the file header describes the cells.
+    // CLAIM: Rename in the extension trigger after the table trigger body: with a key and a descending order set on xRec by name the parameter xRec handed to the sink Url carries it; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'E.AR', 'KUrl');
         Observer.Observe('log', Runner.Dump());
@@ -2535,7 +2542,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ins_T_CUrl()
-    // CLAIM: xRec handed on in cell Ins_T_CUrl: the file header describes the cells.
+    // CLAIM: Insert in the table trigger: with nothing set on xRec (control) the parameter xRec handed to the sink Url carries no filter and key K ascending; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(1, 'T.I', 'CUrl');
         Observer.Observe('log', Runner.Dump());
@@ -2545,7 +2552,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Del_T_CUrl()
-    // CLAIM: xRec handed on in cell Del_T_CUrl: the file header describes the cells.
+    // CLAIM: Delete in the table trigger: with nothing set on xRec (control) the parameter xRec handed to the sink Url carries no filter and key K ascending; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(2, 'T.D', 'CUrl');
         Observer.Observe('log', Runner.Dump());
@@ -2555,7 +2562,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Mod_T_CUrl()
-    // CLAIM: xRec handed on in cell Mod_T_CUrl: the file header describes the cells.
+    // CLAIM: Modify in the table trigger: with nothing set on xRec (control) the parameter xRec handed to the sink Url carries no filter and key K ascending; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(3, 'T.M', 'CUrl');
         Observer.Observe('log', Runner.Dump());
@@ -2565,7 +2572,7 @@ codeunit 96748 "XWN Tests"
 
     [Test]
     procedure Ren_T_CUrl()
-    // CLAIM: xRec handed on in cell Ren_T_CUrl: the file header describes the cells.
+    // CLAIM: Rename in the table trigger: with nothing set on xRec (control) the parameter xRec handed to the sink Url carries no filter and key K ascending; the Expect line is the log of the trigger lines, the sink and xRec/Rec after the call
     begin
         Runner.Run(4, 'T.R', 'CUrl');
         Observer.Observe('log', Runner.Dump());

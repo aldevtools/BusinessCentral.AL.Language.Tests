@@ -15,6 +15,7 @@
 //   destination row. A list that offers the blank line (OpenEdit) reads the empty record after the walk: C0 (no R0; with a column function F0;C0;F0), before
 //   the shown row; with 20 rows or fewer C0 comes first. Without OnAfterGetCurrRecord the blank line runs nothing but F0 (column function only), the final
 //   re-read of the last row is not logged and Previous, Next and First log nothing. A lookup variable (LookupMode, RunModal) shows no blank line.
+// Route: these cells open a list page with OpenView or OpenEdit, and the open reads rows 1 to 20. GoToKeyReadUpMatrix.al (RunModal with a handler on a descending view) reads 21 rows; the routes differ and no cell compares them.
 // BC versions: 27, 28, 29
 
 table 95205 "LLR Row"

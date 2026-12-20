@@ -31,6 +31,9 @@
 //   7. A nested statement on a missing row (Modify, Delete or Rename of the row the outer Insert has not written yet) raises
 //      DB:RecordNotFound; Insert of an existing key raises DB:RecordExists; a Modify of the row the outer Modify is changing raises
 //      DB:RecordChanged. Local records, records by value and records handed through two procedures give the same outcome as one var hop.
+// State: every test starts with Start() (DeleteAll, the rows OLD and OLD2, a reset log, nothing armed), so no test depends on another. Observe()
+//   commits before and after the cell; when a test fails between the two commits its rows stay in the test database, and only a rerun on a
+//   kept database starts with them (the next Start() clears them). The SingleInstance logs are reset by the first statement of each cell.
 // BC versions: 27, 28, 29
 
 // local object: the test codeunit of the objects in XRecVarTransferObjects.al.

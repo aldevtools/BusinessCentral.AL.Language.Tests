@@ -18,6 +18,7 @@
 //   (Rows100_ToStarKey returns Yes) and SeedKeys_Width2_Rows100 pins the Format results and the keys. Two GoToKey calls in a row both return Yes. Next after GoToKey(D01) returns No; Next after a key in the middle returns Yes and stands on the key
 //   one below it. Every read log is asserted, the long ones of the 100 row tests by length, number of R and C entries, head and tail (the summary).
 // Version differences: none.
+// Route: this page opens through RunModal with a handler on a view sorted descending, and its open reads the first 21 rows. The long-list-open files open a list page with OpenView or OpenEdit and read rows 1 to 20; the two routes differ and no cell compares them.
 // BC versions: 27, 28, 29
 // local object: the table, the two log codeunits and the two pages are this probe's own fixtures (no shared fixture has a page with a read log); the Steps file reuses table 75572.
 

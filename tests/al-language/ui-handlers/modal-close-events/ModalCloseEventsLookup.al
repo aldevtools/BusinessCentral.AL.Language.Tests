@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own objects in ModalCloseEventsFixtures.al, ModalCloseEventsSubs.al, ModalCloseEventsListObjects.al
 //   (names start with LT MX): trace codeunits, host pages, part pages, page extensions, event subscribers
-// Probe: from al-runner issue 6924, runner pull request 10934 (modal handler error close, review round 4, HIGH 1 and HIGH 2). Steps, not the
+// Probe: from al-runner issue 6924, runner pull request 10934 (modal handler error close). Steps, not the
 //   product: each fact (part count 0 to 3, part trigger, OnQueryClosePageEvent and OnClosePageEvent subscribers, page extension triggers, part
 //   kind, host trigger, host subscriber, host extension, host page type, close action of the handler, run form, who refuses) is varied once
 //   against a base (Card host with OnQueryClosePage and OnClosePage, two ListParts with both triggers), plus the crossings that show two
@@ -28,8 +28,7 @@
 //   - Not measurable: a typed handler on Field.Lookup raises a CLR TargetParameterCountException on all three versions.
 //   - A List host (own source table) with a TestPage handler OK() in a run form of lookup mode: the call fails with 'The built-in action = OK
 //     is not found on the page' for host pages whose parts use the host's own table; not measured further.
-// BC versions: 27.5, 28.5, 29.0
-
+// BC versions: 27, 28, 29
 codeunit 75626 "LT MX Close Events B"
 {
     Subtype = Test;

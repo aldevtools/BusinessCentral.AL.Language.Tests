@@ -13,9 +13,10 @@
 //   action Fill (Rec.Reset, Fill(n), FindFirst, CurrPage.Update(false)).
 // local object: the page shapes (Worksheet, List, parts in two areas, Editable = false) are what the test checks.
 // What BC did (identical on 27.5, 28.5 and 29.0 in every cell):
-//   - TestPage.Filter.SetFilter(DocType, '=Order') is ignored in every cell: it returns true, GetFilter returns '' and the cursor stays on the
-//     first row. A page part (ListPart, CardPart, Editable = false, FactBoxes), a database source table, host triggers and the row count
-//     (6 to 60 rows) do not change that.
+//   - TestPage.Filter.SetFilter(DocType, '=Order') is called only in the cells named drop (36 cells: Edit and View). There the cursor is first
+//     moved with GoToKey(3) (the cell observes Id 3 as pos3), then SetFilter returns true, GetFilter returns '', the trigger log starts with
+//     H.Find:- (a reload of all rows, no filter applied) and the cursor is on row 1 afterwards; the rows stay Id 1 to 6 and the blank row.
+//     A page part, a database source table, host triggers and the row count do not change that.
 //   - A Worksheet shows one extra blank row after the last record in Edit and in View mode: Last() lands on the last record, the next Next()
 //     returns true on Id 0 (trigger log: OnAfterGetCurrRecord only, no OnFindRecord and no OnNextRecord). A List shows the blank row in Edit
 //     mode only: in View mode its Next() after Last() returns false and stays on the last row. A List in View mode also opens without
@@ -23,8 +24,7 @@
 //   - After the action that rewrites the source rows (Rec.Get(3), CurrPage.Update(false)) the cursor is on row 3 and First() goes to row 1.
 //   - The trigger log of the load: OnFindRecord '=>' then one OnNextRecord per row read (the first page reads at most 40 rows, Last() reads the
 //     rest); see the Expect lines for the sequence per cell.
-// BC versions: 27.5, 28.5, 29.0
-
+// BC versions: 27, 28, 29
 codeunit 80721 "WLM Tests"
 {
     Subtype = Test;
@@ -85,6 +85,7 @@ codeunit 80721 "WLM Tests"
         O.Observe(Pfx + 'pos', P.IdCtl.Value());
         if Cell = 'drop' then begin
             P.GoToKey(3);
+            O.Observe(Pfx + 'pos3', P.IdCtl.Value());
             Log.Take();
             Ok := TrySet_xnB(P, 'DocType', '=Order');
             O.Observe(Pfx + 's2', Format(Ok) + '|' + P.Filter.GetFilter(DocType) + '|' + P.IdCtl.Value());
@@ -155,6 +156,7 @@ codeunit 80721 "WLM Tests"
         O.Observe(Pfx + 'pos', P.IdCtl.Value());
         if Cell = 'drop' then begin
             P.GoToKey(3);
+            O.Observe(Pfx + 'pos3', P.IdCtl.Value());
             Log.Take();
             Ok := TrySet_xnBe(P, 'DocType', '=Order');
             O.Observe(Pfx + 's2', Format(Ok) + '|' + P.Filter.GetFilter(DocType) + '|' + P.IdCtl.Value());
@@ -225,6 +227,7 @@ codeunit 80721 "WLM Tests"
         O.Observe(Pfx + 'pos', P.IdCtl.Value());
         if Cell = 'drop' then begin
             P.GoToKey(3);
+            O.Observe(Pfx + 'pos3', P.IdCtl.Value());
             Log.Take();
             Ok := TrySet_xcB(P, 'DocType', '=Order');
             O.Observe(Pfx + 's2', Format(Ok) + '|' + P.Filter.GetFilter(DocType) + '|' + P.IdCtl.Value());
@@ -295,6 +298,7 @@ codeunit 80721 "WLM Tests"
         O.Observe(Pfx + 'pos', P.IdCtl.Value());
         if Cell = 'drop' then begin
             P.GoToKey(3);
+            O.Observe(Pfx + 'pos3', P.IdCtl.Value());
             Log.Take();
             Ok := TrySet_lnM(P, 'DocType', '=Order');
             O.Observe(Pfx + 's2', Format(Ok) + '|' + P.Filter.GetFilter(DocType) + '|' + P.IdCtl.Value());
@@ -365,6 +369,7 @@ codeunit 80721 "WLM Tests"
         O.Observe(Pfx + 'pos', P.IdCtl.Value());
         if Cell = 'drop' then begin
             P.GoToKey(3);
+            O.Observe(Pfx + 'pos3', P.IdCtl.Value());
             Log.Take();
             Ok := TrySet_dlM(P, 'DocType', '=Order');
             O.Observe(Pfx + 's2', Format(Ok) + '|' + P.Filter.GetFilter(DocType) + '|' + P.IdCtl.Value());
@@ -435,6 +440,7 @@ codeunit 80721 "WLM Tests"
         O.Observe(Pfx + 'pos', P.IdCtl.Value());
         if Cell = 'drop' then begin
             P.GoToKey(3);
+            O.Observe(Pfx + 'pos3', P.IdCtl.Value());
             Log.Take();
             Ok := TrySet_Wfnac(P, 'DocType', '=Order');
             O.Observe(Pfx + 's2', Format(Ok) + '|' + P.Filter.GetFilter(DocType) + '|' + P.IdCtl.Value());
@@ -503,6 +509,7 @@ codeunit 80721 "WLM Tests"
         O.Observe(Pfx + 'pos', P.IdCtl.Value());
         if Cell = 'drop' then begin
             P.GoToKey(3);
+            O.Observe(Pfx + 'pos3', P.IdCtl.Value());
             Log.Take();
             Ok := TrySet_Dfnac(P, 'DocType', '=Order');
             O.Observe(Pfx + 's2', Format(Ok) + '|' + P.Filter.GetFilter(DocType) + '|' + P.IdCtl.Value());
@@ -571,6 +578,7 @@ codeunit 80721 "WLM Tests"
         O.Observe(Pfx + 'pos', P.IdCtl.Value());
         if Cell = 'drop' then begin
             P.GoToKey(3);
+            O.Observe(Pfx + 'pos3', P.IdCtl.Value());
             Log.Take();
             Ok := TrySet_Lfnac(P, 'DocType', '=Order');
             O.Observe(Pfx + 's2', Format(Ok) + '|' + P.Filter.GetFilter(DocType) + '|' + P.IdCtl.Value());
@@ -639,6 +647,7 @@ codeunit 80721 "WLM Tests"
         O.Observe(Pfx + 'pos', P.IdCtl.Value());
         if Cell = 'drop' then begin
             P.GoToKey(3);
+            O.Observe(Pfx + 'pos3', P.IdCtl.Value());
             Log.Take();
             Ok := TrySet_Waa(P, 'DocType', '=Order');
             O.Observe(Pfx + 's2', Format(Ok) + '|' + P.Filter.GetFilter(DocType) + '|' + P.IdCtl.Value());
@@ -677,6 +686,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('Edit.drop.open', 'H.Find:=><;H.AGCR:0;H.AGCR:0;F.AGCR:;F.AGCR:;F.AGCR:;');
         Observer.Expect('Edit.drop.fill', 'H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;F.AGR:R1;F.AGR:R1;F.AGCR:R1;F.AGCR:R1;');
         Observer.Expect('Edit.drop.pos', '1');
+        Observer.Expect('Edit.drop.pos3', '3');
         Observer.Expect('Edit.drop.s2', 'Yes||1');
         Observer.Expect('Edit.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;F.AGR:R1;F.AGR:R1;F.AGCR:R1;');
         Observer.Expect('Edit.drop.next', 'Yes:2');
@@ -698,6 +708,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('View.drop.open', 'H.Find:=><;H.AGCR:0;H.AGCR:0;F.AGCR:;F.AGCR:;F.AGCR:;');
         Observer.Expect('View.drop.fill', 'H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;F.AGR:R1;F.AGR:R1;F.AGCR:R1;F.AGCR:R1;');
         Observer.Expect('View.drop.pos', '1');
+        Observer.Expect('View.drop.pos3', '3');
         Observer.Expect('View.drop.s2', 'Yes||1');
         Observer.Expect('View.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;F.AGR:R1;F.AGR:R1;F.AGCR:R1;');
         Observer.Expect('View.drop.next', 'Yes:2');
@@ -719,6 +730,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('Edit.drop.open', 'H.Find:=><;H.AGCR:0;H.AGCR:0;F.AGCR:;F.AGCR:;');
         Observer.Expect('Edit.drop.fill', 'H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;F.AGR:R1;F.AGR:R1;F.AGCR:R1;F.AGR:R1;F.AGR:R1;F.AGCR:R1;');
         Observer.Expect('Edit.drop.pos', '1');
+        Observer.Expect('Edit.drop.pos3', '3');
         Observer.Expect('Edit.drop.s2', 'Yes||1');
         Observer.Expect('Edit.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;F.AGR:R1;F.AGR:R1;F.AGCR:R1;');
         Observer.Expect('Edit.drop.next', 'Yes:2');
@@ -740,6 +752,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('View.drop.open', 'H.Find:=><;H.AGCR:0;H.AGCR:0;F.AGCR:;F.AGCR:;');
         Observer.Expect('View.drop.fill', 'H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;F.AGR:R1;F.AGR:R1;F.AGCR:R1;F.AGR:R1;F.AGR:R1;F.AGCR:R1;');
         Observer.Expect('View.drop.pos', '1');
+        Observer.Expect('View.drop.pos3', '3');
         Observer.Expect('View.drop.s2', 'Yes||1');
         Observer.Expect('View.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;F.AGR:R1;F.AGR:R1;F.AGCR:R1;');
         Observer.Expect('View.drop.next', 'Yes:2');
@@ -761,6 +774,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('Edit.drop.open', 'H.Find:=><;H.AGCR:0;H.AGCR:0;F.AGCR:;F.AGCR:;');
         Observer.Expect('Edit.drop.fill', 'H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;F.AGR:R1;F.AGCR:R1;');
         Observer.Expect('Edit.drop.pos', '1');
+        Observer.Expect('Edit.drop.pos3', '3');
         Observer.Expect('Edit.drop.s2', 'Yes||1');
         Observer.Expect('Edit.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;F.AGR:R1;F.AGCR:R1;');
         Observer.Expect('Edit.drop.next', 'Yes:2');
@@ -782,6 +796,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('View.drop.open', 'H.Find:=><;H.AGCR:0;H.AGCR:0;F.AGCR:;F.AGCR:;');
         Observer.Expect('View.drop.fill', 'H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;F.AGR:R1;F.AGCR:R1;');
         Observer.Expect('View.drop.pos', '1');
+        Observer.Expect('View.drop.pos3', '3');
         Observer.Expect('View.drop.s2', 'Yes||1');
         Observer.Expect('View.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;F.AGR:R1;F.AGCR:R1;');
         Observer.Expect('View.drop.next', 'Yes:2');
@@ -803,6 +818,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('Edit.drop.open', 'H.Find:=><;H.AGCR:0;H.AGCR:0;F.Find:=><;F.AGCR:;');
         Observer.Expect('Edit.drop.fill', 'H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;F.Find:=><;F.AGR:R1;F.Next:1>0;F.Next:-1>0;F.Find:=;F.AGR:R1;F.AGCR:R1;F.Find:=>;F.AGR:R1;F.Next:1>0;F.Next:-1>0;F.Find:=;F.AGR:R1;F.AGCR:R1;');
         Observer.Expect('Edit.drop.pos', '1');
+        Observer.Expect('Edit.drop.pos3', '3');
         Observer.Expect('Edit.drop.s2', 'Yes||1');
         Observer.Expect('Edit.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;F.Find:=><;F.AGR:R1;F.Next:1>0;F.Next:-1>0;F.Find:=;F.AGR:R1;F.AGCR:R1;');
         Observer.Expect('Edit.drop.next', 'Yes:2');
@@ -824,6 +840,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('View.drop.open', 'H.Find:=><;H.AGCR:0;H.AGCR:0;F.Find:=><;F.AGCR:;');
         Observer.Expect('View.drop.fill', 'H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;F.Find:=><;F.AGR:R1;F.Next:1>0;F.Next:-1>0;F.Find:=;F.AGR:R1;F.AGCR:R1;F.Find:=>;F.AGR:R1;F.Next:1>0;F.Next:-1>0;F.Find:=;F.AGR:R1;F.AGCR:R1;');
         Observer.Expect('View.drop.pos', '1');
+        Observer.Expect('View.drop.pos3', '3');
         Observer.Expect('View.drop.s2', 'Yes||1');
         Observer.Expect('View.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;F.Find:=><;F.AGR:R1;F.Next:1>0;F.Next:-1>0;F.Find:=;F.AGR:R1;F.AGCR:R1;');
         Observer.Expect('View.drop.next', 'Yes:2');
@@ -845,6 +862,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('Edit.drop.open', 'H.Find:=><;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;F.Find:=><;F.AGR:R1;F.Next:1>0;F.Next:-1>0;F.Find:=;F.AGR:R1;F.AGCR:R1;');
         Observer.Expect('Edit.drop.fill', 'H.AGR:1;H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;F.Find:=>;F.AGR:R1;F.Next:1>0;F.Next:-1>0;F.Find:=;F.AGR:R1;F.AGCR:R1;F.Find:=>;F.AGR:R1;F.Next:1>0;F.Next:-1>0;F.Find:=;F.AGR:R1;F.AGCR:R1;');
         Observer.Expect('Edit.drop.pos', '1');
+        Observer.Expect('Edit.drop.pos3', '3');
         Observer.Expect('Edit.drop.s2', 'Yes||1');
         Observer.Expect('Edit.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;F.Find:=><;F.AGR:R1;F.Next:1>0;F.Next:-1>0;F.Find:=;F.AGR:R1;F.AGCR:R1;');
         Observer.Expect('Edit.drop.next', 'Yes:2');
@@ -866,6 +884,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('View.drop.open', 'H.Find:=><;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;F.Find:=><;F.AGR:R1;F.Next:1>0;F.Next:-1>0;F.Find:=;F.AGR:R1;F.AGCR:R1;');
         Observer.Expect('View.drop.fill', 'H.AGR:1;H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;F.Find:=>;F.AGR:R1;F.Next:1>0;F.Next:-1>0;F.Find:=;F.AGR:R1;F.AGCR:R1;F.Find:=>;F.AGR:R1;F.Next:1>0;F.Next:-1>0;F.Find:=;F.AGR:R1;F.AGCR:R1;');
         Observer.Expect('View.drop.pos', '1');
+        Observer.Expect('View.drop.pos3', '3');
         Observer.Expect('View.drop.s2', 'Yes||1');
         Observer.Expect('View.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;F.Find:=><;F.AGR:R1;F.Next:1>0;F.Next:-1>0;F.Find:=;F.AGR:R1;F.AGCR:R1;');
         Observer.Expect('View.drop.next', 'Yes:2');
@@ -887,6 +906,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('Edit.drop.open', 'H.Find:=><;H.AGCR:0;H.AGCR:0;F.Find:=><;F.AGCR:;');
         Observer.Expect('Edit.drop.fill', 'H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;F.Find:=><;F.AGR:R1;F.Next:1>0;F.Next:-1>0;F.Find:=;F.AGR:R1;F.AGCR:R1;F.Find:=>;F.AGR:R1;F.Next:1>0;F.Next:-1>0;F.Find:=;F.AGR:R1;F.AGCR:R1;');
         Observer.Expect('Edit.drop.pos', '1');
+        Observer.Expect('Edit.drop.pos3', '3');
         Observer.Expect('Edit.drop.s2', 'Yes||1');
         Observer.Expect('Edit.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;F.Find:=><;F.AGR:R1;F.Next:1>0;F.Next:-1>0;F.Find:=;F.AGR:R1;F.AGCR:R1;');
         Observer.Expect('Edit.drop.next', 'Yes:2');
@@ -908,6 +928,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('View.drop.open', 'H.Find:=><;H.AGCR:0;H.AGCR:0;F.Find:=><;F.AGCR:;');
         Observer.Expect('View.drop.fill', 'H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;F.Find:=><;F.AGR:R1;F.Next:1>0;F.Next:-1>0;F.Find:=;F.AGR:R1;F.AGCR:R1;F.Find:=>;F.AGR:R1;F.Next:1>0;F.Next:-1>0;F.Find:=;F.AGR:R1;F.AGCR:R1;');
         Observer.Expect('View.drop.pos', '1');
+        Observer.Expect('View.drop.pos3', '3');
         Observer.Expect('View.drop.s2', 'Yes||1');
         Observer.Expect('View.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;F.Find:=><;F.AGR:R1;F.Next:1>0;F.Next:-1>0;F.Find:=;F.AGR:R1;F.AGCR:R1;');
         Observer.Expect('View.drop.next', 'Yes:2');
@@ -929,6 +950,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('Edit.drop.open', 'H.Find:=><;H.AGCR:0;H.AGCR:0;');
         Observer.Expect('Edit.drop.fill', 'H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('Edit.drop.pos', '1');
+        Observer.Expect('Edit.drop.pos3', '3');
         Observer.Expect('Edit.drop.s2', 'Yes||1');
         Observer.Expect('Edit.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('Edit.drop.next', 'Yes:2');
@@ -953,6 +975,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('View.drop.open', 'H.Find:=><;H.AGCR:0;H.AGCR:0;');
         Observer.Expect('View.drop.fill', 'H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('View.drop.pos', '1');
+        Observer.Expect('View.drop.pos3', '3');
         Observer.Expect('View.drop.s2', 'Yes||1');
         Observer.Expect('View.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('View.drop.next', 'Yes:2');
@@ -977,6 +1000,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('Edit.drop.open', 'H.Find:=><;H.AGCR:0;H.AGCR:0;');
         Observer.Expect('Edit.drop.fill', 'H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('Edit.drop.pos', '1');
+        Observer.Expect('Edit.drop.pos3', '3');
         Observer.Expect('Edit.drop.s2', 'Yes||1');
         Observer.Expect('Edit.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('Edit.drop.next', 'Yes:2');
@@ -1001,6 +1025,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('View.drop.open', 'H.Find:=><;H.AGCR:0;H.AGCR:0;');
         Observer.Expect('View.drop.fill', 'H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('View.drop.pos', '1');
+        Observer.Expect('View.drop.pos3', '3');
         Observer.Expect('View.drop.s2', 'Yes||1');
         Observer.Expect('View.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('View.drop.next', 'Yes:2');
@@ -1025,6 +1050,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('Edit.drop.open', 'H.Find:=><;H.AGCR:0;H.AGCR:0;');
         Observer.Expect('Edit.drop.fill', 'H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('Edit.drop.pos', '1');
+        Observer.Expect('Edit.drop.pos3', '3');
         Observer.Expect('Edit.drop.s2', 'Yes||1');
         Observer.Expect('Edit.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('Edit.drop.next', 'Yes:2');
@@ -1049,6 +1075,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('View.drop.open', 'H.Find:=><;');
         Observer.Expect('View.drop.fill', 'H.AGR:1;H.Find:=><;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('View.drop.pos', '1');
+        Observer.Expect('View.drop.pos3', '3');
         Observer.Expect('View.drop.s2', 'Yes||1');
         Observer.Expect('View.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('View.drop.next', 'Yes:2');
@@ -1217,6 +1244,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('Edit.drop.open', 'H.Find:=><;H.AGCR:0;H.AGCR:0;');
         Observer.Expect('Edit.drop.fill', 'H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>0;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('Edit.drop.pos', '1');
+        Observer.Expect('Edit.drop.pos3', '3');
         Observer.Expect('Edit.drop.s2', 'Yes||1');
         Observer.Expect('Edit.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('Edit.drop.next', 'Yes:2');
@@ -1241,6 +1269,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('View.drop.open', 'H.Find:=><;H.AGCR:0;H.AGCR:0;');
         Observer.Expect('View.drop.fill', 'H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>0;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('View.drop.pos', '1');
+        Observer.Expect('View.drop.pos3', '3');
         Observer.Expect('View.drop.s2', 'Yes||1');
         Observer.Expect('View.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('View.drop.next', 'Yes:2');
@@ -1309,6 +1338,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('Edit.drop.open', 'H.Find:=><;H.AGCR:0;H.AGCR:0;');
         Observer.Expect('Edit.drop.fill', 'H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>0;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('Edit.drop.pos', '1');
+        Observer.Expect('Edit.drop.pos3', '3');
         Observer.Expect('Edit.drop.s2', 'Yes||1');
         Observer.Expect('Edit.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('Edit.drop.next', 'Yes:2');
@@ -1333,6 +1363,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('View.drop.open', 'H.Find:=><;H.AGCR:0;H.AGCR:0;');
         Observer.Expect('View.drop.fill', 'H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>0;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('View.drop.pos', '1');
+        Observer.Expect('View.drop.pos3', '3');
         Observer.Expect('View.drop.s2', 'Yes||1');
         Observer.Expect('View.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('View.drop.next', 'Yes:2');
@@ -1401,6 +1432,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('Edit.drop.open', 'H.Find:=><;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>0;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('Edit.drop.fill', 'H.AGR:1;H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>0;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('Edit.drop.pos', '1');
+        Observer.Expect('Edit.drop.pos3', '3');
         Observer.Expect('Edit.drop.s2', 'Yes||1');
         Observer.Expect('Edit.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('Edit.drop.next', 'Yes:2');
@@ -1425,6 +1457,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('View.drop.open', 'H.Find:=><;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>0;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('View.drop.fill', 'H.AGR:1;H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>0;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('View.drop.pos', '1');
+        Observer.Expect('View.drop.pos3', '3');
         Observer.Expect('View.drop.s2', 'Yes||1');
         Observer.Expect('View.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('View.drop.next', 'Yes:2');
@@ -1493,6 +1526,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('Edit.drop.open', 'H.Find:=><;H.AGCR:0;H.AGCR:0;');
         Observer.Expect('Edit.drop.fill', 'H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>1;H.AGR:13;H.Next:1>1;H.AGR:14;H.Next:1>1;H.AGR:15;H.Next:1>1;H.AGR:16;H.Next:1>1;H.AGR:17;H.Next:1>1;H.AGR:18;H.Next:1>1;H.AGR:19;H.Next:1>1;H.AGR:20;H.AGR:1;H.Next:-1>0;H.AGR:20;H.Next:1>1;H.AGR:21;H.Next:1>1;H.AGR:22;H.Next:1>1;H.AGR:23;H.Next:1>1;H.AGR:24;H.Next:1>1;H.AGR:25;H.Next:1>1;H.AGR:26;H.Next:1>1;H.AGR:27;H.Next:1>1;H.AGR:28;H.Next:1>1;H.AGR:29;H.Next:1>1;H.AGR:30;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('Edit.drop.pos', '1');
+        Observer.Expect('Edit.drop.pos3', '3');
         Observer.Expect('Edit.drop.s2', 'Yes||1');
         Observer.Expect('Edit.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>1;H.AGR:13;H.Next:1>1;H.AGR:14;H.Next:1>1;H.AGR:15;H.Next:1>1;H.AGR:16;H.Next:1>1;H.AGR:17;H.Next:1>1;H.AGR:18;H.Next:1>1;H.AGR:19;H.Next:1>1;H.AGR:20;H.AGR:1;H.AGR:20;H.Next:1>1;H.AGR:21;H.Next:1>1;H.AGR:22;H.Next:1>1;H.AGR:23;H.Next:1>1;H.AGR:24;H.Next:1>1;H.AGR:25;H.Next:1>1;H.AGR:26;H.Next:1>1;H.AGR:27;H.Next:1>1;H.AGR:28;H.Next:1>1;H.AGR:29;H.Next:1>1;H.AGR:30;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('Edit.drop.next', 'Yes:2');
@@ -1517,6 +1551,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('View.drop.open', 'H.Find:=><;H.AGCR:0;H.AGCR:0;');
         Observer.Expect('View.drop.fill', 'H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>1;H.AGR:13;H.Next:1>1;H.AGR:14;H.Next:1>1;H.AGR:15;H.Next:1>1;H.AGR:16;H.Next:1>1;H.AGR:17;H.Next:1>1;H.AGR:18;H.Next:1>1;H.AGR:19;H.Next:1>1;H.AGR:20;H.AGR:1;H.Next:-1>0;H.AGR:20;H.Next:1>1;H.AGR:21;H.Next:1>1;H.AGR:22;H.Next:1>1;H.AGR:23;H.Next:1>1;H.AGR:24;H.Next:1>1;H.AGR:25;H.Next:1>1;H.AGR:26;H.Next:1>1;H.AGR:27;H.Next:1>1;H.AGR:28;H.Next:1>1;H.AGR:29;H.Next:1>1;H.AGR:30;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('View.drop.pos', '1');
+        Observer.Expect('View.drop.pos3', '3');
         Observer.Expect('View.drop.s2', 'Yes||1');
         Observer.Expect('View.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>1;H.AGR:13;H.Next:1>1;H.AGR:14;H.Next:1>1;H.AGR:15;H.Next:1>1;H.AGR:16;H.Next:1>1;H.AGR:17;H.Next:1>1;H.AGR:18;H.Next:1>1;H.AGR:19;H.Next:1>1;H.AGR:20;H.AGR:1;H.AGR:20;H.Next:1>1;H.AGR:21;H.Next:1>1;H.AGR:22;H.Next:1>1;H.AGR:23;H.Next:1>1;H.AGR:24;H.Next:1>1;H.AGR:25;H.Next:1>1;H.AGR:26;H.Next:1>1;H.AGR:27;H.Next:1>1;H.AGR:28;H.Next:1>1;H.AGR:29;H.Next:1>1;H.AGR:30;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('View.drop.next', 'Yes:2');
@@ -1585,6 +1620,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('Edit.drop.open', 'H.Find:=><;H.AGCR:0;H.AGCR:0;');
         Observer.Expect('Edit.drop.fill', 'H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>1;H.AGR:13;H.Next:1>1;H.AGR:14;H.Next:1>1;H.AGR:15;H.Next:1>1;H.AGR:16;H.Next:1>1;H.AGR:17;H.Next:1>1;H.AGR:18;H.Next:1>1;H.AGR:19;H.Next:1>1;H.AGR:20;H.AGR:1;H.Next:-1>0;H.AGR:20;H.Next:1>1;H.AGR:21;H.Next:1>1;H.AGR:22;H.Next:1>1;H.AGR:23;H.Next:1>1;H.AGR:24;H.Next:1>1;H.AGR:25;H.Next:1>1;H.AGR:26;H.Next:1>1;H.AGR:27;H.Next:1>1;H.AGR:28;H.Next:1>1;H.AGR:29;H.Next:1>1;H.AGR:30;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('Edit.drop.pos', '1');
+        Observer.Expect('Edit.drop.pos3', '3');
         Observer.Expect('Edit.drop.s2', 'Yes||1');
         Observer.Expect('Edit.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>1;H.AGR:13;H.Next:1>1;H.AGR:14;H.Next:1>1;H.AGR:15;H.Next:1>1;H.AGR:16;H.Next:1>1;H.AGR:17;H.Next:1>1;H.AGR:18;H.Next:1>1;H.AGR:19;H.Next:1>1;H.AGR:20;H.AGR:1;H.AGR:20;H.Next:1>1;H.AGR:21;H.Next:1>1;H.AGR:22;H.Next:1>1;H.AGR:23;H.Next:1>1;H.AGR:24;H.Next:1>1;H.AGR:25;H.Next:1>1;H.AGR:26;H.Next:1>1;H.AGR:27;H.Next:1>1;H.AGR:28;H.Next:1>1;H.AGR:29;H.Next:1>1;H.AGR:30;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('Edit.drop.next', 'Yes:2');
@@ -1609,6 +1645,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('View.drop.open', 'H.Find:=><;H.AGCR:0;H.AGCR:0;');
         Observer.Expect('View.drop.fill', 'H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>1;H.AGR:13;H.Next:1>1;H.AGR:14;H.Next:1>1;H.AGR:15;H.Next:1>1;H.AGR:16;H.Next:1>1;H.AGR:17;H.Next:1>1;H.AGR:18;H.Next:1>1;H.AGR:19;H.Next:1>1;H.AGR:20;H.AGR:1;H.Next:-1>0;H.AGR:20;H.Next:1>1;H.AGR:21;H.Next:1>1;H.AGR:22;H.Next:1>1;H.AGR:23;H.Next:1>1;H.AGR:24;H.Next:1>1;H.AGR:25;H.Next:1>1;H.AGR:26;H.Next:1>1;H.AGR:27;H.Next:1>1;H.AGR:28;H.Next:1>1;H.AGR:29;H.Next:1>1;H.AGR:30;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('View.drop.pos', '1');
+        Observer.Expect('View.drop.pos3', '3');
         Observer.Expect('View.drop.s2', 'Yes||1');
         Observer.Expect('View.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>1;H.AGR:13;H.Next:1>1;H.AGR:14;H.Next:1>1;H.AGR:15;H.Next:1>1;H.AGR:16;H.Next:1>1;H.AGR:17;H.Next:1>1;H.AGR:18;H.Next:1>1;H.AGR:19;H.Next:1>1;H.AGR:20;H.AGR:1;H.AGR:20;H.Next:1>1;H.AGR:21;H.Next:1>1;H.AGR:22;H.Next:1>1;H.AGR:23;H.Next:1>1;H.AGR:24;H.Next:1>1;H.AGR:25;H.Next:1>1;H.AGR:26;H.Next:1>1;H.AGR:27;H.Next:1>1;H.AGR:28;H.Next:1>1;H.AGR:29;H.Next:1>1;H.AGR:30;H.Next:1>0;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('View.drop.next', 'Yes:2');
@@ -1677,6 +1714,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('Edit.drop.open', 'H.Find:=><;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>1;H.AGR:13;H.Next:1>1;H.AGR:14;H.Next:1>1;H.AGR:15;H.Next:1>1;H.AGR:16;H.Next:1>1;H.AGR:17;H.Next:1>1;H.AGR:18;H.Next:1>1;H.AGR:19;H.Next:1>1;H.AGR:20;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('Edit.drop.fill', 'H.AGR:1;H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>1;H.AGR:13;H.Next:1>1;H.AGR:14;H.Next:1>1;H.AGR:15;H.Next:1>1;H.AGR:16;H.Next:1>1;H.AGR:17;H.Next:1>1;H.AGR:18;H.Next:1>1;H.AGR:19;H.Next:1>1;H.AGR:20;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('Edit.drop.pos', '1');
+        Observer.Expect('Edit.drop.pos3', '3');
         Observer.Expect('Edit.drop.s2', 'Yes||1');
         Observer.Expect('Edit.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>1;H.AGR:13;H.Next:1>1;H.AGR:14;H.Next:1>1;H.AGR:15;H.Next:1>1;H.AGR:16;H.Next:1>1;H.AGR:17;H.Next:1>1;H.AGR:18;H.Next:1>1;H.AGR:19;H.Next:1>1;H.AGR:20;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('Edit.drop.next', 'Yes:2');
@@ -1701,6 +1739,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('View.drop.open', 'H.Find:=><;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>1;H.AGR:13;H.Next:1>1;H.AGR:14;H.Next:1>1;H.AGR:15;H.Next:1>1;H.AGR:16;H.Next:1>1;H.AGR:17;H.Next:1>1;H.AGR:18;H.Next:1>1;H.AGR:19;H.Next:1>1;H.AGR:20;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('View.drop.fill', 'H.AGR:1;H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>1;H.AGR:13;H.Next:1>1;H.AGR:14;H.Next:1>1;H.AGR:15;H.Next:1>1;H.AGR:16;H.Next:1>1;H.AGR:17;H.Next:1>1;H.AGR:18;H.Next:1>1;H.AGR:19;H.Next:1>1;H.AGR:20;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('View.drop.pos', '1');
+        Observer.Expect('View.drop.pos3', '3');
         Observer.Expect('View.drop.s2', 'Yes||1');
         Observer.Expect('View.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>1;H.AGR:13;H.Next:1>1;H.AGR:14;H.Next:1>1;H.AGR:15;H.Next:1>1;H.AGR:16;H.Next:1>1;H.AGR:17;H.Next:1>1;H.AGR:18;H.Next:1>1;H.AGR:19;H.Next:1>1;H.AGR:20;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('View.drop.next', 'Yes:2');
@@ -1769,6 +1808,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('Edit.drop.open', 'H.Find:=><;H.AGCR:0;H.AGCR:0;');
         Observer.Expect('Edit.drop.fill', 'H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>1;H.AGR:13;H.Next:1>1;H.AGR:14;H.Next:1>1;H.AGR:15;H.Next:1>1;H.AGR:16;H.Next:1>1;H.AGR:17;H.Next:1>1;H.AGR:18;H.Next:1>1;H.AGR:19;H.Next:1>1;H.AGR:20;H.AGR:1;H.Next:-1>0;H.AGR:20;H.Next:1>1;H.AGR:21;H.Next:1>1;H.AGR:22;H.Next:1>1;H.AGR:23;H.Next:1>1;H.AGR:24;H.Next:1>1;H.AGR:25;H.Next:1>1;H.AGR:26;H.Next:1>1;H.AGR:27;H.Next:1>1;H.AGR:28;H.Next:1>1;H.AGR:29;H.Next:1>1;H.AGR:30;H.Next:1>1;H.AGR:31;H.Next:1>1;H.AGR:32;H.Next:1>1;H.AGR:33;H.Next:1>1;H.AGR:34;H.Next:1>1;H.AGR:35;H.Next:1>1;H.AGR:36;H.Next:1>1;H.AGR:37;H.Next:1>1;H.AGR:38;H.Next:1>1;H.AGR:39;H.Next:1>1;H.AGR:40;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('Edit.drop.pos', '1');
+        Observer.Expect('Edit.drop.pos3', '3');
         Observer.Expect('Edit.drop.s2', 'Yes||1');
         Observer.Expect('Edit.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>1;H.AGR:13;H.Next:1>1;H.AGR:14;H.Next:1>1;H.AGR:15;H.Next:1>1;H.AGR:16;H.Next:1>1;H.AGR:17;H.Next:1>1;H.AGR:18;H.Next:1>1;H.AGR:19;H.Next:1>1;H.AGR:20;H.AGR:1;H.AGR:20;H.Next:1>1;H.AGR:21;H.Next:1>1;H.AGR:22;H.Next:1>1;H.AGR:23;H.Next:1>1;H.AGR:24;H.Next:1>1;H.AGR:25;H.Next:1>1;H.AGR:26;H.Next:1>1;H.AGR:27;H.Next:1>1;H.AGR:28;H.Next:1>1;H.AGR:29;H.Next:1>1;H.AGR:30;H.Next:1>1;H.AGR:31;H.Next:1>1;H.AGR:32;H.Next:1>1;H.AGR:33;H.Next:1>1;H.AGR:34;H.Next:1>1;H.AGR:35;H.Next:1>1;H.AGR:36;H.Next:1>1;H.AGR:37;H.Next:1>1;H.AGR:38;H.Next:1>1;H.AGR:39;H.Next:1>1;H.AGR:40;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('Edit.drop.next', 'Yes:2');
@@ -1793,6 +1833,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('View.drop.open', 'H.Find:=><;H.AGCR:0;H.AGCR:0;');
         Observer.Expect('View.drop.fill', 'H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>1;H.AGR:13;H.Next:1>1;H.AGR:14;H.Next:1>1;H.AGR:15;H.Next:1>1;H.AGR:16;H.Next:1>1;H.AGR:17;H.Next:1>1;H.AGR:18;H.Next:1>1;H.AGR:19;H.Next:1>1;H.AGR:20;H.AGR:1;H.Next:-1>0;H.AGR:20;H.Next:1>1;H.AGR:21;H.Next:1>1;H.AGR:22;H.Next:1>1;H.AGR:23;H.Next:1>1;H.AGR:24;H.Next:1>1;H.AGR:25;H.Next:1>1;H.AGR:26;H.Next:1>1;H.AGR:27;H.Next:1>1;H.AGR:28;H.Next:1>1;H.AGR:29;H.Next:1>1;H.AGR:30;H.Next:1>1;H.AGR:31;H.Next:1>1;H.AGR:32;H.Next:1>1;H.AGR:33;H.Next:1>1;H.AGR:34;H.Next:1>1;H.AGR:35;H.Next:1>1;H.AGR:36;H.Next:1>1;H.AGR:37;H.Next:1>1;H.AGR:38;H.Next:1>1;H.AGR:39;H.Next:1>1;H.AGR:40;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('View.drop.pos', '1');
+        Observer.Expect('View.drop.pos3', '3');
         Observer.Expect('View.drop.s2', 'Yes||1');
         Observer.Expect('View.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>1;H.AGR:13;H.Next:1>1;H.AGR:14;H.Next:1>1;H.AGR:15;H.Next:1>1;H.AGR:16;H.Next:1>1;H.AGR:17;H.Next:1>1;H.AGR:18;H.Next:1>1;H.AGR:19;H.Next:1>1;H.AGR:20;H.AGR:1;H.AGR:20;H.Next:1>1;H.AGR:21;H.Next:1>1;H.AGR:22;H.Next:1>1;H.AGR:23;H.Next:1>1;H.AGR:24;H.Next:1>1;H.AGR:25;H.Next:1>1;H.AGR:26;H.Next:1>1;H.AGR:27;H.Next:1>1;H.AGR:28;H.Next:1>1;H.AGR:29;H.Next:1>1;H.AGR:30;H.Next:1>1;H.AGR:31;H.Next:1>1;H.AGR:32;H.Next:1>1;H.AGR:33;H.Next:1>1;H.AGR:34;H.Next:1>1;H.AGR:35;H.Next:1>1;H.AGR:36;H.Next:1>1;H.AGR:37;H.Next:1>1;H.AGR:38;H.Next:1>1;H.AGR:39;H.Next:1>1;H.AGR:40;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('View.drop.next', 'Yes:2');
@@ -1861,6 +1902,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('Edit.drop.open', 'H.Find:=><;H.AGCR:0;H.AGCR:0;');
         Observer.Expect('Edit.drop.fill', 'H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>1;H.AGR:13;H.Next:1>1;H.AGR:14;H.Next:1>1;H.AGR:15;H.Next:1>1;H.AGR:16;H.Next:1>1;H.AGR:17;H.Next:1>1;H.AGR:18;H.Next:1>1;H.AGR:19;H.Next:1>1;H.AGR:20;H.AGR:1;H.Next:-1>0;H.AGR:20;H.Next:1>1;H.AGR:21;H.Next:1>1;H.AGR:22;H.Next:1>1;H.AGR:23;H.Next:1>1;H.AGR:24;H.Next:1>1;H.AGR:25;H.Next:1>1;H.AGR:26;H.Next:1>1;H.AGR:27;H.Next:1>1;H.AGR:28;H.Next:1>1;H.AGR:29;H.Next:1>1;H.AGR:30;H.Next:1>1;H.AGR:31;H.Next:1>1;H.AGR:32;H.Next:1>1;H.AGR:33;H.Next:1>1;H.AGR:34;H.Next:1>1;H.AGR:35;H.Next:1>1;H.AGR:36;H.Next:1>1;H.AGR:37;H.Next:1>1;H.AGR:38;H.Next:1>1;H.AGR:39;H.Next:1>1;H.AGR:40;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('Edit.drop.pos', '1');
+        Observer.Expect('Edit.drop.pos3', '3');
         Observer.Expect('Edit.drop.s2', 'Yes||1');
         Observer.Expect('Edit.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>1;H.AGR:13;H.Next:1>1;H.AGR:14;H.Next:1>1;H.AGR:15;H.Next:1>1;H.AGR:16;H.Next:1>1;H.AGR:17;H.Next:1>1;H.AGR:18;H.Next:1>1;H.AGR:19;H.Next:1>1;H.AGR:20;H.AGR:1;H.AGR:20;H.Next:1>1;H.AGR:21;H.Next:1>1;H.AGR:22;H.Next:1>1;H.AGR:23;H.Next:1>1;H.AGR:24;H.Next:1>1;H.AGR:25;H.Next:1>1;H.AGR:26;H.Next:1>1;H.AGR:27;H.Next:1>1;H.AGR:28;H.Next:1>1;H.AGR:29;H.Next:1>1;H.AGR:30;H.Next:1>1;H.AGR:31;H.Next:1>1;H.AGR:32;H.Next:1>1;H.AGR:33;H.Next:1>1;H.AGR:34;H.Next:1>1;H.AGR:35;H.Next:1>1;H.AGR:36;H.Next:1>1;H.AGR:37;H.Next:1>1;H.AGR:38;H.Next:1>1;H.AGR:39;H.Next:1>1;H.AGR:40;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('Edit.drop.next', 'Yes:2');
@@ -1885,6 +1927,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('View.drop.open', 'H.Find:=><;H.AGCR:0;H.AGCR:0;');
         Observer.Expect('View.drop.fill', 'H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>1;H.AGR:13;H.Next:1>1;H.AGR:14;H.Next:1>1;H.AGR:15;H.Next:1>1;H.AGR:16;H.Next:1>1;H.AGR:17;H.Next:1>1;H.AGR:18;H.Next:1>1;H.AGR:19;H.Next:1>1;H.AGR:20;H.AGR:1;H.Next:-1>0;H.AGR:20;H.Next:1>1;H.AGR:21;H.Next:1>1;H.AGR:22;H.Next:1>1;H.AGR:23;H.Next:1>1;H.AGR:24;H.Next:1>1;H.AGR:25;H.Next:1>1;H.AGR:26;H.Next:1>1;H.AGR:27;H.Next:1>1;H.AGR:28;H.Next:1>1;H.AGR:29;H.Next:1>1;H.AGR:30;H.Next:1>1;H.AGR:31;H.Next:1>1;H.AGR:32;H.Next:1>1;H.AGR:33;H.Next:1>1;H.AGR:34;H.Next:1>1;H.AGR:35;H.Next:1>1;H.AGR:36;H.Next:1>1;H.AGR:37;H.Next:1>1;H.AGR:38;H.Next:1>1;H.AGR:39;H.Next:1>1;H.AGR:40;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('View.drop.pos', '1');
+        Observer.Expect('View.drop.pos3', '3');
         Observer.Expect('View.drop.s2', 'Yes||1');
         Observer.Expect('View.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>1;H.AGR:13;H.Next:1>1;H.AGR:14;H.Next:1>1;H.AGR:15;H.Next:1>1;H.AGR:16;H.Next:1>1;H.AGR:17;H.Next:1>1;H.AGR:18;H.Next:1>1;H.AGR:19;H.Next:1>1;H.AGR:20;H.AGR:1;H.AGR:20;H.Next:1>1;H.AGR:21;H.Next:1>1;H.AGR:22;H.Next:1>1;H.AGR:23;H.Next:1>1;H.AGR:24;H.Next:1>1;H.AGR:25;H.Next:1>1;H.AGR:26;H.Next:1>1;H.AGR:27;H.Next:1>1;H.AGR:28;H.Next:1>1;H.AGR:29;H.Next:1>1;H.AGR:30;H.Next:1>1;H.AGR:31;H.Next:1>1;H.AGR:32;H.Next:1>1;H.AGR:33;H.Next:1>1;H.AGR:34;H.Next:1>1;H.AGR:35;H.Next:1>1;H.AGR:36;H.Next:1>1;H.AGR:37;H.Next:1>1;H.AGR:38;H.Next:1>1;H.AGR:39;H.Next:1>1;H.AGR:40;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('View.drop.next', 'Yes:2');
@@ -1953,6 +1996,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('Edit.drop.open', 'H.Find:=><;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>1;H.AGR:13;H.Next:1>1;H.AGR:14;H.Next:1>1;H.AGR:15;H.Next:1>1;H.AGR:16;H.Next:1>1;H.AGR:17;H.Next:1>1;H.AGR:18;H.Next:1>1;H.AGR:19;H.Next:1>1;H.AGR:20;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('Edit.drop.fill', 'H.AGR:1;H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>1;H.AGR:13;H.Next:1>1;H.AGR:14;H.Next:1>1;H.AGR:15;H.Next:1>1;H.AGR:16;H.Next:1>1;H.AGR:17;H.Next:1>1;H.AGR:18;H.Next:1>1;H.AGR:19;H.Next:1>1;H.AGR:20;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('Edit.drop.pos', '1');
+        Observer.Expect('Edit.drop.pos3', '3');
         Observer.Expect('Edit.drop.s2', 'Yes||1');
         Observer.Expect('Edit.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>1;H.AGR:13;H.Next:1>1;H.AGR:14;H.Next:1>1;H.AGR:15;H.Next:1>1;H.AGR:16;H.Next:1>1;H.AGR:17;H.Next:1>1;H.AGR:18;H.Next:1>1;H.AGR:19;H.Next:1>1;H.AGR:20;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('Edit.drop.next', 'Yes:2');
@@ -1977,6 +2021,7 @@ codeunit 80721 "WLM Tests"
         Observer.Expect('View.drop.open', 'H.Find:=><;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>1;H.AGR:13;H.Next:1>1;H.AGR:14;H.Next:1>1;H.AGR:15;H.Next:1>1;H.AGR:16;H.Next:1>1;H.AGR:17;H.Next:1>1;H.AGR:18;H.Next:1>1;H.AGR:19;H.Next:1>1;H.AGR:20;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('View.drop.fill', 'H.AGR:1;H.AGR:1;H.Find:=>;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>1;H.AGR:13;H.Next:1>1;H.AGR:14;H.Next:1>1;H.AGR:15;H.Next:1>1;H.AGR:16;H.Next:1>1;H.AGR:17;H.Next:1>1;H.AGR:18;H.Next:1>1;H.AGR:19;H.Next:1>1;H.AGR:20;H.AGR:1;H.Next:-1>0;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('View.drop.pos', '1');
+        Observer.Expect('View.drop.pos3', '3');
         Observer.Expect('View.drop.s2', 'Yes||1');
         Observer.Expect('View.drop.log2', 'H.Find:-;H.AGR:1;H.Next:1>1;H.AGR:2;H.Next:1>1;H.AGR:3;H.Next:1>1;H.AGR:4;H.Next:1>1;H.AGR:5;H.Next:1>1;H.AGR:6;H.Next:1>1;H.AGR:7;H.Next:1>1;H.AGR:8;H.Next:1>1;H.AGR:9;H.Next:1>1;H.AGR:10;H.Next:1>1;H.AGR:11;H.Next:1>1;H.AGR:12;H.Next:1>1;H.AGR:13;H.Next:1>1;H.AGR:14;H.Next:1>1;H.AGR:15;H.Next:1>1;H.AGR:16;H.Next:1>1;H.AGR:17;H.Next:1>1;H.AGR:18;H.Next:1>1;H.AGR:19;H.Next:1>1;H.AGR:20;H.AGR:1;H.Find:=;H.AGR:1;H.AGCR:1;');
         Observer.Expect('View.drop.next', 'Yes:2');

@@ -8,7 +8,7 @@
 //   Variants of the bad rows: 1 undeclared attribute, 2 and 3 element name that differs in case or in one letter, 4 foreign namespace prefix on the row,
 //   5 extra child element, 6 missing field element, 7 element nested in a field, 8 text child in the row, 9 clean rows, 10 value too long for the field,
 //   11 empty field element, 12 duplicate key. Break at row 1, 2 and 5 of 3 or 10 rows, and only the last row bad.
-//   Malformed tails (the XML parser, not the schema, finds the error). 10 tests; each has Break from OnBeforeInsertRecord at row 1 of 3 and of 10 rows and at row 5 of 10,
+//   Malformed tails (the XML parser, not the schema, finds the error): 10 of the 23 tests, one per tail. Each of these 10 tail tests has Break from OnBeforeInsertRecord at row 1 of 3 and of 10 rows and at row 5 of 10,
 //   Break from OnAfterInsertRecord at row 1 and 5 of 10, and a control without Break. The tails:
 //   - end tag that does not match, in the last row (mm_last) or in the row after the Break row (mm_next)
 //   - element not closed (unc_last)

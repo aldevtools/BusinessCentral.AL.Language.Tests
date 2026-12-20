@@ -2,7 +2,8 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); own objects: this folder (tables, log, pages, test codeunits)
 // local object: pages, tables and the SingleInstance log of the blank-row shapes probe; each test codeunit opens one page shape
-// Probe: al-runner issue 6924, pull request 10950 review findings; every literal asserted below is what BC produced on 27.5, 28.5 and 29.0.
+// Probe: al-runner issue 6924, pull request 10950; every literal asserted below is what BC produced on 27.5, 28.5 and 29.0.
+// Not asserted here: the cells that make BC abort the open with an uncatchable FormAbortException (OpenNew over a table with rows and a held error, TestField after a filter); TestBlankRowShapesC0.al describes them.
 // Existing cases compared (corpus standing rule 4): pages/newrecord-blank-row (open pull request) pins the empty-view open of the plain page types,
 //   the held OnNewRecord error and the calls on the blank row. The cells here add what that folder does not hold: the calls after a row appears,
 //   page variable and Rec field controls after the held error, InsertAllowed = false with the repeater Editable true and false, pages with a part,
@@ -11,6 +12,7 @@
 // Facts: a TestPage (or Page.Run / Page.RunModal with a handler) opens a page; the trail records which page triggers run and in what order,
 //   and each call after the open records its result or error text.
 // singleinstance-shared-on-purpose: the page triggers and the test share one log; every test resets it with Start() first and no test reads what another left
+// BC versions: 27, 28, 29
 codeunit 55060 "BRY T X0R"
 {
     Subtype = Test;

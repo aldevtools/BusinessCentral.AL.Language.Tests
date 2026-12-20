@@ -6,7 +6,8 @@
 //  OnAfterValidate subscriber (As), the OnValidate trigger of the table (Tr) or an extension OnBeforeValidate trigger (Eb). xRec blank (Init, Code set, Validate) or filled (stored row). Stored and temporary.
 //  Every later reader (subscribers, trigger, extension trigger, the caller after Validate) logs xRec and Rec.
 // Result (measured, identical on 27.5, 28.5 and 29.0): see the Expect lines.
-// Not measured: a procedure that assigns xRec of a record other than the one validated, Insert/Modify/Delete as the caller, a table with TableType Temporary and a start view (see XRecAssignRecView.al). The AsgRc cells do not show whether xRec := Rec ran (the shown fields are equal in xRec and Rec); XRecAssignRecView.al shows it.
+// Not measured: a procedure that assigns xRec of a record other than the one validated, Insert/Modify/Delete as the caller, a table with TableType Temporary and a start view (see XRecAssignRecView.al).
+//  Not in this file: xRec := Rec (AssignRc) and xRec.Init() on an already blank xRec. Rec and xRec hold the same values in these cells, so the logs cannot show whether the assignment ran; XRecAssignRecView.al measures both with an xRec that differs from Rec. The fields FRc* stay in the table, no cell uses them.
 // BC versions: 27, 28, 29
 
 codeunit 96606 "XB Log"
@@ -1301,304 +1302,6 @@ codeunit 96615 "XB Tests"
     end;
 
     [Test]
-    procedure AsgRc_Bs_Stored_Blank()
-    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the OnBefore subscriber; stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
-    var
-        R: Record "XB Row";
-    begin
-        Seed(R);
-        R.Init();
-        R."Code" := 'A';
-        Log.Take();
-        R.Validate(FRcBs, 'N');
-        ObserveLog(Log.Take());
-        Observer.Observe('after', R.Snap());
-        Observer.Expect('log1', 'B A// | A// ## B out A// | A// ## EB A// | A// ## T FRcBs A// | A// ## T out A// | A// ## EA A// | A// ## A A// | A//');
-        Observer.Expect('after', 'A//');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure AsgRc_Bs_Stored_Full()
-    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the OnBefore subscriber; stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
-    var
-        R: Record "XB Row";
-    begin
-        Seed(R);
-        R.Get('A');
-        Log.Take();
-        R.Validate(FRcBs, 'N');
-        ObserveLog(Log.Take());
-        Observer.Observe('after', R.Snap());
-        Observer.Expect('log1', 'B A/A/orig | A/A/orig ## B out A/A/orig | A/A/orig ## EB A/A/orig | A/A/orig ## T FRcBs A/A/orig | A/A/orig ## T out A/A/orig | A/A/orig ## EA A/A/orig | A/A/orig ## A A/A/orig | A/A/orig');
-        Observer.Expect('after', 'A/A/orig');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure AsgRc_Bs_Temp_Blank()
-    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the OnBefore subscriber; temporary variable of the stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
-    var
-        R: Record "XB Row" temporary;
-    begin
-        Seed(R);
-        R.Init();
-        R."Code" := 'A';
-        Log.Take();
-        R.Validate(FRcBs, 'N');
-        ObserveLog(Log.Take());
-        Observer.Observe('after', R.Snap());
-        Observer.Expect('log1', 'B A// | A// ## B out A// | A// ## EB A// | A// ## T FRcBs A// | A// ## T out A// | A// ## EA A// | A// ## A A// | A//');
-        Observer.Expect('after', 'A//');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure AsgRc_Bs_Temp_Full()
-    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the OnBefore subscriber; temporary variable of the stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
-    var
-        R: Record "XB Row" temporary;
-    begin
-        Seed(R);
-        R.Get('A');
-        Log.Take();
-        R.Validate(FRcBs, 'N');
-        ObserveLog(Log.Take());
-        Observer.Observe('after', R.Snap());
-        Observer.Expect('log1', 'B A/A/orig | A/A/orig ## B out A/A/orig | A/A/orig ## EB A/A/orig | A/A/orig ## T FRcBs A/A/orig | A/A/orig ## T out A/A/orig | A/A/orig ## EA A/A/orig | A/A/orig ## A A/A/orig | A/A/orig');
-        Observer.Expect('after', 'A/A/orig');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure AsgRc_As_Stored_Blank()
-    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the OnAfter subscriber; stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
-    var
-        R: Record "XB Row";
-    begin
-        Seed(R);
-        R.Init();
-        R."Code" := 'A';
-        Log.Take();
-        R.Validate(FRcAs, 'N');
-        ObserveLog(Log.Take());
-        Observer.Observe('after', R.Snap());
-        Observer.Expect('log1', 'B A// | A// ## EB A// | A// ## T FRcAs A// | A// ## T out A// | A// ## EA A// | A// ## A A// | A// ## A out A// | A//');
-        Observer.Expect('after', 'A//');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure AsgRc_As_Stored_Full()
-    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the OnAfter subscriber; stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
-    var
-        R: Record "XB Row";
-    begin
-        Seed(R);
-        R.Get('A');
-        Log.Take();
-        R.Validate(FRcAs, 'N');
-        ObserveLog(Log.Take());
-        Observer.Observe('after', R.Snap());
-        Observer.Expect('log1', 'B A/A/orig | A/A/orig ## EB A/A/orig | A/A/orig ## T FRcAs A/A/orig | A/A/orig ## T out A/A/orig | A/A/orig ## EA A/A/orig | A/A/orig ## A A/A/orig | A/A/orig ## A out A/A/orig | A/A/orig');
-        Observer.Expect('after', 'A/A/orig');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure AsgRc_As_Temp_Blank()
-    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the OnAfter subscriber; temporary variable of the stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
-    var
-        R: Record "XB Row" temporary;
-    begin
-        Seed(R);
-        R.Init();
-        R."Code" := 'A';
-        Log.Take();
-        R.Validate(FRcAs, 'N');
-        ObserveLog(Log.Take());
-        Observer.Observe('after', R.Snap());
-        Observer.Expect('log1', 'B A// | A// ## EB A// | A// ## T FRcAs A// | A// ## T out A// | A// ## EA A// | A// ## A A// | A// ## A out A// | A//');
-        Observer.Expect('after', 'A//');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure AsgRc_As_Temp_Full()
-    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the OnAfter subscriber; temporary variable of the stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
-    var
-        R: Record "XB Row" temporary;
-    begin
-        Seed(R);
-        R.Get('A');
-        Log.Take();
-        R.Validate(FRcAs, 'N');
-        ObserveLog(Log.Take());
-        Observer.Observe('after', R.Snap());
-        Observer.Expect('log1', 'B A/A/orig | A/A/orig ## EB A/A/orig | A/A/orig ## T FRcAs A/A/orig | A/A/orig ## T out A/A/orig | A/A/orig ## EA A/A/orig | A/A/orig ## A A/A/orig | A/A/orig ## A out A/A/orig | A/A/orig');
-        Observer.Expect('after', 'A/A/orig');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure AsgRc_Tr_Stored_Blank()
-    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the table OnValidate trigger; stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
-    var
-        R: Record "XB Row";
-    begin
-        Seed(R);
-        R.Init();
-        R."Code" := 'A';
-        Log.Take();
-        R.Validate(FRcTr, 'N');
-        ObserveLog(Log.Take());
-        Observer.Observe('after', R.Snap());
-        Observer.Expect('log1', 'B A// | A// ## EB A// | A// ## T FRcTr A// | A// ## T out A// | A// ## EA A// | A// ## A A// | A//');
-        Observer.Expect('after', 'A//');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure AsgRc_Tr_Stored_Full()
-    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the table OnValidate trigger; stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
-    var
-        R: Record "XB Row";
-    begin
-        Seed(R);
-        R.Get('A');
-        Log.Take();
-        R.Validate(FRcTr, 'N');
-        ObserveLog(Log.Take());
-        Observer.Observe('after', R.Snap());
-        Observer.Expect('log1', 'B A/A/orig | A/A/orig ## EB A/A/orig | A/A/orig ## T FRcTr A/A/orig | A/A/orig ## T out A/A/orig | A/A/orig ## EA A/A/orig | A/A/orig ## A A/A/orig | A/A/orig');
-        Observer.Expect('after', 'A/A/orig');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure AsgRc_Tr_Temp_Blank()
-    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the table OnValidate trigger; temporary variable of the stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
-    var
-        R: Record "XB Row" temporary;
-    begin
-        Seed(R);
-        R.Init();
-        R."Code" := 'A';
-        Log.Take();
-        R.Validate(FRcTr, 'N');
-        ObserveLog(Log.Take());
-        Observer.Observe('after', R.Snap());
-        Observer.Expect('log1', 'B A// | A// ## EB A// | A// ## T FRcTr A// | A// ## T out A// | A// ## EA A// | A// ## A A// | A//');
-        Observer.Expect('after', 'A//');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure AsgRc_Tr_Temp_Full()
-    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the table OnValidate trigger; temporary variable of the stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
-    var
-        R: Record "XB Row" temporary;
-    begin
-        Seed(R);
-        R.Get('A');
-        Log.Take();
-        R.Validate(FRcTr, 'N');
-        ObserveLog(Log.Take());
-        Observer.Observe('after', R.Snap());
-        Observer.Expect('log1', 'B A/A/orig | A/A/orig ## EB A/A/orig | A/A/orig ## T FRcTr A/A/orig | A/A/orig ## T out A/A/orig | A/A/orig ## EA A/A/orig | A/A/orig ## A A/A/orig | A/A/orig');
-        Observer.Expect('after', 'A/A/orig');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure AsgRc_Eb_Stored_Blank()
-    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the extension OnBeforeValidate trigger; stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
-    var
-        R: Record "XB Row";
-    begin
-        Seed(R);
-        R.Init();
-        R."Code" := 'A';
-        Log.Take();
-        R.Validate(FRcEb, 'N');
-        ObserveLog(Log.Take());
-        Observer.Observe('after', R.Snap());
-        Observer.Expect('log1', 'B A// | A// ## EB A// | A// ## EB out A// | A// ## T FRcEb A// | A// ## T out A// | A// ## EA A// | A// ## A A// | A//');
-        Observer.Expect('after', 'A//');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure AsgRc_Eb_Stored_Full()
-    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the extension OnBeforeValidate trigger; stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
-    var
-        R: Record "XB Row";
-    begin
-        Seed(R);
-        R.Get('A');
-        Log.Take();
-        R.Validate(FRcEb, 'N');
-        ObserveLog(Log.Take());
-        Observer.Observe('after', R.Snap());
-        Observer.Expect('log1', 'B A/A/orig | A/A/orig ## EB A/A/orig | A/A/orig ## EB out A/A/orig | A/A/orig ## T FRcEb A/A/orig | A/A/orig ## T out A/A/orig | A/A/orig ## EA A/A/orig | A/A/orig ## A A/A/orig | A/A/orig');
-        Observer.Expect('after', 'A/A/orig');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure AsgRc_Eb_Temp_Blank()
-    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the extension OnBeforeValidate trigger; temporary variable of the stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
-    var
-        R: Record "XB Row" temporary;
-    begin
-        Seed(R);
-        R.Init();
-        R."Code" := 'A';
-        Log.Take();
-        R.Validate(FRcEb, 'N');
-        ObserveLog(Log.Take());
-        Observer.Observe('after', R.Snap());
-        Observer.Expect('log1', 'B A// | A// ## EB A// | A// ## EB out A// | A// ## T FRcEb A// | A// ## T out A// | A// ## EA A// | A// ## A A// | A//');
-        Observer.Expect('after', 'A//');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure AsgRc_Eb_Temp_Full()
-    // CLAIM: a table procedure that does xRec := Rec (Rec and xRec hold the same values in this cell, so it does not show whether the assignment ran; see XRecAssignRecView.al) is called in the extension OnBeforeValidate trigger; temporary variable of the stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
-    var
-        R: Record "XB Row" temporary;
-    begin
-        Seed(R);
-        R.Get('A');
-        Log.Take();
-        R.Validate(FRcEb, 'N');
-        ObserveLog(Log.Take());
-        Observer.Observe('after', R.Snap());
-        Observer.Expect('log1', 'B A/A/orig | A/A/orig ## EB A/A/orig | A/A/orig ## EB out A/A/orig | A/A/orig ## T FRcEb A/A/orig | A/A/orig ## T out A/A/orig | A/A/orig ## EA A/A/orig | A/A/orig ## A A/A/orig | A/A/orig');
-        Observer.Expect('after', 'A/A/orig');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure AsgIn_Bs_Stored_Blank()
-    // CLAIM: a table procedure that does xRec.Init() is called in the OnBefore subscriber; stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
-    var
-        R: Record "XB Row";
-    begin
-        Seed(R);
-        R.Init();
-        R."Code" := 'A';
-        Log.Take();
-        R.Validate(FInBs, 'N');
-        ObserveLog(Log.Take());
-        Observer.Observe('after', R.Snap());
-        Observer.Expect('log1', 'B A// | A// ## B out A// | A// ## EB A// | A// ## T FInBs A// | A// ## T out A// | A// ## EA A// | A// ## A A// | A//');
-        Observer.Expect('after', 'A//');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure AsgIn_Bs_Stored_Full()
     // CLAIM: a table procedure that does xRec.Init() is called in the OnBefore subscriber; stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
@@ -1612,24 +1315,6 @@ codeunit 96615 "XB Tests"
         Observer.Observe('after', R.Snap());
         Observer.Expect('log1', 'B A/A/orig | A/A/orig ## B out A// | A/A/orig ## EB A// | A/A/orig ## T FInBs A// | A/A/orig ## T out A// | A/A/orig ## EA A// | A/A/orig ## A A// | A/A/orig');
         Observer.Expect('after', 'A/A/orig');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure AsgIn_Bs_Temp_Blank()
-    // CLAIM: a table procedure that does xRec.Init() is called in the OnBefore subscriber; temporary variable of the stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
-    var
-        R: Record "XB Row" temporary;
-    begin
-        Seed(R);
-        R.Init();
-        R."Code" := 'A';
-        Log.Take();
-        R.Validate(FInBs, 'N');
-        ObserveLog(Log.Take());
-        Observer.Observe('after', R.Snap());
-        Observer.Expect('log1', 'B A// | A// ## B out A// | A// ## EB A// | A// ## T FInBs A// | A// ## T out A// | A// ## EA A// | A// ## A A// | A//');
-        Observer.Expect('after', 'A//');
         Observer.Verify();
     end;
 
@@ -1651,24 +1336,6 @@ codeunit 96615 "XB Tests"
     end;
 
     [Test]
-    procedure AsgIn_As_Stored_Blank()
-    // CLAIM: a table procedure that does xRec.Init() is called in the OnAfter subscriber; stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
-    var
-        R: Record "XB Row";
-    begin
-        Seed(R);
-        R.Init();
-        R."Code" := 'A';
-        Log.Take();
-        R.Validate(FInAs, 'N');
-        ObserveLog(Log.Take());
-        Observer.Observe('after', R.Snap());
-        Observer.Expect('log1', 'B A// | A// ## EB A// | A// ## T FInAs A// | A// ## T out A// | A// ## EA A// | A// ## A A// | A// ## A out A// | A//');
-        Observer.Expect('after', 'A//');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure AsgIn_As_Stored_Full()
     // CLAIM: a table procedure that does xRec.Init() is called in the OnAfter subscriber; stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
@@ -1682,24 +1349,6 @@ codeunit 96615 "XB Tests"
         Observer.Observe('after', R.Snap());
         Observer.Expect('log1', 'B A/A/orig | A/A/orig ## EB A/A/orig | A/A/orig ## T FInAs A/A/orig | A/A/orig ## T out A/A/orig | A/A/orig ## EA A/A/orig | A/A/orig ## A A/A/orig | A/A/orig ## A out A// | A/A/orig');
         Observer.Expect('after', 'A/A/orig');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure AsgIn_As_Temp_Blank()
-    // CLAIM: a table procedure that does xRec.Init() is called in the OnAfter subscriber; temporary variable of the stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
-    var
-        R: Record "XB Row" temporary;
-    begin
-        Seed(R);
-        R.Init();
-        R."Code" := 'A';
-        Log.Take();
-        R.Validate(FInAs, 'N');
-        ObserveLog(Log.Take());
-        Observer.Observe('after', R.Snap());
-        Observer.Expect('log1', 'B A// | A// ## EB A// | A// ## T FInAs A// | A// ## T out A// | A// ## EA A// | A// ## A A// | A// ## A out A// | A//');
-        Observer.Expect('after', 'A//');
         Observer.Verify();
     end;
 
@@ -1721,24 +1370,6 @@ codeunit 96615 "XB Tests"
     end;
 
     [Test]
-    procedure AsgIn_Tr_Stored_Blank()
-    // CLAIM: a table procedure that does xRec.Init() is called in the table OnValidate trigger; stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
-    var
-        R: Record "XB Row";
-    begin
-        Seed(R);
-        R.Init();
-        R."Code" := 'A';
-        Log.Take();
-        R.Validate(FInTr, 'N');
-        ObserveLog(Log.Take());
-        Observer.Observe('after', R.Snap());
-        Observer.Expect('log1', 'B A// | A// ## EB A// | A// ## T FInTr A// | A// ## T out A// | A// ## EA A// | A// ## A A// | A//');
-        Observer.Expect('after', 'A//');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure AsgIn_Tr_Stored_Full()
     // CLAIM: a table procedure that does xRec.Init() is called in the table OnValidate trigger; stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
@@ -1752,24 +1383,6 @@ codeunit 96615 "XB Tests"
         Observer.Observe('after', R.Snap());
         Observer.Expect('log1', 'B A/A/orig | A/A/orig ## EB A/A/orig | A/A/orig ## T FInTr A/A/orig | A/A/orig ## T out A// | A/A/orig ## EA A// | A/A/orig ## A A// | A/A/orig');
         Observer.Expect('after', 'A/A/orig');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure AsgIn_Tr_Temp_Blank()
-    // CLAIM: a table procedure that does xRec.Init() is called in the table OnValidate trigger; temporary variable of the stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
-    var
-        R: Record "XB Row" temporary;
-    begin
-        Seed(R);
-        R.Init();
-        R."Code" := 'A';
-        Log.Take();
-        R.Validate(FInTr, 'N');
-        ObserveLog(Log.Take());
-        Observer.Observe('after', R.Snap());
-        Observer.Expect('log1', 'B A// | A// ## EB A// | A// ## T FInTr A// | A// ## T out A// | A// ## EA A// | A// ## A A// | A//');
-        Observer.Expect('after', 'A//');
         Observer.Verify();
     end;
 
@@ -1791,24 +1404,6 @@ codeunit 96615 "XB Tests"
     end;
 
     [Test]
-    procedure AsgIn_Eb_Stored_Blank()
-    // CLAIM: a table procedure that does xRec.Init() is called in the extension OnBeforeValidate trigger; stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
-    var
-        R: Record "XB Row";
-    begin
-        Seed(R);
-        R.Init();
-        R."Code" := 'A';
-        Log.Take();
-        R.Validate(FInEb, 'N');
-        ObserveLog(Log.Take());
-        Observer.Observe('after', R.Snap());
-        Observer.Expect('log1', 'B A// | A// ## EB A// | A// ## EB out A// | A// ## T FInEb A// | A// ## T out A// | A// ## EA A// | A// ## A A// | A//');
-        Observer.Expect('after', 'A//');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure AsgIn_Eb_Stored_Full()
     // CLAIM: a table procedure that does xRec.Init() is called in the extension OnBeforeValidate trigger; stored table; xRec full before the Validate: what every later reader and the caller read from xRec and Rec
     var
@@ -1822,24 +1417,6 @@ codeunit 96615 "XB Tests"
         Observer.Observe('after', R.Snap());
         Observer.Expect('log1', 'B A/A/orig | A/A/orig ## EB A/A/orig | A/A/orig ## EB out A// | A/A/orig ## T FInEb A// | A/A/orig ## T out A// | A/A/orig ## EA A// | A/A/orig ## A A// | A/A/orig');
         Observer.Expect('after', 'A/A/orig');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure AsgIn_Eb_Temp_Blank()
-    // CLAIM: a table procedure that does xRec.Init() is called in the extension OnBeforeValidate trigger; temporary variable of the stored table; xRec blank before the Validate: what every later reader and the caller read from xRec and Rec
-    var
-        R: Record "XB Row" temporary;
-    begin
-        Seed(R);
-        R.Init();
-        R."Code" := 'A';
-        Log.Take();
-        R.Validate(FInEb, 'N');
-        ObserveLog(Log.Take());
-        Observer.Observe('after', R.Snap());
-        Observer.Expect('log1', 'B A// | A// ## EB A// | A// ## EB out A// | A// ## T FInEb A// | A// ## T out A// | A// ## EA A// | A// ## A A// | A//');
-        Observer.Expect('after', 'A//');
         Observer.Verify();
     end;
 

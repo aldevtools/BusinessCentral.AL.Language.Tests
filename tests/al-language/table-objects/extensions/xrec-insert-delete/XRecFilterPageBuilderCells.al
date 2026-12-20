@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/filterpagebuilder/filterpagebuilder-data-type
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); own objects in this file: table 86010, table extension 86011, log 86012, test codeunit 86013
-// Probe (al-runner PR 10290, review round 3): what of a record that a table procedure got as its trigger's xRec (var parameter X, Cell<n>(xRec, ..)) reaches
+// Probe (al-runner PR 10290): what of a record that a table procedure got as its trigger's xRec (var parameter X, Cell<n>(xRec, ..)) reaches
 //   the view of a FilterPageBuilder. In OnInsert and OnModify of the table (Tbl) and of its extension (Ext) the trigger logs xRec, calls Cell(xRec, setup, sink)
 //   and then reads xRec again in the trigger, with a fresh FilterPageBuilder: AddRecord('T', xRec), AddRecordRef('T', xRec as RecordRef) and AddRecord('T', Rec)
 //   plus AddField('T', xRec.V, 'a'). Setups: 0 and 1 nothing (sink on X, on xRec by name); 2..5 a by-name field write of V (X.V or xRec.V, sink on X or xRec);
@@ -12,8 +12,7 @@
 //   rec = Rec, and the three fresh views of xRec in the trigger after the call (ar = AddRecord | AddRecordRef | AddRecord(Rec)+AddField). "V1" stands for
 //   "VERSION(1) SORTING(Field1)". Test names: <Tbl|Ext><Mod|Ins>_Setup<n>; each test runs the five sinks, each on fresh rows OLD/sto and B/bee (Mod: Rec.V = 'buf').
 // Result: see the assertions (measured on BC 27.5, 28.5 and 29.0).
-// BC versions: 27.5, 28.5, 29.0
-
+// BC versions: 27, 28, 29
 table 86010 "XFB Tbl"
 {
     DataClassification = SystemMetadata;
