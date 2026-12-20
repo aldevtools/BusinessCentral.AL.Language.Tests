@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-runpagelink-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-find-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects 89170 - 89179 (writer SJ)
+// Fixtures used: Probe Observer (69160); own objects 89170 - 89179 (writer SJ); SH Trace (codeunit 53001)
 // Probe: what Rec itself answers to Find(), FindFirst(), FindLast(), Count(), CurrentKey() and Ascending() in the OnOpenPage of a page an
 //   action opens through RunPageLink, and which rows the opened page then shows (al-runner issue 5860). The reporter's shape is Base App
 //   page 38 "Item Ledger Entries": SourceTableView = sorting("Entry No.") order(descending), and OnOpenPage runs
@@ -52,29 +52,6 @@ table 89171 "LT SJ Link Entry"
         key(PK; "Entry No.") { Clustered = true; }
         key(ByItem; "Item Code", Positive) { }
     }
-}
-
-codeunit 89172 "LT SJ Link Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Clear()
-    begin
-        Entries := '';
-    end;
-
-    procedure Add(Value: Text)
-    begin
-        Entries += Value + ';';
-    end;
-
-    procedure Get(): Text
-    begin
-        exit(Entries);
-    end;
 }
 
 page 89173 "LT SJ Link Items"
@@ -162,7 +139,7 @@ page 89174 "LT SJ Entries Desc Find"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT SJ Link Log";
+        Log: Codeunit "SH Trace";
         Found: Boolean;
     begin
         Log.Add('open filters=' + Rec.GetFilters() + ' row=' + Format(Rec."Entry No.") + '|' + Rec."Item Code");
@@ -175,7 +152,7 @@ page 89174 "LT SJ Entries Desc Find"
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT SJ Link Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('agcr row=' + Format(Rec."Entry No."));
     end;
@@ -203,7 +180,7 @@ page 89175 "LT SJ Entries Plain Find"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT SJ Link Log";
+        Log: Codeunit "SH Trace";
         Found: Boolean;
     begin
         Log.Add('open filters=' + Rec.GetFilters() + ' row=' + Format(Rec."Entry No.") + '|' + Rec."Item Code");
@@ -216,7 +193,7 @@ page 89175 "LT SJ Entries Plain Find"
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT SJ Link Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('agcr row=' + Format(Rec."Entry No."));
     end;
@@ -245,7 +222,7 @@ page 89176 "LT SJ Entries Pos Desc Find"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT SJ Link Log";
+        Log: Codeunit "SH Trace";
         Found: Boolean;
     begin
         Log.Add('open filters=' + Rec.GetFilters() + ' row=' + Format(Rec."Entry No.") + '|' + Rec."Item Code" + '|' + Format(Rec.Positive));
@@ -258,7 +235,7 @@ page 89176 "LT SJ Entries Pos Desc Find"
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT SJ Link Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('agcr row=' + Format(Rec."Entry No."));
     end;
@@ -287,14 +264,14 @@ page 89177 "LT SJ Entries Desc FindLast"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT SJ Link Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('open findlast=' + Format(Rec.FindLast()) + ' row=' + Format(Rec."Entry No.") + '|' + Rec."Item Code");
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT SJ Link Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('agcr row=' + Format(Rec."Entry No."));
     end;
@@ -308,7 +285,7 @@ codeunit 89178 "LT SJ RunPageLink Open Find"
     var
         // Global so the handlers can record; every test starts with Discard (a failed test leaves no pairs behind).
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT SJ Link Log";
+        Log: Codeunit "SH Trace";
 
     [Test]
     procedure SJ_DescFind_Trap_I1()
@@ -316,6 +293,7 @@ codeunit 89178 "LT SJ RunPageLink Open Find"
         Items: TestPage "LT SJ Link Items";
         Entries: TestPage "LT SJ Entries Desc Find";
     begin
+        Log.Reset();
         OpenOn(Items, 'I1');
         Entries.Trap();
         Items.DescFind.Invoke();
@@ -339,6 +317,7 @@ codeunit 89178 "LT SJ RunPageLink Open Find"
     var
         Items: TestPage "LT SJ Link Items";
     begin
+        Log.Reset();
         OpenOn(Items, 'I1');
         Items.DescFind.Invoke();
         Items.Close();
@@ -354,6 +333,7 @@ codeunit 89178 "LT SJ RunPageLink Open Find"
     var
         Items: TestPage "LT SJ Link Items";
     begin
+        Log.Reset();
         OpenOn(Items, 'I3');
         Items.DescFind.Invoke();
         Items.Close();
@@ -369,6 +349,7 @@ codeunit 89178 "LT SJ RunPageLink Open Find"
     var
         Items: TestPage "LT SJ Link Items";
     begin
+        Log.Reset();
         OpenOn(Items, 'I1');
         Items.DescFindConst.Invoke();
         Items.Close();
@@ -384,6 +365,7 @@ codeunit 89178 "LT SJ RunPageLink Open Find"
     var
         Items: TestPage "LT SJ Link Items";
     begin
+        Log.Reset();
         OpenOn(Items, 'I1');
         Items.PlainFind.Invoke();
         Items.Close();
@@ -399,6 +381,7 @@ codeunit 89178 "LT SJ RunPageLink Open Find"
     var
         Items: TestPage "LT SJ Link Items";
     begin
+        Log.Reset();
         OpenOn(Items, 'I1');
         Items.PositiveDescFind.Invoke();
         Items.Close();
@@ -414,6 +397,7 @@ codeunit 89178 "LT SJ RunPageLink Open Find"
     var
         Items: TestPage "LT SJ Link Items";
     begin
+        Log.Reset();
         OpenOn(Items, 'I1');
         Items.DescFindLast.Invoke();
         Items.Close();
@@ -429,6 +413,7 @@ codeunit 89178 "LT SJ RunPageLink Open Find"
         Items: TestPage "LT SJ Link Items";
         Card: TestPage "LT SJ Link Item Card";
     begin
+        Log.Reset();
         OpenOn(Items, 'I2');
         Card.Trap();
         Items.ItemCard.Invoke();
@@ -562,7 +547,7 @@ page 89179 "LT SJ Link Item Card"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT SJ Link Log";
+        Log: Codeunit "SH Trace";
         Found: Boolean;
     begin
         Log.Add('open filters=' + Rec.GetFilters() + ' row=' + Rec."Code" + '|' + Rec.Description);
@@ -572,7 +557,7 @@ page 89179 "LT SJ Link Item Card"
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT SJ Link Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('agcr row=' + Rec."Code" + '|' + Rec.Description);
     end;
