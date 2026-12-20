@@ -7,6 +7,8 @@
 // Facts: the measured de-DE cells of Evaluate (Decimal, Date, Time, DateTime, Option), Format (Decimal, Date, Time,
 // DateTime, Boolean, closing Date), a rejected Evaluate (the German Decimal text), StrSubstNo of a Decimal
 // placeholder, and Decimal, Date, Integer, DateTime, Code, Guid, Option and Enum filter texts. Issue al-runner 10456.
+// The observation-form tests at the end (De_Evaluate_Decimal_Malformed_Matrix, De_Boolean_Filter_Languages,
+// De_Enum_Filter_Shapes, De_Format_String_Length7_Values) end in Finish and await a BC run.
 // BC versions: 27
 
 codeunit 71603 "LT Session Culture De"
@@ -566,6 +568,255 @@ codeunit 71603 "LT Session Culture De"
         Observer.Expect('opt ref Nope', 'Nein|2/Active|');
         Observer.Verify();
     end;
+
+    [TryFunction]
+    local procedure TryEvalStatement(var D: Decimal; Txt: Text)
+    begin
+        Evaluate(D, Txt);
+    end;
+
+    local procedure EvalOutcome(Txt: Text; Used: Boolean): Text
+    var
+        D: Decimal;
+        Done: Boolean;
+    begin
+        D := 77;
+        ClearLastError();
+        if Used then
+            Done := Evaluate(D, Txt)
+        else
+            Done := TryEvalStatement(D, Txt);
+        exit(Format(Done) + '|' + Format(D) + '|' + GetLastErrorText());
+    end;
+
+    [TryFunction]
+    local procedure TryDecimalFilter(var R: Record "LT SC Probe Filters"; Txt: Text)
+    begin
+        R.SetFilter(Dec, Txt);
+    end;
+
+    local procedure DecimalFilterOutcome(Txt: Text): Text
+    var
+        R: Record "LT SC Probe Filters";
+    begin
+        R.SetFilter(Dec, '>1');
+        ClearLastError();
+        if TryDecimalFilter(R, Txt) then
+            exit('ok|' + R.GetFilter(Dec));
+        exit('error|' + R.GetFilter(Dec) + '|' + GetLastErrorText());
+    end;
+
+    // Observation form: the malformed-Decimal matrix across the three digit-run widths, as a statement, with the
+    // result used and in a Decimal SetFilter.
+    [Test]
+    procedure De_Evaluate_Decimal_Malformed_Matrix()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('1,5.5 used', EvalOutcome('1,5.5', true));
+        Observer.Observe('1,5.5 stmt', EvalOutcome('1,5.5', false));
+        Observer.Observe('1,5.5 filter', DecimalFilterOutcome('1,5.5'));
+        Observer.Observe('1,55.5 used', EvalOutcome('1,55.5', true));
+        Observer.Observe('1,55.5 stmt', EvalOutcome('1,55.5', false));
+        Observer.Observe('1,55.5 filter', DecimalFilterOutcome('1,55.5'));
+        Observer.Observe('1,55555.5 used', EvalOutcome('1,55555.5', true));
+        Observer.Observe('1,55555.5 stmt', EvalOutcome('1,55555.5', false));
+        Observer.Observe('1,55555.5 filter', DecimalFilterOutcome('1,55555.5'));
+        Observer.Observe('12,5.5 used', EvalOutcome('12,5.5', true));
+        Observer.Observe('12,5.5 stmt', EvalOutcome('12,5.5', false));
+        Observer.Observe('12,5.5 filter', DecimalFilterOutcome('12,5.5'));
+        Observer.Observe('12345,5.5 used', EvalOutcome('12345,5.5', true));
+        Observer.Observe('12345,5.5 stmt', EvalOutcome('12345,5.5', false));
+        Observer.Observe('12345,5.5 filter', DecimalFilterOutcome('12345,5.5'));
+        Observer.Observe('1,5.55 used', EvalOutcome('1,5.55', true));
+        Observer.Observe('1,5.55 stmt', EvalOutcome('1,5.55', false));
+        Observer.Observe('1,5.55 filter', DecimalFilterOutcome('1,5.55'));
+        Observer.Observe('1,5.55555 used', EvalOutcome('1,5.55555', true));
+        Observer.Observe('1,5.55555 stmt', EvalOutcome('1,5.55555', false));
+        Observer.Observe('1,5.55555 filter', DecimalFilterOutcome('1,5.55555'));
+        Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure TryBoolSet(var R: Record "LT SC Probe Filters"; Txt: Text)
+    begin
+        R.SetFilter(Flag, Txt);
+    end;
+
+    [TryFunction]
+    local procedure TryBoolGetFilter(var R: Record "LT SC Probe Filters"; var Out: Text)
+    begin
+        Out := R.GetFilter(Flag);
+    end;
+
+    [TryFunction]
+    local procedure TryBoolGetFilters(var R: Record "LT SC Probe Filters"; var Out: Text)
+    begin
+        Out := R.GetFilters();
+    end;
+
+    [TryFunction]
+    local procedure TryBoolGetView(var R: Record "LT SC Probe Filters"; var Out: Text)
+    begin
+        Out := R.GetView();
+    end;
+
+    [TryFunction]
+    local procedure TryBoolCopyFilters(var Src: Record "LT SC Probe Filters"; var Dst: Record "LT SC Probe Filters"; var Out: Text)
+    begin
+        Dst.CopyFilters(Src);
+        Out := Dst.GetFilter(Flag);
+    end;
+
+    [TryFunction]
+    local procedure TryBoolCopyFilter(var Src: Record "LT SC Probe Filters"; var Dst: Record "LT SC Probe Filters"; var Out: Text)
+    begin
+        Src.CopyFilter(Flag, Dst.Flag2);
+        Out := Dst.GetFilter(Flag2);
+    end;
+
+    local procedure BoolSetOutcome(Lang: Integer; Txt: Text): Text
+    var
+        R: Record "LT SC Probe Filters";
+        Out: Text;
+    begin
+        GlobalLanguage(Lang);
+        ClearLastError();
+        if not TryBoolSet(R, Txt) then begin
+            Out := 'set error|' + GetLastErrorText();
+            GlobalLanguage(1031);
+            exit(Out);
+        end;
+        ClearLastError();
+        if TryBoolGetFilter(R, Out) then
+            Out := 'set ok|getfilter|' + Out
+        else
+            Out := 'set ok|getfilter error|' + GetLastErrorText();
+        GlobalLanguage(1031);
+        exit(Out);
+    end;
+
+    local procedure BoolChangedOutcome(Lang: Integer; Op: Text): Text
+    var
+        R: Record "LT SC Probe Filters";
+        T: Record "LT SC Probe Filters";
+        Out: Text;
+        Done: Boolean;
+    begin
+        GlobalLanguage(1031);
+        R.SetFilter(Flag, 'Ja');
+        GlobalLanguage(Lang);
+        ClearLastError();
+        case Op of
+            'getfilter':
+                Done := TryBoolGetFilter(R, Out);
+            'getfilters':
+                Done := TryBoolGetFilters(R, Out);
+            'getview':
+                Done := TryBoolGetView(R, Out);
+            'copyfilters':
+                Done := TryBoolCopyFilters(R, T, Out);
+            'copyfilter':
+                Done := TryBoolCopyFilter(R, T, Out);
+        end;
+        if Done then
+            Out := 'ok|' + Out
+        else
+            Out := 'error|' + GetLastErrorText();
+        GlobalLanguage(1031);
+        exit(Out);
+    end;
+
+    // Observation form: a Boolean filter after GlobalLanguage(1033) or GlobalLanguage(1036), on every route.
+    [Test]
+    procedure De_Boolean_Filter_Languages()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('1033 set Yes', BoolSetOutcome(1033, 'Yes'));
+        Observer.Observe('1036 set Oui', BoolSetOutcome(1036, 'Oui'));
+        Observer.Observe('1033 getfilter', BoolChangedOutcome(1033, 'getfilter'));
+        Observer.Observe('1033 getfilters', BoolChangedOutcome(1033, 'getfilters'));
+        Observer.Observe('1033 getview', BoolChangedOutcome(1033, 'getview'));
+        Observer.Observe('1033 copyfilters', BoolChangedOutcome(1033, 'copyfilters'));
+        Observer.Observe('1033 copyfilter', BoolChangedOutcome(1033, 'copyfilter'));
+        Observer.Observe('1036 getfilter', BoolChangedOutcome(1036, 'getfilter'));
+        Observer.Observe('1036 getfilters', BoolChangedOutcome(1036, 'getfilters'));
+        Observer.Observe('1036 copyfilters', BoolChangedOutcome(1036, 'copyfilters'));
+        Observer.Finish();
+    end;
+
+    [TryFunction]
+    local procedure TryEnumSetRange(var R: Record "LT SC Probe Filters"; var Out: Text)
+    begin
+        R.Kind := R.Kind::System;
+        R.SetRange(Kind, R.Kind);
+        Out := R.GetFilter(Kind);
+    end;
+
+    [TryFunction]
+    local procedure TryEnumCopyFilter(var Src: Record "LT SC Probe Filters"; var Dst: Record "LT SC Probe Filters"; var Out: Text)
+    begin
+        Src.SetFilter(Kind, 'System');
+        Src.SetFilter(Dec, '>20,5');
+        Src.CopyFilter(Dec, Dst.Dec2);
+        Out := Dst.GetFilter(Dec2);
+    end;
+
+    [TryFunction]
+    local procedure TryEnumSetRecFilter(var R: Record "LT SC Probe Enum Key"; var Out: Text)
+    begin
+        R.Kind := R.Kind::System;
+        R.SetRecFilter();
+        Out := R.GetFilters();
+    end;
+
+    local procedure EnumOutcome(Wat: Integer): Text
+    var
+        R: Record "LT SC Probe Filters";
+        T: Record "LT SC Probe Filters";
+        K: Record "LT SC Probe Enum Key";
+        Out: Text;
+        Done: Boolean;
+    begin
+        ClearLastError();
+        case Wat of
+            0:
+                Done := TryEnumSetRange(R, Out);
+            1:
+                Done := TryEnumCopyFilter(R, T, Out);
+            2:
+                Done := TryEnumSetRecFilter(K, Out);
+        end;
+        if Done then
+            exit('ok|' + Out);
+        exit('error|' + GetLastErrorText());
+    end;
+
+    // Observation form: SetRange of a typed Enum value, CopyFilter of a Decimal field beside an Enum filter on the
+    // source, and SetRecFilter on an Enum primary key.
+    [Test]
+    procedure De_Enum_Filter_Shapes()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('setrange enum typed', EnumOutcome(0));
+        Observer.Observe('copyfilter dec with enum filter', EnumOutcome(1));
+        Observer.Observe('setrecfilter enum key', EnumOutcome(2));
+        Observer.Finish();
+    end;
+
+    // Observation form: the format-string shorthand `<@5,1@>` at length 7 for values that round to the same text.
+    [Test]
+    procedure De_Format_String_Length7_Values()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('13.6 len7', Format(13.6, 7, '<@5,1@>'));
+        Observer.Observe('13.56 len7', Format(13.56, 7, '<@5,1@>'));
+        Observer.Observe('13.5671 len7', Format(13.5671, 7, '<@5,1@>'));
+        Observer.Finish();
+    end;
 }
 
 // local object: the probe's typed fields; no shared fixture row carries Text, Code, Guid, Option, DateTime, Integer,
@@ -673,5 +924,45 @@ table 71620 "LT SC Probe Option"
     keys
     {
         key(PK; No) { Clustered = true; }
+    }
+}
+
+// local object: the Decimal, Boolean and Enum filter shapes of the round-4 cells.
+table 71664 "LT SC Probe Filters"
+{
+    Caption = 'SC Probe Filters';
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; No; Integer) { }
+        field(2; Dec; Decimal) { }
+        field(3; Dec2; Decimal) { }
+        field(4; Flag; Boolean) { }
+        field(5; Flag2; Boolean) { }
+        field(6; Kind; Enum "LT SC Kind") { }
+    }
+
+    keys
+    {
+        key(PK; No) { Clustered = true; }
+    }
+}
+
+// local object: the Enum primary key for the SetRecFilter cell.
+table 71665 "LT SC Probe Enum Key"
+{
+    Caption = 'SC Probe Enum Key';
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Kind; Enum "LT SC Kind") { }
+        field(2; No; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; Kind) { Clustered = true; }
     }
 }
