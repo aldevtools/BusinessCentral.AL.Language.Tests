@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-ext-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 92784 - 92797
+// Fixtures used: Probe Observer (codeunit 69160); own objects 92784 - 92797; SH Trace (codeunit 53001)
 // Probe (runner PR 10269 review round 2, H1; al-runner issue 6924): two report extensions each put a request page control on the same
 //   protected variable of the base report that no base control shows. ReportExtRequestPageSharedVariable.al pins the shape where both
 //   extensions change the run (each has OnPreReport). Here one fact changes per shape: whether each extension changes the run.
@@ -24,28 +24,6 @@
 // Not measured: extensions from different apps; a run change through a dataset or rendering section only (D covers the procedure kind);
 //   a base control on the variable (pinned by W3RpExtRequestPage.al); D's orders and seeds.
 // BC versions: 27, 28, 29
-
-codeunit 92784 "RXX Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 // A: the lower id (92786) has a request page section only; the higher id (92787) also has OnPreReport.
 report 92785 "RXX A Base"
@@ -84,7 +62,7 @@ report 92785 "RXX A Base"
         SharedText: Text[30];
 
     var
-        Log: Codeunit "RXX Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -128,7 +106,7 @@ reportextension 92787 "RXX A Hi Run" extends "RXX A Base"
     }
 
     var
-        Log: Codeunit "RXX Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -173,7 +151,7 @@ report 92788 "RXX B Base"
         SharedText: Text[30];
 
     var
-        Log: Codeunit "RXX Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -199,7 +177,7 @@ reportextension 92789 "RXX B Lo Run" extends "RXX B Base"
     }
 
     var
-        Log: Codeunit "RXX Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -262,7 +240,7 @@ report 92791 "RXX C Base"
         SharedText: Text[30];
 
     var
-        Log: Codeunit "RXX Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -343,7 +321,7 @@ report 92794 "RXX D Base"
         SharedText: Text[30];
 
     var
-        Log: Codeunit "RXX Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -398,7 +376,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "RXX Log";
+        Log: Codeunit "SH Trace";
         Step: Integer;
 
     local procedure Start()
@@ -470,6 +448,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 1;
         Report.Run(Report::"RXX A Base");
@@ -484,6 +463,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 2;
         Report.Run(Report::"RXX A Base");
@@ -498,6 +478,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 3;
         Report.Run(Report::"RXX A Base");
@@ -512,6 +493,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 4;
         Report.Run(Report::"RXX A Base");
@@ -526,6 +508,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 1;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXX A Base")));
@@ -541,6 +524,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 2;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXX A Base")));
@@ -556,6 +540,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 3;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXX A Base")));
@@ -571,6 +556,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 4;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXX A Base")));
@@ -586,6 +572,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 0;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXX A Base",
@@ -602,6 +589,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 0;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXX A Base",
@@ -618,6 +606,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 0;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXX A Base",
@@ -674,6 +663,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 1;
         Report.Run(Report::"RXX B Base");
@@ -688,6 +678,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 2;
         Report.Run(Report::"RXX B Base");
@@ -702,6 +693,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 3;
         Report.Run(Report::"RXX B Base");
@@ -716,6 +708,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 4;
         Report.Run(Report::"RXX B Base");
@@ -730,6 +723,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 1;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXX B Base")));
@@ -745,6 +739,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 2;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXX B Base")));
@@ -760,6 +755,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 3;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXX B Base")));
@@ -775,6 +771,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 4;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXX B Base")));
@@ -790,6 +787,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 0;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXX B Base",
@@ -806,6 +804,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 0;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXX B Base",
@@ -822,6 +821,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 0;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXX B Base",
@@ -878,6 +878,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 1;
         Report.Run(Report::"RXX C Base");
@@ -892,6 +893,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 2;
         Report.Run(Report::"RXX C Base");
@@ -906,6 +908,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 3;
         Report.Run(Report::"RXX C Base");
@@ -920,6 +923,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 4;
         Report.Run(Report::"RXX C Base");
@@ -934,6 +938,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 1;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXX C Base")));
@@ -949,6 +954,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 2;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXX C Base")));
@@ -964,6 +970,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 3;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXX C Base")));
@@ -979,6 +986,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 4;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXX C Base")));
@@ -994,6 +1002,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 0;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXX C Base",
@@ -1010,6 +1019,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 0;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXX C Base",
@@ -1026,6 +1036,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 0;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXX C Base",
@@ -1082,6 +1093,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 1;
         Report.Run(Report::"RXX D Base");
@@ -1096,6 +1108,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 2;
         Report.Run(Report::"RXX D Base");
@@ -1110,6 +1123,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 1;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXX D Base")));
@@ -1125,6 +1139,7 @@ codeunit 92797 "RXX Mixed Mirror Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Step := 2;
         Observer.Observe('options', Options(Report.RunRequestPage(Report::"RXX D Base")));
