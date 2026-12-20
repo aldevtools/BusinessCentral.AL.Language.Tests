@@ -21,11 +21,13 @@
 //   27.5: one ask comes before OnCompanyOpen (a platform write, User Personalization 2000000073 in the standalone measurement), and
 //   User Login (9008) is asked once in the window, between OnCompanyOpen and OnCompanyOpenCompleted (inside System Initialization's own
 //   OnAfterLogin subscriber), which Microsoft's subscriber does for interactive client types only.
-//   28.5 and 29.0: no ask comes before OnCompanyOpen, and User Login is not asked until OnCompanyOpenCompleted. The relation "asked iff
-//   interactive" is not asserted there: the corpus CI route (altool) read it as broken on one run and as holding on a later one (the
-//   client type of the route is not pinned), so only the count of asks is asserted. The asks of the standalone measurement below were taken on
-//   another test route (page 130455 and 130450 of BcContainerHelper); the session start differs between routes and versions, so
-//   these cells describe the corpus CI route (websocket runner on 27.5, altool on 28.5 and 29.0) and are guarded by version.
+//   28.5 and 29.0: no ask comes before OnCompanyOpen, and User Login is asked once in the window (inside System Initialization's own
+//   OnAfterLogin subscriber, as on 27.5). This count was first asserted as 0; no CI run had ever read 0. The corpus CI route (altool)
+//   read 1 in all six jobs that reached the cell (28.5 and 29.0 in three runs on three days). The relation "asked iff the client type is
+//   interactive" is asserted on 27.5 only: on 28.5 and 29.0 the client type of the route is not pinned, so only the count is asserted
+//   there, and the count is a CI-route fact. The asks of the standalone measurement below were taken on another test route (page
+//   130455 and 130450 of BcContainerHelper); the session start differs between routes and versions, so these cells describe the corpus CI route (websocket runner on
+//   27.5, altool on 28.5 and 29.0) and are guarded by version.
 // Measured outside CI (standalone apps, same versions): on the BcContainerHelper route (page 130455, 130450, client type Web,
 //   fresh database) the asks before the test app's OnAfterLogin are 2000000073, then 9008, 9150, 9152, 9151, 9153, 472,
 //   2000000175, 2000000184, 2000000185, 1990, 3712, 1997, 1991, 1992, 1996; after the login only 130450 is asked before the
@@ -298,7 +300,7 @@ codeunit 54533 "LT PLA PreLogin Ask"
         Observer.Expect('every ask until open completed in Normal context', 'Yes');
         Observer.Expect('each table asked once until open completed', 'Yes');
 #if BC28PLUS
-        Observer.Expect('asks for User Login until open completed', '0');
+        Observer.Expect('asks for User Login until open completed', '1');
 #else
         Observer.Expect('User Login asked until open completed = interactive client', 'Yes');
         Observer.Expect('asks for User Login until open completed', '1');
