@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-captionclass-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 57000 and 57003, page 57001, test codeunits 57002 and 57004
+// Fixtures used: Probe Observer (69160); own tables 64668 and 64671, page 64669, test codeunits 64670 and 64672
 // local object: the CaptionClass expression of the table fields is the thing under test, so the table and page are own objects (standing rule 2)
 // Probe: al-runner issue 8329 (a field whose CaptionClass expression reads that same field's FieldCaption).
 // Area: a TABLE FIELD CaptionClass '3,' + FieldCaption(<field>) (area 3 = the text after the comma is the caption).
@@ -18,7 +18,7 @@
 //   give 'Txt FR x x' every time; the order of the readers does not change this.
 // BC versions: 27, 28, 29
 
-table 57000 "CP Self Caption"
+table 64668 "CP Self Caption"
 {
     DataClassification = CustomerContent;
 
@@ -84,7 +84,7 @@ table 57000 "CP Self Caption"
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-page 57001 "CP Self Card"
+page 64669 "CP Self Card"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -110,7 +110,7 @@ page 57001 "CP Self Card"
     }
 }
 
-codeunit 57002 "CP Self Caption Tests"
+codeunit 64670 "CP Self Caption Tests"
 {
     Subtype = Test;
 
@@ -271,7 +271,7 @@ codeunit 57002 "CP Self Caption Tests"
     end;
 }
 
-table 57003 "CP Mutual Caption"
+table 64671 "CP Mutual Caption"
 {
     DataClassification = CustomerContent;
 
@@ -292,7 +292,7 @@ table 57003 "CP Mutual Caption"
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-codeunit 57004 "CP Mutual Caption Tests"
+codeunit 64672 "CP Mutual Caption Tests"
 {
     Subtype = Test;
 

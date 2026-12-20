@@ -13,7 +13,7 @@
 // BC versions: 27, 28, 29
 // local object: the list pages, their triggers, the Mark field and the MarkedOnly action are the thing under test (standing rule 2).
 
-codeunit 67144 "MOM Log"
+codeunit 64658 "MOM Log"
 {
     SingleInstance = true;
 
@@ -38,7 +38,7 @@ codeunit 67144 "MOM Log"
     end;
 }
 
-page 67144 "MOM Marked Agr"
+page 64658 "MOM Marked Agr"
 {
     PageType = List;
     SourceTable = Integer;
@@ -154,7 +154,7 @@ page 67144 "MOM Marked Agr"
         RowCount: Integer;
 }
 
-page 67145 "MOM Marked Plain"
+page 64659 "MOM Marked Plain"
 {
     PageType = List;
     SourceTable = Integer;
@@ -264,7 +264,7 @@ page 67145 "MOM Marked Plain"
         RowCount: Integer;
 }
 
-page 67146 "MOM Marked Agcr"
+page 64660 "MOM Marked Agcr"
 {
     PageType = List;
     SourceTable = Integer;
@@ -379,7 +379,7 @@ page 67146 "MOM Marked Agcr"
         RowCount: Integer;
 }
 
-page 67147 "MOM Marked Both"
+page 64661 "MOM Marked Both"
 {
     PageType = List;
     SourceTable = Integer;
@@ -500,7 +500,7 @@ page 67147 "MOM Marked Both"
         RowCount: Integer;
 }
 
-codeunit 67145 "MOM Marked Tests"
+codeunit 64659 "MOM Marked Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

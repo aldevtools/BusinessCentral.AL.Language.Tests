@@ -22,7 +22,7 @@
 // BC versions: 27, 28, 29
 // local object: the pages, their triggers and the log are the thing under test (standing rule 2).
 
-codeunit 67142 "CRD Log"
+codeunit 64656 "CRD Log"
 {
     SingleInstance = true;
 
@@ -47,7 +47,7 @@ codeunit 67142 "CRD Log"
     end;
 }
 
-page 67142 "CRD Dialog"
+page 64656 "CRD Dialog"
 {
     PageType = StandardDialog;
     UsageCategory = None;
@@ -97,7 +97,7 @@ page 67142 "CRD Dialog"
         Details: Text;
 }
 
-page 67143 "CRD Card"
+page 64657 "CRD Card"
 {
     PageType = Card;
     UsageCategory = None;
@@ -147,7 +147,7 @@ page 67143 "CRD Card"
         Details: Text;
 }
 
-codeunit 67143 "CRD Close Tests"
+codeunit 64657 "CRD Close Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -433,7 +433,7 @@ codeunit 67143 "CRD Close Tests"
         Observer.Observe('next', 'reached');
         Observer.Expect('MClose:details', 'hello');
         Observer.Expect('MClose:end', 'returning');
-        Observer.Expect('run|text', 'The RunModal procedure could not close the page 67142 as it has already been closed.');
+        Observer.Expect('run|text', 'The RunModal procedure could not close the page 64656 as it has already been closed.');
         Observer.Expect('run|code', 'TestCodeUnit');
         Observer.Expect('modalresult', 'None');
         Observer.Expect('events', 'open,handler,qc:Cancel');
@@ -534,7 +534,7 @@ codeunit 67143 "CRD Close Tests"
         Observer.Observe('next', 'reached');
         Observer.Expect('MClose:details', 'hello');
         Observer.Expect('MClose:end', 'returning');
-        Observer.Expect('run|text', 'The RunModal procedure could not close the page 67142 as it has already been closed.');
+        Observer.Expect('run|text', 'The RunModal procedure could not close the page 64656 as it has already been closed.');
         Observer.Expect('run|code', 'TestCodeUnit');
         Observer.Expect('modalresult', 'Cancel');
         Observer.Expect('events', 'open,handler,qc:Cancel,close');

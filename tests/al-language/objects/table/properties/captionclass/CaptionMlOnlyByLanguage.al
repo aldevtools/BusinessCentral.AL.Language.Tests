@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-captionml-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 57010 to 57013, test codeunit 57014
+// Fixtures used: Probe Observer (69160); own tables 64674 to 64677, test codeunit 64678
 // local object: the CaptionML of the table and its fields is the thing under test, so the tables are own objects (standing rule 2)
 // Probe: al-runner issue 10229 (a table and fields that declare CaptionML and no Caption).
 // Area: TABLES AND FIELDS WITH ONLY CaptionML, read under GlobalLanguage 1033, 1031 and 1036.
@@ -15,7 +15,7 @@
 // - The platform text of the errors is in the session language; the captions inside it follow the rule above.
 // BC versions: 27, 28, 29
 
-table 57010 "CP ML Both"
+table 64674 "CP ML Both"
 {
     DataClassification = CustomerContent;
     CaptionML = ENU = 'ML Table', DEU = 'ML Tabelle';
@@ -34,7 +34,7 @@ table 57010 "CP ML Both"
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-table 57011 "CP ML Enu"
+table 64675 "CP ML Enu"
 {
     DataClassification = CustomerContent;
     CaptionML = ENU = 'ML Enu Table';
@@ -53,7 +53,7 @@ table 57011 "CP ML Enu"
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-table 57012 "CP ML Rel Both"
+table 64676 "CP ML Rel Both"
 {
     DataClassification = CustomerContent;
     CaptionML = ENU = 'ML Rel Table', DEU = 'ML Rel Tabelle';
@@ -73,7 +73,7 @@ table 57012 "CP ML Rel Both"
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-table 57013 "CP ML Rel Enu"
+table 64677 "CP ML Rel Enu"
 {
     DataClassification = CustomerContent;
     CaptionML = ENU = 'ML Rel Enu Table';
@@ -93,7 +93,7 @@ table 57013 "CP ML Rel Enu"
     keys { key(PK; "Code") { Clustered = true; } }
 }
 
-codeunit 57014 "CP ML Caption Tests"
+codeunit 64678 "CP ML Caption Tests"
 {
     Subtype = Test;
 
