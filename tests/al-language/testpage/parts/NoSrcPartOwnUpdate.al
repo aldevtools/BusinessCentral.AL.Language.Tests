@@ -4,8 +4,7 @@
 //   page extensions 62473 and 62482, and codeunits 62468, 62469 (NoSrcPartOwnUpdatePages.al); writer NST: pages
 //   62488, 62490, 62492..62494, page extension 62491 and codeunit 62489 (same file)
 // Probe: the Expect lines hold the values BC produced: cells 1-27 observed on a BC 29.0 tier, cells 24b, 28-31 and 33 on a BC
-//   28.5 tier, cell 32 on a BC 27.5 tier; every cell green on 27, 28 and 29 by CI. Writer NST cells: still measuring
-//   (Observer.Finish), no value asserted yet.
+//   28.5 tier, cell 32 on a BC 27.5 tier; every cell green on 27, 28 and 29 by CI.
 // Abbreviations: AGCR is OnAfterGetCurrRecord, AGR is OnAfterGetRecord; NSU in object names is No-Source part Update.
 //
 // A FactBox part WITHOUT a SourceTable has a procedure that sets a page global and calls its OWN CurrPage.Update; the host calls
@@ -53,7 +52,13 @@
 //               Action/ActionEnd; codeunit 62489 holds the cell's choice. Every TestPage step after the open (row read,
 //               GoToRecord, Next, the action, Close, the Trap cells' Page.Run) runs in a try function, so a refused step is
 //               observed with its error and the later observations are still reported.
-//   Result: measuring (Observer.Finish); each cell lists its observations.
+//   Result: measured on BC 27.5, 28.5 and 29.0 (CI), the same values on all three, no version guard. Every step of every
+//               cell succeeds: no host trigger's Update of the sourceless part raises an error, also with the part hidden.
+//               The name ends in the outcome: PartFollowsRow = the part shows the host's current row after the open and
+//               after every move (OnAfterGetCurrRecord with Update(false), Update(true) or the Variant procedure, hidden or
+//               not; Trap + Page.Run); PartLagsRow = after a GoToRecord or Next the part keeps the previous row's text until
+//               the host action (OnAfterGetRecord, and the Quiet control); PartEmpty = the part shows no text (OnOpenPage
+//               runs before the host has a row; OpenNew). The log Expect lines give the trigger order of each step.
 // Facts: in cells 1-4 the part shows the global its procedure set, after Update(false), Update(true), Update() and without
 //   Update alike (cells 1-4); the part's own Update runs no trigger of the part or the host (no log entry between PartSet and
 //   PartUpdated). After the action the part's OnAfterGetCurrRecord and its event run once (cells 15a, 15c, 15d); its
@@ -73,7 +78,7 @@
 // Not measured: the host row (RowNo) after the rolled-back error of cell 9. It was read in the first two BC 29.0 runs and was
 //   blank in one and 1 in the other, so it is not read; a runner has no BC value for it.
 // BC versions: 27, 28, 29 by CI (every cell green on each); observed on 29.0 (cells 1-27), 28.5 (24b, 28-31, 33) and 27.5
-//   (cell 32); writer NST cells still measuring
+//   (cell 32)
 
 codeunit 62470 "TP NSU Own Update Tests"
 {
@@ -1298,10 +1303,10 @@ codeunit 62470 "TP NSU Own Update Tests"
         PartText := Host.MessagePart.MsgText.Value();
     end;
 
-    // NST_ExtDoc_AGCR_UpdFalse_GoTo: host TP NSU Trig Doc, AGCR asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action.
-    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    // NST_ExtDoc_AGCR_UpdFalse_GoTo_PartFollowsRow: host TP NSU Trig Doc, AGCR asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetCurrRecord hands the record to the part with CurrPage.Update(false); the part shows the host's current row after the open and after every move; the trigger order is in the log Expect lines.
     [Test]
-    procedure NST_ExtDoc_AGCR_UpdFalse_GoTo()
+    procedure NST_ExtDoc_AGCR_UpdFalse_GoTo_PartFollowsRow()
     var
         Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
@@ -1340,13 +1345,44 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('close ok', Format(TryCloseNstExtDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('goto ok', 'Yes');
+        Observer.Expect('goto|text', '');
+        Observer.Expect('goto|code', '');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('log goto', 'ExtAGCR;PartSet;PartUpdated;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read goto ok', 'Yes');
+        Observer.Expect('part goto', 'Hello from R2');
+        Observer.Expect('invoke ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', '');
+        Observer.Expect('log invoke', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read invoke ok', 'Yes');
+        Observer.Expect('part invoke', 'Hello from R2');
+        Observer.Expect('row invoke ok', 'Yes');
+        Observer.Expect('host row invoke', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
     end;
 
-    // NST_ExtDoc_AGCR_UpdFalse_View: host TP NSU Trig Doc, AGCR asks UpdFalse, route OpenView, Next.
-    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    // NST_ExtDoc_AGCR_UpdFalse_View_PartFollowsRow: host TP NSU Trig Doc, AGCR asks UpdFalse, route OpenView, Next.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetCurrRecord hands the record to the part with CurrPage.Update(false); the part shows the host's current row after the open and after every move; the trigger order is in the log Expect lines.
     [Test]
-    procedure NST_ExtDoc_AGCR_UpdFalse_View()
+    procedure NST_ExtDoc_AGCR_UpdFalse_View_PartFollowsRow()
     var
         Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
@@ -1378,13 +1414,38 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('close ok', Format(TryCloseNstExtDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('next ok', 'Yes');
+        Observer.Expect('next|text', '');
+        Observer.Expect('next|code', '');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('log next', 'ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read next ok', 'Yes');
+        Observer.Expect('part next', 'Hello from R2');
+        Observer.Expect('row next ok', 'Yes');
+        Observer.Expect('host row next', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
     end;
 
-    // NST_ExtDoc_AGCR_UpdFalse_Trap: host TP NSU Trig Doc, AGCR asks UpdFalse, route Trap and Page.Run with row 2.
-    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    // NST_ExtDoc_AGCR_UpdFalse_Trap_PartFollowsRow: host TP NSU Trig Doc, AGCR asks UpdFalse, route Trap and Page.Run with row 2.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetCurrRecord hands the record to the part with CurrPage.Update(false); the part shows the host's current row after the open and after every move; the trigger order is in the log Expect lines.
     [Test]
-    procedure NST_ExtDoc_AGCR_UpdFalse_Trap()
+    procedure NST_ExtDoc_AGCR_UpdFalse_Trap_PartFollowsRow()
     var
         Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
@@ -1410,13 +1471,29 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('close ok', Format(TryCloseNstExtDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('log open', 'ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', 'Hello from R2');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
     end;
 
-    // NST_ExtDoc_AGCR_UpdFalse_New: host TP NSU Trig Doc, AGCR asks UpdFalse, route OpenNew.
-    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    // NST_ExtDoc_AGCR_UpdFalse_New_PartEmpty: host TP NSU Trig Doc, AGCR asks UpdFalse, route OpenNew.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetCurrRecord hands the record to the part with CurrPage.Update(false); the part shows no text; the trigger order is in the log Expect lines.
     [Test]
-    procedure NST_ExtDoc_AGCR_UpdFalse_New()
+    procedure NST_ExtDoc_AGCR_UpdFalse_New_PartEmpty()
     var
         Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
@@ -1439,13 +1516,29 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('close ok', Format(TryCloseNstExtDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', '');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '0');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
     end;
 
-    // NST_ExtDoc_AGCR_Variant_GoTo: host TP NSU Trig Doc, AGCR asks Variant, route OpenEdit, GoToRecord(row 2), the host action.
-    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    // NST_ExtDoc_AGCR_Variant_GoTo_PartFollowsRow: host TP NSU Trig Doc, AGCR asks Variant, route OpenEdit, GoToRecord(row 2), the host action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetCurrRecord hands the record to the part with a Variant record procedure with CurrPage.Update(false); the part shows the host's current row after the open and after every move; the trigger order is in the log Expect lines.
     [Test]
-    procedure NST_ExtDoc_AGCR_Variant_GoTo()
+    procedure NST_ExtDoc_AGCR_Variant_GoTo_PartFollowsRow()
     var
         Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
@@ -1484,13 +1577,44 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('close ok', Format(TryCloseNstExtDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('goto ok', 'Yes');
+        Observer.Expect('goto|text', '');
+        Observer.Expect('goto|code', '');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('log goto', 'ExtAGCR;PartSet;PartUpdated;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read goto ok', 'Yes');
+        Observer.Expect('part goto', 'Hello from R2');
+        Observer.Expect('invoke ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', '');
+        Observer.Expect('log invoke', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read invoke ok', 'Yes');
+        Observer.Expect('part invoke', 'Hello from R2');
+        Observer.Expect('row invoke ok', 'Yes');
+        Observer.Expect('host row invoke', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
     end;
 
-    // NST_ExtDoc_AGCR_UpdTrue_GoTo: host TP NSU Trig Doc, AGCR asks UpdTrue, route OpenEdit, GoToRecord(row 2), the host action.
-    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    // NST_ExtDoc_AGCR_UpdTrue_GoTo_PartFollowsRow: host TP NSU Trig Doc, AGCR asks UpdTrue, route OpenEdit, GoToRecord(row 2), the host action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetCurrRecord hands the record to the part with CurrPage.Update(true); the part shows the host's current row after the open and after every move; the trigger order is in the log Expect lines.
     [Test]
-    procedure NST_ExtDoc_AGCR_UpdTrue_GoTo()
+    procedure NST_ExtDoc_AGCR_UpdTrue_GoTo_PartFollowsRow()
     var
         Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
@@ -1529,13 +1653,44 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('close ok', Format(TryCloseNstExtDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('goto ok', 'Yes');
+        Observer.Expect('goto|text', '');
+        Observer.Expect('goto|code', '');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('log goto', 'ExtAGCR;PartSet;PartUpdated;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read goto ok', 'Yes');
+        Observer.Expect('part goto', 'Hello from R2');
+        Observer.Expect('invoke ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', '');
+        Observer.Expect('log invoke', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read invoke ok', 'Yes');
+        Observer.Expect('part invoke', 'Hello from R2');
+        Observer.Expect('row invoke ok', 'Yes');
+        Observer.Expect('host row invoke', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
     end;
 
-    // NST_ExtDoc_AGCR_Quiet_GoTo: host TP NSU Trig Doc, AGCR asks Quiet, route OpenEdit, GoToRecord(row 2), the host action.
-    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    // NST_ExtDoc_AGCR_Quiet_GoTo_PartLagsRow: host TP NSU Trig Doc, AGCR asks Quiet, route OpenEdit, GoToRecord(row 2), the host action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetCurrRecord hands the record to the part with no Update; after a move the part keeps the text of the previous row (in the GoTo cells the host action then brings it to the current row); the trigger order is in the log Expect lines.
     [Test]
-    procedure NST_ExtDoc_AGCR_Quiet_GoTo()
+    procedure NST_ExtDoc_AGCR_Quiet_GoTo_PartLagsRow()
     var
         Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
@@ -1574,13 +1729,44 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('close ok', Format(TryCloseNstExtDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'ExtAGCR;PartSet;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('goto ok', 'Yes');
+        Observer.Expect('goto|text', '');
+        Observer.Expect('goto|code', '');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('log goto', 'ExtAGCR;PartSet;ExtAGCR;PartSet;');
+        Observer.Expect('read goto ok', 'Yes');
+        Observer.Expect('part goto', 'Hello from R1');
+        Observer.Expect('invoke ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', '');
+        Observer.Expect('log invoke', 'Action;ActionEnd;ExtAGCR;PartSet;');
+        Observer.Expect('read invoke ok', 'Yes');
+        Observer.Expect('part invoke', 'Hello from R2');
+        Observer.Expect('row invoke ok', 'Yes');
+        Observer.Expect('host row invoke', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
     end;
 
-    // NST_ExtDoc_AGCR_UpdFalse_GoTo_Hidden: host TP NSU Trig Doc, AGCR asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action, part hidden.
-    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    // NST_ExtDoc_AGCR_UpdFalse_GoTo_Hidden_PartFollowsRow: host TP NSU Trig Doc, AGCR asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action, part hidden.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetCurrRecord hands the record to the part with CurrPage.Update(false) and the part is hidden; the part shows the host's current row after the open and after every move; the trigger order is in the log Expect lines.
     [Test]
-    procedure NST_ExtDoc_AGCR_UpdFalse_GoTo_Hidden()
+    procedure NST_ExtDoc_AGCR_UpdFalse_GoTo_Hidden_PartFollowsRow()
     var
         Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
@@ -1619,13 +1805,44 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('close ok', Format(TryCloseNstExtDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('goto ok', 'Yes');
+        Observer.Expect('goto|text', '');
+        Observer.Expect('goto|code', '');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('log goto', 'ExtAGCR;PartSet;PartUpdated;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read goto ok', 'Yes');
+        Observer.Expect('part goto', 'Hello from R2');
+        Observer.Expect('invoke ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', '');
+        Observer.Expect('log invoke', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read invoke ok', 'Yes');
+        Observer.Expect('part invoke', 'Hello from R2');
+        Observer.Expect('row invoke ok', 'Yes');
+        Observer.Expect('host row invoke', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
     end;
 
-    // NST_Doc_AGCR_UpdFalse_GoTo: host TP NSU Trig Doc Base, AGCR asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action.
-    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    // NST_Doc_AGCR_UpdFalse_GoTo_PartFollowsRow: host TP NSU Trig Doc Base, AGCR asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetCurrRecord hands the record to the part with CurrPage.Update(false); the part shows the host's current row after the open and after every move; the trigger order is in the log Expect lines.
     [Test]
-    procedure NST_Doc_AGCR_UpdFalse_GoTo()
+    procedure NST_Doc_AGCR_UpdFalse_GoTo_PartFollowsRow()
     var
         Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
@@ -1664,13 +1881,44 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('close ok', Format(TryCloseNstDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'HostOpen;HostAGR;HostAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('goto ok', 'Yes');
+        Observer.Expect('goto|text', '');
+        Observer.Expect('goto|code', '');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('log goto', 'HostAGR;HostAGCR;PartSet;PartUpdated;HostAGR;HostAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read goto ok', 'Yes');
+        Observer.Expect('part goto', 'Hello from R2');
+        Observer.Expect('invoke ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', '');
+        Observer.Expect('log invoke', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;HostAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read invoke ok', 'Yes');
+        Observer.Expect('part invoke', 'Hello from R2');
+        Observer.Expect('row invoke ok', 'Yes');
+        Observer.Expect('host row invoke', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
     end;
 
-    // NST_Doc_AGR_UpdFalse_GoTo: host TP NSU Trig Doc Base, AGR asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action.
-    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    // NST_Doc_AGR_UpdFalse_GoTo_PartLagsRow: host TP NSU Trig Doc Base, AGR asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetRecord hands the record to the part with CurrPage.Update(false); after a move the part keeps the text of the previous row (in the GoTo cells the host action then brings it to the current row); the trigger order is in the log Expect lines.
     [Test]
-    procedure NST_Doc_AGR_UpdFalse_GoTo()
+    procedure NST_Doc_AGR_UpdFalse_GoTo_PartLagsRow()
     var
         Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
@@ -1709,13 +1957,44 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('close ok', Format(TryCloseNstDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'HostOpen;HostAGR;PartSet;PartUpdated;HostAGCR;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('goto ok', 'Yes');
+        Observer.Expect('goto|text', '');
+        Observer.Expect('goto|code', '');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('log goto', 'HostAGR;PartSet;PartUpdated;HostAGCR;HostAGR;PartSet;PartUpdated;HostAGCR;');
+        Observer.Expect('read goto ok', 'Yes');
+        Observer.Expect('part goto', 'Hello from R1');
+        Observer.Expect('invoke ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', '');
+        Observer.Expect('log invoke', 'HostAGR;PartSet;PartUpdated;Action;ActionEnd;HostAGR;PartSet;PartUpdated;HostAGR;PartSet;PartUpdated;HostAGCR;');
+        Observer.Expect('read invoke ok', 'Yes');
+        Observer.Expect('part invoke', 'Hello from R2');
+        Observer.Expect('row invoke ok', 'Yes');
+        Observer.Expect('host row invoke', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
     end;
 
-    // NST_Doc_Open_UpdFalse_GoTo: host TP NSU Trig Doc Base, Open asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action.
-    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    // NST_Doc_Open_UpdFalse_GoTo_PartEmpty: host TP NSU Trig Doc Base, Open asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnOpenPage hands the record to the part with CurrPage.Update(false); the part shows no text; the trigger order is in the log Expect lines.
     [Test]
-    procedure NST_Doc_Open_UpdFalse_GoTo()
+    procedure NST_Doc_Open_UpdFalse_GoTo_PartEmpty()
     var
         Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
@@ -1754,13 +2033,44 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('close ok', Format(TryCloseNstDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'HostOpen;PartSet;PartUpdated;HostAGR;HostAGCR;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', '');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('goto ok', 'Yes');
+        Observer.Expect('goto|text', '');
+        Observer.Expect('goto|code', '');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('log goto', 'HostAGR;HostAGCR;HostAGR;HostAGCR;');
+        Observer.Expect('read goto ok', 'Yes');
+        Observer.Expect('part goto', '');
+        Observer.Expect('invoke ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', '');
+        Observer.Expect('log invoke', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;HostAGCR;');
+        Observer.Expect('read invoke ok', 'Yes');
+        Observer.Expect('part invoke', '');
+        Observer.Expect('row invoke ok', 'Yes');
+        Observer.Expect('host row invoke', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
     end;
 
-    // NST_List_AGCR_UpdFalse_View: host TP NSU Trig List, AGCR asks UpdFalse, route OpenView, Next.
-    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    // NST_List_AGCR_UpdFalse_View_PartFollowsRow: host TP NSU Trig List, AGCR asks UpdFalse, route OpenView, Next.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetCurrRecord hands the record to the part with CurrPage.Update(false); the part shows the host's current row after the open and after every move; the trigger order is in the log Expect lines.
     [Test]
-    procedure NST_List_AGCR_UpdFalse_View()
+    procedure NST_List_AGCR_UpdFalse_View_PartFollowsRow()
     var
         Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
@@ -1792,13 +2102,38 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('close ok', Format(TryCloseNstList(Host)));
         Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'HostOpen;HostAGR;HostAGR;HostAGR;HostAGR;HostAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('next ok', 'Yes');
+        Observer.Expect('next|text', '');
+        Observer.Expect('next|code', '');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('log next', 'HostAGR;HostAGR;HostAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read next ok', 'Yes');
+        Observer.Expect('part next', 'Hello from R2');
+        Observer.Expect('row next ok', 'Yes');
+        Observer.Expect('host row next', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
     end;
 
-    // NST_List_AGR_UpdFalse_View: host TP NSU Trig List, AGR asks UpdFalse, route OpenView, Next.
-    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    // NST_List_AGR_UpdFalse_View_PartLagsRow: host TP NSU Trig List, AGR asks UpdFalse, route OpenView, Next.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetRecord hands the record to the part with CurrPage.Update(false); after a move the part keeps the text of the previous row (in the GoTo cells the host action then brings it to the current row); the trigger order is in the log Expect lines.
     [Test]
-    procedure NST_List_AGR_UpdFalse_View()
+    procedure NST_List_AGR_UpdFalse_View_PartLagsRow()
     var
         Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
@@ -1830,13 +2165,38 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('close ok', Format(TryCloseNstList(Host)));
         Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'HostOpen;HostAGR;PartSet;PartUpdated;HostAGR;PartSet;PartUpdated;HostAGR;PartSet;PartUpdated;HostAGR;PartSet;PartUpdated;HostAGCR;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('next ok', 'Yes');
+        Observer.Expect('next|text', '');
+        Observer.Expect('next|code', '');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('log next', 'HostAGR;PartSet;PartUpdated;HostAGR;PartSet;PartUpdated;HostAGCR;');
+        Observer.Expect('read next ok', 'Yes');
+        Observer.Expect('part next', 'Hello from R1');
+        Observer.Expect('row next ok', 'Yes');
+        Observer.Expect('host row next', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
     end;
 
-    // NST_List_Open_UpdFalse_View: host TP NSU Trig List, Open asks UpdFalse, route OpenView, Next.
-    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    // NST_List_Open_UpdFalse_View_PartEmpty: host TP NSU Trig List, Open asks UpdFalse, route OpenView, Next.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnOpenPage hands the record to the part with CurrPage.Update(false); the part shows no text; the trigger order is in the log Expect lines.
     [Test]
-    procedure NST_List_Open_UpdFalse_View()
+    procedure NST_List_Open_UpdFalse_View_PartEmpty()
     var
         Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
@@ -1868,13 +2228,38 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('close ok', Format(TryCloseNstList(Host)));
         Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'HostOpen;PartSet;PartUpdated;HostAGR;HostAGR;HostAGR;HostAGR;HostAGCR;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', '');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('next ok', 'Yes');
+        Observer.Expect('next|text', '');
+        Observer.Expect('next|code', '');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('log next', 'HostAGR;HostAGR;HostAGCR;');
+        Observer.Expect('read next ok', 'Yes');
+        Observer.Expect('part next', '');
+        Observer.Expect('row next ok', 'Yes');
+        Observer.Expect('host row next', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
     end;
 
-    // NST_List_AGCR_UpdFalse_Trap: host TP NSU Trig List, AGCR asks UpdFalse, route Trap and Page.Run with row 2.
-    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    // NST_List_AGCR_UpdFalse_Trap_PartFollowsRow: host TP NSU Trig List, AGCR asks UpdFalse, route Trap and Page.Run with row 2.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetCurrRecord hands the record to the part with CurrPage.Update(false); the part shows the host's current row after the open and after every move; the trigger order is in the log Expect lines.
     [Test]
-    procedure NST_List_AGCR_UpdFalse_Trap()
+    procedure NST_List_AGCR_UpdFalse_Trap_PartFollowsRow()
     var
         Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
@@ -1900,13 +2285,29 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('close ok', Format(TryCloseNstList(Host)));
         Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('log open', 'HostOpen;HostAGR;HostAGR;HostAGR;HostAGR;HostAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', 'Hello from R2');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
     end;
 
-    // NST_Card_AGCR_UpdFalse_GoTo: host TP NSU Trig Card, AGCR asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action.
-    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    // NST_Card_AGCR_UpdFalse_GoTo_PartFollowsRow: host TP NSU Trig Card, AGCR asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetCurrRecord hands the record to the part with CurrPage.Update(false); the part shows the host's current row after the open and after every move; the trigger order is in the log Expect lines.
     [Test]
-    procedure NST_Card_AGCR_UpdFalse_GoTo()
+    procedure NST_Card_AGCR_UpdFalse_GoTo_PartFollowsRow()
     var
         Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
@@ -1945,13 +2346,44 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('close ok', Format(TryCloseNstCard(Host)));
         Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'HostOpen;HostAGR;HostAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('goto ok', 'Yes');
+        Observer.Expect('goto|text', '');
+        Observer.Expect('goto|code', '');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('log goto', 'HostAGR;HostAGCR;PartSet;PartUpdated;HostAGR;HostAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read goto ok', 'Yes');
+        Observer.Expect('part goto', 'Hello from R2');
+        Observer.Expect('invoke ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', '');
+        Observer.Expect('log invoke', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;HostAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read invoke ok', 'Yes');
+        Observer.Expect('part invoke', 'Hello from R2');
+        Observer.Expect('row invoke ok', 'Yes');
+        Observer.Expect('host row invoke', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
     end;
 
-    // NST_Card_AGR_UpdFalse_GoTo: host TP NSU Trig Card, AGR asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action.
-    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    // NST_Card_AGR_UpdFalse_GoTo_PartLagsRow: host TP NSU Trig Card, AGR asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetRecord hands the record to the part with CurrPage.Update(false); after a move the part keeps the text of the previous row (in the GoTo cells the host action then brings it to the current row); the trigger order is in the log Expect lines.
     [Test]
-    procedure NST_Card_AGR_UpdFalse_GoTo()
+    procedure NST_Card_AGR_UpdFalse_GoTo_PartLagsRow()
     var
         Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
@@ -1990,13 +2422,44 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('close ok', Format(TryCloseNstCard(Host)));
         Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'HostOpen;HostAGR;PartSet;PartUpdated;HostAGCR;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('goto ok', 'Yes');
+        Observer.Expect('goto|text', '');
+        Observer.Expect('goto|code', '');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('log goto', 'HostAGR;PartSet;PartUpdated;HostAGCR;HostAGR;PartSet;PartUpdated;HostAGCR;');
+        Observer.Expect('read goto ok', 'Yes');
+        Observer.Expect('part goto', 'Hello from R1');
+        Observer.Expect('invoke ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', '');
+        Observer.Expect('log invoke', 'HostAGR;PartSet;PartUpdated;Action;ActionEnd;HostAGR;PartSet;PartUpdated;HostAGR;PartSet;PartUpdated;HostAGCR;');
+        Observer.Expect('read invoke ok', 'Yes');
+        Observer.Expect('part invoke', 'Hello from R2');
+        Observer.Expect('row invoke ok', 'Yes');
+        Observer.Expect('host row invoke', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
     end;
 
-    // NST_Card_Open_UpdFalse_GoTo: host TP NSU Trig Card, Open asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action.
-    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    // NST_Card_Open_UpdFalse_GoTo_PartEmpty: host TP NSU Trig Card, Open asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnOpenPage hands the record to the part with CurrPage.Update(false); the part shows no text; the trigger order is in the log Expect lines.
     [Test]
-    procedure NST_Card_Open_UpdFalse_GoTo()
+    procedure NST_Card_Open_UpdFalse_GoTo_PartEmpty()
     var
         Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
@@ -2035,13 +2498,44 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('close ok', Format(TryCloseNstCard(Host)));
         Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'HostOpen;PartSet;PartUpdated;HostAGR;HostAGCR;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', '');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('goto ok', 'Yes');
+        Observer.Expect('goto|text', '');
+        Observer.Expect('goto|code', '');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('log goto', 'HostAGR;HostAGCR;HostAGR;HostAGCR;');
+        Observer.Expect('read goto ok', 'Yes');
+        Observer.Expect('part goto', '');
+        Observer.Expect('invoke ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', '');
+        Observer.Expect('log invoke', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;HostAGCR;');
+        Observer.Expect('read invoke ok', 'Yes');
+        Observer.Expect('part invoke', '');
+        Observer.Expect('row invoke ok', 'Yes');
+        Observer.Expect('host row invoke', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
     end;
 
-    // NST_Card_AGCR_UpdFalse_View: host TP NSU Trig Card, AGCR asks UpdFalse, route OpenView, Next.
-    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    // NST_Card_AGCR_UpdFalse_View_PartFollowsRow: host TP NSU Trig Card, AGCR asks UpdFalse, route OpenView, Next.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetCurrRecord hands the record to the part with CurrPage.Update(false); the part shows the host's current row after the open and after every move; the trigger order is in the log Expect lines.
     [Test]
-    procedure NST_Card_AGCR_UpdFalse_View()
+    procedure NST_Card_AGCR_UpdFalse_View_PartFollowsRow()
     var
         Observer: Codeunit "Probe Observer";
         Mode: Codeunit "TP NSU Trig Mode";
@@ -2073,6 +2567,31 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('close ok', Format(TryCloseNstCard(Host)));
         Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'HostOpen;HostAGR;HostAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('next ok', 'Yes');
+        Observer.Expect('next|text', '');
+        Observer.Expect('next|code', '');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('log next', 'HostAGR;HostAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read next ok', 'Yes');
+        Observer.Expect('part next', 'Hello from R2');
+        Observer.Expect('row next ok', 'Yes');
+        Observer.Expect('host row next', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
     end;
 }
