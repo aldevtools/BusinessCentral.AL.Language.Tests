@@ -7,12 +7,11 @@
 //   condition is a const() of a kind that FieldRelationFieldNoMoreShapes.al and FieldRelationFieldNoTypePairs.al do not have, and of one with
 //   three conditions. A companion of the FieldRelationFieldNo*.al files in this folder.
 // Each cell reads one field with Record.Get on the Field table and gives RelationTableNo/RelationFieldNo; "no row": Get found none.
-// MEASURED: the 14 conditional cells gave 0/0 on BC 27.5, 28.5 and 29.0 by CI, the same on the three, as every other conditional
-//   relation does.
-// PREDICTED, not measured yet: the controls (fields 30 and 31). They are read through the same ObserveRelation, from the same table, so a
-//   reading that gives 0/0 for every field of table 57142 fails them: 57141/0 for a relation onto the table without a field, 57141/2 for
-//   one onto its field Aisle. Ground: the measured unconditional cells of corpus pull requests 2287, 2324 and 2274 (the related table and
-//   0 for a relation that names no field, the number of the field for one that names one).
+// MEASURED in run 50650682884, the same on BC 27.5, 28.5 and 29.0: the 14 conditional cells gave 0/0, as every other conditional
+//   relation does, and the controls (fields 30 and 31) gave 57141/0 for the relation onto the table without a field and 57141/2 for the
+//   one onto its field Aisle, so a reading that gives 0/0 for every field of table 57142 fails them. Ground of the controls: the measured
+//   unconditional cells of corpus pull requests 2287, 2324 and 2274 (the related table and 0 for a relation that names no field, the
+//   number of the field for one that names one).
 // Cells, by the name of the test FieldTable_<Group>:
 //   ConstKinds   an if branch with a const condition on the blank first member of an Option, on an Enum, a Boolean, a Code and a Text
 //                field; each plain and with a named field.
@@ -101,7 +100,7 @@ codeunit 57210 "MD RelKind Tests"
     end;
 
     // An if branch with a const condition on the blank first member of an Option, on an Enum, a Boolean, a Code and a Text field.
-    // Controls (predicted): the two plain relations give the table, and the field when it is named.
+    // Controls (measured): the two plain relations give the table, and the field when it is named.
     [Test]
     procedure FieldTable_ConstKinds()
     var
@@ -134,7 +133,7 @@ codeunit 57210 "MD RelKind Tests"
         Observer.Verify();
     end;
 
-    // A Code const and an Enum const beside a filter condition. Controls (predicted): fields 30 and 31.
+    // A Code const and an Enum const beside a filter condition. Controls (measured): fields 30 and 31.
     [Test]
     procedure FieldTable_ConstFilter()
     var
@@ -151,7 +150,7 @@ codeunit 57210 "MD RelKind Tests"
         Observer.Verify();
     end;
 
-    // Three conditions: three filters, and a const with two filters. Controls (predicted): fields 30 and 31.
+    // Three conditions: three filters, and a const with two filters. Controls (measured): fields 30 and 31.
     [Test]
     procedure FieldTable_Conditions()
     var
