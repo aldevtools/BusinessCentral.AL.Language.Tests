@@ -37,10 +37,15 @@
 //   E5 C: NumberSequence.Current of a sequence that does not exist.
 // PREDICTED, not measured yet: no test in between, failed, with a TestPage, a trapped error or a run, and no trapped error of any kind undoes a draw; a trapped error undoes
 //   the rows since the last Commit(), and the end of a test all rows. The codes of E1 and E2 are predicted Dialog and that of E3 DB:RecordExists. E5:
-//   AL, as tests/al-language/metadata/platform-tables/PlTNumberSequence.al:310 pins for Current of a sequence that does not exist. E4 is not
-//   predicted: no corpus test pins the code of a failed Evaluate into an Integer, so the expected string says unknown and the first run reads it.
-// M2 C, M2 F and M5 C each have a RunTests call of their own: a TestPage in a web-service session has no reading yet, and a call without a result
-//   would cost the readings of the other cells.
+//   AL, as tests/al-language/metadata/platform-tables/PlTNumberSequence.al:310 pins for Current of a sequence that does not exist. E4 had no
+//   prediction (no corpus test pins the code of a failed Evaluate into an Integer): the earlier run read Evaluate on 27.5, 28.5 and 29.0.
+// M2 C, M2 F and M5 C each have a RunTests call of their own: a TestPage opened in a web-service session raises
+//   System.NotSupportedException (the same on 27.5, 28.5 and 29.0), so the B test of each is named ..._FailsOnPurpose,
+//   and the draws around it are asserted as before.
+// OBSERVE state: in E3 C the trapped Insert of the row's key again raised nothing at the statement in the earlier run ('an error was expected inside
+//   an ASSERTERROR statement'), so its A test now does a plain Insert, reads the cell's rows in a try function and ends with an error that shows the
+//   readings. Hypothesis, NOT measured: BC buffers the insert (no OnInsert, no BLOB, no AutoIncrement, return value unused) and the duplicate key
+//   error shows when the buffer is flushed, at the next statement on the table.
 // Not measured: a report or an XMLport in between; a run that fails inside a run; another isolation than Function.
 // Object ids: table 55778, page 55781, codeunits 55794-55805 and 55856-55868 (the free ids of the app's ranges): the helpers first, then the
 //   cells in the order of the RunTests calls.
@@ -603,6 +608,8 @@ codeunit 55856 "LT SQBS E3 C"
     procedure A_Draw()
     var
         Row: Record "LT SQPR Row";
+        Seen: Text;
+        FlushOk: Boolean;
     begin
         Cell.Open('BSE3C', 'a');
         Cell.TakeRange(3);
@@ -610,9 +617,36 @@ codeunit 55856 "LT SQBS E3 C"
         Cell.InsertRow();
         Row.Cell := 'BSE3C';
         Row.Id := 1;
-        asserterror Row.Insert();
-        Cell.AddSteps('code=' + GetLastErrorCode() + ';');
+        Row.Insert();
+        Seen := 'insert returned';
+        FlushOk := FlushRead();
+        Seen += '; flush read ok=' + Format(FlushOk) + ' code=' + GetLastErrorCode() + ' text=' + GetLastErrorText();
+        Seen += '; rows=' + RowIds();
         Cell.CloseDraw();
+        Error('OBSERVE BSE3C: %1', Seen);
+    end;
+
+    // OBSERVE: a read of the cell's rows, in a try function so that the error it may raise is seen and the test goes on.
+    [TryFunction]
+    local procedure FlushRead()
+    var
+        Row: Record "LT SQPR Row";
+    begin
+        Row.SetRange(Cell, 'BSE3C');
+        Row.FindFirst();
+    end;
+
+    local procedure RowIds(): Text
+    var
+        Row: Record "LT SQPR Row";
+        Ids: Text;
+    begin
+        Row.SetRange(Cell, 'BSE3C');
+        if Row.FindSet() then
+            repeat
+                Ids += Format(Row.Id) + ',';
+            until Row.Next() = 0;
+        exit('[' + Ids + ']');
     end;
 
     [Test]
@@ -678,7 +712,7 @@ codeunit 55857 "LT SQBS E4 F"
     [Test]
     procedure Z_Report()
     begin
-        Cell.VerifyCell('BSE4F', 'a:range(3)=S+0;next=S+3;code=unknown;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
+        Cell.VerifyCell('BSE4F', 'a:range(3)=S+0;next=S+3;code=Evaluate;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
 }
 
@@ -755,7 +789,7 @@ codeunit 55859 "LT SQBS M2 C"
     end;
 
     [Test]
-    procedure B_ReadsThenTestPage()
+    procedure B_ReadsThenTestPage_FailsOnPurpose()
     var
         Card: TestPage "LT SQBS Row Card";
     begin
@@ -802,7 +836,7 @@ codeunit 55860 "LT SQBS M2 F"
     end;
 
     [Test]
-    procedure B_ReadsThenTestPage()
+    procedure B_ReadsThenTestPage_FailsOnPurpose()
     var
         Card: TestPage "LT SQBS Row Card";
     begin
@@ -852,7 +886,7 @@ codeunit 55861 "LT SQBS M5 C"
     end;
 
     [Test]
-    procedure B_ReadsThenTestPage()
+    procedure B_ReadsThenTestPage_FailsOnPurpose()
     var
         Card: TestPage "LT SQBS Row Card";
     begin
