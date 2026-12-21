@@ -32,7 +32,7 @@
 // are rolled back, whatever the error source (literal, helper, Label, OnInsert, duplicate key), wherever the write, Commit or Error runs
 // (helpers, two levels down), for 1, 2 and 5 rows, for trigger writes to the same or a second table, and for Modify as for Insert. A
 // Commit with nothing after it keeps everything (S09); with two Commits both committed parts stay (S17).
-// S18-S20 are PREDICTED, not yet run: their Expect lines follow from S09 (a Commit keeps what came before it) and S08 (the insert after
+// S18-S20 are MEASURED in run 50664278552, the same on BC 27.5 (the refusal) and, as predicted, on 28.5 and 29.0: their Expect lines follow from S09 (a Commit keeps what came before it) and S08 (the insert after
 // the last Commit is rolled back): S18 S18-B and S18-B-T stay, S18-C is rolled back; S19 S19-B and its "TxB Ses Side" row stay, S19-C is
 // rolled back; S20 S20-A stays, S20-M has the value SESSION, S20-B is rolled back. BC 27 asserts the refusal, as every cell.
 // BC versions: 27.5, 28.5, 29.0
@@ -663,7 +663,7 @@ codeunit 69634 "TxB Session Tests"
     begin
         StartAndObserve('S18', 'S18-B|S18-B-T|S18-C', '', '', Observer);
 #if BC28PLUS
-        // Predicted, not yet run: S09 (a Commit keeps what came before it) and S08 (an insert after the last Commit is rolled back).
+        // Measured in run 50664278552: S09 (a Commit keeps what came before it) and S08 (an insert after the last Commit is rolled back).
         ExpectStartedAndEnded(Observer);
         Observer.Expect('S18-B', 'Yes');
         Observer.Expect('S18-B-T', 'Yes');
@@ -682,7 +682,7 @@ codeunit 69634 "TxB Session Tests"
     begin
         StartAndObserve('S19', 'S19-B|S19-C', '', 'S19-B', Observer);
 #if BC28PLUS
-        // Predicted, not yet run: as S18.
+        // Measured in run 50664278552: as S18.
         ExpectStartedAndEnded(Observer);
         Observer.Expect('S19-B', 'Yes');
         Observer.Expect('S19-C', 'No');
@@ -701,7 +701,7 @@ codeunit 69634 "TxB Session Tests"
     begin
         StartAndObserve('S20', 'S20-A|S20-B', 'S20-M', '', Observer);
 #if BC28PLUS
-        // Predicted, not yet run: S16 (a committed Modify stays) with the Modify after a first Commit, as in S13.
+        // Measured in run 50664278552: S16 (a committed Modify stays) with the Modify after a first Commit, as in S13.
         ExpectStartedAndEnded(Observer);
         Observer.Expect('S20-A', 'Yes');
         Observer.Expect('S20-B', 'No');
