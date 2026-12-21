@@ -6,8 +6,8 @@
 // explicit page id. This file measures the neighbors: a temporary record, a field argument, a Variant that holds a RecordRef or a
 // Record (with and without a row, database and temporary), a Variant that holds nothing, the page types Card, Worksheet and List with
 // Editable = true, a List page WITH a SourceTable, and page id 0 resolved from the LookupPageId of the record's table.
-// The four call forms (RunModal with the result used, as a statement and in an if, and Page.Run) fail the same everywhere, so the Record
-// variable carries all four forms and every other carrier one (RunModal with the result used). Cells that open a page and page id 0 keep all forms.
+// The four call forms (RunModal with the result used, as a statement and in an if, and Page.Run) fail the same everywhere, so one carrier
+// (a Record variable, a temporary Record where the file has no database Record cell) carries all four forms and every other carrier one (RunModal with the result used). Cells that open a page and page id 0 keep all forms.
 // Cells in this file: List page without SourceTable and Editable unset, explicit page id. The result is the same as for
 // Editable = false (PageRunRecordFalse.al): TableIdMismatch for every record carrier, NotInitialized for an empty Variant.
 // BC versions: 27 to 29 (CI matrix)
@@ -37,6 +37,57 @@ codeunit 92671 "LT PRR Explicit Unset"
     begin
         Initialize();
         asserterror Act := Page.RunModal(Page::"LT PRR List Unset", Tmp);
+        Observer.ObserveError('error');
+        Observer.Observe('lines', Lines);
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Unset_TempRec_RunModalStatement_TableIdMismatch()
+    var
+        Observer: Codeunit "Probe Observer";
+        Tmp: Record "LT PRR Row" temporary;
+    begin
+        Initialize();
+        asserterror Page.RunModal(Page::"LT PRR List Unset", Tmp);
+        Observer.ObserveError('error');
+        Observer.Observe('lines', Lines);
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Unset_TempRec_RunModalInIf_TableIdMismatch()
+    var
+        Observer: Codeunit "Probe Observer";
+        Tmp: Record "LT PRR Row" temporary;
+    begin
+        Initialize();
+        asserterror if Page.RunModal(Page::"LT PRR List Unset", Tmp) = Action::LookupOK then
+            Lines += 'if true;'
+        else
+            Lines += 'if false;';
+        Observer.ObserveError('error');
+        Observer.Observe('lines', Lines);
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Unset_TempRec_Run_TableIdMismatch()
+    var
+        Observer: Codeunit "Probe Observer";
+        Tmp: Record "LT PRR Row" temporary;
+    begin
+        Initialize();
+        asserterror Page.Run(Page::"LT PRR List Unset", Tmp);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
         Observer.Expect('error|text', 'The table IDs do not match.');

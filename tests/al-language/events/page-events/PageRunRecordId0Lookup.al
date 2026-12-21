@@ -6,8 +6,8 @@
 // explicit page id. This file measures the neighbors: a temporary record, a field argument, a Variant that holds a RecordRef or a
 // Record (with and without a row, database and temporary), a Variant that holds nothing, the page types Card, Worksheet and List with
 // Editable = true, a List page WITH a SourceTable, and page id 0 resolved from the LookupPageId of the record's table.
-// The four call forms (RunModal with the result used, as a statement and in an if, and Page.Run) fail the same everywhere, so the Record
-// variable carries all four forms and every other carrier one (RunModal with the result used). Cells that open a page and page id 0 keep all forms.
+// The four call forms (RunModal with the result used, as a statement and in an if, and Page.Run) fail the same everywhere, so one carrier
+// (a Record variable, a temporary Record where the file has no database Record cell) carries all four forms and every other carrier one (RunModal with the result used). Cells that open a page and page id 0 keep all forms.
 // Cells in this file: page id 0, the page is taken from the LookupPageId of the record's table. Tables whose LookupPageId is a List
 // without SourceTable (Editable = false and unset): a database Record, a temporary Record, a field argument and a Variant holding a
 // RecordRef or a Record all fail with TableIdMismatch, in every call form.
