@@ -4,7 +4,7 @@
 // Facts: On BC 27.5, 28.5 and 29.0 the five measured copies save after related writes to the same table in the open transaction.
 // A commit with no later write, or writes only to other rows of the same table, leaves Modify raising DB:RecordChanged.
 // Record_FindSet_OtherRowsOnly_RaisesRecordChanged and Record_FindSet_CommitOnly_RaisesRecordChanged
-// commit both groups before the scan. Fork run 48778769254 on BC 27.5.54899.59741, 28.5.54976.59729 and 29.0.54011.55816 returned
+// commit both groups before the scan. Standalone measurements on native BC 27.5.54899.59741, 28.5.54976.59729 and 29.0.54011.55816 returned
 // "Sorry, we just updated this page. Reopen it, and try again." in both cells.
 // The five Base-prefixed cases also require Base Application at runtime and repeat the same histories.
 // Test isolation removes the committed fixture rows.
