@@ -9,7 +9,7 @@
 // Cell name: <host>_<S same table | T two tables>_<V both visible | H part 2 hidden, never shown | S part 2 hidden, then shown by the drilldown>_R<reads before>_W<A|B|AB written table>.
 // BC versions: 27, 28, 29 by CI
 
-codeunit 99887 "LT PRT Extra Cells"
+codeunit 99879 "LT PRT Extra Cells"
 {
     Subtype = Test;
     TestPermissions = Disabled;
