@@ -75,16 +75,8 @@ codeunit 69696 "PAG Filtered Close Tests"
 
     [MessageHandler]
     procedure FilteredCardMessage(MessageText: Text[1024])
-    var
-        CR: Char;
-        LF: Char;
-        Expected: Text;
     begin
-        CR := 13;
-        LF := 10;
-        Expected := 'The record that you tried to open is not available.' + Format(CR) + Format(LF) +
-            'The page will close or show the next record.';
-        if MessageText <> Expected then
+        if MessageText <> 'The record that you tried to open is not available. The page will close or show the next record.' then
             Error('Unexpected message (%1 characters): %2', StrLen(MessageText), MessageText);
         FilteredUnavailableMessages += 1;
     end;
