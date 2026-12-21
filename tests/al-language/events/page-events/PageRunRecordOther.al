@@ -646,15 +646,16 @@ codeunit 92672 "LT PRR Explicit Other"
     end;
 
     [Test]
-    procedure SrcOwnTable_Rec_RunModalResultUsed_TestCodeUnit()
+    [HandlerFunctions('HandleSrcModal')]
+    procedure SrcOwnTable_Rec_RunModalResultUsed_Opens()
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PRR Source";
         Act: Action;
     begin
         Initialize();
-        asserterror Act := Page.RunModal(Page::"LT PRR List Src", Rec);
-        Observer.ObserveError('error');
+        Act := Page.RunModal(Page::"LT PRR List Src", Rec);
+        Observer.Observe('action', Format(Act));
         Observer.Observe('lines', Lines);
         Observer.Finish();
     end;
@@ -673,17 +674,17 @@ codeunit 92672 "LT PRR Explicit Other"
     end;
 
     [Test]
-    procedure SrcOwnTable_Rec_RunModalInIf_TestCodeUnit()
+    [HandlerFunctions('HandleSrcModal')]
+    procedure SrcOwnTable_Rec_RunModalInIf_Opens()
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PRR Source";
     begin
         Initialize();
-        asserterror if Page.RunModal(Page::"LT PRR List Src", Rec) = Action::LookupOK then
+        if Page.RunModal(Page::"LT PRR List Src", Rec) = Action::LookupOK then
             Lines += 'if true;'
         else
             Lines += 'if false;';
-        Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
         Observer.Finish();
     end;
@@ -702,7 +703,8 @@ codeunit 92672 "LT PRR Explicit Other"
     end;
 
     [Test]
-    procedure SrcOwnTable_VariantRecord_RunModalResultUsed_TestCodeUnit()
+    [HandlerFunctions('HandleSrcModal')]
+    procedure SrcOwnTable_VariantRecord_RunModalResultUsed_Opens()
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PRR Source";
@@ -711,8 +713,8 @@ codeunit 92672 "LT PRR Explicit Other"
     begin
         Initialize();
         V := Rec;
-        asserterror Act := Page.RunModal(Page::"LT PRR List Src", V);
-        Observer.ObserveError('error');
+        Act := Page.RunModal(Page::"LT PRR List Src", V);
+        Observer.Observe('action', Format(Act));
         Observer.Observe('lines', Lines);
         Observer.Finish();
     end;
@@ -733,7 +735,8 @@ codeunit 92672 "LT PRR Explicit Other"
     end;
 
     [Test]
-    procedure SrcOwnTable_VariantRecord_RunModalInIf_TestCodeUnit()
+    [HandlerFunctions('HandleSrcModal')]
+    procedure SrcOwnTable_VariantRecord_RunModalInIf_Opens()
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PRR Source";
@@ -741,11 +744,10 @@ codeunit 92672 "LT PRR Explicit Other"
     begin
         Initialize();
         V := Rec;
-        asserterror if Page.RunModal(Page::"LT PRR List Src", V) = Action::LookupOK then
+        if Page.RunModal(Page::"LT PRR List Src", V) = Action::LookupOK then
             Lines += 'if true;'
         else
             Lines += 'if false;';
-        Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
         Observer.Finish();
     end;
@@ -766,7 +768,8 @@ codeunit 92672 "LT PRR Explicit Other"
     end;
 
     [Test]
-    procedure SrcOwnTable_VariantRecordRef_RunModalResultUsed_TestCodeUnit()
+    [HandlerFunctions('HandleSrcModal')]
+    procedure SrcOwnTable_VariantRecordRef_RunModalResultUsed_Opens()
     var
         Observer: Codeunit "Probe Observer";
         RRef: RecordRef;
@@ -776,8 +779,8 @@ codeunit 92672 "LT PRR Explicit Other"
         Initialize();
         RRef.Open(Database::"LT PRR Source");
         V := RRef;
-        asserterror Act := Page.RunModal(Page::"LT PRR List Src", V);
-        Observer.ObserveError('error');
+        Act := Page.RunModal(Page::"LT PRR List Src", V);
+        Observer.Observe('action', Format(Act));
         Observer.Observe('lines', Lines);
         Observer.Finish();
     end;
@@ -799,7 +802,8 @@ codeunit 92672 "LT PRR Explicit Other"
     end;
 
     [Test]
-    procedure SrcOwnTable_VariantRecordRef_RunModalInIf_TestCodeUnit()
+    [HandlerFunctions('HandleSrcModal')]
+    procedure SrcOwnTable_VariantRecordRef_RunModalInIf_Opens()
     var
         Observer: Codeunit "Probe Observer";
         RRef: RecordRef;
@@ -808,11 +812,10 @@ codeunit 92672 "LT PRR Explicit Other"
         Initialize();
         RRef.Open(Database::"LT PRR Source");
         V := RRef;
-        asserterror if Page.RunModal(Page::"LT PRR List Src", V) = Action::LookupOK then
+        if Page.RunModal(Page::"LT PRR List Src", V) = Action::LookupOK then
             Lines += 'if true;'
         else
             Lines += 'if false;';
-        Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
         Observer.Finish();
     end;

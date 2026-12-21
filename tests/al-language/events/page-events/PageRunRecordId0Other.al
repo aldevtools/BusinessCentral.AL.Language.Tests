@@ -229,15 +229,16 @@ codeunit 92674 "LT PRR Id0 Other"
     end;
 
     [Test]
-    procedure Id0Source_Rec_RunModalResultUsed_TestCodeUnit()
+    [HandlerFunctions('HandleSrcModal')]
+    procedure Id0Source_Rec_RunModalResultUsed_Opens()
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PRR Source";
         Act: Action;
     begin
         Initialize();
-        asserterror Act := Page.RunModal(0, Rec);
-        Observer.ObserveError('error');
+        Act := Page.RunModal(0, Rec);
+        Observer.Observe('action', Format(Act));
         Observer.Observe('lines', Lines);
         Observer.Finish();
     end;
@@ -256,17 +257,17 @@ codeunit 92674 "LT PRR Id0 Other"
     end;
 
     [Test]
-    procedure Id0Source_Rec_RunModalInIf_TestCodeUnit()
+    [HandlerFunctions('HandleSrcModal')]
+    procedure Id0Source_Rec_RunModalInIf_Opens()
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PRR Source";
     begin
         Initialize();
-        asserterror if Page.RunModal(0, Rec) = Action::LookupOK then
+        if Page.RunModal(0, Rec) = Action::LookupOK then
             Lines += 'if true;'
         else
             Lines += 'if false;';
-        Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
         Observer.Finish();
     end;
@@ -285,7 +286,8 @@ codeunit 92674 "LT PRR Id0 Other"
     end;
 
     [Test]
-    procedure Id0Source_VariantRecord_RunModalResultUsed_TestCodeUnit()
+    [HandlerFunctions('HandleSrcModal')]
+    procedure Id0Source_VariantRecord_RunModalResultUsed_Opens()
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PRR Source";
@@ -294,8 +296,8 @@ codeunit 92674 "LT PRR Id0 Other"
     begin
         Initialize();
         V := Rec;
-        asserterror Act := Page.RunModal(0, V);
-        Observer.ObserveError('error');
+        Act := Page.RunModal(0, V);
+        Observer.Observe('action', Format(Act));
         Observer.Observe('lines', Lines);
         Observer.Finish();
     end;
@@ -316,7 +318,8 @@ codeunit 92674 "LT PRR Id0 Other"
     end;
 
     [Test]
-    procedure Id0Source_VariantRecord_RunModalInIf_TestCodeUnit()
+    [HandlerFunctions('HandleSrcModal')]
+    procedure Id0Source_VariantRecord_RunModalInIf_Opens()
     var
         Observer: Codeunit "Probe Observer";
         Rec: Record "LT PRR Source";
@@ -324,11 +327,10 @@ codeunit 92674 "LT PRR Id0 Other"
     begin
         Initialize();
         V := Rec;
-        asserterror if Page.RunModal(0, V) = Action::LookupOK then
+        if Page.RunModal(0, V) = Action::LookupOK then
             Lines += 'if true;'
         else
             Lines += 'if false;';
-        Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
         Observer.Finish();
     end;
@@ -349,7 +351,8 @@ codeunit 92674 "LT PRR Id0 Other"
     end;
 
     [Test]
-    procedure Id0Source_VariantRecordRef_RunModalResultUsed_TestCodeUnit()
+    [HandlerFunctions('HandleSrcModal')]
+    procedure Id0Source_VariantRecordRef_RunModalResultUsed_Opens()
     var
         Observer: Codeunit "Probe Observer";
         RRef: RecordRef;
@@ -359,8 +362,8 @@ codeunit 92674 "LT PRR Id0 Other"
         Initialize();
         RRef.Open(Database::"LT PRR Source");
         V := RRef;
-        asserterror Act := Page.RunModal(0, V);
-        Observer.ObserveError('error');
+        Act := Page.RunModal(0, V);
+        Observer.Observe('action', Format(Act));
         Observer.Observe('lines', Lines);
         Observer.Finish();
     end;
@@ -382,7 +385,8 @@ codeunit 92674 "LT PRR Id0 Other"
     end;
 
     [Test]
-    procedure Id0Source_VariantRecordRef_RunModalInIf_TestCodeUnit()
+    [HandlerFunctions('HandleSrcModal')]
+    procedure Id0Source_VariantRecordRef_RunModalInIf_Opens()
     var
         Observer: Codeunit "Probe Observer";
         RRef: RecordRef;
@@ -391,11 +395,10 @@ codeunit 92674 "LT PRR Id0 Other"
         Initialize();
         RRef.Open(Database::"LT PRR Source");
         V := RRef;
-        asserterror if Page.RunModal(0, V) = Action::LookupOK then
+        if Page.RunModal(0, V) = Action::LookupOK then
             Lines += 'if true;'
         else
             Lines += 'if false;';
-        Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
         Observer.Finish();
     end;
