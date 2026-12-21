@@ -6,9 +6,9 @@
 //   CalcField_Errors_NonFlowField (recordref-fieldref/recordref/RfTFieldFilters.al) an Integer field and an Integer FlowFilter. This
 //   file adds the other kinds, a key field and a Date FlowFilter, a Record.CalcFields twin of the Decimal cell, and a FlowField
 //   control; its Integer cell repeats the RfTFieldFilters shape on this file's table, so all kinds are read on one table.
-// PREDICTED, not measured yet: every non-FlowField cell raises "The <field> field in the LT FCK Row table must be a FlowField.", code
+// MEASURED in run 50664933794, the same on BC 27.5, 28.5 and 29.0, as predicted: every non-FlowField cell raises "The <field> field in the LT FCK Row table must be a FlowField.", code
 //   DB:Ok, as the Code field of LT AS and the Record.CalcFields cells of "CalcFields Field Class Tests" do. The Decimal cell was read
-//   on a local BC 29 from a reduced repro of Microsoft's Data Classification tests (al-runner issue 8001): that text and DB:Ok.
+//   on a local BC 29 from a reduced repro of Microsoft's Data Classification tests (al-runner issue 8001): that text and DB:Ok, before this run.
 //   FlowField control: 0 before, 5 after (two child rows, 2 and 3).
 // Cells (one test each): Decimal, Integer, Text, Option, Date, Boolean, KeyCode (the primary key field), FlowFilter, RecordCalcFields
 //   (Record.CalcFields of the Decimal field), FlowField (control).
@@ -113,63 +113,63 @@ codeunit 79008 "LT FCK CalcField Kinds"
         Row.CalcFields(Amount);
     end;
 
-    // CLAIM: FieldRef.CalcField of a normal Decimal field raises the FlowField text, code DB:Ok (predicted; read on a local BC 29).
+    // CLAIM: FieldRef.CalcField of a normal Decimal field raises the FlowField text, code DB:Ok (measured; also read on a local BC 29).
     [Test]
     procedure FieldRef_CalcField_Decimal_RaisesMustBeFlowField()
     begin
         ObserveCalcField('decimal', 3, 'The Amount field in the LT FCK Row table must be a FlowField.|DB:Ok');
     end;
 
-    // CLAIM: the same for a normal Integer field (predicted).
+    // CLAIM: the same for a normal Integer field (measured).
     [Test]
     procedure FieldRef_CalcField_Integer_RaisesMustBeFlowField()
     begin
         ObserveCalcField('integer', 4, 'The Qty field in the LT FCK Row table must be a FlowField.|DB:Ok');
     end;
 
-    // CLAIM: the same for a normal Text field (predicted).
+    // CLAIM: the same for a normal Text field (measured).
     [Test]
     procedure FieldRef_CalcField_Text_RaisesMustBeFlowField()
     begin
         ObserveCalcField('text', 2, 'The Name field in the LT FCK Row table must be a FlowField.|DB:Ok');
     end;
 
-    // CLAIM: the same for a normal Option field (predicted).
+    // CLAIM: the same for a normal Option field (measured).
     [Test]
     procedure FieldRef_CalcField_Option_RaisesMustBeFlowField()
     begin
         ObserveCalcField('option', 5, 'The Kind field in the LT FCK Row table must be a FlowField.|DB:Ok');
     end;
 
-    // CLAIM: the same for a normal Date field (predicted).
+    // CLAIM: the same for a normal Date field (measured).
     [Test]
     procedure FieldRef_CalcField_Date_RaisesMustBeFlowField()
     begin
         ObserveCalcField('date', 6, 'The Day field in the LT FCK Row table must be a FlowField.|DB:Ok');
     end;
 
-    // CLAIM: the same for a normal Boolean field (predicted).
+    // CLAIM: the same for a normal Boolean field (measured).
     [Test]
     procedure FieldRef_CalcField_Boolean_RaisesMustBeFlowField()
     begin
         ObserveCalcField('boolean', 9, 'The Flag field in the LT FCK Row table must be a FlowField.|DB:Ok');
     end;
 
-    // CLAIM: the same for the primary key field (predicted).
+    // CLAIM: the same for the primary key field (measured).
     [Test]
     procedure FieldRef_CalcField_KeyCode_RaisesMustBeFlowField()
     begin
         ObserveCalcField('keycode', 1, 'The No. field in the LT FCK Row table must be a FlowField.|DB:Ok');
     end;
 
-    // CLAIM: the same for a FlowFilter field, as Record.CalcFields does (predicted).
+    // CLAIM: the same for a FlowFilter field, as Record.CalcFields does (measured).
     [Test]
     procedure FieldRef_CalcField_FlowFilter_RaisesMustBeFlowField()
     begin
         ObserveCalcField('flowfilter', 7, 'The Day Filter field in the LT FCK Row table must be a FlowField.|DB:Ok');
     end;
 
-    // CLAIM: Record.CalcFields of the same Decimal field raises the same text and code (predicted), the twin of the Decimal cell.
+    // CLAIM: Record.CalcFields of the same Decimal field raises the same text and code (measured), the twin of the Decimal cell.
     [Test]
     procedure Record_CalcFields_Decimal_RaisesMustBeFlowField()
     var
@@ -187,7 +187,7 @@ codeunit 79008 "LT FCK CalcField Kinds"
         Observer.Verify();
     end;
 
-    // CLAIM: control: FieldRef.CalcField of the FlowField reads 0 before and 5 after (predicted).
+    // CLAIM: control: FieldRef.CalcField of the FlowField reads 0 before and 5 after (measured).
     [Test]
     procedure FieldRef_CalcField_FlowField_SumsTheChildren()
     var
