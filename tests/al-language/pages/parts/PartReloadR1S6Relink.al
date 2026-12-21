@@ -9,7 +9,7 @@
 //   Steps are numbered; rd = the part's current row (Book/Group Code/Qty), rows = all rows by First/Next. A trailing //0 row is the empty line after the last row.
 // BC versions: 27, 28, 29 by CI (the local observation was identical on all three)
 
-codeunit 65061 "LT PRR S6 Relink"
+codeunit 65174 "LT PRR S6 Relink"
 {
     Subtype = Test;
     TestPermissions = Disabled;

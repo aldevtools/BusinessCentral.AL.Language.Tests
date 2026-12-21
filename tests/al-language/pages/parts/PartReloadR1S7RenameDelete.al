@@ -9,7 +9,7 @@
 //   Steps are numbered; rd = the part's current row (Book/Group Code/Qty), rows = all rows by First/Next. A trailing //0 row is the empty line after the last row.
 // BC versions: 27, 28, 29 by CI (the local observation was identical on all three)
 
-codeunit 65062 "LT PRR S7 RenameDelete"
+codeunit 65175 "LT PRR S7 RenameDelete"
 {
     Subtype = Test;
     TestPermissions = Disabled;
