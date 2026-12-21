@@ -35,11 +35,20 @@
 //   E and F read the part row, every row of the part, and the stored lines (no trigger log).
 // Readings, the same on 27.5, 28.5 and 29.0 (all 15 tests pass on each: run 50842706866, the green run of the commit before this one):
 //   in every cell the part shows the stored rows after the host's write (P1 to P5, P9, D1, D2, L1, V1, E and F), the old row where
-//   nothing it shows was written (P6, P7), and the rows of the new link in P8. Two more readings: the part's OnAfterGetRecord and
-//   OnAfterGetCurrRecord run during the host's SetValue (setvalue log: the rows the write touched, then the current row; empty where
-//   nothing was written), and a part's rows loop (First, Next) ends with one more empty row, read as '//0;'.
+//   nothing it shows was written (P6, P7), and the rows of the new link in P8.
+// Trigger log (setvalue log): any statement that writes to the part's table reloads the part, whichever rows it wrote, and nothing
+//   runs when no statement wrote to that table. P6 writes H1's rows and its log is a pass over H2's rows (agr B;agr D;agr B;agr B;agcr
+//   B;); P7 writes no line and its log is empty. P4 inserts C and its log ends in agcr C, while the part reads B afterwards.
+// P3, P4 and P5 differ in the log: Modify of the shown row gives agr B;agcr B;, Insert of C gives agr C;agr C;agcr C;, and Delete of
+//   the shown row gives agr D;agr D;agcr D;. For the delete, BC read the first remaining row (D) because no row came before the shown
+//   one.
+// A part's rows loop (First, Next) ends with one more empty row, the row after the last one: it is the final '//0;' in each rows
+//   value.
+// Not measured: CurrPage.Update(true), a Commit inside the validate, a second part on the host, a part page extension, another
+//   company, a part with its own filter (SetTableView or SetRange on the part).
 // BC versions: 27, 28, 29 by CI
 
+// local object: the host table's field triggers write the part's rows, which is what this file measures.
 table 96220 "LT PVW Head"
 {
     DataClassification = SystemMetadata;
@@ -126,6 +135,7 @@ table 96220 "LT PVW Head"
     }
 }
 
+// local object: the table the part shows; its rows are what the host's triggers write and the part reads.
 table 96221 "LT PVW Line"
 {
     DataClassification = SystemMetadata;
@@ -144,6 +154,7 @@ table 96221 "LT PVW Line"
     }
 }
 
+// local object: the part page: its OnAfterGetRecord and OnAfterGetCurrRecord triggers, its field validate and its action are what the file measures.
 page 96222 "LT PVW Lines"
 {
     PageType = ListPart;
@@ -207,6 +218,7 @@ page 96222 "LT PVW Lines"
     end;
 }
 
+// local object: a Card host whose part is read at the edit.
 page 96223 "LT PVW Card"
 {
     PageType = Card;
@@ -236,6 +248,7 @@ page 96223 "LT PVW Card"
     }
 }
 
+// local object: a Card host whose part is linked on the edited field (SubPageLink).
 page 96224 "LT PVW Link Card"
 {
     PageType = Card;
@@ -260,6 +273,7 @@ page 96224 "LT PVW Link Card"
     }
 }
 
+// local object: a Card host whose part has no link.
 page 96225 "LT PVW Free Card"
 {
     PageType = Card;
@@ -281,6 +295,7 @@ page 96225 "LT PVW Free Card"
     }
 }
 
+// local object: a Document host for the same edit.
 page 96227 "LT PVW Doc"
 {
     PageType = Document;
@@ -305,6 +320,7 @@ page 96227 "LT PVW Doc"
     }
 }
 
+// local object: a ListPlus host for the same edit.
 page 96228 "LT PVW ListPlus"
 {
     PageType = ListPlus;
@@ -329,6 +345,7 @@ page 96228 "LT PVW ListPlus"
     }
 }
 
+// local object: a Card host whose part becomes visible later (Visible = Multi).
 page 96229 "LT PVW Later Card"
 {
     PageType = Card;
