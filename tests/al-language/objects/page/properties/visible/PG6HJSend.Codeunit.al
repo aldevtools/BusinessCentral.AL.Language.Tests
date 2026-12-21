@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-visible-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-types-and-layouts
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 64730 75311 75312, part pages 75313 75314, host pages 75315 75316 75317,; SH Trace (codeunit 53001)
-//   codeunit 75318 (the send codeunit), log codeunit 53001, test codeunit 75320
+// Fixtures used: Probe Observer (codeunit 69160); own tables 75310 75311 75312, part pages 75313 75314, host pages 75315 75316 75317,
+//   codeunit 75318 (the send codeunit), log codeunit 75319, test codeunit 75320
 // Probe (al-runner 7922): the journal shape of a workflow status FactBox. The host's OnOpenPage, OnAfterGetCurrRecord and an action all run
 //   ShowStatus := CurrPage.Status.Page.Fill(Rec."No."); the part control has Editable = false, Enabled = false, ShowFilter = false and
 //   Visible = ShowStatus. The action first calls a codeunit that takes the host's Rec (by value, or by var) and inserts the request row
@@ -21,6 +21,22 @@
 //   end of 'send'), and after Next the part runs OnAfterGetCurrRecord on its empty rows ('st-agcr(0)' at the end of 'next'), for the
 //   temporary part; the stored part (SetRange) gives the BC 27/28 log on 29 too. Guarded with #if BC29PLUS.
 // BC versions: 27, 28, 29
+
+table 75310 "PG6 HJ Doc"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[10]) { DataClassification = SystemMetadata; }
+        field(2; Name; Text[30]) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
 
 table 75311 "PG6 HJ Request"
 {
@@ -77,7 +93,7 @@ page 75313 "PG6 HJ Status Part"
     }
 
     var
-        Log: Codeunit "SH Trace";
+        Log: Codeunit "PG6 HJ Log";
 
     trigger OnOpenPage()
     begin
@@ -139,7 +155,7 @@ page 75314 "PG6 HJ Stored Part"
     }
 
     var
-        Log: Codeunit "SH Trace";
+        Log: Codeunit "PG6 HJ Log";
 
     trigger OnOpenPage()
     begin
@@ -172,7 +188,7 @@ page 75314 "PG6 HJ Stored Part"
 page 75315 "PG6 HJ Worksheet"
 {
     PageType = Worksheet;
-    SourceTable = "PGA HA Doc";
+    SourceTable = "PG6 HJ Doc";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -233,7 +249,7 @@ page 75315 "PG6 HJ Worksheet"
     }
 
     var
-        Log: Codeunit "SH Trace";
+        Log: Codeunit "PG6 HJ Log";
         ShowStatus: Boolean;
 
     local procedure RefreshStatus()
@@ -262,7 +278,7 @@ page 75315 "PG6 HJ Worksheet"
 page 75316 "PG6 HJ List"
 {
     PageType = List;
-    SourceTable = "PGA HA Doc";
+    SourceTable = "PG6 HJ Doc";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -323,7 +339,7 @@ page 75316 "PG6 HJ List"
     }
 
     var
-        Log: Codeunit "SH Trace";
+        Log: Codeunit "PG6 HJ Log";
         ShowStatus: Boolean;
 
     local procedure RefreshStatus()
@@ -352,7 +368,7 @@ page 75316 "PG6 HJ List"
 page 75317 "PG6 HJ Worksheet Stored"
 {
     PageType = Worksheet;
-    SourceTable = "PGA HA Doc";
+    SourceTable = "PG6 HJ Doc";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -400,7 +416,7 @@ page 75317 "PG6 HJ Worksheet Stored"
     }
 
     var
-        Log: Codeunit "SH Trace";
+        Log: Codeunit "PG6 HJ Log";
         ShowStatus: Boolean;
 
     local procedure RefreshStatus()
@@ -428,12 +444,12 @@ page 75317 "PG6 HJ Worksheet Stored"
 
 codeunit 75318 "PG6 HJ Send"
 {
-    procedure SendByValue(Doc: Record "PGA HA Doc")
+    procedure SendByValue(Doc: Record "PG6 HJ Doc")
     begin
         AddRequest(Doc."No.");
     end;
 
-    procedure SendByVar(var Doc: Record "PGA HA Doc")
+    procedure SendByVar(var Doc: Record "PG6 HJ Doc")
     begin
         AddRequest(Doc."No.");
     end;
@@ -441,7 +457,7 @@ codeunit 75318 "PG6 HJ Send"
     local procedure AddRequest(DocNo: Code[10])
     var
         Request: Record "PG6 HJ Request";
-        Log: Codeunit "SH Trace";
+        Log: Codeunit "PG6 HJ Log";
         NextNo: Integer;
     begin
         if Request.FindLast() then
@@ -454,6 +470,32 @@ codeunit 75318 "PG6 HJ Send"
     end;
 }
 
+codeunit 75319 "PG6 HJ Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Reset()
+    begin
+        Entries := '';
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        if Entries <> '' then
+            Entries += ' ';
+        Entries += Line;
+    end;
+
+    procedure Take() Result: Text
+    begin
+        Result := '[' + Entries + ']';
+        Entries := '';
+    end;
+}
+
 codeunit 75320 "PG6 HJ Journal Shape"
 {
     Subtype = Test;
@@ -461,11 +503,11 @@ codeunit 75320 "PG6 HJ Journal Shape"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "SH Trace";
+        Log: Codeunit "PG6 HJ Log";
 
     local procedure Initialize()
     var
-        Doc: Record "PGA HA Doc";
+        Doc: Record "PG6 HJ Doc";
         Request: Record "PG6 HJ Request";
     begin
         Observer.Discard();
@@ -478,31 +520,28 @@ codeunit 75320 "PG6 HJ Journal Shape"
         Doc."No." := 'H2';
         Doc.Insert();
         Log.Reset();
-        Log.SetSeparator(' ', true);
     end;
 
     local procedure Say(Name: Text; PartVisible: Boolean)
     var
         Request: Record "PG6 HJ Request";
     begin
-        Observer.Observe(Name, Format(Request.Count()) + ' ' + Format(PartVisible) + ' ' + '[' + Log.Take() + ']');
+        Observer.Observe(Name, Format(Request.Count()) + ' ' + Format(PartVisible) + ' ' + Log.Take());
     end;
 
     local procedure Say(Name: Text)
     var
         Request: Record "PG6 HJ Request";
     begin
-        Observer.Observe(Name, Format(Request.Count()) + ' ' + '[' + Log.Take() + ']');
+        Observer.Observe(Name, Format(Request.Count()) + ' ' + Log.Take());
     end;
 
     [Test]
     procedure Worksheet_OpenViewGoToRecord_SendByValueThenNextClose()
     var
-        Doc: Record "PGA HA Doc";
+        Doc: Record "PG6 HJ Doc";
         P: TestPage "PG6 HJ Worksheet";
     begin
-        Log.Reset();
-        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenView();
         Say('open', P.Status.Visible());
@@ -534,11 +573,9 @@ codeunit 75320 "PG6 HJ Journal Shape"
     [Test]
     procedure Worksheet_OpenViewGoToRecord_SendByVarThenNextClose()
     var
-        Doc: Record "PGA HA Doc";
+        Doc: Record "PG6 HJ Doc";
         P: TestPage "PG6 HJ Worksheet";
     begin
-        Log.Reset();
-        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenView();
         Say('open', P.Status.Visible());
@@ -570,11 +607,9 @@ codeunit 75320 "PG6 HJ Journal Shape"
     [Test]
     procedure List_OpenViewGoToRecord_SendByValueThenNextClose()
     var
-        Doc: Record "PGA HA Doc";
+        Doc: Record "PG6 HJ Doc";
         P: TestPage "PG6 HJ List";
     begin
-        Log.Reset();
-        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenView();
         Say('open', P.Status.Visible());
@@ -606,11 +641,9 @@ codeunit 75320 "PG6 HJ Journal Shape"
     [Test]
     procedure List_OpenViewGoToRecord_SendByVarThenNextClose()
     var
-        Doc: Record "PGA HA Doc";
+        Doc: Record "PG6 HJ Doc";
         P: TestPage "PG6 HJ List";
     begin
-        Log.Reset();
-        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenView();
         Say('open', P.Status.Visible());
@@ -643,12 +676,10 @@ codeunit 75320 "PG6 HJ Journal Shape"
     [Test]
     procedure Worksheet_RequestBeforeOpen_OpenViewGoToRecordNextClose()
     var
-        Doc: Record "PGA HA Doc";
+        Doc: Record "PG6 HJ Doc";
         Send: Codeunit "PG6 HJ Send";
         P: TestPage "PG6 HJ Worksheet";
     begin
-        Log.Reset();
-        Log.SetSeparator(' ', true);
         Initialize();
         Doc.Get('H1');
         Send.SendByValue(Doc);
@@ -684,11 +715,9 @@ codeunit 75320 "PG6 HJ Journal Shape"
     [Test]
     procedure WorksheetStored_OpenViewGoToRecord_SendByValueThenNextClose()
     var
-        Doc: Record "PGA HA Doc";
+        Doc: Record "PG6 HJ Doc";
         P: TestPage "PG6 HJ Worksheet Stored";
     begin
-        Log.Reset();
-        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenView();
         Say('open', P.Status.Visible());

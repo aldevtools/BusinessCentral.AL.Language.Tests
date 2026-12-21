@@ -175,7 +175,7 @@ codeunit 94393 "LT Y84 Perm Execute"
     local procedure Seed()
     var
         Trig: Record "LT Y84 Trig Tbl";
-        Sub: Record "LT UJ Bg Row";
+        Sub: Record "LT Y84 Sub Tbl";
     begin
         Trig.DeleteAll();
         Sub.DeleteAll();
@@ -209,7 +209,7 @@ codeunit 94393 "LT Y84 Perm Execute"
     local procedure Op(Which: Integer)
     var
         Trig: Record "LT Y84 Trig Tbl";
-        Sub: Record "LT UJ Bg Row";
+        Sub: Record "LT Y84 Sub Tbl";
         OpenPage: TestPage "LT Y84 Trig Open";
         ActPage: TestPage "LT Y84 Trig Action";
         Result: Text;

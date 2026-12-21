@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-gotorecord-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects 90920, 90922 - 90926, 91721 (writer Y1)
+// Fixtures used: Probe Observer (69160); own objects 90920 - 90926 (writer Y1)
 // Probe: written against SaaS BC 29 and the corpus CI matrix; every literal asserted below is what the BC service tier produced.
 // Facts: al-runner issue 6288 (follow-up to 6139). A Worksheet with a ListPart (SubPageLink on Id), OnAfterGetRecord and OnAfterGetCurrRecord.
 //   A tile's OnDrillDown marks the rows with Flag = true (rows 1 and 2 of 1..3), turns MarkedOnly on and calls CurrPage.Update(false).
@@ -15,10 +15,26 @@
 // Source: al-runner issue 6288 (the reporter's repro passed on a real BC 29 container).
 // BC versions: 27, 28, 29
 
+table 90921 "LT Y1 Reapply Detail"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; "Line No."; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; Id, "Line No.") { Clustered = true; }
+    }
+}
+
 page 90924 "LT Y1 Reapply Part"
 {
     PageType = ListPart;
-    SourceTable = "LT Y15 SK Detail";
+    SourceTable = "LT Y1 Reapply Detail";
     InsertAllowed = false;
     DeleteAllowed = false;
     ApplicationArea = All;
@@ -161,7 +177,7 @@ codeunit 90926 "LT Y1 Reapply Tests"
     local procedure SeedRows()
     var
         Row: Record "ALT Shape 12";
-        Detail: Record "LT Y15 SK Detail";
+        Detail: Record "LT Y1 Reapply Detail";
     begin
         ExternalRefresh.Reset();
         Row.DeleteAll();
@@ -174,7 +190,7 @@ codeunit 90926 "LT Y1 Reapply Tests"
     local procedure AddRow(Id: Integer; Flag: Boolean)
     var
         Row: Record "ALT Shape 12";
-        Detail: Record "LT Y15 SK Detail";
+        Detail: Record "LT Y1 Reapply Detail";
     begin
         Row.Init();
         Row.Id := Id;

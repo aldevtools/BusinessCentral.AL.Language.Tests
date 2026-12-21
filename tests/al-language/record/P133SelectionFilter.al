@@ -1,9 +1,42 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-setselectionfilter-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); LT P133 Row (74032) from P133PageTypedHandlers.al; declares log codeunit 53002 and page 74041; SH Trace 2 (codeunit 53002)
+// Fixtures used: Probe Observer (codeunit 69160); LT P133 Row (74032) from P133PageTypedHandlers.al; declares log codeunit 74040 and page 74041
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: CurrPage.SetSelectionFilter / Page.SetSelectionFilter into a record that already has filters (same field, another field, a filter group, marks, a current key): what filters the record ends with, which rows it finds, whether the old filters survive
 // BC versions: 29 (27 and 28 by CI)
+
+codeunit 74040 "LT P133 Sel Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+        ModeValue: Integer;
+
+    procedure Mode(): Integer
+    begin
+        exit(ModeValue);
+    end;
+
+    procedure SetMode(NewMode: Integer)
+    begin
+        ModeValue := NewMode;
+    end;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry + ';';
+    end;
+
+    procedure Take(): Text
+    var
+        Result: Text;
+    begin
+        Result := Entries;
+        Entries := '';
+        exit(Result);
+    end;
+}
 
 page 74041 "LT P133 Sel List"
 {
@@ -35,7 +68,7 @@ page 74041 "LT P133 Sel List"
                 trigger OnAction()
                 var
                     Sel: Record "LT P133 Row";
-                    Log: Codeunit "SH Trace 2";
+                    Log: Codeunit "LT P133 Sel Log";
                     Ids: Text;
                     Group2: Text;
                 begin
@@ -99,7 +132,7 @@ codeunit 74042 "LT P133 Selection Filter"
     local procedure Seed()
     var
         Row: Record "LT P133 Row";
-        Log: Codeunit "SH Trace 2";
+        Log: Codeunit "LT P133 Sel Log";
     begin
         Row.DeleteAll();
         Row.Id := 1;
@@ -120,7 +153,7 @@ codeunit 74042 "LT P133 Selection Filter"
     local procedure SelectRow(Mode: Integer; KeyToSelect: Integer): Text
     var
         Pg: TestPage "LT P133 Sel List";
-        Log: Codeunit "SH Trace 2";
+        Log: Codeunit "LT P133 Sel Log";
     begin
         Log.SetMode(Mode);
         Pg.OpenView();
