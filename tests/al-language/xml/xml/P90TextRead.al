@@ -276,7 +276,7 @@ codeunit 70737 "LT P90 Text Read"
             Observer.Observe(Name + '-node', SerNode(N));
     end;
 
-    local procedure ReadBlob(var Blob: Record "LT P90 Blob"): Text
+    local procedure ReadBlob(var Blob: Record "LT Y71 Blob Row"): Text
     var
         InS: InStream;
         Line: Text;
@@ -2083,7 +2083,7 @@ codeunit 70737 "LT P90 Text Read"
         Observer.Verify();
     end;
 
-    local procedure Prepare(var Blob: Record "LT P90 Blob")
+    local procedure Prepare(var Blob: Record "LT Y71 Blob Row")
     begin
         Blob.DeleteAll();
         Blob.Init();
@@ -2095,7 +2095,7 @@ codeunit 70737 "LT P90 Text Read"
     procedure WriteTo_OutStream_Attached_AndText()
     var
         Observer: Codeunit "Probe Observer";
-        Blob: Record "LT P90 Blob";
+        Blob: Record "LT Y71 Blob Row";
         S: Text;
     begin
         Build(true, 'x');
@@ -2119,7 +2119,7 @@ codeunit 70737 "LT P90 Text Read"
     procedure WriteTo_OutStream_Detached()
     var
         Observer: Codeunit "Probe Observer";
-        Blob: Record "LT P90 Blob";
+        Blob: Record "LT Y71 Blob Row";
     begin
         Build(false, 'x');
         Prepare(Blob);
@@ -2137,7 +2137,7 @@ codeunit 70737 "LT P90 Text Read"
     procedure WriteTo_OutStream_ViaXmlNode_AndDocument()
     var
         Observer: Codeunit "Probe Observer";
-        Blob: Record "LT P90 Blob";
+        Blob: Record "LT Y71 Blob Row";
         N: XmlNode;
     begin
         Build(true, 'x');
@@ -2166,7 +2166,7 @@ codeunit 70737 "LT P90 Text Read"
     procedure WriteTo_OutStream_TwiceIntoSameStream()
     var
         Observer: Codeunit "Probe Observer";
-        Blob: Record "LT P90 Blob";
+        Blob: Record "LT Y71 Blob Row";
     begin
         Build(true, 'x');
         Prepare(Blob);
@@ -2185,7 +2185,7 @@ codeunit 70737 "LT P90 Text Read"
     procedure WriteTo_OutStream_AfterReplaceAndRemove()
     var
         Observer: Codeunit "Probe Observer";
-        Blob: Record "LT P90 Blob";
+        Blob: Record "LT Y71 Blob Row";
     begin
         Build(true, 'x');
         TryReplace(1);

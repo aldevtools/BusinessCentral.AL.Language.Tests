@@ -12,7 +12,7 @@ table 68728 "W2 Glob Row"
         {
             trigger OnValidate()
             var
-                Log: Codeunit "W2 Glob Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('Category.OnValidate(counter_before=' + Format(Counter) + ')');
                 Counter += 10;
@@ -22,7 +22,7 @@ table 68728 "W2 Glob Row"
         {
             trigger OnValidate()
             var
-                Log: Codeunit "W2 Glob Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('Payload.OnValidate(counter_before=' + Format(Counter) + ')');
                 Counter += 1;
@@ -42,7 +42,7 @@ table 68728 "W2 Glob Row"
 
     trigger OnInsert()
     var
-        Log: Codeunit "W2 Glob Log";
+        Log: Codeunit "SH Trace";
     begin
         SeenInsert := 'counter=' + Format(Counter);
         Log.Add('OnInsert(counter=' + Format(Counter) + ')');
@@ -50,7 +50,7 @@ table 68728 "W2 Glob Row"
 
     trigger OnModify()
     var
-        Log: Codeunit "W2 Glob Log";
+        Log: Codeunit "SH Trace";
     begin
         SeenModify := 'counter=' + Format(Counter);
         Log.Add('OnModify(counter=' + Format(Counter) + ')');
@@ -64,28 +64,6 @@ table 68728 "W2 Glob Row"
     procedure GetCounter(): Integer
     begin
         exit(Counter);
-    end;
-}
-
-codeunit 68729 "W2 Glob Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
     end;
 }
 
@@ -235,7 +213,7 @@ codeunit 68731 "W2 Glob Tests"
     local procedure Seed()
     var
         Row: Record "W2 Glob Row";
-        Log: Codeunit "W2 Glob Log";
+        Log: Codeunit "SH Trace";
     begin
         Row.DeleteAll();
         Row."No." := 'A';
@@ -253,10 +231,11 @@ codeunit 68731 "W2 Glob Tests"
     procedure Insert_DraftRowAfterActions_NoValidation()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Glob Log";
+        Log: Codeunit "SH Trace";
         Row: Record "W2 Glob Row";
         Pg: TestPage "W2 Glob Card";
     begin
+        Log.Reset();
         Seed();
         Pg.OpenNew();
         Observer.Observe('open_log', Log.Take());
@@ -281,10 +260,11 @@ codeunit 68731 "W2 Glob Tests"
     procedure Insert_DraftRowNoActions()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Glob Log";
+        Log: Codeunit "SH Trace";
         Row: Record "W2 Glob Row";
         Pg: TestPage "W2 Glob Card";
     begin
+        Log.Reset();
         Seed();
         Pg.OpenNew();
         Log.Take();
@@ -302,10 +282,11 @@ codeunit 68731 "W2 Glob Tests"
     procedure Modify_AfterActionChangedRec_NoModifyCall()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Glob Log";
+        Log: Codeunit "SH Trace";
         Row: Record "W2 Glob Row";
         Pg: TestPage "W2 Glob Card";
     begin
+        Log.Reset();
         Seed();
         Pg.OpenEdit();
         Pg.GoToKey('B');
@@ -331,10 +312,11 @@ codeunit 68731 "W2 Glob Tests"
     procedure Modify_ActionCallsModifyItself()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Glob Log";
+        Log: Codeunit "SH Trace";
         Row: Record "W2 Glob Row";
         Pg: TestPage "W2 Glob Card";
     begin
+        Log.Reset();
         Seed();
         Pg.OpenEdit();
         Pg.GoToKey('B');
@@ -360,10 +342,11 @@ codeunit 68731 "W2 Glob Tests"
     procedure Modify_AfterActionThenMoveToAnotherRow()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Glob Log";
+        Log: Codeunit "SH Trace";
         Row: Record "W2 Glob Row";
         Pg: TestPage "W2 Glob Card";
     begin
+        Log.Reset();
         Seed();
         Pg.OpenEdit();
         Pg.GoToKey('B');
@@ -388,9 +371,10 @@ codeunit 68731 "W2 Glob Tests"
     procedure FilterStamp_OpenNewOnFilteredPage()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Glob Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Glob Filter Card";
     begin
+        Log.Reset();
         Seed();
         Pg.OpenNew();
         Observer.Observe('open_log', Log.Take());
@@ -413,10 +397,11 @@ codeunit 68731 "W2 Glob Tests"
     procedure FilterStamp_ThenFieldValidation()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Glob Log";
+        Log: Codeunit "SH Trace";
         Row: Record "W2 Glob Row";
         Pg: TestPage "W2 Glob Filter Card";
     begin
+        Log.Reset();
         Seed();
         Pg.OpenNew();
         Pg."No.".SetValue('NEW');
@@ -443,10 +428,11 @@ codeunit 68731 "W2 Glob Tests"
     procedure FilterStamp_BumpBeforeAnyValidation_ThenInsert()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Glob Log";
+        Log: Codeunit "SH Trace";
         Row: Record "W2 Glob Row";
         Pg: TestPage "W2 Glob Filter Card";
     begin
+        Log.Reset();
         Seed();
         Pg.OpenNew();
         Log.Take();

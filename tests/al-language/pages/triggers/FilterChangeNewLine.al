@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 72424, page 72425, log codeunit 72426 (SingleInstance, used by test codeunit 72427 only)
+// Fixtures used: Probe Observer (codeunit 69160); own table 72424, page 72425, log codeunit 72426 (SingleInstance, used by test codeunit 72427 only); SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: an editable list opened with OpenNew and with OpenEdit over an empty (filtered) result: Filter.SetFilter then SetValue of a non-key field: the stored row's key, the page triggers that run, Next and First.
 // BC versions: 29 (27 and 28 by CI)
@@ -20,29 +20,6 @@ table 72424 "LT FltNew Row"
     {
         key(PK; Grp, LineNo) { Clustered = true; }
     }
-}
-
-codeunit 72426 "LT FltNew Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Clear()
-    begin
-        Entries := '';
-    end;
-
-    procedure Add(What: Text)
-    begin
-        Entries += What + ';';
-    end;
-
-    procedure Get(): Text
-    begin
-        exit(Entries);
-    end;
 }
 
 page 72425 "LT FltNew List"
@@ -93,7 +70,7 @@ page 72425 "LT FltNew List"
     end;
 
     var
-        Log: Codeunit "LT FltNew Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 72427 "LT FltNew Lands On New Line"
@@ -104,7 +81,7 @@ codeunit 72427 "LT FltNew Lands On New Line"
     local procedure Seed(WithOtherGroup: Boolean)
     var
         R: Record "LT FltNew Row";
-        Log: Codeunit "LT FltNew Log";
+        Log: Codeunit "SH Trace";
     begin
         R.DeleteAll();
         if WithOtherGroup then begin
@@ -139,9 +116,10 @@ codeunit 72427 "LT FltNew Lands On New Line"
     procedure OpenNew_FilterSetFilter_ThenSetValueDescr_StoresRowWithFilterKey()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT FltNew Log";
+        Log: Codeunit "SH Trace";
         TP: TestPage "LT FltNew List";
     begin
+        Log.Reset();
         Seed(false);
         TP.OpenNew();
         Observer.Observe('log_after_open', Log.Get());
@@ -173,9 +151,10 @@ codeunit 72427 "LT FltNew Lands On New Line"
     procedure OpenNew_FilterSetFilter_ThenNext_AndFirst()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT FltNew Log";
+        Log: Codeunit "SH Trace";
         TP: TestPage "LT FltNew List";
     begin
+        Log.Reset();
         Seed(true);
         TP.OpenNew();
         TP.Filter.SetFilter(Grp, 'G1');
@@ -202,9 +181,10 @@ codeunit 72427 "LT FltNew Lands On New Line"
     procedure OpenEdit_EmptyTable_FilterSetFilter_ThenSetValueDescr()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT FltNew Log";
+        Log: Codeunit "SH Trace";
         TP: TestPage "LT FltNew List";
     begin
+        Log.Reset();
         Seed(false);
         TP.OpenEdit();
         Observer.Observe('log_after_open', Log.Get());
@@ -234,9 +214,10 @@ codeunit 72427 "LT FltNew Lands On New Line"
     procedure OpenEdit_FilterToEmptyResult_ThenSetValueDescr_RowExistsInOtherGroup()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT FltNew Log";
+        Log: Codeunit "SH Trace";
         TP: TestPage "LT FltNew List";
     begin
+        Log.Reset();
         Seed(true);
         TP.OpenEdit();
         Observer.Observe('grp_first_row', TP.Grp.Value());
@@ -268,9 +249,10 @@ codeunit 72427 "LT FltNew Lands On New Line"
     procedure OpenEdit_FilterToEmptyResult_ThenSetKeyAndDescr()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT FltNew Log";
+        Log: Codeunit "SH Trace";
         TP: TestPage "LT FltNew List";
     begin
+        Log.Reset();
         Seed(true);
         TP.OpenEdit();
         TP.Filter.SetFilter(Grp, 'G1');
@@ -297,9 +279,10 @@ codeunit 72427 "LT FltNew Lands On New Line"
     procedure OpenEdit_MultiValuedFilter_ThenSetValueDescr()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT FltNew Log";
+        Log: Codeunit "SH Trace";
         TP: TestPage "LT FltNew List";
     begin
+        Log.Reset();
         Seed(true);
         TP.OpenEdit();
         TP.Filter.SetFilter(Grp, 'G1|G2');
@@ -323,9 +306,10 @@ codeunit 72427 "LT FltNew Lands On New Line"
     procedure OpenEdit_FilterOnNonKeyField_ThenSetValueDescr()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT FltNew Log";
+        Log: Codeunit "SH Trace";
         TP: TestPage "LT FltNew List";
     begin
+        Log.Reset();
         Seed(true);
         TP.OpenEdit();
         TP.Filter.SetFilter(Qty, '5');

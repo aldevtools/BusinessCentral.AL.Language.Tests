@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-setselectionfilter-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 95656-95657, pages 95658-95659, SingleInstance log 95660 (used only by test codeunit 95661)
+// Fixtures used: Probe Observer (69160); own tables 95656-95657, pages 95658-95659, SingleInstance log 95660 (used only by test codeunit 95661); SH Trace (codeunit 53001)
 // Probe (al-runner issue 6964): CurrPage.SetSelectionFilter called from OnAfterGetCurrRecord of a ListPart whose SubPageLink
 //   (`"Table ID" = const(..), "No." = field("No.")`) selects no row of a table that has rows for other documents (the shape of Base
 //   Application's "Doc. Attachment List Factbox"). Logged per call: the count and filters of a separate record that receives the selection,
@@ -63,7 +63,7 @@ page 95658 "LT SFL Factbox"
     trigger OnAfterGetCurrRecord()
     var
         Selected: Record "LT SFL Line";
-        Log: Codeunit "LT SFL Log";
+        Log: Codeunit "SH Trace";
     begin
         CurrPage.SetSelectionFilter(Selected);
         Log.Add('rec=' + Format(Rec."Table ID") + '/' + Rec."No." + '/' + Format(Rec."Line No.") +
@@ -95,37 +95,12 @@ page 95659 "LT SFL Card"
     }
 }
 
-codeunit 95660 "LT SFL Log"
-{
-    SingleInstance = true;
-
-    var
-        Lines: Text;
-
-    procedure Reset()
-    begin
-        Lines := '';
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        if Lines <> '' then
-            Lines += ' | ';
-        Lines += Line;
-    end;
-
-    procedure Dump(): Text
-    begin
-        exit(Lines);
-    end;
-}
-
 codeunit 95661 "LT SFL Tests"
 {
     Subtype = Test;
 
     var
-        Log: Codeunit "LT SFL Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Start()
     var
@@ -137,6 +112,7 @@ codeunit 95661 "LT SFL Tests"
         Head."No." := 'A';
         Head.Insert();
         Log.Reset();
+        Log.SetSeparator(' | ', true);
     end;
 
     local procedure AddLine(No: Code[20]; LineNo: Integer)
@@ -155,6 +131,8 @@ codeunit 95661 "LT SFL Tests"
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT SFL Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Start();
         AddLine('B', 1);
         AddLine('B', 2);
@@ -173,6 +151,8 @@ codeunit 95661 "LT SFL Tests"
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT SFL Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Start();
         Card.OpenView();
         Observer.Observe('log', Log.Dump());
@@ -187,6 +167,8 @@ codeunit 95661 "LT SFL Tests"
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT SFL Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Start();
         AddLine('A', 7);
         AddLine('B', 1);

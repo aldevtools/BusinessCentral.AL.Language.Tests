@@ -14,7 +14,7 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 ## Other apps
 
 - Same area in other apps (only what cannot compile in the Cloud app): none.
-- Must-not-compile cases (4, in `tests/must-not-compile/cases/`, listed by `tests/must-not-compile/areas.tsv`): `0787-controladdin-maximumheight-too-large`, `0788-controladdin-maximumwidth-too-large`, `0991-controladdin-unknown-procedure`, `2260-controladdin-procedure-return-value`.
+- Must-not-compile cases (6, in `tests/must-not-compile/cases/`, listed by `tests/must-not-compile/areas.tsv`): `0787-controladdin-maximumheight-too-large`, `0788-controladdin-maximumwidth-too-large`, `0991-controladdin-unknown-procedure`, `2260-controladdin-procedure-return-value`, `4367-controladdin-property-after-event`, `4368-controladdin-property-after-procedure`.
 
 ## Adding a test
 
