@@ -2,6 +2,8 @@
 // Scope: in-scope (Cloud-compatible)
 // BC versions: 27.5, 28.5, 29.0
 // Fixtures used: local Document pages, header and line tables, and a codeunit that looks up the saved header.
+// A delegated lookup checks whether the Document header is stored before scan validation reaches the helper.
+// BC 27.5, 28.5 and 29.0 find the saved header across the part, refresh and marker-read matrix.
 
 codeunit 69839 "PAG Delegated Scan Tests"
 {

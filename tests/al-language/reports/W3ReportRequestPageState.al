@@ -1,28 +1,6 @@
 //sub:report
 // What a request page run keeps: commit of the run (md:217), SaveValues across tests (md:217), the report instance behind the request page (md:222).
 
-codeunit 67731 "W3 RpState Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 // Writes a marker row in the request page, at the start and at the end of the run.
 report 67732 "W3 Commit Rpt"
 {
@@ -112,7 +90,7 @@ report 67733 "W3 SaveVal Rpt"
 
     var
         SvVal: Integer;
-        L: Codeunit "W3 RpState Log";
+        L: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -158,7 +136,7 @@ report 67734 "W3 Inst Rpt"
 
     var
         CtlVal: Text[30];
-        L: Codeunit "W3 RpState Log";
+        L: Codeunit "SH Trace";
 
     procedure CtlValue(): Text
     begin
@@ -177,7 +155,7 @@ codeunit 67735 "W3 RpState Probe"
     TestPermissions = Disabled;
 
     var
-        L: Codeunit "W3 RpState Log";
+        L: Codeunit "SH Trace";
         SetInHandler: Boolean;
 
     local procedure Seed()
@@ -222,6 +200,7 @@ codeunit 67735 "W3 RpState Probe"
         Observer: Codeunit "Probe Observer";
         Parameters: Text;
     begin
+        L.Reset();
         Seed();
         Parameters := Report.RunRequestPage(Report::"W3 Commit Rpt");
         Observer.Observe('markers after RunRequestPage', MarkerIds());
@@ -241,6 +220,7 @@ codeunit 67735 "W3 RpState Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"W3 Commit Rpt");
         Observer.Observe('markers after Run', MarkerIds());
@@ -258,6 +238,7 @@ codeunit 67735 "W3 RpState Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.RunModal(Report::"W3 Commit Rpt");
         Observer.Observe('markers after RunModal', MarkerIds());
@@ -298,6 +279,7 @@ codeunit 67735 "W3 RpState Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"W3 SaveVal Rpt");
         Observer.Observe('log', L.Take());
@@ -311,6 +293,7 @@ codeunit 67735 "W3 RpState Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"W3 SaveVal Rpt");
         Observer.Observe('log', L.Take());
@@ -325,6 +308,7 @@ codeunit 67735 "W3 RpState Probe"
         Observer: Codeunit "Probe Observer";
         Parameters: Text;
     begin
+        L.Reset();
         Seed();
         Parameters := Report.RunRequestPage(Report::"W3 SaveVal Rpt");
         Observer.Observe('returned', Format(Parameters <> ''));
@@ -340,6 +324,7 @@ codeunit 67735 "W3 RpState Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"W3 SaveVal Rpt");
         Observer.Observe('log', L.Take());
@@ -366,6 +351,7 @@ codeunit 67735 "W3 RpState Probe"
         Observer: Codeunit "Probe Observer";
         Rpt: Report "W3 Inst Rpt";
     begin
+        L.Reset();
         Seed();
         SetInHandler := false;
         Rpt.Run();

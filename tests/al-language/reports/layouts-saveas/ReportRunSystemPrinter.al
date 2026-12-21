@@ -1,31 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-runmodal-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own report 74452 and SingleInstance log 74453 (used only by test codeunit 74454)
+// Fixtures used: Probe Observer (69160); own report 74452 and SingleInstance log 74453 (used only by test codeunit 74454); SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: does the call raise (error text start and code) or run like with SystemPrinter false; how many OnPreReport / OnAfterGetRecord / OnPostReport triggers ran; the variable form RunModal after UseRequestPage(false).
 // BC versions: 29 (27 and 28 by CI)
-
-codeunit 74453 "LT RunSP Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 report 74452 "LT RunSP Report"
 {
@@ -56,7 +34,7 @@ report 74452 "LT RunSP Report"
     end;
 
     var
-        Log: Codeunit "LT RunSP Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 74454 "LT RunSP Printer"
@@ -96,8 +74,9 @@ codeunit 74454 "LT RunSP Printer"
     procedure ReportRun_SystemPrinterFalse_Result()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT RunSP Log";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Log.Take();
         Observer.Observe('run_false', Outcome(TryRun(false, false)));
         Observer.Observe('log', Log.Take());
@@ -110,8 +89,9 @@ codeunit 74454 "LT RunSP Printer"
     procedure ReportRun_SystemPrinterTrue_Result()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT RunSP Log";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Log.Take();
         Observer.Observe('run_true', Outcome(TryRun(false, true)));
         Observer.Observe('log', Log.Take());
@@ -124,8 +104,9 @@ codeunit 74454 "LT RunSP Printer"
     procedure ReportRunModal_SystemPrinterFalse_Result()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT RunSP Log";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Log.Take();
         Observer.Observe('runmodal_false', Outcome(TryRunModal(false, false)));
         Observer.Observe('log', Log.Take());
@@ -138,8 +119,9 @@ codeunit 74454 "LT RunSP Printer"
     procedure ReportRunModal_SystemPrinterTrue_Result()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT RunSP Log";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Log.Take();
         Observer.Observe('runmodal_true', Outcome(TryRunModal(false, true)));
         Observer.Observe('log', Log.Take());
@@ -152,8 +134,9 @@ codeunit 74454 "LT RunSP Printer"
     procedure ReportRunModal_VariableForm_Result()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT RunSP Log";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Log.Take();
         Observer.Observe('variable_runmodal', Outcome(TryVariableRunModal()));
         Observer.Observe('log', Log.Take());

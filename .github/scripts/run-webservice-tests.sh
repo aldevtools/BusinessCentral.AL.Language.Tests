@@ -7,18 +7,26 @@
 # (codeunit 130450, then 130454): the session of that call has no client (CurrentClientType is ODataV4).
 #
 # Steps: BC artifacts and images, a fresh stack (keep set from the apps' app.json), AL compiler, symbols, runtime patch,
-# compile (the runner app first), publish, one RunTests call per test app, JUnit out. The same bc-linux scripts as
+# compile (the runner app first), publish, one RunTests call per line of WS_TEST_APPS, JUnit out. The same bc-linux scripts as
 # bc-test-from-source.yml do each step.
 #
 # Environment (required): BCL (bc-linux checkout at the commit bc-leg.yml pins), BC_VERSION, BC_ARTIFACT_URL,
 #   RUNTIME_VERSION, PREPROCESSOR_SYMBOLS, AL_TOOL_VERSION, WS_TEST_APPS (one line per test app: "<dir> <codeunit filter>",
-#   for example "tests/al-language-webservice-probe 97880..97899"; RunTests keeps the codeunits with Subtype = Test),
+#   then optionally the id of the test runner codeunit, 130450 when left out,
+#   for example "tests/al-language-webservice-probe 97880..97899"; RunTests keeps the codeunits with Subtype = Test.
+#   An app may have several lines: it is published once, and each line is a RunTests call of its own, so a call without a
+#   result does not cost the readings of the other lines),
 #   JUNIT_OUT (file to write).
 # Optional: WORK (scratch folder, default ./ws-work), BC_ARTIFACTS_DIR (artifact cache, default $WORK/artifacts),
 #   BC_RUNNER_IMAGE, BC_SQL_IMAGE, COMPOSE_PROJECT_NAME, the port variables of bc-linux's docker-compose.yml
 #   (BC_ODATA_PORT, BC_DEV_PORT, ...), AL_HOME (HOME for the compiler install), WS_KEEP_UP=1 (leave the stack running).
 # The account is bc-linux's default for its throwaway container (BC_SERVER_USERNAME / BC_SERVER_PASSWORD override it).
-# Exit: 0 when every test passed, 1 when a test failed or did not report, 2 and up when a step failed (it says which).
+# A test whose method name ends in _FailsOnPurpose holds a cell that BC fails and that no AL statement can catch (for example
+#   a TestPage open, WsSessionTestPages.al): its failure is BC's answer. The JUnit keeps it as a failure; the exit code does not
+#   count it. A reader test after it in the same codeunit asserts what the test runner recorded for it, so a cell that stops
+#   failing turns the reader red.
+# Exit: 0 when every test passed (or failed on purpose), 1 when a test failed or did not report, 2 and up when a step failed
+#   (it says which).
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 WORK="${WORK:-$PWD/ws-work}"
@@ -38,7 +46,9 @@ APPS=""
 DIRS=("$RUNNER_APP")
 while read -r d f; do
   [ -n "$d" ] || continue
-  if [ -f "$ROOT/$d/app.json" ]; then DIRS+=("$d"); APPS+="$d $f"$'\n'; else echo "skip: $d is not in this commit"; fi
+  if [ ! -f "$ROOT/$d/app.json" ]; then echo "skip: $d is not in this commit"; continue; fi
+  APPS+="$d $f"$'\n'
+  case " ${DIRS[*]} " in *" $d "*) ;; *) DIRS+=("$d") ;; esac
 done <<< "$WS_TEST_APPS"
 
 # 1. artifacts (cached; a partial download starts over) and images
@@ -99,7 +109,7 @@ for d in "${DIRS[@]}"; do
 done
 step publish 0
 
-# 6. one RunTests call per test app (an ODataV4 unbound action: a web-service session), in the demo company
+# 6. one RunTests call per line of WS_TEST_APPS (an ODataV4 unbound action: a web-service session), in the demo company
 ODATA="http://localhost:${BC_ODATA_PORT:-7048}/BC/ODataV4"
 AUTH="${BC_SERVER_USERNAME:-BCRUNNER}:${BC_SERVER_PASSWORD:-Admin123!}"
 curl -s -u "$AUTH" "$ODATA/Company" > "$WORK/companies.json"
@@ -111,31 +121,31 @@ print(urllib.parse.quote(row['Name']))
 PYEOF
 ) || { head -c 600 "$WORK/companies.json"; fail company 9; }
 n=0
-while read -r d filter; do
+while read -r d filter runner; do
   [ -n "$d" ] || continue
   n=$((n + 1)); out="$WORK/runtests-$n.json"
-  body=$(python3 -c 'import json,sys; print(json.dumps({"codeunitFilter": sys.argv[1]}))' "$filter")
+  body=$(python3 -c 'import json,sys; print(json.dumps({"codeunitFilter": sys.argv[1], "testRunnerId": int(sys.argv[2])}))' "$filter" "${runner:-130450}")
   for i in 1 2 3 4 5 6; do
     curl -s -u "$AUTH" -X POST -H 'Content-Type: application/json' -d "$body" "$ODATA/LTWSTestRunner_RunTests?company=$CMPQ" > "$out"
     grep -q '"value"' "$out" && break
-    echo "RunTests for $d, attempt $i: $(head -c 400 "$out")"; sleep 20
+    echo "RunTests for $d $filter, attempt $i: $(head -c 400 "$out")"; sleep 20
   done
-  echo "$d $out" >> "$WORK/runtests.list"
+  echo "$d $out $filter" >> "$WORK/runtests.list"
 done <<< "$APPS"
 step runtests 0
 
 # 7. JUnit (classname "Codeunit <id>", as bc-linux writes it) and the result
 python3 - "$WORK/runtests.list" "$JUNIT_OUT" <<'PYEOF'
 import json, sys, xml.etree.ElementTree as ET
-root = ET.Element('testsuites'); failed = 0; total = 0; broken = []
+root = ET.Element('testsuites'); failed = 0; on_purpose = 0; total = 0; broken = []
 for line in open(sys.argv[1]):
-    app, path = line.split()
+    app, path, codeunits = line.split()
     try:
         tests = json.loads(json.load(open(path))['value'])
     except Exception:
-        broken.append(app); continue
+        broken.append(app + ' ' + codeunits); continue
     if not tests:
-        broken.append(app)
+        broken.append(app + ' ' + codeunits)
     suites = {}
     for t in tests:
         cu = 'Codeunit %s' % t['codeunit']
@@ -145,18 +155,22 @@ for line in open(sys.argv[1]):
         c = ET.SubElement(s, 'testcase', classname=cu, name=t['method'])
         total += 1
         if t['result'] != 'Success':
-            failed += 1
             f = ET.SubElement(c, 'failure', message=t['error'][:2000])
             f.set('type', t['result']); f.text = t['error']
-            print('FAIL %s %s %s: %s' % (cu, t['method'], t['result'], t['error'][:300]))
+            if t['method'].endswith('_FailsOnPurpose'):
+                on_purpose += 1
+                print('FAILS ON PURPOSE %s %s: %s' % (cu, t['method'], t['error'][:300]))
+            else:
+                failed += 1
+                print('FAIL %s %s %s: %s' % (cu, t['method'], t['result'], t['error'][:300]))
     for s in suites.values():
         cases = s.findall('testcase')
         s.set('tests', str(len(cases))); s.set('failures', str(sum(1 for c in cases if c.find('failure') is not None)))
-root.set('tests', str(total)); root.set('failures', str(failed))
+root.set('tests', str(total)); root.set('failures', str(failed + on_purpose))
 ET.ElementTree(root).write(sys.argv[2], encoding='utf-8', xml_declaration=True)
 for app in broken:
     print('NO RESULT for %s (see the RunTests answer in the work folder)' % app)
-print('web-service tests: %d, failed %d, apps without a result %d' % (total, failed, len(broken)))
+print('web-service tests: %d, failed %d, failed on purpose %d, calls without a result %d' % (total, failed, on_purpose, len(broken)))
 sys.exit(1 if failed or broken else 0)
 PYEOF
 rc=$?
