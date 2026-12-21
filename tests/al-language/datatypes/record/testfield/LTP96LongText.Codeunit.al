@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-testfield-method
 // Scope: in-scope
-// Fixtures used: table 70738, enum 70739, codeunit 70740 (P96Objects.al), Probe Observer
+// Fixtures used: table 70738, enum 85420, codeunit 70740 (P96Objects.al), Probe Observer
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: TestField with a value longer than the field, with trailing blanks and with a long value; FieldError with long, empty and special texts
 // BC versions: 29 (27 and 28 by CI)

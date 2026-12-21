@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-enum-assignment-compatibility
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained enums 70190-70194, table 70190, codeunit 70199
+// Fixtures used: Probe Observer (codeunit 69160), self-contained enums 70190-70191, 70193-70194, 69187, table 70190, codeunit 70199
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: P67 enum and option conversion fixtures
 // BC versions: 29 (27 and 28 by CI)
@@ -25,15 +25,6 @@ enum 70191 "LT P67 Dst"
     value(1; Uno) { }
     value(2; Dos) { }
     value(3; Tres) { Caption = 'Tres Cap'; }
-}
-
-enum 70192 "LT P67 Plain"
-{
-    Extensible = true;
-
-    value(0; None) { }
-    value(1; Uno) { }
-    value(2; Dos) { }
 }
 
 enum 70193 "LT P67 Plain2"
@@ -61,7 +52,7 @@ table 70190 "LT P67 Row"
     {
         field(1; Code; Code[20]) { }
         field(2; Kind; Enum "LT P67 Dst") { }
-        field(3; Plain; Enum "LT P67 Plain") { }
+        field(3; Plain; Enum "PX Dst Plain") { }
         field(4; Opt; Option) { OptionMembers = A,B,C,D,E; }
         field(5; InitKind; Enum "LT P67 Dst") { InitValue = Dos; }
         field(6; Info; Text[30]) { }

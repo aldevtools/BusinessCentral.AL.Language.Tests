@@ -28,17 +28,6 @@ table 68053 "W4 Removed Field"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-table 68054 "W4 TF Row"
-{
-    DataClassification = SystemMetadata;
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Flt; TableFilter) { }
-    }
-    keys { key(PK; Id) { Clustered = true; } }
-}
-
 table 68055 "W4 Partial Row"
 {
     DataClassification = SystemMetadata;
@@ -246,8 +235,8 @@ codeunit 68056 "W4 Platform Tests"
     [Test]
     procedure TableFilterField_Format()
     var
-        Row: Record "W4 TF Row";
-        Got: Record "W4 TF Row";
+        Row: Record "TNR Holder";
+        Got: Record "TNR Holder";
         RR: RecordRef;
         Observer: Codeunit "Probe Observer";
     begin
@@ -271,11 +260,11 @@ codeunit 68056 "W4 Platform Tests"
     [Test]
     procedure TableFilterField_SetFromText()
     var
-        Row: Record "W4 TF Row";
+        Row: Record "TNR Holder";
         RR: RecordRef;
         Observer: Codeunit "Probe Observer";
     begin
-        RR.Open(Database::"W4 TF Row");
+        RR.Open(Database::"TNR Holder");
         Observer.Observe('set_where_const', Outcome(TrySetTableFilter(RR, 'WHERE(Id=CONST(1))'), ''));
         ClearLastError();
         Observer.Observe('after_where_const', '[' + Format(RR.Field(2).Value()) + ']');
@@ -553,13 +542,13 @@ codeunit 68056 "W4 Platform Tests"
 
     // ---- writer SI, al-runner issue 5998: Evaluate of a text into a TableFilter field ----
     [TryFunction]
-    local procedure TryEvalTfReturn(var Row: Record "W4 TF Row"; Value: Text; var Ok: Boolean)
+    local procedure TryEvalTfReturn(var Row: Record "TNR Holder"; Value: Text; var Ok: Boolean)
     begin
         Ok := Evaluate(Row.Flt, Value);
     end;
 
     [TryFunction]
-    local procedure TryEvalTfBare(var Row: Record "W4 TF Row"; Value: Text)
+    local procedure TryEvalTfBare(var Row: Record "TNR Holder"; Value: Text)
     begin
         Evaluate(Row.Flt, Value);
     end;
@@ -567,7 +556,7 @@ codeunit 68056 "W4 Platform Tests"
     // Evaluate as a function on a fresh row: 'throws:<text>|<code>' when it raises anyway, else '<return>|[<Format of the field>]|<last error>'.
     local procedure EvalTfForm(Value: Text): Text
     var
-        Row: Record "W4 TF Row";
+        Row: Record "TNR Holder";
         Ok: Boolean;
         Result: Text;
     begin
@@ -583,7 +572,7 @@ codeunit 68056 "W4 Platform Tests"
     // Evaluate as a statement on a fresh row: 'ok:[<Format of the field>]' or 'error:<text>|<code>'.
     local procedure EvalTfBare(Value: Text): Text
     var
-        Row: Record "W4 TF Row";
+        Row: Record "TNR Holder";
         Result: Text;
     begin
         ClearLastError();
@@ -651,7 +640,7 @@ codeunit 68056 "W4 Platform Tests"
 
     local procedure EvalTf9(Value: Text): Text
     var
-        Row: Record "W4 TF Row";
+        Row: Record "TNR Holder";
         Ok: Boolean;
     begin
         Ok := Evaluate(Row.Flt, Value, 9);
@@ -717,9 +706,9 @@ codeunit 68056 "W4 Platform Tests"
     [Test]
     procedure TableFilterEvaluate_StoredValue()
     var
-        Row: Record "W4 TF Row";
-        Got: Record "W4 TF Row";
-        Copy: Record "W4 TF Row";
+        Row: Record "TNR Holder";
+        Got: Record "TNR Holder";
+        Copy: Record "TNR Holder";
         Target: Record "SI TF Target";
         RR: RecordRef;
         Ok: Boolean;
@@ -774,7 +763,7 @@ codeunit 68056 "W4 Platform Tests"
     // or 'throws:<text>|<code>' when it raises anyway.
     local procedure SrEvalTf(Value: Text): Text
     var
-        Row: Record "W4 TF Row";
+        Row: Record "TNR Holder";
         Ok: Boolean;
         Result: Text;
     begin
@@ -927,9 +916,9 @@ codeunit 68056 "W4 Platform Tests"
     [Test]
     procedure TableFilterEvaluate_SrStoredSpaceValue()
     var
-        Row: Record "W4 TF Row";
-        Got: Record "W4 TF Row";
-        Copy: Record "W4 TF Row";
+        Row: Record "TNR Holder";
+        Got: Record "TNR Holder";
+        Copy: Record "TNR Holder";
         Ok: Boolean;
         Observer: Codeunit "Probe Observer";
     begin
