@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-evaluate-joker-string-integer-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); OVM Row (table 75242, OptionVarMemberLists.al); own objects 75247..75249
+// Fixtures used: Probe Observer (codeunit 69160); OVH Row (table 75280, OptionVarMemberLists.al); own objects 75247..75249
 //   (OVM Eval Lib, OVM Eval Subscriber, OVM Memberless Eval Tests)
 // local object: Evaluate into a var Option parameter without members is what is under test.
 // Probe (al-runner issue 7994): Evaluate(Value, Text) where Value is a var Value: Option parameter (no members) and the caller
@@ -384,7 +384,7 @@ codeunit 75249 "OVM Memberless Eval Tests"
     procedure MemberlessVar_EvaluateResult_RecordField()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "OVM Row";
+        Row: Record "OVH Row";
     begin
         Row.Opt := Row.Opt::Third;
         ClearLastError();
@@ -417,7 +417,7 @@ codeunit 75249 "OVM Memberless Eval Tests"
     procedure MemberlessVar_EvaluateStatement_RecordField()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "OVM Row";
+        Row: Record "OVH Row";
     begin
         Row.Opt := Row.Opt::Third;
         EvalStatement(Row.Opt, 'Second');

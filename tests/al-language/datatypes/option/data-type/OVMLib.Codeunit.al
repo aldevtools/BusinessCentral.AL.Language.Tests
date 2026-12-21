@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/option/option-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 75242..75246 (OVM Row, OVM Lib, OVM Publisher, OVM Subscriber,
+// Fixtures used: Probe Observer (codeunit 69160); own objects 75242..75246 (OVH Row, OVM Lib, OVM Publisher, OVM Subscriber,
 //   OVM Member Lists Tests)
 // local object: an Option variable handed to a var parameter whose Option member list differs is what is under test.
 // Probe (al-runner issue 7994 and its follow-up): what a caller's Option variable shows after it was handed to a var parameter
@@ -20,24 +20,8 @@
 //   caller still shows 1. Globals, record fields, array elements, another codeunit, two hops, var arrays, integration event
 //   subscribers, a TryFunction callee and a callee that raises after the assignment all behave like the local caller.
 // BC versions: identical on 27.5, 28.5 and 29.0 (Linux, corpus CI) and on a local Windows BC 29.0 tier.
-table 75242 "OVM Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Opt; Option) { OptionMembers = First,Second,Third; }
-        field(3; OptCap; Option) { OptionMembers = First,Second,Third; OptionCaption = 'One,Two,Three'; }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 // A callee in another codeunit than the caller.
+
 codeunit 75243 "OVM Lib"
 {
     procedure Nop(var Value: Option)
@@ -283,7 +267,7 @@ codeunit 75246 "OVM Member Lists Tests"
     procedure MemberlessVar_CalleeFormat_RecordField()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "OVM Row";
+        Row: Record "OVH Row";
     begin
         Row.Opt := Row.Opt::Second;
         Row.OptCap := Row.OptCap::Second;
@@ -306,7 +290,7 @@ codeunit 75246 "OVM Member Lists Tests"
     procedure MemberlessVar_EmptyBody_RecordField()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "OVM Row";
+        Row: Record "OVH Row";
     begin
         Row.Opt := Row.Opt::Second;
         Row.OptCap := Row.OptCap::Second;

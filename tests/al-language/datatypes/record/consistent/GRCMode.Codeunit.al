@@ -254,14 +254,8 @@ codeunit 75785 "GRC Inner Rec"
     end;
 }
 
-codeunit 75786 "GRC Nothing"
-{
-    trigger OnRun()
-    begin
-    end;
-}
-
 // The preview flow: the run inside a CommitBehavior::Error procedure, then Stop, then Error('').
+
 codeunit 75787 "GRC Outer"
 {
     trigger OnRun()
@@ -397,7 +391,7 @@ codeunit 75788 "GRC Tests"
         Ok := Codeunit.Run(Codeunit::"GRC Inner");
         Observer.Observe('run', Format(Ok));
         Observer.ObserveError('last error');
-        Ok2 := Codeunit.Run(Codeunit::"GRC Nothing");
+        Ok2 := Codeunit.Run(Codeunit::"NTC Plain Codeunit");
         Observer.Observe('second run', Format(Ok2));
         Observer.ObserveError('second last error');
         Observer.Observe('durable rows', DurableRows());

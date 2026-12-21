@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/variant/variant-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), LT VaT Helper (71026), table LT VaT Rec (71027)
+// Fixtures used: Probe Observer (69160), LT VaT Helper (71026), table LT GUB Int Row (71881)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 29 (27 and 28 by CI)
 
@@ -197,7 +197,7 @@ codeunit 71032 "LT VaT Is Objects"
     var
         Observer: Codeunit "Probe Observer";
         Helper: Codeunit "LT VaT Helper";
-        Rec: Record "LT VaT Rec";
+        Rec: Record "LT GUB Int Row";
         RecRef: RecordRef;
         FldRef: FieldRef;
         V: Variant;
@@ -206,7 +206,7 @@ codeunit 71032 "LT VaT Is Objects"
         V := Rec; Observer.Observe('record', Helper.Flags(V));
         RecRef.GetTable(Rec); V := RecRef; Observer.Observe('recordref', Helper.Flags(V));
         FldRef := RecRef.Field(1); V := FldRef; Observer.Observe('fieldref', Helper.Flags(V));
-        asserterror RecRef.Open(Database::"LT VaT Rec"); V := RecRef; Observer.Observe('recordref_open', Helper.Flags(V));
+        asserterror RecRef.Open(Database::"LT GUB Int Row"); V := RecRef; Observer.Observe('recordref_open', Helper.Flags(V));
         Observer.ObserveError('af137');
         Observer.Expect('record', 'Record,');
         Observer.Expect('recordref', 'RecordRef,');

@@ -58,6 +58,24 @@ class Members(unittest.TestCase):
         members, _ = self.run_tree(files, {}, min_folders=3)
         self.assertEqual(members, {})
 
+    def test_planned_chapter_counts_for_a_file_not_moved_yet(self):
+        # both tests still sit in folder a; the plan puts them in two chapters, so the helper is shared
+        files = {'a/Helper.al': 'codeunit 50000 "Helper"\n{\n}\n',
+                 'a/T1.al': 'codeunit 50010 "T1"\n{\n Subtype = Test;\n var H: Codeunit "Helper";\n}\n',
+                 'a/T2.al': 'codeunit 50011 "T2"\n{\n Subtype = Test;\n var H: Codeunit "Helper";\n}\n'}
+        members, _ = self.run_tree(files, {}, min_folders=2)
+        self.assertEqual(members, {})
+        with tempfile.TemporaryDirectory() as d:
+            plan = os.path.join(d, 'planned.tsv')
+            with open(plan, 'w') as f:
+                f.write('# comment\ntests/al-language/a/T1.al\tevents\ntests/al-language/a/T2.al\tlanguage\n')
+            sa.load_planned(plan)
+        try:
+            members, _ = self.run_tree(files, {}, min_folders=2)
+        finally:
+            sa.PLANNED.clear()
+        self.assertEqual(sorted(members), ['Helper'])
+
     def test_cycle_edge_is_reported_not_followed(self):
         members, edges = self.run_tree(
             {'a/Fix.al': 'codeunit 50000 "Fix"\n{\n procedure Go() begin Codeunit.Run(Codeunit::"T1"); end;\n}\n',
@@ -99,6 +117,19 @@ class SplitAndCheck(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(root, 'tests/al-language-support/a/Row.al')))
             self.assertEqual(sa.cmd_check(self.args(root)), 0)
 
+    def test_split_appends_to_a_file_already_in_the_support_app(self):
+        # a later run moves more objects of a file whose first part is already in the support app: append, never overwrite
+        with tempfile.TemporaryDirectory() as root:
+            tree(root, {'a/Mixed.al': 'page 50002 "Card"\n{\n SourceTable = "Row";\n}\n'},
+                 {'S.al': 'codeunit 51000 "S"\n{\n Subtype = Test;\n var C: Page "Card";\n}\n'})
+            put(root, 'tests/al-language-support/app.json', json.dumps({'id': 'y', 'dependencies': []}))
+            put(root, 'tests/al-language-support/a/Mixed.al', 'table 50001 "Row"\n{\n}\n')
+            self.assertEqual(sa.cmd_split(self.args(root)), 0)
+            moved = open(os.path.join(root, 'tests/al-language-support/a/Mixed.al'), encoding='utf-8').read()
+            self.assertIn('table 50001 "Row"', moved)
+            self.assertIn('page 50002 "Card"', moved)
+            self.assertFalse(os.path.exists(os.path.join(root, 'tests/al-language/a/Mixed.al')))
+
     def test_check_reports_an_edge_back_into_al_language(self):
         with tempfile.TemporaryDirectory() as root:
             tree(root, {'a/T1.al': 'codeunit 50010 "T1"\n{\n Subtype = Test;\n}\n'}, {})
@@ -113,6 +144,17 @@ class SplitAndCheck(unittest.TestCase):
             put(root, 'tests/al-language-support/app.json', json.dumps({'id': 'y', 'dependencies': []}))
             put(root, 'tests/al-language-support/H.al', 'codeunit 50000 "Helper2"\n{\n}\n')
             self.assertEqual(sa.cmd_check(self.args(root)), 1)
+
+    def test_check_reports_a_test_that_pins_an_object_to_the_app_of_the_test(self):
+        # a test that asserts "same App Runtime Package ID as a table of this app" must keep the object in this app
+        with tempfile.TemporaryDirectory() as root:
+            tree(root, {'a/T1.al': 'codeunit 50010 "T1"\n{\n Subtype = Test;\n procedure P()\n var A: Record AllObj;\n begin\n'
+                                  '  A.Get(A."Object Type"::Enum, 50000);\n  Assert(A."App Runtime Package ID" = 1);\n end;\n}\n'}, {})
+            put(root, 'tests/al-language-support/app.json', json.dumps({'id': 'y', 'publisher': 'S', 'dependencies': []}))
+            put(root, 'tests/al-language-support/E.al', 'enum 50000 "RX Status"\n{\n value(0; A) {}\n}\n')
+            self.assertEqual(sa.cmd_check(self.args(root)), 1)
+            put(root, sa.IDENTITY_REVIEWED, 'tests/al-language/a/T1.al\tRX Status\treviewed\n')
+            self.assertEqual(sa.cmd_check(self.args(root)), 0)
 
     def test_translated_object_stays(self):
         with tempfile.TemporaryDirectory() as root:
