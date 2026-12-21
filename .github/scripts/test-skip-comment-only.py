@@ -31,9 +31,18 @@ def same(a, b):
 def scanner():
     code = "codeunit 50000 \"X\"\n{\n    procedure P()\n    begin\n        Foo('a');\n    end;\n}\n"
     check('scanner: a line comment added', same(code, code.replace("Foo('a');", "Foo('a'); // note")))
-    check('scanner: a comment line added', same(code, code.replace('    begin\n', '    begin\n        // note\n')))
-    check('scanner: a block comment added over lines', same(code, code.replace('    begin\n', '    begin\n        /* a\n b */\n')))
-    check('scanner: blank lines added and trailing spaces', same(code, code.replace('    begin\n', '\n\n    begin   \n\t\n')))
+    # line numbers are visible to tests (Code Coverage "Line No.", call stacks): every added or removed line is code
+    check('scanner: a comment line added is code (line numbers shift)', not same(code, code.replace('    begin\n', '    begin\n        // note\n')))
+    check('scanner: a comment line removed is code', not same(code.replace('    begin\n', '    begin\n        // note\n'), code))
+    check('scanner: a block comment added over lines is code', not same(code, code.replace('    begin\n', '    begin\n        /* a\n b */\n')))
+    check('scanner: a block comment that changes its number of lines is code', not same('x; /* a\nb */ y;', 'x; /* a\nb\nc */ y;'))
+    check('scanner: a block comment with the same number of lines is equal', same('x; /* a\nb */ y;', 'x; /* c\nd e */ y;'))
+    check('scanner: a blank line added is code', not same(code, code.replace('    begin\n', '\n    begin\n')))
+    check('scanner: a blank line removed is code', not same(code.replace('    begin\n', '\n    begin\n'), code))
+    check('scanner: a comment text changed on its line is equal', same('x;\n// one\ny;', 'x;\n// two and more\ny;'))
+    check('scanner: a comment line turned blank keeps the line', same('x;\n// one\ny;', 'x;\n\ny;'))
+    check('scanner: trailing blanks of a line are ignored', same(code, code.replace('    begin\n', '    begin   \n')))
+    check('scanner: a block comment on one line added', same(code, code.replace('Foo();', 'Foo(); /* n */')))
     check('scanner: a comment changed', same(code.replace('begin', 'begin // one'), code.replace('begin', 'begin // two')))
     check('scanner: code changed is code', not same(code, code.replace("'a'", "'b'")))
     check('scanner: a token added is code', not same(code, code.replace("Foo('a');", "Foo('a'); Bar();")))
@@ -78,12 +87,13 @@ class Fake:
     """GitHub, as the script sees it. files: {(sha, path): bytes}. runs: {sha: [run]}. jobs: {run id: {name: conclusion}}."""
 
     def __init__(self, **kw):
-        self.pr_data = dict(head_sha=HEAD, head_ref='topic', head_repo='o/r', base_ref='master', labels=[])
+        self.pr_data = dict(head_sha=HEAD, head_ref='topic', head_repo='o/r', number=5, base_ref='master', labels=[])
         self.pr_data.update(kw.pop('pr', {}))
         self.required = kw.pop('required', BC + ['Object IDs must be unique and in range', 'Coverage facts must not shrink'])
         self.commits = kw.pop('commits', [OLD, PREV, HEAD])
         self.runs = kw.pop('runs', {PREV: [self.run(1, PREV)]})
         self.jobs = kw.pop('jobs', {1: {n: 'success' for n in BC}})
+        self.skipped = kw.pop('skipped', set())  # ids of runs whose step SKIP_MARK succeeded
         self.compares = kw.pop('compares', {})
         self.files = kw.pop('files', {})
         self.fail = kw.pop('fail', None)
@@ -117,6 +127,10 @@ class Fake:
     def run_jobs(self, run_id):
         self._guard('jobs')
         return self.jobs.get(run_id, {})
+
+    def run_skipped(self, run_id):
+        self._guard('jobs')
+        return run_id in self.skipped
 
     def compare(self, a, b):
         self._guard('compare')
@@ -208,6 +222,41 @@ def decisions():
     api = Fake(compares=cmp_([('x.md', 'modified')]), required=BC[:2], jobs={1: {n: 'success' for n in BC[:2]}})
     check('the required list decides which checks must be green', decide(api)[0])
 
+    # every `BC ` job of the earlier run counts, not only the required ones
+    legs = {n: 'success' for n in BC}
+    extra = {'BC Install Session 29.0 / test': 'success', 'BC WebService 29.0': 'success', 'BC HttpsUrls 28.5 / shard 1 of 1 / test': 'success'}
+    inner = {'BC 29.0 / slim_check': 'skipped', 'BC 29.0 / drop_slim_results': 'skipped', 'BC 29.0 / slim shard ${{ matrix.shard.n }}': 'skipped',
+             'BC GetUrl Bounds 29.0 / base_plan': 'skipped'}
+    api = Fake(compares=cmp_([('x.md', 'modified')]), jobs={1: {**legs, **extra, **inner}})
+    check('all legs green, the slim jobs of a leg skipped: skip', decide(api)[0], decide(api)[1])
+    for name in extra:
+        for state in ('failure', 'cancelled', 'skipped', None):
+            api = Fake(compares=cmp_([('x.md', 'modified')]), jobs={1: {**legs, **extra, name: state}})
+            check('a not required leg job %s is %s: run' % (name, state), not decide(api)[0])
+    api = Fake(compares=cmp_([('x.md', 'modified')]), jobs={1: {**legs, **extra, 'BC 29.0 / slim_check': 'failure'}})
+    check('a red inner job of a leg: run', not decide(api)[0])
+    api = Fake(compares=cmp_([('x.md', 'modified')]), jobs={1: {**legs, **extra, 'BC 29.0 / slim_check': None}})
+    check('an unfinished inner job of a leg: run', not decide(api)[0])
+
+    # a run that skipped its legs counts only when the head it relied on was tested
+    mid = 'm' * 40
+    def chain(first_ok, mid_skipped=True):
+        cm = {(PREV, HEAD): cmp_([('x.md', 'modified')])[(PREV, HEAD)],
+              (OLD, PREV): {'status': 'ahead', 'total_commits': 1, 'commits': [{'sha': PREV, 'parents': [{'sha': OLD}]}], 'files': []}}
+        return Fake(compares=cm, commits=[OLD, PREV, HEAD], runs={PREV: [Fake.run(1, PREV)], OLD: [Fake.run(2, OLD)]},
+                    jobs={1: legs, 2: legs if first_ok else {**legs, 'BC 29.0 / test': 'failure'}}, skipped={1} if mid_skipped else set())
+    skip, why = decide(chain(True))
+    check('chain: the earlier run skipped, its reference head tested: skip', skip, why)
+    skip, why = decide(chain(False))
+    check('chain: the earlier run skipped, its reference head red: run', not skip, why)
+    api = chain(True)
+    api.runs = {PREV: [Fake.run(1, PREV)]}
+    check('chain: the earlier run skipped, its reference head has no run: run', not decide(api)[0])
+    check('chain: the earlier run really ran (no skip mark), its reference head red: skip', decide(chain(False, mid_skipped=False))[0])
+    loop = chain(True)
+    loop.skipped = {1, 2}
+    check('chain: a skipped run back to the first head, which also skipped: run', not decide(loop)[0], decide(loop))
+
     # history
     merge = [{'sha': 'm' * 40, 'parents': [{'sha': PREV}, {'sha': 'z' * 40}]}, {'sha': HEAD, 'parents': [{'sha': 'm' * 40}]}]
     api = Fake(compares=cmp_([('x.md', 'modified')], commits=merge))
@@ -276,6 +325,7 @@ def workflow():
     check('ci.yml: the step skip uses no secret', 'secrets.' not in body, body)
     check('ci.yml: the step skip reads the planned shards', 'steps.shards.outputs.shards' in body, body)
     i = lambda s: ci.index(s)
+    check('ci.yml: a step marks the skipped run', 'name: ' + sk.SKIP_MARK in ci and "steps.skip.outputs.skip == 'true'" in ci)
     check('ci.yml: the order is shards, skip, base', i('- id: shards') < i('- id: skip') < i('- id: base'))
     check('ci.yml: the job output shards prefers the emptied plan',
           re.search(r"shards: \$\{\{ steps\.skip\.outputs\.shards \|\| steps\.shards\.outputs\.shards \|\| '\{\}' \}\}", ci) is not None)

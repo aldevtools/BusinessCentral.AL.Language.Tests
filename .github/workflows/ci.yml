@@ -307,7 +307,7 @@ jobs:
       # boundaries in .github/ci-shards.json). [] for a leg: nothing in its app is affected (any subset run), the leg
       # reports success without starting BC. {} (the step failed): each leg runs its codeunit_range as one shard.
       shards: ${{ steps.skip.outputs.shards || steps.shards.outputs.shards || '{}' }}
-      # 'true' when the push changes only comments, blank lines or .md files since an earlier head of this pull request whose BC
+      # 'true' when the push changes only comment text or .md files since an earlier head of this pull request whose BC
       # checks were green (step skip): every leg then has no shard. The web-service job reads it too.
       skip_tests: ${{ steps.skip.outputs.skip }}
       # The seed files of the slim al-language app of a pull request (base64 JSON), or '' for the full app (.github/scripts/slim-app.py).
@@ -505,7 +505,7 @@ jobs:
             --file .github/ci-shards.json --event "$EVENT" --selection "$RUNNER_TEMP/selection.json" --github
 
       # A push that changes only comments (CONTRIBUTING.md, "Push that changes only comments"): when an earlier head of this pull request
-      # has every required BC check green and this head differs from it in comments, blank lines and .md files only
+      # has every BC job green and this head differs from it in comment text and .md files only
       # (.github/scripts/skip-comment-only.py; any doubt, any API error: the tests run), every leg gets no shard, as a leg
       # with nothing affected, and reports success without starting BC. The cheap checks are other jobs and always run.
       # The step reads the API with the read-only token, so a pull request from a fork works. The summary says why.
@@ -519,6 +519,11 @@ jobs:
         run: |
           python3 .github/scripts/skip-comment-only.py decide --repo "$GITHUB_REPOSITORY" --pr ${{ github.event.pull_request.number }} \
             --head ${{ github.event.pull_request.head.sha }} --checkout-head "$(git rev-parse HEAD^2)" --shards "$SHARDS" --github
+
+      # The mark a later push reads through the jobs API (skip-comment-only.py, SKIP_MARK): this run did not test; the head it relied on did.
+      - name: The BC legs were skipped (comment-only push)
+        if: ${{ steps.skip.outputs.skip == 'true' }}
+        run: echo "The BC legs of this run reported success without starting BC (step skip)."
 
       # Publish once: the versions that need the base database (a leg that uses it has a shard to run), and the apps the base
       # publishes. No base in a pull request with a slim app: its legs publish the slim app themselves. A failed step leaves no

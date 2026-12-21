@@ -9,11 +9,14 @@ skipped when ALL of these hold; any doubt, any API error and any unreadable file
   1. The pull request has no label `full-run` and is not the corpus bump (head branch al-runtime-rs-staging).
   2. An earlier head of the SAME pull request (one of its commits, found through the API, never through a commit
      message) has a run of ci.yml for the event pull_request, from the same head repository and branch, in which every
-     required BC check of the base branch ruleset (the names that start with `BC `) is a job with the conclusion success.
+     required BC check of the base branch ruleset and every other job whose name starts with `BC ` (all legs, also the not
+     required ones and the web-service leg) has the conclusion success (bc_jobs_green). If that run skipped its legs by this
+     rule, its own reference head must have been tested in the same way.
   3. The earlier head is an ancestor of this head, and no commit in between is a merge (master merged into the branch
      brings code that the green run did not test), and the API lists every commit and every file of the comparison.
   4. Every file that differs is either a `.md` file, or a `.al` file that exists on both sides and has the same text once
-     comments and blank lines are removed (`normalize`, byte for byte, trailing blanks of a line excepted). A file that
+     every comment blanked in place (`normalize`, byte for byte, trailing blanks of a line excepted). Line numbers are
+     visible to tests (Code Coverage "Line No.", call stacks), so an added or removed line, also a comment or blank line, is code. A file that
      was added, deleted, renamed or copied, and any other file type (app.json, yml, py, xlf, rdlc, txt, tsv), is code.
 
 `normalize` is a real scanner of AL: `//` and `/* */` outside text literals ('..' with '' as the escape) and outside
@@ -22,7 +25,8 @@ are kept, so that changing them is a code change: a comment on a preprocessor li
 and a comment that a script of this repository reads as data (DIRECTIVES below). No leg reads one of them, but the
 tests of the cheap checks run on every head anyway, and a wrong skip would merge an untested change.
 
-The earlier green run may itself have skipped its legs by this rule. That chain holds: comment-only equality is transitive.
+The earlier green run may itself have skipped its legs by this rule (its step SKIP_MARK succeeded). Then it counts only when its own
+reference head was tested, up to MAX_CHAIN steps back.
 Master that moved without a merge into the branch is not a reason to run: a pull request is never tested again after master moves
 unless it is pushed with code (the merge train tests the merge).
 
@@ -47,6 +51,8 @@ FULL_RUN_LABEL = 'full-run'
 BUMP_BRANCH = 'al-runtime-rs-staging'
 WORKFLOW = 'ci.yml'
 MAX_CANDIDATES = 12  # earlier heads looked at, newest first
+MAX_CHAIN = 4  # skipped runs followed back to a run that tested
+SKIP_MARK = 'The BC legs were skipped (comment-only push)'  # step of job prepare in ci.yml, runs only when the step skip skipped
 MAX_FILES = 100  # more differing files than this: run (the API lists at most 300)
 API_FILE_LIMIT = 300
 API_COMMIT_LIMIT = 250
@@ -59,8 +65,10 @@ class ApiError(Exception):
 # ------------------------------------------------------------------------------------------------------------- the scanner
 
 def normalize(text):
-    """The text without comments and blank lines, or None when the scanner does not understand it.
-    A comment becomes one space (a comment still separates two tokens); a line loses its trailing blanks."""
+    """The text with every comment blanked in place, or None when the scanner does not understand it.
+    Line numbers are visible to tests (Code Coverage "Line No.", "line N" in call stacks), so every newline stays and a
+    blank line is kept: an added or removed line, a comment too, makes the text differ. A comment becomes one space
+    (it still separates two tokens), a block comment keeps its newlines; a line loses its trailing blanks."""
     out = []
     i, n = 0, len(text)
     preprocessor = False  # the current line starts with '#'
@@ -111,13 +119,15 @@ def normalize(text):
             if j < 0:
                 return None
             comment = text[i:j + 2]
-            out.append(comment if preprocessor or DIRECTIVES.search(comment) else ' ')
+            out.append(comment if preprocessor or DIRECTIVES.search(comment) else ' ' + '\n' * comment.count('\n'))
+            if '\n' in comment:
+                preprocessor = False
             i = j + 2
         else:
             out.append(c)
             i += 1
     lines = ''.join(out).split('\n')
-    return '\n'.join(l.rstrip(' \t') for l in lines if l.strip())
+    return '\n'.join(l.rstrip(' \t') for l in lines)
 
 
 def comment_only_difference(old, new):
@@ -153,7 +163,7 @@ class Api:
     def pull(self, n):
         d = self._json('repos/%s/pulls/%d' % (self.repo, n))
         return {'head_sha': d['head']['sha'], 'head_ref': d['head']['ref'], 'head_repo': (d['head']['repo'] or {}).get('full_name', ''),
-                'base_ref': d['base']['ref'], 'labels': [l['name'] for l in d['labels']]}
+                'base_ref': d['base']['ref'], 'number': n, 'labels': [l['name'] for l in d['labels']]}
 
     def required_checks(self, base_ref):
         return self._lines('repos/%s/rules/branches/%s' % (self.repo, urllib.parse.quote(base_ref, safe='')),
@@ -169,6 +179,11 @@ class Api:
         """{job name: conclusion} of the latest attempt."""
         jobs = self._lines('repos/%s/actions/runs/%d/jobs?filter=latest&per_page=100' % (self.repo, run_id), '.jobs[] | {name, conclusion}')
         return {j['name']: j['conclusion'] for j in jobs}
+
+    def run_skipped(self, run_id):
+        """True when the run skipped its legs by this script: its step SKIP_MARK succeeded."""
+        steps = self._lines('repos/%s/actions/runs/%d/jobs?filter=latest&per_page=100' % (self.repo, run_id), '.jobs[] | .steps[]? | {name, conclusion}')
+        return any(x['name'] == SKIP_MARK and x['conclusion'] == 'success' for x in steps)
 
     def compare(self, a, b):
         return self._json('repos/%s/compare/%s...%s?per_page=%d' % (self.repo, a, b, API_FILE_LIMIT))
@@ -187,19 +202,51 @@ def short(sha):
     return sha[:7]
 
 
-def green_run(api, sha, required, pr):
-    """The newest run of ci.yml for this pull request at `sha` in which every required BC check succeeded, or None."""
+def bc_jobs_green(jobs, required):
+    """True when every required check and every job of the run that starts with `BC ` ended in success. The jobs a
+    reusable workflow has inside a leg (`BC 29.0 / slim_check`, `/ drop_slim_results`, `/ slim shard ...`; a name with
+    ' / ' that does not end in ' / test') are skipped in every green run, so there `skipped` counts as green. A red, cancelled,
+    unfinished or missing job, and a skipped leg (a name without ' / ' or ending in ' / test'), does not."""
+    if not all(jobs.get(name) == 'success' for name in required):
+        return False
+    for name, conclusion in jobs.items():
+        if not name.startswith('BC ') or conclusion == 'success':
+            continue
+        inner = ' / ' in name and not name.endswith(' / test')
+        if not (inner and conclusion == 'skipped'):
+            return False
+    return True
+
+
+def green_run(api, sha, required, pr, depth=0):
+    """The newest run of ci.yml for this pull request at `sha` that tested it, or None: every `BC ` job of it is green
+    (bc_jobs_green), and when this step itself skipped its legs (the step SKIP_MARK), the head it relied on was tested too (`tested_by`)."""
     runs = [r for r in api.workflow_runs(sha) if r.get('event') == 'pull_request' and r.get('head_sha') == sha
             and r.get('head_branch') == pr['head_ref'] and (r.get('head_repository') or {}).get('full_name') == pr['head_repo']]
     for r in sorted(runs, key=lambda r: r.get('created_at', ''), reverse=True):
-        jobs = api.run_jobs(r['id'])
-        if all(jobs.get(name) == 'success' for name in required):
-            return r
+        if not bc_jobs_green(api.run_jobs(r['id']), required):
+            continue
+        if api.run_skipped(r['id']) and (depth >= MAX_CHAIN or tested_by(api, sha, required, pr, depth + 1) is None):
+            continue
+        return r
+    return None
+
+
+def tested_by(api, head, required, pr, depth):
+    """(earlier head, run) that really tested `head` through a chain of comment-only pushes, or None. Reads the pull request
+    commits the way _decide does, so a skipped run counts as tested only when its own reference head was."""
+    commits = api.pr_commits(pr['number'])
+    if head not in commits:
+        return None
+    for sha in commits[:commits.index(head)][::-1][:MAX_CANDIDATES]:
+        run = green_run(api, sha, required, pr, depth)
+        if run is not None and only_comments(api, sha, head)[0]:
+            return sha, run
     return None
 
 
 def only_comments(api, earlier, head):
-    """(True, [paths]) when `head` differs from `earlier` in comments, blank lines and .md files only, else (False, why)."""
+    """(True, [paths]) when `head` differs from `earlier` in comment text and .md files only, else (False, why)."""
     cmp_ = api.compare(earlier, head)
     if cmp_.get('status') != 'ahead':
         return False, 'the earlier head %s is not an ancestor of the head (compare: %s)' % (short(earlier), cmp_.get('status'))
@@ -265,12 +312,12 @@ def _decide(api, n, head, checkout_head):
             continue
         ok, detail = only_comments(api, sha, head)
         if ok:
-            return True, ('Tests skipped: head %s differs from %s only in comments, blank lines or .md files (%d file%s); every required BC check '
+            return True, ('Tests skipped: head %s differs from %s only in comment text or .md files (%d file%s); every BC job '
                           'of that head is green in run %s (%s).' % (short(head), short(sha), len(detail), '' if len(detail) == 1 else 's',
                                                                        run['id'], run['html_url']))
         why.append('%s: %s' % (short(sha), detail))
     if not why:
-        return False, 'Tests run: none of the last %d earlier heads has a run with every required BC check green' % len(earlier)
+        return False, 'Tests run: none of the last %d earlier heads has a run with every BC job green' % len(earlier)
     return False, 'Tests run: ' + '; '.join(why[:3])
 
 
