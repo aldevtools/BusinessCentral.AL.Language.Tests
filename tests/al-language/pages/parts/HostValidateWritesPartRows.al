@@ -33,14 +33,10 @@
 //   F  A validate on a part field: the part page's Group Code field validates by writing the Group Code of the head's other lines
 //     (ModifyAll); the Card host, part read first, then Card.Lines."Group Code".SetValue('F1').
 //   E and F read the part row, every row of the part, and the stored lines (no trigger log).
-// E and F: predicted; maintainer reports BC agrees (part shows the new value). Otherwise PREDICTED, not measured yet: the part shows the
-//   stored rows after each write (P1 to P5, P9, D1, D2, L1, V1), the old row where nothing it
-//   shows was written (P6, P7), and the rows of the new link in P8. Only the part value of P1, P2 and V1 was read on a BC 28.4 (the issue's
-//   repro: NEW2).
-// OBSERVE state: ten cells (the eight that failed in the earlier run, plus E and F) end with Observer.Finish(), which fails on purpose and
-//   shows every observation, because the earlier run showed two gaps in the predictions: the part's OnAfterGetRecord and
-//   OnAfterGetCurrRecord run during the host's SetValue, and a part's rows loop ends with one more empty row. The Expect lines stay
-//   as the old predictions until the readings replace them.
+// Readings, the same on 27.5, 28.5 and 29.0: in every cell the part shows the stored rows after the host's write (P1 to P5, P9, D1, D2, L1, V1,
+//   E and F), the old row where nothing it shows was written (P6, P7), and the rows of the new link in P8. Two more readings: the part's
+//   OnAfterGetRecord and OnAfterGetCurrRecord run during the host's SetValue (setvalue log: the rows the write touched, then the current row;
+//   empty where nothing was written), and a part's rows loop (First, Next) ends with one more empty row, read as '//0;'.
 // BC versions: 27, 28, 29 by CI
 
 table 96220 "LT PVW Head"
@@ -452,7 +448,7 @@ codeunit 96226 "LT PVW Part Rows Tests"
         Observer.Observe('stored', Stored());
     end;
 
-    // CLAIM: after the host's OnValidate runs ModifyAll over the part's rows, the part shows NEW2 on its row (predicted; BC 28.4 read NEW2).
+    // CLAIM: after the host's OnValidate runs ModifyAll over the part's rows, the part shows NEW2 on its row.
     [Test]
     procedure PartRows_ModifyAll_PartReadFirst()
     var
@@ -463,15 +459,15 @@ codeunit 96226 "LT PVW Part Rows Tests"
         Card."Group Code".SetValue('NEW2');
         ObserveAfter(Card);
         Observer.Expect('before', 'B/OLD2/2');
-        Observer.Expect('setvalue log', '');
+        Observer.Expect('setvalue log', 'agr B;agr D;agr B;agr B;agcr B;');
         Observer.Expect('part', 'B/NEW2/2');
         Observer.Expect('read log', '');
-        Observer.Expect('rows', 'B/NEW2/2;D/NEW2/3;');
+        Observer.Expect('rows', 'B/NEW2/2;D/NEW2/3;//0;');
         Observer.Expect('stored', 'H1/B/OLD1/1;H1/E/NEW2/5;H2/B/NEW2/2;H2/D/NEW2/3;');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
-    // CLAIM: the same edit with no part read before it: the part shows NEW2 (predicted; BC 28.4 read NEW2).
+    // CLAIM: the same edit with no part read before it: the part shows NEW2.
     [Test]
     procedure PartRows_ModifyAll_NoReadBefore()
     var
@@ -481,15 +477,15 @@ codeunit 96226 "LT PVW Part Rows Tests"
         OpenOnH2(Card, false);
         Card."Group Code".SetValue('NEW2');
         ObserveAfter(Card);
-        Observer.Expect('setvalue log', '');
+        Observer.Expect('setvalue log', 'agr B;agr D;agr B;agr B;agcr B;');
         Observer.Expect('part', 'B/NEW2/2');
         Observer.Expect('read log', '');
-        Observer.Expect('rows', 'B/NEW2/2;D/NEW2/3;');
+        Observer.Expect('rows', 'B/NEW2/2;D/NEW2/3;//0;');
         Observer.Expect('stored', 'H1/B/OLD1/1;H1/E/NEW2/5;H2/B/NEW2/2;H2/D/NEW2/3;');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
-    // CLAIM: after a Modify of the part's row in the host's OnValidate, the part shows the new Qty 7 (predicted).
+    // CLAIM: after a Modify of the part's row in the host's OnValidate, the part shows the new Qty 7.
     [Test]
     procedure PartRows_ModifyOneRow()
     var
@@ -500,15 +496,15 @@ codeunit 96226 "LT PVW Part Rows Tests"
         Card."Qty One".SetValue(7);
         ObserveAfter(Card);
         Observer.Expect('before', 'B/OLD2/2');
-        Observer.Expect('setvalue log', '');
+        Observer.Expect('setvalue log', 'agr B;agcr B;');
         Observer.Expect('part', 'B/OLD2/7');
         Observer.Expect('read log', '');
-        Observer.Expect('rows', 'B/OLD2/7;D/OLD2/3;');
+        Observer.Expect('rows', 'B/OLD2/7;D/OLD2/3;//0;');
         Observer.Expect('stored', 'H1/B/OLD1/1;H1/E/NEW2/5;H2/B/OLD2/7;H2/D/OLD2/3;');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
-    // CLAIM: after an Insert of H2/C in the host's OnValidate, the part stays on B and lists C (predicted).
+    // CLAIM: after an Insert of H2/C in the host's OnValidate, the part stays on B and lists C.
     [Test]
     procedure PartRows_InsertRow()
     var
@@ -519,15 +515,15 @@ codeunit 96226 "LT PVW Part Rows Tests"
         Card."Add Line".SetValue(true);
         ObserveAfter(Card);
         Observer.Expect('before', 'B/OLD2/2');
-        Observer.Expect('setvalue log', '');
+        Observer.Expect('setvalue log', 'agr C;agr C;agcr C;');
         Observer.Expect('part', 'B/OLD2/2');
         Observer.Expect('read log', '');
-        Observer.Expect('rows', 'B/OLD2/2;C/OLD2/9;D/OLD2/3;');
+        Observer.Expect('rows', 'B/OLD2/2;D/OLD2/3;C/OLD2/9;//0;');
         Observer.Expect('stored', 'H1/B/OLD1/1;H1/E/NEW2/5;H2/B/OLD2/2;H2/C/OLD2/9;H2/D/OLD2/3;');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
-    // CLAIM: after a Delete of the part's row B in the host's OnValidate, the part shows D (predicted).
+    // CLAIM: after a Delete of the part's row B in the host's OnValidate, the part shows D.
     [Test]
     procedure PartRows_DeleteShownRow()
     var
@@ -538,15 +534,15 @@ codeunit 96226 "LT PVW Part Rows Tests"
         Card."Drop Line".SetValue(true);
         ObserveAfter(Card);
         Observer.Expect('before', 'B/OLD2/2');
-        Observer.Expect('setvalue log', '');
+        Observer.Expect('setvalue log', 'agr D;agr D;agcr D;');
         Observer.Expect('part', 'D/OLD2/3');
         Observer.Expect('read log', '');
-        Observer.Expect('rows', 'D/OLD2/3;');
+        Observer.Expect('rows', 'D/OLD2/3;//0;');
         Observer.Expect('stored', 'H1/B/OLD1/1;H1/E/NEW2/5;H2/D/OLD2/3;');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
-    // CLAIM: control: a ModifyAll over the other head's lines leaves the part on B/OLD2/2 (predicted).
+    // CLAIM: control: a ModifyAll over the other head's lines leaves the part on B/OLD2/2.
     [Test]
     procedure PartRows_OtherHeadRows_Control()
     var
@@ -557,15 +553,15 @@ codeunit 96226 "LT PVW Part Rows Tests"
         Card."Other Code".SetValue('X1');
         ObserveAfter(Card);
         Observer.Expect('before', 'B/OLD2/2');
-        Observer.Expect('setvalue log', '');
+        Observer.Expect('setvalue log', 'agr B;agr D;agr B;agr B;agcr B;');
         Observer.Expect('part', 'B/OLD2/2');
         Observer.Expect('read log', '');
-        Observer.Expect('rows', 'B/OLD2/2;D/OLD2/3;');
+        Observer.Expect('rows', 'B/OLD2/2;D/OLD2/3;//0;');
         Observer.Expect('stored', 'H1/B/X1/1;H1/E/X1/5;H2/B/OLD2/2;H2/D/OLD2/3;');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
-    // CLAIM: control: an OnValidate that writes no line leaves the part on B/OLD2/2 (predicted).
+    // CLAIM: control: an OnValidate that writes no line leaves the part on B/OLD2/2.
     [Test]
     procedure PartRows_NoLineWrite_Control()
     var
@@ -579,12 +575,12 @@ codeunit 96226 "LT PVW Part Rows Tests"
         Observer.Expect('setvalue log', '');
         Observer.Expect('part', 'B/OLD2/2');
         Observer.Expect('read log', '');
-        Observer.Expect('rows', 'B/OLD2/2;D/OLD2/3;');
+        Observer.Expect('rows', 'B/OLD2/2;D/OLD2/3;//0;');
         Observer.Expect('stored', 'H1/B/OLD1/1;H1/E/NEW2/5;H2/B/OLD2/2;H2/D/OLD2/3;');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
-    // CLAIM: a part linked on the edited field shows the rows of the new link value: H1/E, the only line of group NEW2 (predicted).
+    // CLAIM: a part linked on the edited field shows the rows of the new link value: H1/E, the only line of group NEW2.
     [Test]
     procedure PartRows_LinkedOnEditedField()
     var
@@ -606,11 +602,11 @@ codeunit 96226 "LT PVW Part Rows Tests"
         Card.Close();
         Observer.Expect('before', 'B/OLD2/2');
         Observer.Expect('part', 'E/NEW2/5');
-        Observer.Expect('rows', 'E/NEW2/5;');
-        Observer.Finish();
+        Observer.Expect('rows', 'E/NEW2/5;//0;');
+        Observer.Verify();
     end;
 
-    // CLAIM: a part with no link, on its first row H1/B, shows ALL after the host's ModifyAll over every line (predicted).
+    // CLAIM: a part with no link, on its first row H1/B, shows ALL after the host's ModifyAll over every line.
     [Test]
     procedure PartRows_UnlinkedPart_ModifyAll()
     var
@@ -630,8 +626,7 @@ codeunit 96226 "LT PVW Part Rows Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: E, control: the part's own action sets the Group Code of the row the part shows; the part shows ACT (predicted;
-    // maintainer reports BC agrees).
+    // CLAIM: E, control: the part's own action sets the Group Code of the row the part shows; the part shows ACT.
     [Test]
     procedure PartRows_PartAction_Control()
     var
@@ -651,13 +646,13 @@ codeunit 96226 "LT PVW Part Rows Tests"
         Observer.Observe('stored', Stored());
         Observer.Expect('before', 'B/OLD2/2');
         Observer.Expect('part', 'B/ACT/2');
-        Observer.Expect('rows', 'B/ACT/2;D/OLD2/3;');
+        Observer.Expect('rows', 'B/ACT/2;D/OLD2/3;//0;');
         Observer.Expect('stored', 'H1/B/OLD1/1;H1/E/NEW2/5;H2/B/ACT/2;H2/D/OLD2/3;');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     // CLAIM: F, control: a validate on the part's Group Code field writes the sibling rows; the part shows F1 on its row and on
-    // the sibling (predicted; maintainer reports BC agrees).
+    // the sibling.
     [Test]
     procedure PartRows_PartFieldValidateWritesSiblings_Control()
     var
@@ -677,12 +672,12 @@ codeunit 96226 "LT PVW Part Rows Tests"
         Observer.Observe('stored', Stored());
         Observer.Expect('before', 'B/OLD2/2');
         Observer.Expect('part', 'B/F1/2');
-        Observer.Expect('rows', 'B/F1/2;D/F1/3;');
+        Observer.Expect('rows', 'B/F1/2;D/F1/3;//0;');
         Observer.Expect('stored', 'H1/B/OLD1/1;H1/E/NEW2/5;H2/B/F1/2;H2/D/F1/3;');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
-    // CLAIM: on a Document host, after the P1 edit, the part shows NEW2 on its row (predicted).
+    // CLAIM: on a Document host, after the P1 edit, the part shows NEW2 on its row.
     [Test]
     procedure PartRows_DocumentHost_PartReadFirst()
     var
@@ -700,7 +695,7 @@ codeunit 96226 "LT PVW Part Rows Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: on a Document host with no part read before the edit, the part shows NEW2 (predicted).
+    // CLAIM: on a Document host with no part read before the edit, the part shows NEW2.
     [Test]
     procedure PartRows_DocumentHost_NoReadBefore()
     var
@@ -716,7 +711,7 @@ codeunit 96226 "LT PVW Part Rows Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: on a ListPlus host, after the P1 edit, the part shows NEW2 on its row (predicted).
+    // CLAIM: on a ListPlus host, after the P1 edit, the part shows NEW2 on its row.
     [Test]
     procedure PartRows_ListPlusHost_PartReadFirst()
     var
@@ -734,8 +729,7 @@ codeunit 96226 "LT PVW Part Rows Tests"
         Observer.Verify();
     end;
 
-    // CLAIM: a part made visible later (drilldown, CurrPage.Update(false)) and read before the P1 edit shows NEW2 after it (predicted; the
-    // issue's D shape read NEW2 on BC 28.4).
+    // CLAIM: a part made visible later (drilldown, CurrPage.Update(false)) and read before the P1 edit shows NEW2 after it.
     [Test]
     procedure PartRows_LaterVisiblePart_PartReadFirst()
     var
