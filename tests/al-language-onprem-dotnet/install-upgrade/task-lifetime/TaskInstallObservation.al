@@ -13,6 +13,7 @@ table 99467 "INST Task Observation"
         field(6; Cancelled; Boolean) { }
         field(7; ExistsAtEnd; Boolean) { }
         field(8; RowExisted; Boolean) { }
+        field(9; RowExistsAtEnd; Boolean) { }
     }
     keys { key(PK; Scope, Scenario) { Clustered = true; } }
 }

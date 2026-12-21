@@ -50,6 +50,7 @@ codeunit 99468 "INST Task Capture"
         Observation.RowExisted := Task.Get(TaskId);
         if ScenarioName = 'CANCEL-INSTALL' then
             Observation.Cancelled := TaskScheduler.CancelTask(TaskId);
+        Observation.RowExistsAtEnd := Task.Get(TaskId);
         Observation.ExistsAtEnd := TaskScheduler.TaskExists(TaskId);
         if Observation.Insert(false) then;
     end;

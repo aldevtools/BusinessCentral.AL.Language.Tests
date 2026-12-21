@@ -1,5 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/methods-auto/taskscheduler/taskscheduler-data-type
-// Scope: install completion -> new test session, for per-company/per-database creation.
+// Scope: in-scope, but ONLY for a Target = OnPrem app (DotNet).
+// These observations come from the corpus CI container with its task scheduler disabled.
+// Windows BC confirmation is pending. TaskExists and Scheduled Task.Get are measured separately.
 // Matrix per context: implicit/explicit company, retained not-ready, future-ready,
 // cancellation before install end, later commit, later rollback of cancellation, later cancellation.
 // All task IDs are fixture-owned; no Scheduled Task DeleteAll or unrelated task cancellation.
@@ -16,6 +18,7 @@ codeunit 99469 "INST Task Lifetime Tests"
 
     [Test]
     procedure InstallCompany_ImplicitCompany_SurvivesNewSession()
+    // CLAIM: For per-company installation, the implicit-company task retains its company and readiness in a new session.
     begin
         Initialize();
         CheckRetained(CopyStr(CompanyName(), 1, 30), 'IMPLICIT');
@@ -23,6 +26,7 @@ codeunit 99469 "INST Task Lifetime Tests"
 
     [Test]
     procedure InstallCompany_ExplicitCompany_SurvivesNewSession()
+    // CLAIM: For per-company installation, the explicit-company task retains its company and readiness in a new session.
     begin
         Initialize();
         CheckRetained(CopyStr(CompanyName(), 1, 30), 'EXPLICIT');
@@ -30,6 +34,7 @@ codeunit 99469 "INST Task Lifetime Tests"
 
     [Test]
     procedure InstallCompany_FutureReady_SurvivesNewSession()
+    // CLAIM: For per-company installation, a ready task retains its future schedule in a new session.
     begin
         Initialize();
         CheckFuture(CopyStr(CompanyName(), 1, 30), 'FUTURE');
@@ -37,6 +42,7 @@ codeunit 99469 "INST Task Lifetime Tests"
 
     [Test]
     procedure InstallCompany_CancelledDuringInstall_StaysAbsent()
+    // CLAIM: For per-company installation, cancellation removes the task row immediately and it stays absent in a new session.
     begin
         Initialize();
         CheckCancelled(CopyStr(CompanyName(), 1, 30), 'CANCEL-INSTALL');
@@ -44,6 +50,7 @@ codeunit 99469 "INST Task Lifetime Tests"
 
     [Test]
     procedure InstallCompany_RetainedTask_SurvivesLaterCommit()
+    // CLAIM: For per-company installation, the installed task survives a later commit.
     begin
         Initialize();
         CheckCommit(CopyStr(CompanyName(), 1, 30), 'COMMIT-LATER');
@@ -51,6 +58,7 @@ codeunit 99469 "INST Task Lifetime Tests"
 
     [Test]
     procedure InstallCompany_CancelRolledBack_RestoresInstalledTask()
+    // CLAIM: For per-company installation, rolling back a later cancellation restores the installed task.
     begin
         Initialize();
         CheckRollback(CopyStr(CompanyName(), 1, 30), 'ROLLBACK-LATER');
@@ -58,6 +66,7 @@ codeunit 99469 "INST Task Lifetime Tests"
 
     [Test]
     procedure InstallCompany_CancelInNewSession_RemovesInstalledTask()
+    // CLAIM: For per-company installation, a new session can cancel the installed task and remove its row.
     begin
         Initialize();
         CheckCancelLater(CopyStr(CompanyName(), 1, 30), 'CANCEL-LATER');
@@ -65,6 +74,7 @@ codeunit 99469 "INST Task Lifetime Tests"
 
     [Test]
     procedure InstallDatabase_ImplicitCompany_SurvivesNewSession()
+    // CLAIM: For per-database installation, the implicit-company task retains its company and readiness in a new session.
     begin
         Initialize();
         CheckRetained('<database>', 'IMPLICIT');
@@ -72,6 +82,7 @@ codeunit 99469 "INST Task Lifetime Tests"
 
     [Test]
     procedure InstallDatabase_ExplicitCompany_SurvivesNewSession()
+    // CLAIM: For per-database installation, the explicit-company task retains its company and readiness in a new session.
     begin
         Initialize();
         CheckRetained('<database>', 'EXPLICIT');
@@ -79,6 +90,7 @@ codeunit 99469 "INST Task Lifetime Tests"
 
     [Test]
     procedure InstallDatabase_FutureReady_SurvivesNewSession()
+    // CLAIM: For per-database installation, a ready task retains its future schedule in a new session.
     begin
         Initialize();
         CheckFuture('<database>', 'FUTURE');
@@ -86,6 +98,7 @@ codeunit 99469 "INST Task Lifetime Tests"
 
     [Test]
     procedure InstallDatabase_CancelledDuringInstall_StaysAbsent()
+    // CLAIM: For per-database installation, cancellation removes the task row immediately and it stays absent in a new session.
     begin
         Initialize();
         CheckCancelled('<database>', 'CANCEL-INSTALL');
@@ -93,6 +106,7 @@ codeunit 99469 "INST Task Lifetime Tests"
 
     [Test]
     procedure InstallDatabase_RetainedTask_SurvivesLaterCommit()
+    // CLAIM: For per-database installation, the installed task survives a later commit.
     begin
         Initialize();
         CheckCommit('<database>', 'COMMIT-LATER');
@@ -100,6 +114,7 @@ codeunit 99469 "INST Task Lifetime Tests"
 
     [Test]
     procedure InstallDatabase_CancelRolledBack_RestoresInstalledTask()
+    // CLAIM: For per-database installation, rolling back a later cancellation restores the installed task.
     begin
         Initialize();
         CheckRollback('<database>', 'ROLLBACK-LATER');
@@ -107,6 +122,7 @@ codeunit 99469 "INST Task Lifetime Tests"
 
     [Test]
     procedure InstallDatabase_CancelInNewSession_RemovesInstalledTask()
+    // CLAIM: For per-database installation, a new session can cancel the installed task and remove its row.
     begin
         Initialize();
         CheckCancelLater('<database>', 'CANCEL-LATER');
@@ -117,7 +133,12 @@ codeunit 99469 "INST Task Lifetime Tests"
         Assert.IsTrue(Observation.Get(ScopeName, ScenarioName), 'The install observation must exist');
         Assert.IsFalse(IsNullGuid(Observation.TaskId), 'CreateTask must return a nonempty ID');
         Assert.IsTrue(Observation.RowExisted, 'The scheduled row is visible inside installation');
-        Assert.IsFalse(Observation.Existed, 'TaskExists does not see the task inside installation');
+        Assert.IsFalse(Observation.Existed, 'TaskExists answers false inside installation after creation');
+        Assert.IsFalse(Observation.ExistsAtEnd, 'TaskExists answers false inside installation at the end of the scenario');
+        if ScenarioName = 'CANCEL-INSTALL' then
+            Assert.IsFalse(Observation.RowExistsAtEnd, 'CancelTask removes the Scheduled Task row inside installation')
+        else
+            Assert.IsTrue(Observation.RowExistsAtEnd, 'The Scheduled Task row remains visible until the end of the scenario');
     end;
 
     local procedure CheckRetained(ScopeName: Text[30]; ScenarioName: Code[20])
@@ -126,7 +147,6 @@ codeunit 99469 "INST Task Lifetime Tests"
         Task: Record "Scheduled Task";
     begin
         Installed(ScopeName, ScenarioName, Observation);
-        Assert.IsFalse(Observation.ExistsAtEnd, 'TaskExists still answers false at the end of installation');
         Assert.IsTrue(Task.Get(Observation.TaskId), 'The new session must see its scheduled row');
         Assert.IsTrue(TaskScheduler.TaskExists(Observation.TaskId), 'The new session must see the installed task');
         Assert.AreEqual(Codeunit::"INST Task Target", Task."Run Codeunit", 'The task target');
@@ -153,7 +173,6 @@ codeunit 99469 "INST Task Lifetime Tests"
     begin
         Installed(ScopeName, ScenarioName, Observation);
         Assert.IsTrue(Observation.Cancelled, 'The creator cancelled its existing task');
-        Assert.IsFalse(Observation.ExistsAtEnd, 'Cancellation removed the task in the creator session');
         Assert.IsFalse(TaskScheduler.TaskExists(Observation.TaskId), 'The cancelled task stays absent');
         Assert.IsFalse(Task.Get(Observation.TaskId), 'The cancelled row stays absent');
     end;
