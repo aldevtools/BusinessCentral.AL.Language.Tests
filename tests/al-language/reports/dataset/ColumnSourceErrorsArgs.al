@@ -2,7 +2,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-saveas-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160)
-// local object: the table 64000, enum 64001, codeunit 64002, reports 64003-64014 and the test codeunit 64022 of this file.
+// local object: the table 64000, enum 64001, codeunit 64002, reports 92679-92690 and the test codeunit 64022 of this file.
 // Probe (al-runner issues 6924 and 10990, a partner suite): follow-up of ColumnSourceErrors.al and ColumnSourceErrorsMore.al.
 //   Those measured an error raised INSIDE the called procedure of a column source. This file measures where else the error can
 //   come from in a column whose source is a call, each step on its own (Report.SaveAs as Xml, in a TryFunction as a statement
@@ -231,7 +231,7 @@ codeunit 64002 "RPT ColErr Arg Meth"
     end;
 }
 
-report 64003 "RPT ColErr Arg Report"
+report 92679 "RPT ColErr Arg Report"
 {
     UseRequestPage = false;
 
@@ -331,7 +331,7 @@ report 64003 "RPT ColErr Arg Report"
     end;
 }
 
-report 64004 "RPT ColErr Arg Cu"
+report 92680 "RPT ColErr Arg Cu"
 {
     UseRequestPage = false;
 
@@ -352,7 +352,7 @@ report 64004 "RPT ColErr Arg Cu"
         Meth: Codeunit "RPT ColErr Arg Meth";
 }
 
-report 64005 "RPT ColErr Arg Rec"
+report 92681 "RPT ColErr Arg Rec"
 {
     UseRequestPage = false;
 
@@ -373,7 +373,7 @@ report 64005 "RPT ColErr Arg Rec"
         Tbl: Record "RPT ColErr Arg Row";
 }
 
-report 64006 "RPT ColErr Info Report"
+report 92682 "RPT ColErr Info Report"
 {
     UseRequestPage = false;
 
@@ -469,7 +469,7 @@ report 64006 "RPT ColErr Info Report"
     end;
 }
 
-report 64007 "RPT ColErr Info Cu"
+report 92683 "RPT ColErr Info Cu"
 {
     UseRequestPage = false;
 
@@ -486,7 +486,7 @@ report 64007 "RPT ColErr Info Cu"
         Meth: Codeunit "RPT ColErr Arg Meth";
 }
 
-report 64008 "RPT ColErr Info Rec"
+report 92684 "RPT ColErr Info Rec"
 {
     UseRequestPage = false;
 
@@ -503,7 +503,7 @@ report 64008 "RPT ColErr Info Rec"
         Tbl: Record "RPT ColErr Arg Row";
 }
 
-report 64009 "RPT ColErr NoArgs Report Paren"
+report 92685 "RPT ColErr NoArgs Report Paren"
 {
     UseRequestPage = false;
 
@@ -599,7 +599,7 @@ report 64009 "RPT ColErr NoArgs Report Paren"
     end;
 }
 
-report 64010 "RPT ColErr NoArgs Report Bare"
+report 92686 "RPT ColErr NoArgs Report Bare"
 {
     UseRequestPage = false;
 
@@ -695,7 +695,7 @@ report 64010 "RPT ColErr NoArgs Report Bare"
     end;
 }
 
-report 64011 "RPT ColErr NoArgs Cu Paren"
+report 92687 "RPT ColErr NoArgs Cu Paren"
 {
     UseRequestPage = false;
 
@@ -712,7 +712,7 @@ report 64011 "RPT ColErr NoArgs Cu Paren"
         Meth: Codeunit "RPT ColErr Arg Meth";
 }
 
-report 64012 "RPT ColErr NoArgs Cu Bare"
+report 92688 "RPT ColErr NoArgs Cu Bare"
 {
     UseRequestPage = false;
 
@@ -729,7 +729,7 @@ report 64012 "RPT ColErr NoArgs Cu Bare"
         Meth: Codeunit "RPT ColErr Arg Meth";
 }
 
-report 64013 "RPT ColErr NoArgs Rec Paren"
+report 92689 "RPT ColErr NoArgs Rec Paren"
 {
     UseRequestPage = false;
 
@@ -746,7 +746,7 @@ report 64013 "RPT ColErr NoArgs Rec Paren"
         Tbl: Record "RPT ColErr Arg Row";
 }
 
-report 64014 "RPT ColErr NoArgs Rec Bare"
+report 92690 "RPT ColErr NoArgs Rec Bare"
 {
     UseRequestPage = false;
 

@@ -3,7 +3,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160), table RPT ColErr Row (82740) and codeunit RPT ColErr Meth2 (82746) of ColumnSourceErrors.al and ColumnSourceErrorsMore.al,
 //   reports RPT ColErr NoLayout (82751), RPT ColErr Cu Var (82744), RPT ColErr Layout (82748), RPT ColErr Direct (82742), RPT ColErr Via Table (82743)
-// local object: the reports 64030-64042, the report extensions 64031-64041 and the test codeunit 64090 of this file
+// local object: the reports 92691-92697, the report extensions 64031-64041 and the test codeunit 64090 of this file
 //   (the report layouts RceColErrF*.rdlc are written by the AL compiler when missing).
 // Probe (al-runtime issues 6924 and 10990, a partner suite): follow-up of ColumnSourceErrors.al and ColumnSourceErrorsMore.al, which
 //   measured an error raised while a dataset column source is evaluated only as Xml or Pdf, for a report with an RDLC layout or no
@@ -34,7 +34,7 @@
 //     the frame of the test procedure. The frames of the column source and of the procedures it called are not in it.
 // BC versions: 27-29
 
-report 64030 "RPT ColErr F NoLay Trig"
+report 92691 "RPT ColErr F NoLay Trig"
 {
     UseRequestPage = false;
 
@@ -64,7 +64,7 @@ reportextension 64031 "RPT ColErr F NoLay Trig Ext" extends "RPT ColErr F NoLay 
     }
 }
 
-report 64032 "RPT ColErr F NoLay Col"
+report 92692 "RPT ColErr F NoLay Col"
 {
     UseRequestPage = false;
 
@@ -91,7 +91,7 @@ reportextension 64033 "RPT ColErr F NoLay Col Ext" extends "RPT ColErr F NoLay C
         Meth: Codeunit "RPT ColErr Meth2";
 }
 
-report 64034 "RPT ColErr F NoLay Lay"
+report 92693 "RPT ColErr F NoLay Lay"
 {
     UseRequestPage = false;
 
@@ -120,7 +120,7 @@ reportextension 64035 "RPT ColErr F NoLay Lay Ext" extends "RPT ColErr F NoLay L
     }
 }
 
-report 64036 "RPT ColErr F Rdlc Trig"
+report 92694 "RPT ColErr F Rdlc Trig"
 {
     RDLCLayout = './_fixtures/layouts/RceColErrF2.rdlc';
     UseRequestPage = false;
@@ -151,7 +151,7 @@ reportextension 64037 "RPT ColErr F Rdlc Trig Ext" extends "RPT ColErr F Rdlc Tr
     }
 }
 
-report 64038 "RPT ColErr F Rdlc Col"
+report 92695 "RPT ColErr F Rdlc Col"
 {
     RDLCLayout = './_fixtures/layouts/RceColErrF3.rdlc';
     UseRequestPage = false;
@@ -179,7 +179,7 @@ reportextension 64039 "RPT ColErr F Rdlc Col Ext" extends "RPT ColErr F Rdlc Col
         Meth: Codeunit "RPT ColErr Meth2";
 }
 
-report 64040 "RPT ColErr F Rdlc Lay"
+report 92696 "RPT ColErr F Rdlc Lay"
 {
     RDLCLayout = './_fixtures/layouts/RceColErrF4.rdlc';
     UseRequestPage = false;
@@ -209,7 +209,7 @@ reportextension 64041 "RPT ColErr F Rdlc Lay Ext" extends "RPT ColErr F Rdlc Lay
     }
 }
 
-report 64042 "RPT ColErr F ProcOnly"
+report 92697 "RPT ColErr F ProcOnly"
 {
     ProcessingOnly = true;
     UseRequestPage = false;
@@ -617,11 +617,11 @@ codeunit 64090 "RPT ColErr Fmt Tests"
     begin
         Both(Report::"RPT ColErr F NoLay Trig", ReportFormat::Pdf);
         Observer.Expect('stmt|try', 'No');
-        Observer.Expect('stmt|text', 'Report 64030 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('stmt|text', 'Report 92691 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('stmt|code', 'ReportNoLayout');
         Observer.Expect('stmt|output', 'No');
         Observer.Expect('bool|try', 'Yes');
-        Observer.Expect('bool|text', 'Report 64030 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('bool|text', 'Report 92691 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('bool|code', 'ReportNoLayout');
         Observer.Expect('bool|output', 'No');
         Observer.Expect('bool|ok', 'No');
@@ -634,11 +634,11 @@ codeunit 64090 "RPT ColErr Fmt Tests"
     begin
         Both(Report::"RPT ColErr F NoLay Trig", ReportFormat::Excel);
         Observer.Expect('stmt|try', 'No');
-        Observer.Expect('stmt|text', 'Report 64030 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('stmt|text', 'Report 92691 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('stmt|code', 'ReportNoLayout');
         Observer.Expect('stmt|output', 'No');
         Observer.Expect('bool|try', 'Yes');
-        Observer.Expect('bool|text', 'Report 64030 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('bool|text', 'Report 92691 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('bool|code', 'ReportNoLayout');
         Observer.Expect('bool|output', 'No');
         Observer.Expect('bool|ok', 'No');
@@ -651,11 +651,11 @@ codeunit 64090 "RPT ColErr Fmt Tests"
     begin
         Both(Report::"RPT ColErr F NoLay Trig", ReportFormat::Word);
         Observer.Expect('stmt|try', 'No');
-        Observer.Expect('stmt|text', 'Report 64030 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('stmt|text', 'Report 92691 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('stmt|code', 'ReportNoLayout');
         Observer.Expect('stmt|output', 'No');
         Observer.Expect('bool|try', 'Yes');
-        Observer.Expect('bool|text', 'Report 64030 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('bool|text', 'Report 92691 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('bool|code', 'ReportNoLayout');
         Observer.Expect('bool|output', 'No');
         Observer.Expect('bool|ok', 'No');
@@ -668,11 +668,11 @@ codeunit 64090 "RPT ColErr Fmt Tests"
     begin
         Both(Report::"RPT ColErr F NoLay Trig", ReportFormat::Html);
         Observer.Expect('stmt|try', 'No');
-        Observer.Expect('stmt|text', 'Report 64030 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('stmt|text', 'Report 92691 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('stmt|code', 'ReportNoLayout');
         Observer.Expect('stmt|output', 'No');
         Observer.Expect('bool|try', 'Yes');
-        Observer.Expect('bool|text', 'Report 64030 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('bool|text', 'Report 92691 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('bool|code', 'ReportNoLayout');
         Observer.Expect('bool|output', 'No');
         Observer.Expect('bool|ok', 'No');
@@ -702,11 +702,11 @@ codeunit 64090 "RPT ColErr Fmt Tests"
     begin
         Both(Report::"RPT ColErr F NoLay Col", ReportFormat::Pdf);
         Observer.Expect('stmt|try', 'No');
-        Observer.Expect('stmt|text', 'Report 64032 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('stmt|text', 'Report 92692 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('stmt|code', 'ReportNoLayout');
         Observer.Expect('stmt|output', 'No');
         Observer.Expect('bool|try', 'Yes');
-        Observer.Expect('bool|text', 'Report 64032 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('bool|text', 'Report 92692 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('bool|code', 'ReportNoLayout');
         Observer.Expect('bool|output', 'No');
         Observer.Expect('bool|ok', 'No');
@@ -719,11 +719,11 @@ codeunit 64090 "RPT ColErr Fmt Tests"
     begin
         Both(Report::"RPT ColErr F NoLay Col", ReportFormat::Excel);
         Observer.Expect('stmt|try', 'No');
-        Observer.Expect('stmt|text', 'Report 64032 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('stmt|text', 'Report 92692 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('stmt|code', 'ReportNoLayout');
         Observer.Expect('stmt|output', 'No');
         Observer.Expect('bool|try', 'Yes');
-        Observer.Expect('bool|text', 'Report 64032 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('bool|text', 'Report 92692 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('bool|code', 'ReportNoLayout');
         Observer.Expect('bool|output', 'No');
         Observer.Expect('bool|ok', 'No');
@@ -736,11 +736,11 @@ codeunit 64090 "RPT ColErr Fmt Tests"
     begin
         Both(Report::"RPT ColErr F NoLay Col", ReportFormat::Word);
         Observer.Expect('stmt|try', 'No');
-        Observer.Expect('stmt|text', 'Report 64032 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('stmt|text', 'Report 92692 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('stmt|code', 'ReportNoLayout');
         Observer.Expect('stmt|output', 'No');
         Observer.Expect('bool|try', 'Yes');
-        Observer.Expect('bool|text', 'Report 64032 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('bool|text', 'Report 92692 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('bool|code', 'ReportNoLayout');
         Observer.Expect('bool|output', 'No');
         Observer.Expect('bool|ok', 'No');
@@ -753,11 +753,11 @@ codeunit 64090 "RPT ColErr Fmt Tests"
     begin
         Both(Report::"RPT ColErr F NoLay Col", ReportFormat::Html);
         Observer.Expect('stmt|try', 'No');
-        Observer.Expect('stmt|text', 'Report 64032 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('stmt|text', 'Report 92692 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('stmt|code', 'ReportNoLayout');
         Observer.Expect('stmt|output', 'No');
         Observer.Expect('bool|try', 'Yes');
-        Observer.Expect('bool|text', 'Report 64032 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('bool|text', 'Report 92692 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('bool|code', 'ReportNoLayout');
         Observer.Expect('bool|output', 'No');
         Observer.Expect('bool|ok', 'No');
@@ -1110,11 +1110,11 @@ codeunit 64090 "RPT ColErr Fmt Tests"
     begin
         Both(Report::"RPT ColErr F ProcOnly", ReportFormat::Xml);
         Observer.Expect('stmt|try', 'No');
-        Observer.Expect('stmt|text', 'Report 64042 is a processing-only report. Output cannot be rendered and saved to a file.');
+        Observer.Expect('stmt|text', 'Report 92697 is a processing-only report. Output cannot be rendered and saved to a file.');
         Observer.Expect('stmt|code', 'ReportProcessingOnly');
         Observer.Expect('stmt|output', 'No');
         Observer.Expect('bool|try', 'Yes');
-        Observer.Expect('bool|text', 'Report 64042 is a processing-only report. Output cannot be rendered and saved to a file.');
+        Observer.Expect('bool|text', 'Report 92697 is a processing-only report. Output cannot be rendered and saved to a file.');
         Observer.Expect('bool|code', 'ReportProcessingOnly');
         Observer.Expect('bool|output', 'No');
         Observer.Expect('bool|ok', 'No');
@@ -1127,11 +1127,11 @@ codeunit 64090 "RPT ColErr Fmt Tests"
     begin
         Both(Report::"RPT ColErr F ProcOnly", ReportFormat::Pdf);
         Observer.Expect('stmt|try', 'No');
-        Observer.Expect('stmt|text', 'Report 64042 is a processing-only report. Output cannot be rendered and saved to a file.');
+        Observer.Expect('stmt|text', 'Report 92697 is a processing-only report. Output cannot be rendered and saved to a file.');
         Observer.Expect('stmt|code', 'ReportProcessingOnly');
         Observer.Expect('stmt|output', 'No');
         Observer.Expect('bool|try', 'Yes');
-        Observer.Expect('bool|text', 'Report 64042 is a processing-only report. Output cannot be rendered and saved to a file.');
+        Observer.Expect('bool|text', 'Report 92697 is a processing-only report. Output cannot be rendered and saved to a file.');
         Observer.Expect('bool|code', 'ReportProcessingOnly');
         Observer.Expect('bool|output', 'No');
         Observer.Expect('bool|ok', 'No');
@@ -1144,11 +1144,11 @@ codeunit 64090 "RPT ColErr Fmt Tests"
     begin
         Both(Report::"RPT ColErr F ProcOnly", ReportFormat::Excel);
         Observer.Expect('stmt|try', 'No');
-        Observer.Expect('stmt|text', 'Report 64042 is a processing-only report. Output cannot be rendered and saved to a file.');
+        Observer.Expect('stmt|text', 'Report 92697 is a processing-only report. Output cannot be rendered and saved to a file.');
         Observer.Expect('stmt|code', 'ReportProcessingOnly');
         Observer.Expect('stmt|output', 'No');
         Observer.Expect('bool|try', 'Yes');
-        Observer.Expect('bool|text', 'Report 64042 is a processing-only report. Output cannot be rendered and saved to a file.');
+        Observer.Expect('bool|text', 'Report 92697 is a processing-only report. Output cannot be rendered and saved to a file.');
         Observer.Expect('bool|code', 'ReportProcessingOnly');
         Observer.Expect('bool|output', 'No');
         Observer.Expect('bool|ok', 'No');
@@ -1161,11 +1161,11 @@ codeunit 64090 "RPT ColErr Fmt Tests"
     begin
         Both(Report::"RPT ColErr F ProcOnly", ReportFormat::Word);
         Observer.Expect('stmt|try', 'No');
-        Observer.Expect('stmt|text', 'Report 64042 is a processing-only report. Output cannot be rendered and saved to a file.');
+        Observer.Expect('stmt|text', 'Report 92697 is a processing-only report. Output cannot be rendered and saved to a file.');
         Observer.Expect('stmt|code', 'ReportProcessingOnly');
         Observer.Expect('stmt|output', 'No');
         Observer.Expect('bool|try', 'Yes');
-        Observer.Expect('bool|text', 'Report 64042 is a processing-only report. Output cannot be rendered and saved to a file.');
+        Observer.Expect('bool|text', 'Report 92697 is a processing-only report. Output cannot be rendered and saved to a file.');
         Observer.Expect('bool|code', 'ReportProcessingOnly');
         Observer.Expect('bool|output', 'No');
         Observer.Expect('bool|ok', 'No');
@@ -1178,11 +1178,11 @@ codeunit 64090 "RPT ColErr Fmt Tests"
     begin
         Both(Report::"RPT ColErr F ProcOnly", ReportFormat::Html);
         Observer.Expect('stmt|try', 'No');
-        Observer.Expect('stmt|text', 'Report 64042 is a processing-only report. Output cannot be rendered and saved to a file.');
+        Observer.Expect('stmt|text', 'Report 92697 is a processing-only report. Output cannot be rendered and saved to a file.');
         Observer.Expect('stmt|code', 'ReportProcessingOnly');
         Observer.Expect('stmt|output', 'No');
         Observer.Expect('bool|try', 'Yes');
-        Observer.Expect('bool|text', 'Report 64042 is a processing-only report. Output cannot be rendered and saved to a file.');
+        Observer.Expect('bool|text', 'Report 92697 is a processing-only report. Output cannot be rendered and saved to a file.');
         Observer.Expect('bool|code', 'ReportProcessingOnly');
         Observer.Expect('bool|output', 'No');
         Observer.Expect('bool|ok', 'No');
@@ -1234,7 +1234,7 @@ codeunit 64090 "RPT ColErr Fmt Tests"
     begin
         One(Report::"RPT ColErr F ProcOnly", ReportFormat::Pdf, 'noref');
         Observer.Expect('noref|try', 'Yes');
-        Observer.Expect('noref|text', 'Report 64042 is a processing-only report. Output cannot be rendered and saved to a file.');
+        Observer.Expect('noref|text', 'Report 92697 is a processing-only report. Output cannot be rendered and saved to a file.');
         Observer.Expect('noref|code', 'ReportProcessingOnly');
         Observer.Expect('noref|output', 'No');
         Observer.Expect('noref|ok', 'No');
@@ -1286,7 +1286,7 @@ codeunit 64090 "RPT ColErr Fmt Tests"
     begin
         One(Report::"RPT ColErr F ProcOnly", ReportFormat::Xml, 'noref');
         Observer.Expect('noref|try', 'Yes');
-        Observer.Expect('noref|text', 'Report 64042 is a processing-only report. Output cannot be rendered and saved to a file.');
+        Observer.Expect('noref|text', 'Report 92697 is a processing-only report. Output cannot be rendered and saved to a file.');
         Observer.Expect('noref|code', 'ReportProcessingOnly');
         Observer.Expect('noref|output', 'No');
         Observer.Expect('noref|ok', 'No');
@@ -1299,7 +1299,7 @@ codeunit 64090 "RPT ColErr Fmt Tests"
     begin
         One(Report::"RPT ColErr F ProcOnly", ReportFormat::Xml, 'ref');
         Observer.Expect('ref|try', 'Yes');
-        Observer.Expect('ref|text', 'Report 64042 is a processing-only report. Output cannot be rendered and saved to a file.');
+        Observer.Expect('ref|text', 'Report 92697 is a processing-only report. Output cannot be rendered and saved to a file.');
         Observer.Expect('ref|code', 'ReportProcessingOnly');
         Observer.Expect('ref|output', 'No');
         Observer.Expect('ref|ok', 'No');
@@ -1470,7 +1470,7 @@ codeunit 64090 "RPT ColErr Fmt Tests"
         Tail(TempBlob, 'var', TryVarStmt_ProcOnly(ReportFormat::Xml, Ok, TempBlob));
         Observer.Observe('var|ok', Format(Ok));
         Observer.Expect('var|try', 'No');
-        Observer.Expect('var|text', 'Report 64042 is a processing-only report. Output cannot be rendered and saved to a file.');
+        Observer.Expect('var|text', 'Report 92697 is a processing-only report. Output cannot be rendered and saved to a file.');
         Observer.Expect('var|code', 'ReportProcessingOnly');
         Observer.Expect('var|output', 'No');
         Observer.Expect('var|ok', 'No');
@@ -1489,7 +1489,7 @@ codeunit 64090 "RPT ColErr Fmt Tests"
         Tail(TempBlob, 'var', TryVarBool_ProcOnly(ReportFormat::Xml, Ok, TempBlob));
         Observer.Observe('var|ok', Format(Ok));
         Observer.Expect('var|try', 'Yes');
-        Observer.Expect('var|text', 'Report 64042 is a processing-only report. Output cannot be rendered and saved to a file.');
+        Observer.Expect('var|text', 'Report 92697 is a processing-only report. Output cannot be rendered and saved to a file.');
         Observer.Expect('var|code', 'ReportProcessingOnly');
         Observer.Expect('var|output', 'No');
         Observer.Expect('var|ok', 'No');
@@ -1508,7 +1508,7 @@ codeunit 64090 "RPT ColErr Fmt Tests"
         Tail(TempBlob, 'var', TryVarStmt_ProcOnly(ReportFormat::Pdf, Ok, TempBlob));
         Observer.Observe('var|ok', Format(Ok));
         Observer.Expect('var|try', 'No');
-        Observer.Expect('var|text', 'Report 64042 is a processing-only report. Output cannot be rendered and saved to a file.');
+        Observer.Expect('var|text', 'Report 92697 is a processing-only report. Output cannot be rendered and saved to a file.');
         Observer.Expect('var|code', 'ReportProcessingOnly');
         Observer.Expect('var|output', 'No');
         Observer.Expect('var|ok', 'No');
@@ -1527,7 +1527,7 @@ codeunit 64090 "RPT ColErr Fmt Tests"
         Tail(TempBlob, 'var', TryVarBool_ProcOnly(ReportFormat::Pdf, Ok, TempBlob));
         Observer.Observe('var|ok', Format(Ok));
         Observer.Expect('var|try', 'Yes');
-        Observer.Expect('var|text', 'Report 64042 is a processing-only report. Output cannot be rendered and saved to a file.');
+        Observer.Expect('var|text', 'Report 92697 is a processing-only report. Output cannot be rendered and saved to a file.');
         Observer.Expect('var|code', 'ReportProcessingOnly');
         Observer.Expect('var|output', 'No');
         Observer.Expect('var|ok', 'No');
@@ -1946,7 +1946,7 @@ codeunit 64090 "RPT ColErr Fmt Tests"
         if not Done then
             Observer.ObserveError('call');
         Observer.Expect('try', 'No');
-        Observer.Expect('call|text', 'Report 64030 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('call|text', 'Report 92691 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('call|code', 'ReportNoLayout');
         Observer.Verify();
     end;
@@ -1964,7 +1964,7 @@ codeunit 64090 "RPT ColErr Fmt Tests"
         if not Done then
             Observer.ObserveError('call');
         Observer.Expect('try', 'No');
-        Observer.Expect('call|text', 'Report 64030 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('call|text', 'Report 92691 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('call|code', 'ReportNoLayout');
         Observer.Verify();
     end;
@@ -1982,7 +1982,7 @@ codeunit 64090 "RPT ColErr Fmt Tests"
         if not Done then
             Observer.ObserveError('call');
         Observer.Expect('try', 'No');
-        Observer.Expect('call|text', 'Report 64030 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('call|text', 'Report 92691 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('call|code', 'ReportNoLayout');
         Observer.Verify();
     end;
@@ -2000,7 +2000,7 @@ codeunit 64090 "RPT ColErr Fmt Tests"
         if not Done then
             Observer.ObserveError('call');
         Observer.Expect('try', 'No');
-        Observer.Expect('call|text', 'Report 64030 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('call|text', 'Report 92691 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('call|code', 'ReportNoLayout');
         Observer.Verify();
     end;
