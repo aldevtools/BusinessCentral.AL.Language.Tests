@@ -63,7 +63,7 @@
 //   each test end rolls back; a cleanup at the start of a test would hide a row that leaked. Each Z_Report has a CLAIM line that reads its log.
 // Values: S = the first number test A drew in this run; every later number is relative to it. range(3) = the first number of the block;
 //   next = the number Next returned; cur = Current.
-// MEASURED in run 49614218179 (head 10c3015a; only comments changed since) of corpus pull request 2286, job "BC WebService", the same on 27.5, 28.5 and 29.0, every cell as predicted: no draw is undone and every row is rolled back, as
+// MEASURED in run 50656859771 (head be4c1dd1a; only comments changed since) of corpus pull request 2286, job "BC WebService", the same on 27.5, 28.5 and 29.0, every cell as predicted: no draw is undone and every row is rolled back, as
 //   corpus pull request 2260 read; a Range of n takes n steps of the increment.
 // A Range(0) has no cell, because a codeunit with one gives no result in this session, in six attempts each on all three versions:
 //   in a TryFunction (two codeunits, in an earlier run of 2286): "An unexpected error occurred while ending the transaction. The transaction was rolled back."

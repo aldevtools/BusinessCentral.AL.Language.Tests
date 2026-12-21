@@ -31,7 +31,7 @@
 //   TryFunction that inserts, raises and returns false has a temporary record (TI1, TI2).
 // No Initialize() and no DeleteAll(), on purpose: tests A, B, C and Z carry the cell's state in this order, and the witness rows show what
 //   each test end rolls back; a cleanup at the start of a test would hide a row that leaked. Each Z_Report has a CLAIM line that reads its log.
-// MEASURED in run 49747081773 (head c0d01547), jobs "BC WebService", the same on 27.5, 28.5 and 29.0, every cell as predicted: no draw is undone, in the
+// MEASURED in run 50656859771 (head be4c1dd1a; only comments changed since), job "BC WebService", the same on 27.5, 28.5 and 29.0, every cell as predicted: no draw is undone, in the
 //   failed TryFunction or before it, and also not by the rollback of the asserterror. A row written before a failed TryFunction stays in test A and is
 //   rolled back at the end of the test, as in the two other files.
 // Not measured: a failed draw in a TryFunction (a Range(0) gives no result in this session, SqRangeSpreadFunction.al); a write that the service tier
