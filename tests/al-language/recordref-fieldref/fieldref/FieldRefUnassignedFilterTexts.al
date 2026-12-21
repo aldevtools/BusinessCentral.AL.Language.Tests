@@ -6,7 +6,7 @@
 //   New here are the texts of al-runner issue 7964: a range, an operator, and a placeholder with another value, in both states.
 // Fixtures used: Probe Observer (codeunit 69160); own objects table 82998 "FRT Row", codeunit 82998 "FieldRef Unassigned FilterText"
 // Probe: al-runner issue 7964 (does the filter text change what BC does for SetFilter on an unassigned FieldRef?).
-// PREDICTED, not measured yet: each text, '1..5', '<>0' and '%1' with the value 5, raises
+// MEASURED in run 50664926318, the same on BC 27.5, 28.5 and 29.0, as predicted: each text, '1..5', '<>0' and '%1' with the value 5, raises
 //   'Microsoft.Dynamics.Nav.Runtime.NavFieldRef variable not initialized.' with code NotInitialized, never assigned and after Clear,
 //   as SetFilter('') does after Clear (FieldRefUnassignedEnumCount.al). Control: the same three on an assigned FieldRef to an
 //   Integer field give GetFilter '1..5', '<>0' and '5'.
@@ -63,7 +63,7 @@ codeunit 82998 "FieldRef Unassigned FilterText"
     end;
 
     // CLAIM: on a FieldRef never assigned, SetFilter('1..5'), SetFilter('<>0') and SetFilter('%1', 5) each raise the NotInitialized
-    // error (predicted).
+    // error (measured).
     [Test]
     procedure FieldRef_SetFilterText_NeverAssigned_RaisesNotInitialized()
     var
@@ -80,7 +80,7 @@ codeunit 82998 "FieldRef Unassigned FilterText"
     end;
 
     // CLAIM: on a FieldRef cleared by Clear after it held field Qty, the same three texts each raise the NotInitialized error
-    // (predicted).
+    // (measured).
     [Test]
     procedure FieldRef_SetFilterText_Cleared_RaisesNotInitialized()
     var
@@ -101,7 +101,7 @@ codeunit 82998 "FieldRef Unassigned FilterText"
     end;
 
     // CLAIM: control: on a FieldRef to the Integer field Qty, the same three texts set the filter: GetFilter reads 1..5, <>0 and 5
-    // (predicted).
+    // (measured).
     [Test]
     procedure FieldRef_SetFilterText_Assigned_SetsTheFilter()
     var
