@@ -350,7 +350,7 @@ codeunit 93431 "LT NP4 Misc Tests"
         Observer.Observe(Prefix + ' ' + Op, 'before=' + Before + '|' + Shown + '|after=' + Format(IsInWriteTransaction()));
         ClearLastError();
         asserterror begin
-            RunOk := Codeunit.Run(Codeunit::"SQFI Empty");
+            RunOk := Codeunit.Run(Codeunit::"NTC Plain Codeunit");
             Error('ran=%1 tx=%2', RunOk, IsInWriteTransaction());
         end;
         Observer.Observe(Prefix + ' ' + Op + ' run', GetLastErrorText() + '|' + GetLastErrorCode());

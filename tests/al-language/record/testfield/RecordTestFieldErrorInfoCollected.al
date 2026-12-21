@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-testfield-method
 // Scope: in-scope
-// Fixtures used: TestFieldTypedFixture.al (table 70955 "LT TFT Rec", enum 70954 "LT TFT Kind")
+// Fixtures used: TestFieldTypedFixture.al (table 70955 "LT TFT Rec", enum 72002 "LT RcB TF Kind")
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: Record.TestField(Field, Value, ErrorInfo) with Collectible = true under ErrorBehavior::Collect: the collected ErrorInfo Message, Title and DetailedMessage.
 // Risky: ErrorBehavior/GetCollectedErrors/Collectible; own file.
