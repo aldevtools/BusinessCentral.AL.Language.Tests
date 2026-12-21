@@ -1,7 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160), ALT Universal (60000); pages 62450..62467, 62471, 62472, 62474..62481 and 62483..62487,
-//   page extensions 62473 and 62482, and codeunits 62468, 62469 (NoSrcPartOwnUpdatePages.al)
+//   page extensions 62473 and 62482, and codeunits 62468, 62469 (NoSrcPartOwnUpdatePages.al); writer NST: pages
+//   62488, 62490, 62492..62494, page extension 62491 and codeunit 62489 (same file)
 // Probe: the Expect lines hold the values BC produced: cells 1-27 observed on a BC 29.0 tier, cells 24b, 28-31 and 33 on a BC
 //   28.5 tier, cell 32 on a BC 27.5 tier; every cell green on 27, 28 and 29 by CI.
 // Abbreviations: AGCR is OnAfterGetCurrRecord, AGR is OnAfterGetRecord; NSU in object names is No-Source part Update.
@@ -38,6 +39,18 @@
 //   cell 31     the base host run modally, the action invoked in a ModalPageHandler
 //   cell 32     a part with PageType = Card
 //   cell 33     the base host run through a Page variable's Run and trapped
+//   cells NST_*  writer NST (al-runner issue 6924, a partner suite): the part's own CurrPage.Update asked from a HOST ROW TRIGGER,
+//               not from an action: the partner shape is a Document host whose page extension adds the sourceless part (Visible
+//               bound to an extension global) and declares OnAfterGetCurrRecord, which sets the global and hands Rec to a part
+//               procedure that calls CurrPage.Update(false); the test opens with OpenEdit, GoToRecord and invokes a host action.
+//               Cells NST_<host>_<trigger>_<call>_<route>[_Hidden], 19 in all: hosts ExtDoc (page 62490 + page extension 62491,
+//               the partner shape), Doc, List, Card (pages 62492..62494, the trigger in the host itself); triggers AGCR, AGR,
+//               OnOpenPage (Open); calls Update(false) (UpdFalse), Update(true) (UpdTrue), no Update (Quiet, control), a
+//               Variant record procedure with Update(false) (Variant); routes OpenEdit + GoToRecord + action (GoTo), OpenView +
+//               Next (View), Trap + Page.Run with a record (Trap), OpenNew (New); _Hidden = the extension global left false.
+//               Part 62488 logs PartSet/PartUpdated around its Update; the hosts log HostOpen/HostAGR/HostAGCR/ExtAGCR and
+//               Action/ActionEnd; codeunit 62489 holds the cell's choice.
+//   Result: measuring (Observer.Finish); each cell lists its observations.
 // Facts: in cells 1-4 the part shows the global its procedure set, after Update(false), Update(true), Update() and without
 //   Update alike (cells 1-4); the part's own Update runs no trigger of the part or the host (no log entry between PartSet and
 //   PartUpdated). After the action the part's OnAfterGetCurrRecord and its event run once (cells 15a, 15c, 15d); its
@@ -1084,5 +1097,702 @@ codeunit 62470 "TP NSU Own Update Tests"
     local procedure TryReadCardPart(var Host: TestPage "TP NSU Card Part Host"; var PartText: Text)
     begin
         PartText := Host.MessagePart.MsgText.Value();
+    end;
+
+    // ---- Writer NST (al-runner issue 6924): the part's own Update asked from a host row trigger. See the header.
+
+    [TryFunction]
+    local procedure TryOpenEditNstExtDoc(var Host: TestPage "TP NSU Trig Doc")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenViewNstExtDoc(var Host: TestPage "TP NSU Trig Doc")
+    begin
+        Host.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenNewNstExtDoc(var Host: TestPage "TP NSU Trig Doc")
+    begin
+        Host.OpenNew();
+    end;
+
+    [TryFunction]
+    local procedure TryReadNstExtDoc(var Host: TestPage "TP NSU Trig Doc"; var PartText: Text)
+    begin
+        PartText := '';
+        PartText := Host.MessagePart.MsgText.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenEditNstDoc(var Host: TestPage "TP NSU Trig Doc Base")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryReadNstDoc(var Host: TestPage "TP NSU Trig Doc Base"; var PartText: Text)
+    begin
+        PartText := '';
+        PartText := Host.MessagePart.MsgText.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenViewNstList(var Host: TestPage "TP NSU Trig List")
+    begin
+        Host.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryReadNstList(var Host: TestPage "TP NSU Trig List"; var PartText: Text)
+    begin
+        PartText := '';
+        PartText := Host.MessagePart.MsgText.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenEditNstCard(var Host: TestPage "TP NSU Trig Card")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenViewNstCard(var Host: TestPage "TP NSU Trig Card")
+    begin
+        Host.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryReadNstCard(var Host: TestPage "TP NSU Trig Card"; var PartText: Text)
+    begin
+        PartText := '';
+        PartText := Host.MessagePart.MsgText.Value();
+    end;
+
+    // NST_ExtDoc_AGCR_UpdFalse_GoTo: host TP NSU Trig Doc, AGCR asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action.
+    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    [Test]
+    procedure NST_ExtDoc_AGCR_UpdFalse_GoTo()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Trig Doc";
+        PartText: Text;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 1, true);
+        Observer.Observe('open ok', Format(TryOpenEditNstExtDoc(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('host row', Host.RowNo.Value());
+        Row.Get(2);
+        Observer.Observe('goto', Format(Host.GoToRecord(Row)));
+        Observer.Observe('log goto', Log.Take());
+        Observer.Observe('read goto ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.Observe('part goto', PartText);
+        Host.ShowMsg.Invoke();
+        Observer.Observe('log invoke', Log.Take());
+        Observer.Observe('read invoke ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.Observe('part invoke', PartText);
+        Observer.Observe('host row invoke', Host.RowNo.Value());
+        Host.Close();
+        Observer.Observe('log close', Log.Take());
+        Observer.Finish();
+    end;
+
+    // NST_ExtDoc_AGCR_UpdFalse_View: host TP NSU Trig Doc, AGCR asks UpdFalse, route OpenView, Next.
+    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    [Test]
+    procedure NST_ExtDoc_AGCR_UpdFalse_View()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Host: TestPage "TP NSU Trig Doc";
+        PartText: Text;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 1, true);
+        Observer.Observe('open ok', Format(TryOpenViewNstExtDoc(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('next', Format(Host.Next()));
+        Observer.Observe('log next', Log.Take());
+        Observer.Observe('read next ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.Observe('part next', PartText);
+        Observer.Observe('host row next', Host.RowNo.Value());
+        Host.Close();
+        Observer.Observe('log close', Log.Take());
+        Observer.Finish();
+    end;
+
+    // NST_ExtDoc_AGCR_UpdFalse_Trap: host TP NSU Trig Doc, AGCR asks UpdFalse, route Trap and Page.Run with row 2.
+    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    [Test]
+    procedure NST_ExtDoc_AGCR_UpdFalse_Trap()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Trig Doc";
+        PartText: Text;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 1, true);
+        Row.Get(2);
+        Host.Trap();
+        Page.Run(Page::"TP NSU Trig Doc", Row);
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('host row', Host.RowNo.Value());
+        Host.Close();
+        Observer.Observe('log close', Log.Take());
+        Observer.Finish();
+    end;
+
+    // NST_ExtDoc_AGCR_UpdFalse_New: host TP NSU Trig Doc, AGCR asks UpdFalse, route OpenNew.
+    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    [Test]
+    procedure NST_ExtDoc_AGCR_UpdFalse_New()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Host: TestPage "TP NSU Trig Doc";
+        PartText: Text;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 1, true);
+        Observer.Observe('open ok', Format(TryOpenNewNstExtDoc(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('host row', Host.RowNo.Value());
+        Host.Close();
+        Observer.Observe('log close', Log.Take());
+        Observer.Finish();
+    end;
+
+    // NST_ExtDoc_AGCR_Variant_GoTo: host TP NSU Trig Doc, AGCR asks Variant, route OpenEdit, GoToRecord(row 2), the host action.
+    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    [Test]
+    procedure NST_ExtDoc_AGCR_Variant_GoTo()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Trig Doc";
+        PartText: Text;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 4, true);
+        Observer.Observe('open ok', Format(TryOpenEditNstExtDoc(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('host row', Host.RowNo.Value());
+        Row.Get(2);
+        Observer.Observe('goto', Format(Host.GoToRecord(Row)));
+        Observer.Observe('log goto', Log.Take());
+        Observer.Observe('read goto ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.Observe('part goto', PartText);
+        Host.ShowMsg.Invoke();
+        Observer.Observe('log invoke', Log.Take());
+        Observer.Observe('read invoke ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.Observe('part invoke', PartText);
+        Observer.Observe('host row invoke', Host.RowNo.Value());
+        Host.Close();
+        Observer.Observe('log close', Log.Take());
+        Observer.Finish();
+    end;
+
+    // NST_ExtDoc_AGCR_UpdTrue_GoTo: host TP NSU Trig Doc, AGCR asks UpdTrue, route OpenEdit, GoToRecord(row 2), the host action.
+    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    [Test]
+    procedure NST_ExtDoc_AGCR_UpdTrue_GoTo()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Trig Doc";
+        PartText: Text;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 2, true);
+        Observer.Observe('open ok', Format(TryOpenEditNstExtDoc(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('host row', Host.RowNo.Value());
+        Row.Get(2);
+        Observer.Observe('goto', Format(Host.GoToRecord(Row)));
+        Observer.Observe('log goto', Log.Take());
+        Observer.Observe('read goto ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.Observe('part goto', PartText);
+        Host.ShowMsg.Invoke();
+        Observer.Observe('log invoke', Log.Take());
+        Observer.Observe('read invoke ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.Observe('part invoke', PartText);
+        Observer.Observe('host row invoke', Host.RowNo.Value());
+        Host.Close();
+        Observer.Observe('log close', Log.Take());
+        Observer.Finish();
+    end;
+
+    // NST_ExtDoc_AGCR_Quiet_GoTo: host TP NSU Trig Doc, AGCR asks Quiet, route OpenEdit, GoToRecord(row 2), the host action.
+    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    [Test]
+    procedure NST_ExtDoc_AGCR_Quiet_GoTo()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Trig Doc";
+        PartText: Text;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 3, true);
+        Observer.Observe('open ok', Format(TryOpenEditNstExtDoc(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('host row', Host.RowNo.Value());
+        Row.Get(2);
+        Observer.Observe('goto', Format(Host.GoToRecord(Row)));
+        Observer.Observe('log goto', Log.Take());
+        Observer.Observe('read goto ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.Observe('part goto', PartText);
+        Host.ShowMsg.Invoke();
+        Observer.Observe('log invoke', Log.Take());
+        Observer.Observe('read invoke ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.Observe('part invoke', PartText);
+        Observer.Observe('host row invoke', Host.RowNo.Value());
+        Host.Close();
+        Observer.Observe('log close', Log.Take());
+        Observer.Finish();
+    end;
+
+    // NST_ExtDoc_AGCR_UpdFalse_GoTo_Hidden: host TP NSU Trig Doc, AGCR asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action, part hidden.
+    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    [Test]
+    procedure NST_ExtDoc_AGCR_UpdFalse_GoTo_Hidden()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Trig Doc";
+        PartText: Text;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 1, false);
+        Observer.Observe('open ok', Format(TryOpenEditNstExtDoc(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('host row', Host.RowNo.Value());
+        Row.Get(2);
+        Observer.Observe('goto', Format(Host.GoToRecord(Row)));
+        Observer.Observe('log goto', Log.Take());
+        Observer.Observe('read goto ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.Observe('part goto', PartText);
+        Host.ShowMsg.Invoke();
+        Observer.Observe('log invoke', Log.Take());
+        Observer.Observe('read invoke ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.Observe('part invoke', PartText);
+        Observer.Observe('host row invoke', Host.RowNo.Value());
+        Host.Close();
+        Observer.Observe('log close', Log.Take());
+        Observer.Finish();
+    end;
+
+    // NST_Doc_AGCR_UpdFalse_GoTo: host TP NSU Trig Doc Base, AGCR asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action.
+    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    [Test]
+    procedure NST_Doc_AGCR_UpdFalse_GoTo()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Trig Doc Base";
+        PartText: Text;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 1, true);
+        Observer.Observe('open ok', Format(TryOpenEditNstDoc(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstDoc(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('host row', Host.RowNo.Value());
+        Row.Get(2);
+        Observer.Observe('goto', Format(Host.GoToRecord(Row)));
+        Observer.Observe('log goto', Log.Take());
+        Observer.Observe('read goto ok', Format(TryReadNstDoc(Host, PartText)));
+        Observer.Observe('part goto', PartText);
+        Host.ShowMsg.Invoke();
+        Observer.Observe('log invoke', Log.Take());
+        Observer.Observe('read invoke ok', Format(TryReadNstDoc(Host, PartText)));
+        Observer.Observe('part invoke', PartText);
+        Observer.Observe('host row invoke', Host.RowNo.Value());
+        Host.Close();
+        Observer.Observe('log close', Log.Take());
+        Observer.Finish();
+    end;
+
+    // NST_Doc_AGR_UpdFalse_GoTo: host TP NSU Trig Doc Base, AGR asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action.
+    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    [Test]
+    procedure NST_Doc_AGR_UpdFalse_GoTo()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Trig Doc Base";
+        PartText: Text;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(2, 1, true);
+        Observer.Observe('open ok', Format(TryOpenEditNstDoc(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstDoc(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('host row', Host.RowNo.Value());
+        Row.Get(2);
+        Observer.Observe('goto', Format(Host.GoToRecord(Row)));
+        Observer.Observe('log goto', Log.Take());
+        Observer.Observe('read goto ok', Format(TryReadNstDoc(Host, PartText)));
+        Observer.Observe('part goto', PartText);
+        Host.ShowMsg.Invoke();
+        Observer.Observe('log invoke', Log.Take());
+        Observer.Observe('read invoke ok', Format(TryReadNstDoc(Host, PartText)));
+        Observer.Observe('part invoke', PartText);
+        Observer.Observe('host row invoke', Host.RowNo.Value());
+        Host.Close();
+        Observer.Observe('log close', Log.Take());
+        Observer.Finish();
+    end;
+
+    // NST_Doc_Open_UpdFalse_GoTo: host TP NSU Trig Doc Base, Open asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action.
+    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    [Test]
+    procedure NST_Doc_Open_UpdFalse_GoTo()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Trig Doc Base";
+        PartText: Text;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(1, 1, true);
+        Observer.Observe('open ok', Format(TryOpenEditNstDoc(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstDoc(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('host row', Host.RowNo.Value());
+        Row.Get(2);
+        Observer.Observe('goto', Format(Host.GoToRecord(Row)));
+        Observer.Observe('log goto', Log.Take());
+        Observer.Observe('read goto ok', Format(TryReadNstDoc(Host, PartText)));
+        Observer.Observe('part goto', PartText);
+        Host.ShowMsg.Invoke();
+        Observer.Observe('log invoke', Log.Take());
+        Observer.Observe('read invoke ok', Format(TryReadNstDoc(Host, PartText)));
+        Observer.Observe('part invoke', PartText);
+        Observer.Observe('host row invoke', Host.RowNo.Value());
+        Host.Close();
+        Observer.Observe('log close', Log.Take());
+        Observer.Finish();
+    end;
+
+    // NST_List_AGCR_UpdFalse_View: host TP NSU Trig List, AGCR asks UpdFalse, route OpenView, Next.
+    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    [Test]
+    procedure NST_List_AGCR_UpdFalse_View()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Host: TestPage "TP NSU Trig List";
+        PartText: Text;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 1, true);
+        Observer.Observe('open ok', Format(TryOpenViewNstList(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstList(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('next', Format(Host.Next()));
+        Observer.Observe('log next', Log.Take());
+        Observer.Observe('read next ok', Format(TryReadNstList(Host, PartText)));
+        Observer.Observe('part next', PartText);
+        Observer.Observe('host row next', Host.RowNo.Value());
+        Host.Close();
+        Observer.Observe('log close', Log.Take());
+        Observer.Finish();
+    end;
+
+    // NST_List_AGR_UpdFalse_View: host TP NSU Trig List, AGR asks UpdFalse, route OpenView, Next.
+    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    [Test]
+    procedure NST_List_AGR_UpdFalse_View()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Host: TestPage "TP NSU Trig List";
+        PartText: Text;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(2, 1, true);
+        Observer.Observe('open ok', Format(TryOpenViewNstList(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstList(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('next', Format(Host.Next()));
+        Observer.Observe('log next', Log.Take());
+        Observer.Observe('read next ok', Format(TryReadNstList(Host, PartText)));
+        Observer.Observe('part next', PartText);
+        Observer.Observe('host row next', Host.RowNo.Value());
+        Host.Close();
+        Observer.Observe('log close', Log.Take());
+        Observer.Finish();
+    end;
+
+    // NST_List_Open_UpdFalse_View: host TP NSU Trig List, Open asks UpdFalse, route OpenView, Next.
+    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    [Test]
+    procedure NST_List_Open_UpdFalse_View()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Host: TestPage "TP NSU Trig List";
+        PartText: Text;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(1, 1, true);
+        Observer.Observe('open ok', Format(TryOpenViewNstList(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstList(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('next', Format(Host.Next()));
+        Observer.Observe('log next', Log.Take());
+        Observer.Observe('read next ok', Format(TryReadNstList(Host, PartText)));
+        Observer.Observe('part next', PartText);
+        Observer.Observe('host row next', Host.RowNo.Value());
+        Host.Close();
+        Observer.Observe('log close', Log.Take());
+        Observer.Finish();
+    end;
+
+    // NST_List_AGCR_UpdFalse_Trap: host TP NSU Trig List, AGCR asks UpdFalse, route Trap and Page.Run with row 2.
+    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    [Test]
+    procedure NST_List_AGCR_UpdFalse_Trap()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Trig List";
+        PartText: Text;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 1, true);
+        Row.Get(2);
+        Host.Trap();
+        Page.Run(Page::"TP NSU Trig List", Row);
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstList(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('host row', Host.RowNo.Value());
+        Host.Close();
+        Observer.Observe('log close', Log.Take());
+        Observer.Finish();
+    end;
+
+    // NST_Card_AGCR_UpdFalse_GoTo: host TP NSU Trig Card, AGCR asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action.
+    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    [Test]
+    procedure NST_Card_AGCR_UpdFalse_GoTo()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Trig Card";
+        PartText: Text;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 1, true);
+        Observer.Observe('open ok', Format(TryOpenEditNstCard(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstCard(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('host row', Host.RowNo.Value());
+        Row.Get(2);
+        Observer.Observe('goto', Format(Host.GoToRecord(Row)));
+        Observer.Observe('log goto', Log.Take());
+        Observer.Observe('read goto ok', Format(TryReadNstCard(Host, PartText)));
+        Observer.Observe('part goto', PartText);
+        Host.ShowMsg.Invoke();
+        Observer.Observe('log invoke', Log.Take());
+        Observer.Observe('read invoke ok', Format(TryReadNstCard(Host, PartText)));
+        Observer.Observe('part invoke', PartText);
+        Observer.Observe('host row invoke', Host.RowNo.Value());
+        Host.Close();
+        Observer.Observe('log close', Log.Take());
+        Observer.Finish();
+    end;
+
+    // NST_Card_AGR_UpdFalse_GoTo: host TP NSU Trig Card, AGR asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action.
+    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    [Test]
+    procedure NST_Card_AGR_UpdFalse_GoTo()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Trig Card";
+        PartText: Text;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(2, 1, true);
+        Observer.Observe('open ok', Format(TryOpenEditNstCard(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstCard(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('host row', Host.RowNo.Value());
+        Row.Get(2);
+        Observer.Observe('goto', Format(Host.GoToRecord(Row)));
+        Observer.Observe('log goto', Log.Take());
+        Observer.Observe('read goto ok', Format(TryReadNstCard(Host, PartText)));
+        Observer.Observe('part goto', PartText);
+        Host.ShowMsg.Invoke();
+        Observer.Observe('log invoke', Log.Take());
+        Observer.Observe('read invoke ok', Format(TryReadNstCard(Host, PartText)));
+        Observer.Observe('part invoke', PartText);
+        Observer.Observe('host row invoke', Host.RowNo.Value());
+        Host.Close();
+        Observer.Observe('log close', Log.Take());
+        Observer.Finish();
+    end;
+
+    // NST_Card_Open_UpdFalse_GoTo: host TP NSU Trig Card, Open asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action.
+    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    [Test]
+    procedure NST_Card_Open_UpdFalse_GoTo()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Trig Card";
+        PartText: Text;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(1, 1, true);
+        Observer.Observe('open ok', Format(TryOpenEditNstCard(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstCard(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('host row', Host.RowNo.Value());
+        Row.Get(2);
+        Observer.Observe('goto', Format(Host.GoToRecord(Row)));
+        Observer.Observe('log goto', Log.Take());
+        Observer.Observe('read goto ok', Format(TryReadNstCard(Host, PartText)));
+        Observer.Observe('part goto', PartText);
+        Host.ShowMsg.Invoke();
+        Observer.Observe('log invoke', Log.Take());
+        Observer.Observe('read invoke ok', Format(TryReadNstCard(Host, PartText)));
+        Observer.Observe('part invoke', PartText);
+        Observer.Observe('host row invoke', Host.RowNo.Value());
+        Host.Close();
+        Observer.Observe('log close', Log.Take());
+        Observer.Finish();
+    end;
+
+    // NST_Card_AGCR_UpdFalse_View: host TP NSU Trig Card, AGCR asks UpdFalse, route OpenView, Next.
+    // Claim: what the part shows and which triggers run when the host trigger asks the part's own Update (measuring).
+    [Test]
+    procedure NST_Card_AGCR_UpdFalse_View()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Host: TestPage "TP NSU Trig Card";
+        PartText: Text;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 1, true);
+        Observer.Observe('open ok', Format(TryOpenViewNstCard(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstCard(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('next', Format(Host.Next()));
+        Observer.Observe('log next', Log.Take());
+        Observer.Observe('read next ok', Format(TryReadNstCard(Host, PartText)));
+        Observer.Observe('part next', PartText);
+        Observer.Observe('host row next', Host.RowNo.Value());
+        Host.Close();
+        Observer.Observe('log close', Log.Take());
+        Observer.Finish();
     end;
 }
