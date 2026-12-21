@@ -2,18 +2,18 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testisolation-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-requiredtestisolation-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects below (ids 98129-98153, prefix "NSQ")
+// Fixtures used: Probe Observer (69160); own objects below (ids 96350-96374, prefix "NSQ")
 // Probe (al-runner issue 10496): what a LATER test codeunit reads of a number sequence after an earlier test codeunit under codeunit
 //   isolation (runner 130450) took numbers from it, restarted it or deleted it, and what it reads of the sequences the earlier
 //   codeunit did not touch. SeqRestartRollback.al (this folder) has the restart and delete cells for sequences that the codeunit's own OnRun
 //   makes; this file adds the sequences that an earlier codeunit made, an unrelated sequence beside a restart or delete, the sequences
 //   that a codeunit takes numbers from and nothing else, and a Disabled codeunit before.
-// Shape: "NSQ Setup" (98131, RequiredTestIsolation = Disabled) makes the older sequences in its OnRun and commits ("older"); a cell codeunit
+// Shape: "NSQ Setup" (96352, RequiredTestIsolation = Disabled) makes the older sequences in its OnRun and commits ("older"); a cell codeunit
 //   makes its "own" sequences in its own OnRun and commits. Every sequence is CompanyWide = true, seed 1, increment 1. A cell has A_Seed
 //   (commits a row), B_Act (the steps, logged) and C_Report (the later test of the codeunit reads and takes a Next; asserts the log). A step is
 //   Next, Restart(1000000), Delete or Delete and Insert(500, 1); a write is a Record insert; an asserterror follows the write or comes alone.
-//   Codeunits with a handler run under "Test Runner - Isol. Codeunit" (130450). "NSQ Reader" (98151) is the later codeunit: A_Current
-//   reads Exists and Current of every sequence, B_Next takes a Next of each. "NSQ Late" (98149) and "NSQ Late Setup" (98150, Disabled)
+//   Codeunits with a handler run under "Test Runner - Isol. Codeunit" (130450). "NSQ Reader" (96372) is the later codeunit: A_Current
+//   reads Exists and Current of every sequence, B_Next takes a Next of each. "NSQ Late" (96370) and "NSQ Late Setup" (96371, Disabled)
 //   make sequences after the cells.
 //   - O1-O7 older sequence: O1 Next, Next. O2 Next, Restart, write, asserterror. O3 Next, Delete, write, asserterror. O4 Next, Delete and Insert,
 //     asserterror (no write). O5 Delete and Insert, Next, write, asserterror. O6 Next, Restart, asserterror (no write). O7 Next, Delete,
@@ -41,7 +41,7 @@
 //   runner; CompanyWide = false; a sequence that a platform or base app code takes numbers from; an older sequence that the earlier codeunit
 //   restarted AND deleted; a Disabled codeunit that runs after a codeunit of isolation Codeunit (not possible on BC 28 and later: the Disabled
 //   codeunits run first).
-codeunit 98129 "NSQ Probe"
+codeunit 96350 "NSQ Probe"
 {
     procedure State(Name: Text): Text
     begin
@@ -98,7 +98,7 @@ codeunit 98129 "NSQ Probe"
     end;
 }
 
-table 98130 "NSQ Row"
+table 96351 "NSQ Row"
 {
     DataClassification = SystemMetadata;
 
@@ -114,7 +114,7 @@ table 98130 "NSQ Row"
 }
 
 // Setup (D): makes every older sequence and commits
-codeunit 98131 "NSQ Setup"
+codeunit 96352 "NSQ Setup"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -154,7 +154,7 @@ codeunit 98131 "NSQ Setup"
 }
 
 // O1 (C): older, Next Next
-codeunit 98132 "NSQ O1"
+codeunit 96353 "NSQ O1"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -217,7 +217,7 @@ codeunit 98132 "NSQ O1"
 }
 
 // O2 (C): older, Next, Restart, write, asserterror
-codeunit 98133 "NSQ O2"
+codeunit 96354 "NSQ O2"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -285,7 +285,7 @@ codeunit 98133 "NSQ O2"
 }
 
 // O3 (C): older, Next, Delete, write, asserterror
-codeunit 98134 "NSQ O3"
+codeunit 96355 "NSQ O3"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -353,7 +353,7 @@ codeunit 98134 "NSQ O3"
 }
 
 // O4 (C): older, Next, Delete+Insert(500), asserterror (no write)
-codeunit 98135 "NSQ O4"
+codeunit 96356 "NSQ O4"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -420,7 +420,7 @@ codeunit 98135 "NSQ O4"
 }
 
 // O5 (C): older, Delete+Insert(500), Next, write, asserterror
-codeunit 98136 "NSQ O5"
+codeunit 96357 "NSQ O5"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -488,7 +488,7 @@ codeunit 98136 "NSQ O5"
 }
 
 // O6 (C): older, Next, Restart, asserterror (no write)
-codeunit 98137 "NSQ O6"
+codeunit 96358 "NSQ O6"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -555,7 +555,7 @@ codeunit 98137 "NSQ O6"
 }
 
 // O7 (C): older, Next, Delete, asserterror (no write)
-codeunit 98138 "NSQ O7"
+codeunit 96359 "NSQ O7"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -622,7 +622,7 @@ codeunit 98138 "NSQ O7"
 }
 
 // N1 (C): own (OnRun), Next Next
-codeunit 98139 "NSQ N1"
+codeunit 96360 "NSQ N1"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -691,7 +691,7 @@ codeunit 98139 "NSQ N1"
 }
 
 // N2 (C): own, Next, Restart, write, asserterror
-codeunit 98140 "NSQ N2"
+codeunit 96361 "NSQ N2"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -765,7 +765,7 @@ codeunit 98140 "NSQ N2"
 }
 
 // N3 (C): own, Next, Delete, write, asserterror (SRB D9 shape)
-codeunit 98141 "NSQ N3"
+codeunit 96362 "NSQ N3"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -839,7 +839,7 @@ codeunit 98141 "NSQ N3"
 }
 
 // M1 (C): older A: Next Delete write asserterror; older B Next Next; own C Next
-codeunit 98142 "NSQ M1"
+codeunit 96363 "NSQ M1"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -939,7 +939,7 @@ codeunit 98142 "NSQ M1"
 }
 
 // M2 (C): older A Restart write asserterror; older B Next; own C Next
-codeunit 98143 "NSQ M2"
+codeunit 96364 "NSQ M2"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1036,7 +1036,7 @@ codeunit 98143 "NSQ M2"
 
 #if BC28PLUS
 // X1 (D): Disabled: older, Next, Restart, Commit
-codeunit 98144 "NSQ X1"
+codeunit 96365 "NSQ X1"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1094,7 +1094,7 @@ codeunit 98144 "NSQ X1"
 
 #if BC28PLUS
 // X2 (D): Disabled: older, Next, Delete+Insert, Next, Commit
-codeunit 98145 "NSQ X2"
+codeunit 96366 "NSQ X2"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1154,7 +1154,7 @@ codeunit 98145 "NSQ X2"
 
 #if BC28PLUS
 // X3 (D): Disabled: older, Next, Delete, write, asserterror
-codeunit 98146 "NSQ X3"
+codeunit 96367 "NSQ X3"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1214,7 +1214,7 @@ codeunit 98146 "NSQ X3"
 #endif
 
 // Y1 (C): after Disabled: older, Next, Delete, write, asserterror
-codeunit 98147 "NSQ Y1"
+codeunit 96368 "NSQ Y1"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1282,7 +1282,7 @@ codeunit 98147 "NSQ Y1"
 }
 
 // Y2 (C): after Disabled: older, Next, Restart, write, asserterror
-codeunit 98148 "NSQ Y2"
+codeunit 96369 "NSQ Y2"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1350,7 +1350,7 @@ codeunit 98148 "NSQ Y2"
 }
 
 // Late (C): own LATE1 made in OnRun; reads the untouched older U1 and U2, takes a Next of U2 and LATE1
-codeunit 98149 "NSQ Late"
+codeunit 96370 "NSQ Late"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1391,7 +1391,7 @@ codeunit 98149 "NSQ Late"
 }
 
 // Late Setup (D): LATE2 made by a Disabled codeunit after the cells
-codeunit 98150 "NSQ Late Setup"
+codeunit 96371 "NSQ Late Setup"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1414,7 +1414,7 @@ codeunit 98150 "NSQ Late Setup"
 }
 
 // Reader (C): every name, Current then Next, in a later codeunit
-codeunit 98151 "NSQ Reader"
+codeunit 96372 "NSQ Reader"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1467,9 +1467,6 @@ codeunit 98151 "NSQ Reader"
         Observer.Expect('cur:M2C', 'exists/1');
         Observer.Expect('cur:M2B', 'exists/2');
         Observer.Expect('cur:M2A', 'exists/1');
-        Observer.Expect('cur:X1', 'exists/1000000');
-        Observer.Expect('cur:X2', 'exists/501');
-        Observer.Expect('cur:X3', 'missing');
         Observer.Expect('cur:Y1', 'exists/2');
         Observer.Expect('cur:Y2', 'exists/2');
         Observer.Expect('cur:U1', 'exists/1');
@@ -1525,9 +1522,6 @@ codeunit 98151 "NSQ Reader"
         Observer.Expect('next:M2C', '1');
         Observer.Expect('next:M2B', '3');
         Observer.Expect('next:M2A', '2');
-        Observer.Expect('next:X1', '1000001');
-        Observer.Expect('next:X2', '502');
-        Observer.Expect('next:X3', 'missing');
         Observer.Expect('next:Y1', '3');
         Observer.Expect('next:Y2', '3');
         Observer.Expect('next:U1', '1');
@@ -1545,7 +1539,7 @@ codeunit 98151 "NSQ Reader"
 
 #if BC28PLUS
 // Reader X (C): the Disabled cells' sequences, from BC 28 on (27.5 runs a Disabled codeunit under codeunit isolation)
-codeunit 98153 "NSQ Reader X"
+codeunit 96374 "NSQ Reader X"
 {
     Subtype = Test;
     TestPermissions = Disabled;
