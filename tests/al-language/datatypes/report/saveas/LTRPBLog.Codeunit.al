@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-saveas-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); Temp Blob (System Application); own table 97023, reports 97023-97024, codeunits 97025-97026.
+// Fixtures used: Probe Observer (codeunit 69160); Temp Blob (System Application); own table 97023, reports 97023-97024, codeunits 97025-97026; SH Trace (codeunit 53001)
 //   Table 97023 gets three rows in the DataItems tests; the report logs how many it reads.
 // Probe: from al-runner issue 7590 (an app builds the parameters XML itself: the XML declaration and a <ReportParameters> root without
 //   the name and id attributes that RunRequestPage writes).
@@ -32,28 +32,6 @@ table 97023 "LT RPB Row"
     {
         key(PK; Id) { Clustered = true; }
     }
-}
-
-codeunit 97025 "LT RPB Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 report 97023 "LT RPB Rpt"
@@ -105,7 +83,7 @@ report 97023 "LT RPB Rpt"
         NoteText: Text[30];
         Hidden: Text[30];
         Rows: Integer;
-        Log: Codeunit "LT RPB Log";
+        Log: Codeunit "SH Trace";
 }
 
 report 97024 "LT RPB Exec Rpt"
@@ -138,7 +116,7 @@ report 97024 "LT RPB Exec Rpt"
     var
         StartDate: Date;
         NoteText: Text[30];
-        Log: Codeunit "LT RPB Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 97026 "LT RPB Bare Root"
@@ -147,7 +125,7 @@ codeunit 97026 "LT RPB Bare Root"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT RPB Log";
+        Log: Codeunit "SH Trace";
         DeclTxt: Label '<?xml version="1.0" standalone="yes"?>', Locked = true;
 
     // The rows the expected logs count: none, whatever RPB_BareRoot_DataItemsView left.
@@ -231,6 +209,7 @@ codeunit 97026 "LT RPB Bare Root"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         NoRows();
         RunCase(Observer, 'empty', '', 'saveas');
         RunCase(Observer, 'bare set', DeclTxt + Bare(SetStart()), 'saveas');
@@ -255,6 +234,7 @@ codeunit 97026 "LT RPB Bare Root"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         NoRows();
         RunCase(Observer, 'hidden global', DeclTxt + Bare('<Field name="Hidden">h</Field>'), 'saveas');
         RunCase(Observer, 'letter case', DeclTxt + Bare('<Field name="startdate">2026-01-15</Field>'), 'saveas');
@@ -290,6 +270,7 @@ codeunit 97026 "LT RPB Bare Root"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         SeedRows();
         RunCase(Observer, 'saveas', BareWithView(), 'saveas');
         RunCase(Observer, 'execute', BareWithView(), 'execute');
@@ -305,6 +286,7 @@ codeunit 97026 "LT RPB Bare Root"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         RunCase(Observer, 'bare no declaration', Bare(SetStart()), 'saveas');
         RunCase(Observer, 'named no declaration', Named('LT RPB Rpt', 97023, SetStart()), 'saveas');
         Observer.Expect('bare no declaration ok', 'No');
@@ -323,6 +305,7 @@ codeunit 97026 "LT RPB Bare Root"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         RunCase(Observer, 'bare set', DeclTxt + Bare(SetStart()), 'execute');
         RunCase(Observer, 'bare self-closing', DeclTxt + Bare('<Field name="StartDate" /><Field name="NoteText" />'), 'execute');
         RunCase(Observer, 'bare unknown', DeclTxt + Bare(SetStart() + Unknown()), 'execute');
@@ -340,6 +323,7 @@ codeunit 97026 "LT RPB Bare Root"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         RunCase(Observer, 'bare no declaration', Bare(SetStart()), 'execute');
         Observer.Expect('bare no declaration ok', 'No');
         Observer.Expect('bare no declaration error', 'The filter "<ReportParameters><Options><Field name="StartDate">2026-01-15</Field></Options></ReportParameters>" is not valid for the Parameter Name field on the Object Options table. An error occurred while interpreting the filter: Did not expect ''>''.\\For more information, see https://go.microsoft.com/fwlink/?linkid=2158058.');
@@ -354,6 +338,7 @@ codeunit 97026 "LT RPB Bare Root"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         RunCase(Observer, 'bare set', DeclTxt + Bare(SetStart()), 'runrequestpage');
         RunCase(Observer, 'bare self-closing', DeclTxt + Bare('<Field name="StartDate" /><Field name="NoteText" />'), 'runrequestpage');
         RunCase(Observer, 'bare unknown', DeclTxt + Bare(SetStart() + Unknown()), 'runrequestpage');
@@ -376,6 +361,7 @@ codeunit 97026 "LT RPB Bare Root"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         RunCase(Observer, 'bare no declaration', Bare(SetStart()), 'runrequestpage');
         Observer.Expect('bare no declaration ok', 'No');
         Observer.Expect('bare no declaration error', 'The filter "<ReportParameters><Options><Field name="StartDate">2026-01-15</Field></Options></ReportParameters>" is not valid for the Parameter Name field on the Object Options table. An error occurred while interpreting the filter: Did not expect ''>''.\\For more information, see https://go.microsoft.com/fwlink/?linkid=2158058.');

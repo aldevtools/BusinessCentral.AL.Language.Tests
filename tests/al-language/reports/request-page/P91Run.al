@@ -2,30 +2,8 @@
 // Scope: in-scope
 // Probe: written against BC 29 (observation only; the literals are measured later). Tag P91 (GitHub issue 91).
 // BC versions: 29
-// Fixtures used: tables and helper of P91Fix.al; SingleInstance log 71599 is used only by test codeunit 71612
+// Fixtures used: tables and helper of P91Fix.al; SingleInstance log 71599 is used only by test codeunit 71612; SH Trace (codeunit 53001)
 // Facts: Report.Run / RunModal / Execute static and on a variable: ids 0 and unknown, Execute with empty, garbage and XML parameters, Run twice, UseRequestPage
-
-codeunit 71599 "LT P91 Run Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 report 71600 "LT P91 RunRep"
 {
@@ -61,7 +39,7 @@ report 71600 "LT P91 RunRep"
     end;
 
     var
-        L: Codeunit "LT P91 Run Log";
+        L: Codeunit "SH Trace";
 }
 
 codeunit 71612 "LT P91 Run Tests"
@@ -70,7 +48,7 @@ codeunit 71612 "LT P91 Run Tests"
     TestPermissions = Disabled;
 
     var
-        L: Codeunit "LT P91 Run Log";
+        L: Codeunit "SH Trace";
         Helper: Codeunit "LT P91 Helper";
         Observer: Codeunit "Probe Observer";
 
@@ -79,6 +57,7 @@ codeunit 71612 "LT P91 Run Tests"
     var
         Rpt: Report "LT P91 RunRep";
     begin
+        L.Reset();
         Helper.Seed();
         L.Take();
         Report.Run(Report::"LT P91 RunRep");
@@ -101,6 +80,7 @@ codeunit 71612 "LT P91 Run Tests"
     var
         Row: Record "LT P91 Row";
     begin
+        L.Reset();
         Helper.Seed();
         Row.SetFilter(Id, '2..3');
         L.Take();
@@ -116,6 +96,7 @@ codeunit 71612 "LT P91 Run Tests"
     [Test]
     procedure Run_InvalidIds()
     begin
+        L.Reset();
         asserterror Report.Run(0);
         Observer.ObserveError('run 0');
         asserterror Report.Run(71999);
@@ -142,6 +123,7 @@ codeunit 71612 "LT P91 Run Tests"
     [Test]
     procedure Execute_Parameters()
     begin
+        L.Reset();
         Helper.Seed();
         L.Take();
         Report.Execute(Report::"LT P91 RunRep", '');
@@ -153,6 +135,7 @@ codeunit 71612 "LT P91 Run Tests"
     [Test]
     procedure Execute_InvalidIds()
     begin
+        L.Reset();
         asserterror Report.Execute(0, '');
         Observer.ObserveError('execute 0');
         asserterror Report.Execute(71999, '');
@@ -169,6 +152,7 @@ codeunit 71612 "LT P91 Run Tests"
     var
         Row: Record "LT P91 Row";
     begin
+        L.Reset();
         Helper.Seed();
         Row.SetRange(Grp, 1);
         L.Take();
@@ -184,6 +168,7 @@ codeunit 71612 "LT P91 Run Tests"
         Rpt: Report "LT P91 RunRep";
         Params: Text;
     begin
+        L.Reset();
         Helper.Seed();
         asserterror Params := Rpt.RunRequestPage();
         Observer.ObserveError('af183');
@@ -199,6 +184,7 @@ codeunit 71612 "LT P91 Run Tests"
     var
         Rpt: Report "LT P91 RunRep";
     begin
+        L.Reset();
         Observer.Observe('default', Format(Rpt.UseRequestPage()));
         Rpt.UseRequestPage(true);
         Observer.Observe('set true', Format(Rpt.UseRequestPage()));

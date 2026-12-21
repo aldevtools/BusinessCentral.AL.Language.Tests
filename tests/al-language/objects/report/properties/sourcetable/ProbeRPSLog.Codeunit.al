@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-sourcetable-property
 // Scope: in-scope
-// Fixtures used: shared Assert (60021); self-contained table 68410, codeunit 68411 (log), reports 68412 and
+// Fixtures used: shared Assert (60021); self-contained table 68410, codeunit 68411 (log), reports 68412 and; SH Trace (codeunit 53001)
 //                68413, codeunit 68414 (tests)
 // Probe: written against a real BC 27.5 service tier; every literal below is what that tier
 // produced. Other BC versions were not measured.
@@ -29,28 +29,6 @@ table 68410 "Probe RPS Table"
     {
         key(PK; Id) { Clustered = true; }
     }
-}
-
-codeunit 68411 "Probe RPS Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Log += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
-    end;
 }
 
 report 68412 "Probe RPS Find First Report"
@@ -90,7 +68,7 @@ report 68412 "Probe RPS Find First Report"
     }
 
     var
-        RpsLog: Codeunit "Probe RPS Log";
+        RpsLog: Codeunit "SH Trace";
 }
 
 report 68413 "Probe RPS Plain Report"
@@ -126,7 +104,7 @@ codeunit 68414 "Probe RPS Source Table"
 
     var
         Assert: Codeunit Assert;
-        RpsLog: Codeunit "Probe RPS Log";
+        RpsLog: Codeunit "SH Trace";
         Seen: Text;
 
     local procedure Seed()
@@ -168,6 +146,7 @@ codeunit 68414 "Probe RPS Source Table"
     var
         RpsRec: Record "Probe RPS Table";
     begin
+        RpsLog.Reset();
         Seed();
         RpsRec.SetFilter(Id, '>=2');
 
@@ -181,6 +160,7 @@ codeunit 68414 "Probe RPS Source Table"
     [HandlerFunctions('FindFirstHandler')]
     procedure RunModalWithoutARecord_RequestPageRecIsUnfiltered()
     begin
+        RpsLog.Reset();
         Seed();
 
         Report.RunModal(Report::"Probe RPS Find First Report", true, false);
@@ -196,6 +176,7 @@ codeunit 68414 "Probe RPS Source Table"
         RpsReport: Report "Probe RPS Find First Report";
         RpsRec: Record "Probe RPS Table";
     begin
+        RpsLog.Reset();
         Seed();
         RpsRec.SetRange(Id, 3);
         RpsReport.SetTableView(RpsRec);
@@ -213,6 +194,7 @@ codeunit 68414 "Probe RPS Source Table"
     var
         Parameters: Text;
     begin
+        RpsLog.Reset();
         Seed();
 
         Parameters := Report.RunRequestPage(Report::"Probe RPS Find First Report");
@@ -226,6 +208,7 @@ codeunit 68414 "Probe RPS Source Table"
     [HandlerFunctions('PlainHandler')]
     procedure WithoutAnOnOpenPage_TheBoundFieldShowsTheFirstRowOfTheTable()
     begin
+        RpsLog.Reset();
         Seed();
 
         Report.RunModal(Report::"Probe RPS Plain Report", true, false);

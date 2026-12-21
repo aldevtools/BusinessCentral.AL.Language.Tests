@@ -1,19 +1,10 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-for-statement
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained enum 73744, table 73745 and codeunit 73746
+// Fixtures used: Probe Observer (codeunit 69160), self-contained enum 72000, table 73745 and codeunit 73746
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // RISKY (may not compile): a for loop whose variable is an Enum variable or Enum field; Enum bounds; an Integer loop with an Enum bound. The enum has a gap in its ordinals (0, 1, 5).
 // Facts: passes, the member held in each round, the value after the loop, downto, a body that changes the variable
 // BC versions: 29 (27 and 28 by CI)
-
-enum 73744 "LT ForOpt Kind"
-{
-    Extensible = true;
-
-    value(0; Red) { }
-    value(1; Green) { }
-    value(5; Blue) { }
-}
 
 table 73745 "LT ForOpt Enum Row"
 {
@@ -22,7 +13,7 @@ table 73745 "LT ForOpt Enum Row"
     fields
     {
         field(1; Id; Integer) { }
-        field(2; Kind; Enum "LT ForOpt Kind") { }
+        field(2; Kind; Enum "LT RcB Color") { }
     }
 
     keys
@@ -40,7 +31,7 @@ codeunit 73746 "LT ForOpt Enum"
     procedure For_EnumVariable_RedToBlue()
     var
         Observer: Codeunit "Probe Observer";
-        K: Enum "LT ForOpt Kind";
+        K: Enum "LT RcB Color";
         Passes: Integer;
         Seen: Text;
     begin
@@ -83,7 +74,7 @@ codeunit 73746 "LT ForOpt Enum"
     procedure For_EnumVariable_Downto()
     var
         Observer: Codeunit "Probe Observer";
-        K: Enum "LT ForOpt Kind";
+        K: Enum "LT RcB Color";
         Passes: Integer;
         Seen: Text;
     begin
@@ -104,7 +95,7 @@ codeunit 73746 "LT ForOpt Enum"
     procedure For_IntegerVariable_EnumBound()
     var
         Observer: Codeunit "Probe Observer";
-        K: Enum "LT ForOpt Kind";
+        K: Enum "LT RcB Color";
         I: Integer;
         Passes: Integer;
     begin

@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-run--method
 // Scope: in-scope (Cloud). PageHandler and ModalPageHandler with a TestPage.
 // local object: the page procedures that position or fill Rec before the page runs, and the page shapes, are what is under test
-// Fixtures used: Probe Observer (codeunit 69160); own table 63420, log codeunit 63421, pages 63422 to 63427, test codeunit 63429
+// Fixtures used: Probe Observer (codeunit 69160); own table 63420, log codeunit 63421, pages 63422 to 63427, test codeunit 63429; SH Trace (codeunit 53001)
 // Probe (al-runner issues 7474, 7443 and 7420): which row a page opens on when its own procedure set up Rec before the page ran.
 //   7474: a Page variable whose procedure calls Rec.Get (no SetRecord) and is then run with RunModal: a StandardDialog, a Card and a List over
 //   a stored table that holds rows before that row. Control cases: SetRecord, and Get of the first row. The reading is the row the handler
@@ -35,25 +35,6 @@ table 63420 "PNL OR Row"
         key(PK; "Code") { Clustered = true; }
         key(BySeq; Seq) { }
     }
-}
-
-codeunit 63421 "PNL OR Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ' ';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
 }
 
 page 63422 "PNL OR Dialog"
@@ -105,7 +86,7 @@ page 63422 "PNL OR Dialog"
     end;
 
     var
-        Log: Codeunit "PNL OR Log";
+        Log: Codeunit "SH Trace";
         HasRow: Boolean;
         Weight: Decimal;
 }
@@ -159,7 +140,7 @@ page 63423 "PNL OR Card"
     end;
 
     var
-        Log: Codeunit "PNL OR Log";
+        Log: Codeunit "SH Trace";
         HasRow: Boolean;
         Weight: Decimal;
 }
@@ -213,7 +194,7 @@ page 63424 "PNL OR List"
     end;
 
     var
-        Log: Codeunit "PNL OR Log";
+        Log: Codeunit "SH Trace";
         HasRow: Boolean;
         Weight: Decimal;
 }
@@ -305,7 +286,7 @@ page 63425 "PNL OR Temp Pick"
     end;
 
     var
-        Log: Codeunit "PNL OR Log";
+        Log: Codeunit "SH Trace";
         Tag: Text;
 }
 
@@ -395,7 +376,7 @@ page 63426 "PNL OR Stored Pick"
     end;
 
     var
-        Log: Codeunit "PNL OR Log";
+        Log: Codeunit "SH Trace";
         Tag: Text;
 }
 
@@ -457,7 +438,7 @@ page 63427 "PNL OR Temp Ws"
     end;
 
     var
-        Log: Codeunit "PNL OR Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 63429 "PNL Page Var Open Row"
@@ -467,7 +448,7 @@ codeunit 63429 "PNL Page Var Open Row"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "PNL OR Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Initialize()
     var
@@ -514,6 +495,8 @@ codeunit 63429 "PNL Page Var Open Row"
         Dlg: Page "PNL OR Dialog";
         Result: Action;
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         // The reporter's steps of issue 7474.
         Initialize();
         Seed();
@@ -538,6 +521,8 @@ codeunit 63429 "PNL Page Var Open Row"
         Dlg: Page "PNL OR Dialog";
         Result: Action;
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         Seed();
         Dlg.SetRow('A');
@@ -561,6 +546,8 @@ codeunit 63429 "PNL Page Var Open Row"
         Dlg: Page "PNL OR Dialog";
         Result: Action;
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         Seed();
         Row.Get('C');
@@ -584,6 +571,8 @@ codeunit 63429 "PNL Page Var Open Row"
         Dlg: Page "PNL OR Dialog";
         Result: Action;
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         Seed();
         Result := Dlg.RunModal();
@@ -605,6 +594,8 @@ codeunit 63429 "PNL Page Var Open Row"
         Card: Page "PNL OR Card";
         Result: Action;
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         Seed();
         Card.SetRow('C');
@@ -627,6 +618,8 @@ codeunit 63429 "PNL Page Var Open Row"
         List: Page "PNL OR List";
         Result: Action;
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         Seed();
         List.SetRow('C');
@@ -648,6 +641,8 @@ codeunit 63429 "PNL Page Var Open Row"
     var
         List: Page "PNL OR List";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         Seed();
         List.SetRow('C');
@@ -719,6 +714,8 @@ codeunit 63429 "PNL Page Var Open Row"
     var
         Pick: Page "PNL OR Temp Pick";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         // The reporter's steps of issue 7443.
         Initialize();
         Pick.RunPick('doc');
@@ -739,6 +736,8 @@ codeunit 63429 "PNL Page Var Open Row"
     var
         Pick: Page "PNL OR Temp Pick";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         Pick.SetTag('doc');
         Pick.Run();
@@ -759,6 +758,8 @@ codeunit 63429 "PNL Page Var Open Row"
     var
         Pick: Page "PNL OR Temp Pick";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         Pick.RunPickModal('doc');
         Observer.Observe('log after', Log.Take());
@@ -778,6 +779,8 @@ codeunit 63429 "PNL Page Var Open Row"
     var
         Pick: Page "PNL OR Temp Pick";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         Pick.Preload(2);
         Pick.RunPick('doc');
@@ -797,6 +800,8 @@ codeunit 63429 "PNL Page Var Open Row"
     var
         Pick: Page "PNL OR Temp Pick";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         asserterror Pick.RunPick('');
         Observer.ObserveError('run');
@@ -813,6 +818,8 @@ codeunit 63429 "PNL Page Var Open Row"
     var
         Pick: Page "PNL OR Stored Pick";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         Pick.RunPick('doc');
         Observer.Observe('log after', Log.Take());
@@ -931,6 +938,8 @@ codeunit 63429 "PNL Page Var Open Row"
         Source: Record "PNL OR Row" temporary;
         Ws: Page "PNL OR Temp Ws";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         // The reporter's steps of issue 7420.
         Initialize();
         FillSource(Source, 4);
@@ -959,6 +968,8 @@ codeunit 63429 "PNL Page Var Open Row"
         Ws: Page "PNL OR Temp Ws";
         Result: Action;
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         FillSource(Source, 4);
         Source.FindSet();
@@ -987,6 +998,8 @@ codeunit 63429 "PNL Page Var Open Row"
         Source: Record "PNL OR Row" temporary;
         Ws: Page "PNL OR Temp Ws";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         // Two rows: A (Seq 30), B (Seq 10). Rec is left on B, the first row of the view.
         Initialize();
         FillSource(Source, 2);
