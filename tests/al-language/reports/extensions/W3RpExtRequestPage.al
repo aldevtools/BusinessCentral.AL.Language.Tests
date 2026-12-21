@@ -1774,20 +1774,29 @@ codeunit 97205 "LT OR RpExt Own Record"
     // dependent app, run on a report variable after Commit with a RequestPageHandler that reads the control ----
     // Objects: reports 87870 to 87873 and log codeunit 87874 in XApp A (tests/al-language-xapp-a/RhlXaObjects.al), report 87880 and
     // reportextensions 87881 to 87884 in this app (RhlExtObjects.al). The log holds the handler mode, the triggers of base and
-    // extension in order, and what the handler read. Cells RHL_<shape>_<route>, 20 in all:
+    // extension in order, and what the handler read. Cells RHL_<shape>_<route>_<outcome>, 20 in all:
     //   shape: XCols (base RDLC + Word, DefaultLayout = RDLC; extension of this app with RDLCLayout, an added column on Lines and
     //   modify(Lines) OnBeforePreDataItem and OnAfterAfterGetRecord: the partner shape), XLayoutOnly (extension with only RDLCLayout),
     //   XWordDefault (XCols with DefaultLayout = Word), XNoExt (no extension), SameApp (XCols with base and extension in this app).
     //   route: Read (the handler reads the control and returns without an action: the partner shape), OK, Cancel, NoPage
-    //   (UseRequestPage(false), no handler).
+    //   (UseRequestPage(false), no handler). Each name ends in the measured outcome.
     // Observed: run (ok, or the error text and code), log, default (Report.DefaultLayout). The rendered output is not read.
-//   Result: measuring (Observer.Finish); each cell lists its observations.
+    //   Result: measured on BC 27.5, 28.5 and 29.0, all 20 cells alike on the three versions. With UseRequestPage(false) the report
+    //   runs; a reportextension of a dependent app with RDLCLayout, an added column and modify(Lines) triggers runs its
+    //   OnBeforePreDataItem before the base OnPreDataItem and its OnAfterAfterGetRecord after each base OnAfterGetRecord, the same
+    //   order as with base and extension in one app; an extension with only RDLCLayout adds no trigger. Report.DefaultLayout keeps
+    //   the base value (RDLC, Word for XWordDefault): the RDLCLayout of the extension does not change it. With the request page the
+    //   base OnInit and OnOpenPage run before the handler, which reads the control as Yes; a handler that returns without an action
+    //   and one that invokes Cancel both end the run with no error and no dataset trigger. RP.OK().Invoke() in this handler (report
+    //   variable, Rep.Run() inside a TryFunction after Commit) raises 'The built-in action = OK is not found on the page.' with
+    //   code TestActionNotFound on every shape, with or without an extension; the cause of that difference from the static
+    //   Report.Run cells above is not isolated here.
 
-    // 20. RHL_XCols_Read: base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); the handler reads the request page control and returns without an action (the partner shape).
-    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); the handler reads the request page control and returns without an action (the partner shape): the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    // 20. RHL_XCols_Read_NoDataset: base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); the handler reads the request page control and returns without an action (the partner shape).
+    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); the handler reads the request page control and returns without an action (the partner shape): measured alike on BC 27.5, 28.5 and 29.0: no error, the handler reads the control as Yes and no dataset trigger runs; triggers in order base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes; Report.DefaultLayout RDLC.
     [Test]
     [HandlerFunctions('RhlHandlerXCols')]
-    procedure RHL_XCols_Read()
+    procedure RHL_XCols_Read_NoDataset()
     var
         Rep: Report "XA RHL Base Rdlc Ext";
         RhlLog: Codeunit "XA RHL Log";
@@ -1802,14 +1811,17 @@ codeunit 97205 "LT OR RpExt Own Record"
             Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
         Observer.Observe('log', RhlLog.Take());
         Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Rdlc Ext")));
-        Observer.Finish();
+        Observer.Expect('run', 'ok');
+        Observer.Expect('log', 'base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
     end;
 
-    // 21. RHL_XCols_OK: base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); the handler reads the control and invokes OK.
-    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); the handler reads the control and invokes OK: the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    // 21. RHL_XCols_OK_OkNotFound: base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); the handler reads the control and invokes OK.
+    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); the handler reads the control and invokes OK: measured alike on BC 27.5, 28.5 and 29.0: error 'The built-in action = OK is not found on the page.' (code TestActionNotFound), the handler reads the control as Yes and no dataset trigger runs; triggers in order base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes; Report.DefaultLayout RDLC.
     [Test]
     [HandlerFunctions('RhlHandlerXCols')]
-    procedure RHL_XCols_OK()
+    procedure RHL_XCols_OK_OkNotFound()
     var
         Rep: Report "XA RHL Base Rdlc Ext";
         RhlLog: Codeunit "XA RHL Log";
@@ -1824,14 +1836,17 @@ codeunit 97205 "LT OR RpExt Own Record"
             Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
         Observer.Observe('log', RhlLog.Take());
         Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Rdlc Ext")));
-        Observer.Finish();
+        Observer.Expect('run', 'error:The built-in action = OK is not found on the page.|TestActionNotFound');
+        Observer.Expect('log', 'base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
     end;
 
-    // 22. RHL_XCols_Cancel: base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); the handler reads the control and invokes Cancel.
-    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); the handler reads the control and invokes Cancel: the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    // 22. RHL_XCols_Cancel_NoDataset: base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); the handler reads the control and invokes Cancel.
+    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); the handler reads the control and invokes Cancel: measured alike on BC 27.5, 28.5 and 29.0: no error, the handler reads the control as Yes and no dataset trigger runs; triggers in order base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes; Report.DefaultLayout RDLC.
     [Test]
     [HandlerFunctions('RhlHandlerXCols')]
-    procedure RHL_XCols_Cancel()
+    procedure RHL_XCols_Cancel_NoDataset()
     var
         Rep: Report "XA RHL Base Rdlc Ext";
         RhlLog: Codeunit "XA RHL Log";
@@ -1846,13 +1861,16 @@ codeunit 97205 "LT OR RpExt Own Record"
             Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
         Observer.Observe('log', RhlLog.Take());
         Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Rdlc Ext")));
-        Observer.Finish();
+        Observer.Expect('run', 'ok');
+        Observer.Expect('log', 'base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
     end;
 
-    // 23. RHL_XCols_NoPage: base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); UseRequestPage(false) before Run, no handler.
-    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); UseRequestPage(false) before Run, no handler: the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    // 23. RHL_XCols_NoPage_ExtTriggersRun: base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); UseRequestPage(false) before Run, no handler.
+    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with RDLCLayout, an added column and modify(Lines) triggers (the partner shape); UseRequestPage(false) before Run, no handler: measured alike on BC 27.5, 28.5 and 29.0: no error, the dataset runs; triggers in order base InitReport;base rp Init;base PreReport letter=Yes;ext Lines BeforePre;base Lines Pre;base Line 1;ext Line 1;base Line 2;ext Line 2;base PostReport; Report.DefaultLayout RDLC.
     [Test]
-    procedure RHL_XCols_NoPage()
+    procedure RHL_XCols_NoPage_ExtTriggersRun()
     var
         Rep: Report "XA RHL Base Rdlc Ext";
         RhlLog: Codeunit "XA RHL Log";
@@ -1868,14 +1886,17 @@ codeunit 97205 "LT OR RpExt Own Record"
             Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
         Observer.Observe('log', RhlLog.Take());
         Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Rdlc Ext")));
-        Observer.Finish();
+        Observer.Expect('run', 'ok');
+        Observer.Expect('log', 'base InitReport;base rp Init;base PreReport letter=Yes;ext Lines BeforePre;base Lines Pre;base Line 1;ext Line 1;base Line 2;ext Line 2;base PostReport;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
     end;
 
-    // 24. RHL_XLayoutOnly_Read: base in XApp A, extension in this app with only RDLCLayout; the handler reads the request page control and returns without an action (the partner shape).
-    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with only RDLCLayout; the handler reads the request page control and returns without an action (the partner shape): the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    // 24. RHL_XLayoutOnly_Read_NoDataset: base in XApp A, extension in this app with only RDLCLayout; the handler reads the request page control and returns without an action (the partner shape).
+    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with only RDLCLayout; the handler reads the request page control and returns without an action (the partner shape): measured alike on BC 27.5, 28.5 and 29.0: no error, the handler reads the control as Yes and no dataset trigger runs; triggers in order base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes; Report.DefaultLayout RDLC.
     [Test]
     [HandlerFunctions('RhlHandlerXLayoutOnly')]
-    procedure RHL_XLayoutOnly_Read()
+    procedure RHL_XLayoutOnly_Read_NoDataset()
     var
         Rep: Report "XA RHL Base Rdlc LayoutOnly";
         RhlLog: Codeunit "XA RHL Log";
@@ -1890,14 +1911,17 @@ codeunit 97205 "LT OR RpExt Own Record"
             Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
         Observer.Observe('log', RhlLog.Take());
         Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Rdlc LayoutOnly")));
-        Observer.Finish();
+        Observer.Expect('run', 'ok');
+        Observer.Expect('log', 'base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
     end;
 
-    // 25. RHL_XLayoutOnly_OK: base in XApp A, extension in this app with only RDLCLayout; the handler reads the control and invokes OK.
-    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with only RDLCLayout; the handler reads the control and invokes OK: the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    // 25. RHL_XLayoutOnly_OK_OkNotFound: base in XApp A, extension in this app with only RDLCLayout; the handler reads the control and invokes OK.
+    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with only RDLCLayout; the handler reads the control and invokes OK: measured alike on BC 27.5, 28.5 and 29.0: error 'The built-in action = OK is not found on the page.' (code TestActionNotFound), the handler reads the control as Yes and no dataset trigger runs; triggers in order base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes; Report.DefaultLayout RDLC.
     [Test]
     [HandlerFunctions('RhlHandlerXLayoutOnly')]
-    procedure RHL_XLayoutOnly_OK()
+    procedure RHL_XLayoutOnly_OK_OkNotFound()
     var
         Rep: Report "XA RHL Base Rdlc LayoutOnly";
         RhlLog: Codeunit "XA RHL Log";
@@ -1912,14 +1936,17 @@ codeunit 97205 "LT OR RpExt Own Record"
             Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
         Observer.Observe('log', RhlLog.Take());
         Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Rdlc LayoutOnly")));
-        Observer.Finish();
+        Observer.Expect('run', 'error:The built-in action = OK is not found on the page.|TestActionNotFound');
+        Observer.Expect('log', 'base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
     end;
 
-    // 26. RHL_XLayoutOnly_Cancel: base in XApp A, extension in this app with only RDLCLayout; the handler reads the control and invokes Cancel.
-    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with only RDLCLayout; the handler reads the control and invokes Cancel: the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    // 26. RHL_XLayoutOnly_Cancel_NoDataset: base in XApp A, extension in this app with only RDLCLayout; the handler reads the control and invokes Cancel.
+    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with only RDLCLayout; the handler reads the control and invokes Cancel: measured alike on BC 27.5, 28.5 and 29.0: no error, the handler reads the control as Yes and no dataset trigger runs; triggers in order base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes; Report.DefaultLayout RDLC.
     [Test]
     [HandlerFunctions('RhlHandlerXLayoutOnly')]
-    procedure RHL_XLayoutOnly_Cancel()
+    procedure RHL_XLayoutOnly_Cancel_NoDataset()
     var
         Rep: Report "XA RHL Base Rdlc LayoutOnly";
         RhlLog: Codeunit "XA RHL Log";
@@ -1934,13 +1961,16 @@ codeunit 97205 "LT OR RpExt Own Record"
             Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
         Observer.Observe('log', RhlLog.Take());
         Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Rdlc LayoutOnly")));
-        Observer.Finish();
+        Observer.Expect('run', 'ok');
+        Observer.Expect('log', 'base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
     end;
 
-    // 27. RHL_XLayoutOnly_NoPage: base in XApp A, extension in this app with only RDLCLayout; UseRequestPage(false) before Run, no handler.
-    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with only RDLCLayout; UseRequestPage(false) before Run, no handler: the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    // 27. RHL_XLayoutOnly_NoPage_BaseTriggersOnly: base in XApp A, extension in this app with only RDLCLayout; UseRequestPage(false) before Run, no handler.
+    // CLAIM: Report.Run on a report variable, base in XApp A, extension in this app with only RDLCLayout; UseRequestPage(false) before Run, no handler: measured alike on BC 27.5, 28.5 and 29.0: no error, the dataset runs; triggers in order base InitReport;base rp Init;base PreReport letter=Yes;base Lines Pre;base Line 1;base Line 2;base PostReport; Report.DefaultLayout RDLC.
     [Test]
-    procedure RHL_XLayoutOnly_NoPage()
+    procedure RHL_XLayoutOnly_NoPage_BaseTriggersOnly()
     var
         Rep: Report "XA RHL Base Rdlc LayoutOnly";
         RhlLog: Codeunit "XA RHL Log";
@@ -1956,14 +1986,17 @@ codeunit 97205 "LT OR RpExt Own Record"
             Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
         Observer.Observe('log', RhlLog.Take());
         Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Rdlc LayoutOnly")));
-        Observer.Finish();
+        Observer.Expect('run', 'ok');
+        Observer.Expect('log', 'base InitReport;base rp Init;base PreReport letter=Yes;base Lines Pre;base Line 1;base Line 2;base PostReport;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
     end;
 
-    // 28. RHL_XWordDefault_Read: as XCols with DefaultLayout = Word on the base; the handler reads the request page control and returns without an action (the partner shape).
-    // CLAIM: Report.Run on a report variable, as XCols with DefaultLayout = Word on the base; the handler reads the request page control and returns without an action (the partner shape): the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    // 28. RHL_XWordDefault_Read_NoDataset: as XCols with DefaultLayout = Word on the base; the handler reads the request page control and returns without an action (the partner shape).
+    // CLAIM: Report.Run on a report variable, as XCols with DefaultLayout = Word on the base; the handler reads the request page control and returns without an action (the partner shape): measured alike on BC 27.5, 28.5 and 29.0: no error, the handler reads the control as Yes and no dataset trigger runs; triggers in order base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes; Report.DefaultLayout Word.
     [Test]
     [HandlerFunctions('RhlHandlerXWordDefault')]
-    procedure RHL_XWordDefault_Read()
+    procedure RHL_XWordDefault_Read_NoDataset()
     var
         Rep: Report "XA RHL Base Word Ext";
         RhlLog: Codeunit "XA RHL Log";
@@ -1978,14 +2011,17 @@ codeunit 97205 "LT OR RpExt Own Record"
             Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
         Observer.Observe('log', RhlLog.Take());
         Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Word Ext")));
-        Observer.Finish();
+        Observer.Expect('run', 'ok');
+        Observer.Expect('log', 'base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes;');
+        Observer.Expect('default', 'Word');
+        Observer.Verify();
     end;
 
-    // 29. RHL_XWordDefault_OK: as XCols with DefaultLayout = Word on the base; the handler reads the control and invokes OK.
-    // CLAIM: Report.Run on a report variable, as XCols with DefaultLayout = Word on the base; the handler reads the control and invokes OK: the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    // 29. RHL_XWordDefault_OK_OkNotFound: as XCols with DefaultLayout = Word on the base; the handler reads the control and invokes OK.
+    // CLAIM: Report.Run on a report variable, as XCols with DefaultLayout = Word on the base; the handler reads the control and invokes OK: measured alike on BC 27.5, 28.5 and 29.0: error 'The built-in action = OK is not found on the page.' (code TestActionNotFound), the handler reads the control as Yes and no dataset trigger runs; triggers in order base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes; Report.DefaultLayout Word.
     [Test]
     [HandlerFunctions('RhlHandlerXWordDefault')]
-    procedure RHL_XWordDefault_OK()
+    procedure RHL_XWordDefault_OK_OkNotFound()
     var
         Rep: Report "XA RHL Base Word Ext";
         RhlLog: Codeunit "XA RHL Log";
@@ -2000,14 +2036,17 @@ codeunit 97205 "LT OR RpExt Own Record"
             Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
         Observer.Observe('log', RhlLog.Take());
         Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Word Ext")));
-        Observer.Finish();
+        Observer.Expect('run', 'error:The built-in action = OK is not found on the page.|TestActionNotFound');
+        Observer.Expect('log', 'base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes;');
+        Observer.Expect('default', 'Word');
+        Observer.Verify();
     end;
 
-    // 30. RHL_XWordDefault_Cancel: as XCols with DefaultLayout = Word on the base; the handler reads the control and invokes Cancel.
-    // CLAIM: Report.Run on a report variable, as XCols with DefaultLayout = Word on the base; the handler reads the control and invokes Cancel: the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    // 30. RHL_XWordDefault_Cancel_NoDataset: as XCols with DefaultLayout = Word on the base; the handler reads the control and invokes Cancel.
+    // CLAIM: Report.Run on a report variable, as XCols with DefaultLayout = Word on the base; the handler reads the control and invokes Cancel: measured alike on BC 27.5, 28.5 and 29.0: no error, the handler reads the control as Yes and no dataset trigger runs; triggers in order base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes; Report.DefaultLayout Word.
     [Test]
     [HandlerFunctions('RhlHandlerXWordDefault')]
-    procedure RHL_XWordDefault_Cancel()
+    procedure RHL_XWordDefault_Cancel_NoDataset()
     var
         Rep: Report "XA RHL Base Word Ext";
         RhlLog: Codeunit "XA RHL Log";
@@ -2022,13 +2061,16 @@ codeunit 97205 "LT OR RpExt Own Record"
             Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
         Observer.Observe('log', RhlLog.Take());
         Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Word Ext")));
-        Observer.Finish();
+        Observer.Expect('run', 'ok');
+        Observer.Expect('log', 'base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes;');
+        Observer.Expect('default', 'Word');
+        Observer.Verify();
     end;
 
-    // 31. RHL_XWordDefault_NoPage: as XCols with DefaultLayout = Word on the base; UseRequestPage(false) before Run, no handler.
-    // CLAIM: Report.Run on a report variable, as XCols with DefaultLayout = Word on the base; UseRequestPage(false) before Run, no handler: the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    // 31. RHL_XWordDefault_NoPage_ExtTriggersRun: as XCols with DefaultLayout = Word on the base; UseRequestPage(false) before Run, no handler.
+    // CLAIM: Report.Run on a report variable, as XCols with DefaultLayout = Word on the base; UseRequestPage(false) before Run, no handler: measured alike on BC 27.5, 28.5 and 29.0: no error, the dataset runs; triggers in order base InitReport;base rp Init;base PreReport letter=Yes;ext Lines BeforePre;base Lines Pre;base Line 1;ext Line 1;base Line 2;ext Line 2;base PostReport; Report.DefaultLayout Word.
     [Test]
-    procedure RHL_XWordDefault_NoPage()
+    procedure RHL_XWordDefault_NoPage_ExtTriggersRun()
     var
         Rep: Report "XA RHL Base Word Ext";
         RhlLog: Codeunit "XA RHL Log";
@@ -2044,14 +2086,17 @@ codeunit 97205 "LT OR RpExt Own Record"
             Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
         Observer.Observe('log', RhlLog.Take());
         Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base Word Ext")));
-        Observer.Finish();
+        Observer.Expect('run', 'ok');
+        Observer.Expect('log', 'base InitReport;base rp Init;base PreReport letter=Yes;ext Lines BeforePre;base Lines Pre;base Line 1;ext Line 1;base Line 2;ext Line 2;base PostReport;');
+        Observer.Expect('default', 'Word');
+        Observer.Verify();
     end;
 
-    // 32. RHL_XNoExt_Read: base in XApp A without an extension (control); the handler reads the request page control and returns without an action (the partner shape).
-    // CLAIM: Report.Run on a report variable, base in XApp A without an extension (control); the handler reads the request page control and returns without an action (the partner shape): the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    // 32. RHL_XNoExt_Read_NoDataset: base in XApp A without an extension (control); the handler reads the request page control and returns without an action (the partner shape).
+    // CLAIM: Report.Run on a report variable, base in XApp A without an extension (control); the handler reads the request page control and returns without an action (the partner shape): measured alike on BC 27.5, 28.5 and 29.0: no error, the handler reads the control as Yes and no dataset trigger runs; triggers in order base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes; Report.DefaultLayout RDLC.
     [Test]
     [HandlerFunctions('RhlHandlerXNoExt')]
-    procedure RHL_XNoExt_Read()
+    procedure RHL_XNoExt_Read_NoDataset()
     var
         Rep: Report "XA RHL Base No Ext";
         RhlLog: Codeunit "XA RHL Log";
@@ -2066,14 +2111,17 @@ codeunit 97205 "LT OR RpExt Own Record"
             Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
         Observer.Observe('log', RhlLog.Take());
         Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base No Ext")));
-        Observer.Finish();
+        Observer.Expect('run', 'ok');
+        Observer.Expect('log', 'base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
     end;
 
-    // 33. RHL_XNoExt_OK: base in XApp A without an extension (control); the handler reads the control and invokes OK.
-    // CLAIM: Report.Run on a report variable, base in XApp A without an extension (control); the handler reads the control and invokes OK: the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    // 33. RHL_XNoExt_OK_OkNotFound: base in XApp A without an extension (control); the handler reads the control and invokes OK.
+    // CLAIM: Report.Run on a report variable, base in XApp A without an extension (control); the handler reads the control and invokes OK: measured alike on BC 27.5, 28.5 and 29.0: error 'The built-in action = OK is not found on the page.' (code TestActionNotFound), the handler reads the control as Yes and no dataset trigger runs; triggers in order base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes; Report.DefaultLayout RDLC.
     [Test]
     [HandlerFunctions('RhlHandlerXNoExt')]
-    procedure RHL_XNoExt_OK()
+    procedure RHL_XNoExt_OK_OkNotFound()
     var
         Rep: Report "XA RHL Base No Ext";
         RhlLog: Codeunit "XA RHL Log";
@@ -2088,14 +2136,17 @@ codeunit 97205 "LT OR RpExt Own Record"
             Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
         Observer.Observe('log', RhlLog.Take());
         Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base No Ext")));
-        Observer.Finish();
+        Observer.Expect('run', 'error:The built-in action = OK is not found on the page.|TestActionNotFound');
+        Observer.Expect('log', 'base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
     end;
 
-    // 34. RHL_XNoExt_Cancel: base in XApp A without an extension (control); the handler reads the control and invokes Cancel.
-    // CLAIM: Report.Run on a report variable, base in XApp A without an extension (control); the handler reads the control and invokes Cancel: the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    // 34. RHL_XNoExt_Cancel_NoDataset: base in XApp A without an extension (control); the handler reads the control and invokes Cancel.
+    // CLAIM: Report.Run on a report variable, base in XApp A without an extension (control); the handler reads the control and invokes Cancel: measured alike on BC 27.5, 28.5 and 29.0: no error, the handler reads the control as Yes and no dataset trigger runs; triggers in order base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes; Report.DefaultLayout RDLC.
     [Test]
     [HandlerFunctions('RhlHandlerXNoExt')]
-    procedure RHL_XNoExt_Cancel()
+    procedure RHL_XNoExt_Cancel_NoDataset()
     var
         Rep: Report "XA RHL Base No Ext";
         RhlLog: Codeunit "XA RHL Log";
@@ -2110,13 +2161,16 @@ codeunit 97205 "LT OR RpExt Own Record"
             Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
         Observer.Observe('log', RhlLog.Take());
         Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base No Ext")));
-        Observer.Finish();
+        Observer.Expect('run', 'ok');
+        Observer.Expect('log', 'base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
     end;
 
-    // 35. RHL_XNoExt_NoPage: base in XApp A without an extension (control); UseRequestPage(false) before Run, no handler.
-    // CLAIM: Report.Run on a report variable, base in XApp A without an extension (control); UseRequestPage(false) before Run, no handler: the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    // 35. RHL_XNoExt_NoPage_BaseTriggersOnly: base in XApp A without an extension (control); UseRequestPage(false) before Run, no handler.
+    // CLAIM: Report.Run on a report variable, base in XApp A without an extension (control); UseRequestPage(false) before Run, no handler: measured alike on BC 27.5, 28.5 and 29.0: no error, the dataset runs; triggers in order base InitReport;base rp Init;base PreReport letter=Yes;base Lines Pre;base Line 1;base Line 2;base PostReport; Report.DefaultLayout RDLC.
     [Test]
-    procedure RHL_XNoExt_NoPage()
+    procedure RHL_XNoExt_NoPage_BaseTriggersOnly()
     var
         Rep: Report "XA RHL Base No Ext";
         RhlLog: Codeunit "XA RHL Log";
@@ -2132,14 +2186,17 @@ codeunit 97205 "LT OR RpExt Own Record"
             Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
         Observer.Observe('log', RhlLog.Take());
         Observer.Observe('default', Format(Report.DefaultLayout(Report::"XA RHL Base No Ext")));
-        Observer.Finish();
+        Observer.Expect('run', 'ok');
+        Observer.Expect('log', 'base InitReport;base rp Init;base PreReport letter=Yes;base Lines Pre;base Line 1;base Line 2;base PostReport;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
     end;
 
-    // 36. RHL_SameApp_Read: as XCols with base and extension both in this app (control for the app boundary); the handler reads the request page control and returns without an action (the partner shape).
-    // CLAIM: Report.Run on a report variable, as XCols with base and extension both in this app (control for the app boundary); the handler reads the request page control and returns without an action (the partner shape): the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    // 36. RHL_SameApp_Read_NoDataset: as XCols with base and extension both in this app (control for the app boundary); the handler reads the request page control and returns without an action (the partner shape).
+    // CLAIM: Report.Run on a report variable, as XCols with base and extension both in this app (control for the app boundary); the handler reads the request page control and returns without an action (the partner shape): measured alike on BC 27.5, 28.5 and 29.0: no error, the handler reads the control as Yes and no dataset trigger runs; triggers in order base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes; Report.DefaultLayout RDLC.
     [Test]
     [HandlerFunctions('RhlHandlerSameApp')]
-    procedure RHL_SameApp_Read()
+    procedure RHL_SameApp_Read_NoDataset()
     var
         Rep: Report "LT RHL Base Rdlc Same App";
         RhlLog: Codeunit "XA RHL Log";
@@ -2154,14 +2211,17 @@ codeunit 97205 "LT OR RpExt Own Record"
             Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
         Observer.Observe('log', RhlLog.Take());
         Observer.Observe('default', Format(Report.DefaultLayout(Report::"LT RHL Base Rdlc Same App")));
-        Observer.Finish();
+        Observer.Expect('run', 'ok');
+        Observer.Expect('log', 'base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
     end;
 
-    // 37. RHL_SameApp_OK: as XCols with base and extension both in this app (control for the app boundary); the handler reads the control and invokes OK.
-    // CLAIM: Report.Run on a report variable, as XCols with base and extension both in this app (control for the app boundary); the handler reads the control and invokes OK: the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    // 37. RHL_SameApp_OK_OkNotFound: as XCols with base and extension both in this app (control for the app boundary); the handler reads the control and invokes OK.
+    // CLAIM: Report.Run on a report variable, as XCols with base and extension both in this app (control for the app boundary); the handler reads the control and invokes OK: measured alike on BC 27.5, 28.5 and 29.0: error 'The built-in action = OK is not found on the page.' (code TestActionNotFound), the handler reads the control as Yes and no dataset trigger runs; triggers in order base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes; Report.DefaultLayout RDLC.
     [Test]
     [HandlerFunctions('RhlHandlerSameApp')]
-    procedure RHL_SameApp_OK()
+    procedure RHL_SameApp_OK_OkNotFound()
     var
         Rep: Report "LT RHL Base Rdlc Same App";
         RhlLog: Codeunit "XA RHL Log";
@@ -2176,14 +2236,17 @@ codeunit 97205 "LT OR RpExt Own Record"
             Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
         Observer.Observe('log', RhlLog.Take());
         Observer.Observe('default', Format(Report.DefaultLayout(Report::"LT RHL Base Rdlc Same App")));
-        Observer.Finish();
+        Observer.Expect('run', 'error:The built-in action = OK is not found on the page.|TestActionNotFound');
+        Observer.Expect('log', 'base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
     end;
 
-    // 38. RHL_SameApp_Cancel: as XCols with base and extension both in this app (control for the app boundary); the handler reads the control and invokes Cancel.
-    // CLAIM: Report.Run on a report variable, as XCols with base and extension both in this app (control for the app boundary); the handler reads the control and invokes Cancel: the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    // 38. RHL_SameApp_Cancel_NoDataset: as XCols with base and extension both in this app (control for the app boundary); the handler reads the control and invokes Cancel.
+    // CLAIM: Report.Run on a report variable, as XCols with base and extension both in this app (control for the app boundary); the handler reads the control and invokes Cancel: measured alike on BC 27.5, 28.5 and 29.0: no error, the handler reads the control as Yes and no dataset trigger runs; triggers in order base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes; Report.DefaultLayout RDLC.
     [Test]
     [HandlerFunctions('RhlHandlerSameApp')]
-    procedure RHL_SameApp_Cancel()
+    procedure RHL_SameApp_Cancel_NoDataset()
     var
         Rep: Report "LT RHL Base Rdlc Same App";
         RhlLog: Codeunit "XA RHL Log";
@@ -2198,13 +2261,16 @@ codeunit 97205 "LT OR RpExt Own Record"
             Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
         Observer.Observe('log', RhlLog.Take());
         Observer.Observe('default', Format(Report.DefaultLayout(Report::"LT RHL Base Rdlc Same App")));
-        Observer.Finish();
+        Observer.Expect('run', 'ok');
+        Observer.Expect('log', 'base InitReport;base rp Init;base rp Open letter=Yes;handler letter=Yes;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
     end;
 
-    // 39. RHL_SameApp_NoPage: as XCols with base and extension both in this app (control for the app boundary); UseRequestPage(false) before Run, no handler.
-    // CLAIM: Report.Run on a report variable, as XCols with base and extension both in this app (control for the app boundary); UseRequestPage(false) before Run, no handler: the outcome, the triggers that ran in order, the control value the handler read and Report.DefaultLayout (measuring).
+    // 39. RHL_SameApp_NoPage_ExtTriggersRun: as XCols with base and extension both in this app (control for the app boundary); UseRequestPage(false) before Run, no handler.
+    // CLAIM: Report.Run on a report variable, as XCols with base and extension both in this app (control for the app boundary); UseRequestPage(false) before Run, no handler: measured alike on BC 27.5, 28.5 and 29.0: no error, the dataset runs; triggers in order base InitReport;base rp Init;base PreReport letter=Yes;ext Lines BeforePre;base Lines Pre;base Line 1;ext Line 1;base Line 2;ext Line 2;base PostReport; Report.DefaultLayout RDLC.
     [Test]
-    procedure RHL_SameApp_NoPage()
+    procedure RHL_SameApp_NoPage_ExtTriggersRun()
     var
         Rep: Report "LT RHL Base Rdlc Same App";
         RhlLog: Codeunit "XA RHL Log";
@@ -2220,7 +2286,10 @@ codeunit 97205 "LT OR RpExt Own Record"
             Observer.Observe('run', 'error:' + GetLastErrorText() + '|' + GetLastErrorCode());
         Observer.Observe('log', RhlLog.Take());
         Observer.Observe('default', Format(Report.DefaultLayout(Report::"LT RHL Base Rdlc Same App")));
-        Observer.Finish();
+        Observer.Expect('run', 'ok');
+        Observer.Expect('log', 'base InitReport;base rp Init;base PreReport letter=Yes;ext Lines BeforePre;base Lines Pre;base Line 1;ext Line 1;base Line 2;ext Line 2;base PostReport;');
+        Observer.Expect('default', 'RDLC');
+        Observer.Verify();
     end;
 
     [TryFunction]
