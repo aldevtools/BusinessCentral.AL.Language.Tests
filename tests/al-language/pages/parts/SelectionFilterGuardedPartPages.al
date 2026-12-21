@@ -5,7 +5,8 @@
 
 // local object: a ListPlus host of writer SSG with two linked ListParts over ALT Composite (Key1 = the host row), a menu field whose
 // OnValidate calls the chosen part's Initialize(true), an OnOpenPage that does the same for the invoice part when the cell asks
-// (SH Trace answer 'ssg.openguard'), and the procedures a page variable calls after RunModal (the shape of Base Application page 5850).
+// (SH Trace answer 'ssg.openguard'), an OnOpenPage that only makes both parts visible without Initialize (answer 'ssg.showparts'),
+// and the procedures a page variable calls after RunModal (the shape of Base Application page 5850).
 page 95676 "PG SSG Host"
 {
     PageType = ListPlus;
@@ -66,6 +67,11 @@ page 95676 "PG SSG Host"
     trigger OnOpenPage()
     begin
         Log.Add('HOpen');
+        if Log.Answer('ssg.showparts') then begin
+            ShptVisible := true;
+            InvVisible := true;
+            Log.Add('HShow');
+        end;
         if Log.Answer('ssg.openguard') then begin
             Menu := Menu::"Posted Invoices";
             ChangeSubMenu(Menu);

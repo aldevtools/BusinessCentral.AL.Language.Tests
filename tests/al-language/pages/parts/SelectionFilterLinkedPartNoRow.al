@@ -17,13 +17,21 @@
 //   the host with SetRecord, LookupMode(true), RunModal; a ModalPageHandler does the cell's steps, then OK. After the close the page
 //   variable reads SelText of the current menu's part and of the other part (GetSelected: Sel.Copy(Rec); CurrPage.SetSelectionFilter(Sel);
 //   'count|filters|first row').
-//   Cells SSG_<group>_..., 16 in all: (A) guard set in OnOpenPage (invoice part); (B) guard set from the menu field OnValidate
-//   (shipment part, no CurrPage.Update), with filters on the own or the other part, before or after, and back; (C) no guard at all.
+//   Cells SSG_<group>_..., 19 in all: (A) guard set in OnOpenPage (invoice part); (B) guard set from the menu field OnValidate
+//   (shipment part, no CurrPage.Update), with filters on the own or the other part, before or after, and back; (C) no guard at all,
+//   and so both parts stay hidden too (ShptVisible and InvVisible false); (D) the guard control: both parts made visible in
+//   OnOpenPage (answer 'ssg.showparts') without Initialize, so the guard stays off on a visible part. A measured cell's name ends in
+//   Sel<part of the current menu>_Other<other part>: Row = one row, NoRow = no row.
 //   Steps: V0/V1 = menu SetValue, FS/FI = TestPart Filter.SetFilter(Key2) on part S/I, CAP = host action that logs the current part's
 //   selection before the close. Trace (SH Trace): <part>F<Which> <found> <key> (OnFindRecord, 'off' = guard false), <part>N<steps>=<moved>,
-//   <part>R (OnAfterGetRecord), <part>C (OnAfterGetCurrRecord), <part>Init, HOpen, HValidate, HCapture. Every TestPage step, the RunModal
+//   <part>R (OnAfterGetRecord), <part>C (OnAfterGetCurrRecord), <part>Init, HOpen, HShow, HValidate, HCapture. Every TestPage step, the RunModal
 //   and the page variable reads run in try functions, so a refused step is observed with its error.
-//   Result: still measuring (Observer.Finish); each cell lists its observations.
+//   Result: groups A, B and C measured on BC 27.5, 28.5 and 29.0 (CI), the same values on all three, no version guard; every
+//               step succeeds. After OK, SetSelectionFilter on a part whose guard Initialize set gives that part's current row
+//               (the first row of its link, or of the TestPart filter on that part), also when the other part is the current
+//               menu. A part whose guard was never set has no current row: the selection filters a blank key (Key1 = the link
+//               value 1, Key2 blank or the value of a TestPart filter on that part, Key3 = 0) and gives no row, no error. A
+//               filter on the other part changes nothing in this one. Group D (the guard control) still measuring (Observer.Finish).
 // BC versions: 27-29
 
 table 95656 "LT SFL Head"
@@ -202,7 +210,7 @@ codeunit 95661 "LT SFL Tests"
 
     // ---- Writer SSG (al-runner issue 6924): selection of a linked part with a guarded OnFindRecord. See the header.
 
-    local procedure SsgStart(OpenGuard: Boolean; Steps: Text)
+    local procedure SsgStart(OpenGuard: Boolean; ShowParts: Boolean; Steps: Text)
     var
         Row: Record "ALT Universal";
         Line: Record "ALT Composite";
@@ -211,6 +219,7 @@ codeunit 95661 "LT SFL Tests"
         Line.DeleteAll();
         Log.Reset();
         Log.SetAnswer('ssg.openguard', OpenGuard);
+        Log.SetAnswer('ssg.showparts', ShowParts);
         SsgSteps := Steps;
         Clear(SsgNames);
         Clear(SsgValues);
@@ -309,10 +318,11 @@ codeunit 95661 "LT SFL Tests"
         SelText := Host.SelText(PartNo);
     end;
 
-    // SSG_A_Open_None: guard in OnOpenPage yes; handler steps: none, then OK.
+    // SSG_A_Open_None_SelRow_OtherNoRow: guard in OnOpenPage yes; handler steps: none, then OK.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; after OK, SetSelectionFilter on the invoice part (the current menu) gives 1 row (1/I1/1) with the filters Key1: 1, Key2: I1, Key3: 1, on the shipment part 0 rows with the filters Key1: 1, Key2: '', Key3: 0.
     [Test]
     [HandlerFunctions('SsgHostHandler')]
-    procedure SSG_A_Open_None()
+    procedure SSG_A_Open_None_SelRow_OtherNoRow()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -322,7 +332,947 @@ codeunit 95661 "LT SFL Tests"
         Menu: Integer;
         i: Integer;
     begin
-        SsgStart(true, '');
+        SsgStart(true, false, '');
+        Row.Get(1);
+        Host.SetRecord(Row);
+        Host.LookupMode(true);
+        Observer.Observe('run ok', Format(SsgTryRun(Host, Result)));
+        Observer.ObserveError('run');
+        Observer.Observe('result', Format(Result));
+        for i := 1 to SsgNames.Count() do
+            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
+        Observer.Observe('log closed', Log.Take());
+        Menu := Host.CurrentMenu();
+        Observer.Observe('menu', Format(Menu));
+        Observer.Observe('sel ok', Format(SsgTrySel(Host, Menu, SelText)));
+        Observer.ObserveError('sel');
+        Observer.Observe('sel', SelText);
+        Observer.Observe('log sel', Log.Take());
+        Observer.Observe('sel other ok', Format(SsgTrySel(Host, 1 - Menu, SelText)));
+        Observer.ObserveError('sel other');
+        Observer.Observe('sel other', SelText);
+        Observer.Observe('log sel other', Log.Take());
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;SC 1//0;SC 1//0;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('ok ok', 'Yes');
+        Observer.Expect('log ok', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('sel ok', 'Yes');
+        Observer.Expect('sel|text', '');
+        Observer.Expect('sel|code', '');
+        Observer.Expect('sel', '1|Key1: 1, Key2: I1, Key3: 1|1/I1/1');
+        Observer.Expect('log sel', '');
+        Observer.Expect('sel other ok', 'Yes');
+        Observer.Expect('sel other|text', '');
+        Observer.Expect('sel other|code', '');
+        Observer.Expect('sel other', '0|Key1: 1, Key2: '''', Key3: 0');
+        Observer.Expect('log sel other', '');
+        Observer.Verify();
+    end;
+
+    // SSG_A_Open_FilterOwn_SelRow_OtherNoRow: guard in OnOpenPage yes; handler steps: FI, then OK.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; after OK, SetSelectionFilter on the invoice part (the current menu) gives 1 row (1/I2/1) with the filters Key1: 1, Key2: I2, Key3: 1, on the shipment part 0 rows with the filters Key1: 1, Key2: '', Key3: 0.
+    [Test]
+    [HandlerFunctions('SsgHostHandler')]
+    procedure SSG_A_Open_FilterOwn_SelRow_OtherNoRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: Page "PG SSG Host";
+        Result: Action;
+        SelText: Text;
+        Menu: Integer;
+        i: Integer;
+    begin
+        SsgStart(true, false, 'FI');
+        Row.Get(1);
+        Host.SetRecord(Row);
+        Host.LookupMode(true);
+        Observer.Observe('run ok', Format(SsgTryRun(Host, Result)));
+        Observer.ObserveError('run');
+        Observer.Observe('result', Format(Result));
+        for i := 1 to SsgNames.Count() do
+            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
+        Observer.Observe('log closed', Log.Take());
+        Menu := Host.CurrentMenu();
+        Observer.Observe('menu', Format(Menu));
+        Observer.Observe('sel ok', Format(SsgTrySel(Host, Menu, SelText)));
+        Observer.ObserveError('sel');
+        Observer.Observe('sel', SelText);
+        Observer.Observe('log sel', Log.Take());
+        Observer.Observe('sel other ok', Format(SsgTrySel(Host, 1 - Menu, SelText)));
+        Observer.ObserveError('sel other');
+        Observer.Observe('sel other', SelText);
+        Observer.Observe('log sel other', Log.Take());
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;SC 1//0;SC 1//0;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('FI ok', 'Yes');
+        Observer.Expect('log FI', 'IF- Yes 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I2/1;IF= Yes 1/I2/1;IR 1/I2/1;IC 1/I2/1;');
+        Observer.Expect('ok ok', 'Yes');
+        Observer.Expect('log ok', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('sel ok', 'Yes');
+        Observer.Expect('sel|text', '');
+        Observer.Expect('sel|code', '');
+        Observer.Expect('sel', '1|Key1: 1, Key2: I2, Key3: 1|1/I2/1');
+        Observer.Expect('log sel', '');
+        Observer.Expect('sel other ok', 'Yes');
+        Observer.Expect('sel other|text', '');
+        Observer.Expect('sel other|code', '');
+        Observer.Expect('sel other', '0|Key1: 1, Key2: '''', Key3: 0');
+        Observer.Expect('log sel other', '');
+        Observer.Verify();
+    end;
+
+    // SSG_A_Open_FilterOther_SelRow_OtherNoRow: guard in OnOpenPage yes; handler steps: FS, then OK.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; after OK, SetSelectionFilter on the invoice part (the current menu) gives 1 row (1/I1/1) with the filters Key1: 1, Key2: I1, Key3: 1, on the shipment part 0 rows with the filters Key1: 1, Key2: S2, Key3: 0.
+    [Test]
+    [HandlerFunctions('SsgHostHandler')]
+    procedure SSG_A_Open_FilterOther_SelRow_OtherNoRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: Page "PG SSG Host";
+        Result: Action;
+        SelText: Text;
+        Menu: Integer;
+        i: Integer;
+    begin
+        SsgStart(true, false, 'FS');
+        Row.Get(1);
+        Host.SetRecord(Row);
+        Host.LookupMode(true);
+        Observer.Observe('run ok', Format(SsgTryRun(Host, Result)));
+        Observer.ObserveError('run');
+        Observer.Observe('result', Format(Result));
+        for i := 1 to SsgNames.Count() do
+            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
+        Observer.Observe('log closed', Log.Take());
+        Menu := Host.CurrentMenu();
+        Observer.Observe('menu', Format(Menu));
+        Observer.Observe('sel ok', Format(SsgTrySel(Host, Menu, SelText)));
+        Observer.ObserveError('sel');
+        Observer.Observe('sel', SelText);
+        Observer.Observe('log sel', Log.Take());
+        Observer.Observe('sel other ok', Format(SsgTrySel(Host, 1 - Menu, SelText)));
+        Observer.ObserveError('sel other');
+        Observer.Observe('sel other', SelText);
+        Observer.Observe('log sel other', Log.Take());
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;SC 1//0;SC 1//0;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('FS ok', 'Yes');
+        Observer.Expect('log FS', 'SF- off;SC 1/S2/0;SC 1/S2/0;');
+        Observer.Expect('ok ok', 'Yes');
+        Observer.Expect('log ok', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('sel ok', 'Yes');
+        Observer.Expect('sel|text', '');
+        Observer.Expect('sel|code', '');
+        Observer.Expect('sel', '1|Key1: 1, Key2: I1, Key3: 1|1/I1/1');
+        Observer.Expect('log sel', '');
+        Observer.Expect('sel other ok', 'Yes');
+        Observer.Expect('sel other|text', '');
+        Observer.Expect('sel other|code', '');
+        Observer.Expect('sel other', '0|Key1: 1, Key2: S2, Key3: 0');
+        Observer.Expect('log sel other', '');
+        Observer.Verify();
+    end;
+
+    // SSG_A_Open_None_Capture_SelRow_OtherNoRow: guard in OnOpenPage yes; handler steps: CAP, then OK.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; after OK, SetSelectionFilter on the invoice part (the current menu) gives 1 row (1/I1/1) with the filters Key1: 1, Key2: I1, Key3: 1, on the shipment part 0 rows with the filters Key1: 1, Key2: '', Key3: 0.
+    [Test]
+    [HandlerFunctions('SsgHostHandler')]
+    procedure SSG_A_Open_None_Capture_SelRow_OtherNoRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: Page "PG SSG Host";
+        Result: Action;
+        SelText: Text;
+        Menu: Integer;
+        i: Integer;
+    begin
+        SsgStart(true, false, 'CAP');
+        Row.Get(1);
+        Host.SetRecord(Row);
+        Host.LookupMode(true);
+        Observer.Observe('run ok', Format(SsgTryRun(Host, Result)));
+        Observer.ObserveError('run');
+        Observer.Observe('result', Format(Result));
+        for i := 1 to SsgNames.Count() do
+            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
+        Observer.Observe('log closed', Log.Take());
+        Menu := Host.CurrentMenu();
+        Observer.Observe('menu', Format(Menu));
+        Observer.Observe('sel ok', Format(SsgTrySel(Host, Menu, SelText)));
+        Observer.ObserveError('sel');
+        Observer.Observe('sel', SelText);
+        Observer.Observe('log sel', Log.Take());
+        Observer.Observe('sel other ok', Format(SsgTrySel(Host, 1 - Menu, SelText)));
+        Observer.ObserveError('sel other');
+        Observer.Observe('sel other', SelText);
+        Observer.Observe('log sel other', Log.Take());
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;SC 1//0;SC 1//0;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('CAP ok', 'Yes');
+        Observer.Expect('log CAP', 'HCapture 1|Key1: 1, Key2: I1, Key3: 1|1/I1/1;SF=>< off;SC 1//0;SC 1//0;IF=> Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('ok ok', 'Yes');
+        Observer.Expect('log ok', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('sel ok', 'Yes');
+        Observer.Expect('sel|text', '');
+        Observer.Expect('sel|code', '');
+        Observer.Expect('sel', '1|Key1: 1, Key2: I1, Key3: 1|1/I1/1');
+        Observer.Expect('log sel', '');
+        Observer.Expect('sel other ok', 'Yes');
+        Observer.Expect('sel other|text', '');
+        Observer.Expect('sel other|code', '');
+        Observer.Expect('sel other', '0|Key1: 1, Key2: '''', Key3: 0');
+        Observer.Expect('log sel other', '');
+        Observer.Verify();
+    end;
+
+    // SSG_A_Open_FilterOwn_Capture_SelRow_OtherNoRow: guard in OnOpenPage yes; handler steps: FI, CAP, then OK.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; after OK, SetSelectionFilter on the invoice part (the current menu) gives 1 row (1/I2/1) with the filters Key1: 1, Key2: I2, Key3: 1, on the shipment part 0 rows with the filters Key1: 1, Key2: '', Key3: 0.
+    [Test]
+    [HandlerFunctions('SsgHostHandler')]
+    procedure SSG_A_Open_FilterOwn_Capture_SelRow_OtherNoRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: Page "PG SSG Host";
+        Result: Action;
+        SelText: Text;
+        Menu: Integer;
+        i: Integer;
+    begin
+        SsgStart(true, false, 'FI,CAP');
+        Row.Get(1);
+        Host.SetRecord(Row);
+        Host.LookupMode(true);
+        Observer.Observe('run ok', Format(SsgTryRun(Host, Result)));
+        Observer.ObserveError('run');
+        Observer.Observe('result', Format(Result));
+        for i := 1 to SsgNames.Count() do
+            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
+        Observer.Observe('log closed', Log.Take());
+        Menu := Host.CurrentMenu();
+        Observer.Observe('menu', Format(Menu));
+        Observer.Observe('sel ok', Format(SsgTrySel(Host, Menu, SelText)));
+        Observer.ObserveError('sel');
+        Observer.Observe('sel', SelText);
+        Observer.Observe('log sel', Log.Take());
+        Observer.Observe('sel other ok', Format(SsgTrySel(Host, 1 - Menu, SelText)));
+        Observer.ObserveError('sel other');
+        Observer.Observe('sel other', SelText);
+        Observer.Observe('log sel other', Log.Take());
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;SC 1//0;SC 1//0;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('FI ok', 'Yes');
+        Observer.Expect('log FI', 'IF- Yes 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I2/1;IF= Yes 1/I2/1;IR 1/I2/1;IC 1/I2/1;');
+        Observer.Expect('CAP ok', 'Yes');
+        Observer.Expect('log CAP', 'HCapture 1|Key1: 1, Key2: I2, Key3: 1|1/I2/1;SF=>< off;SC 1//0;SC 1//0;IF=> Yes 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I2/1;IN-1=0 1/I2/1;IF= Yes 1/I2/1;IR 1/I2/1;IC 1/I2/1;');
+        Observer.Expect('ok ok', 'Yes');
+        Observer.Expect('log ok', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('sel ok', 'Yes');
+        Observer.Expect('sel|text', '');
+        Observer.Expect('sel|code', '');
+        Observer.Expect('sel', '1|Key1: 1, Key2: I2, Key3: 1|1/I2/1');
+        Observer.Expect('log sel', '');
+        Observer.Expect('sel other ok', 'Yes');
+        Observer.Expect('sel other|text', '');
+        Observer.Expect('sel other|code', '');
+        Observer.Expect('sel other', '0|Key1: 1, Key2: '''', Key3: 0');
+        Observer.Expect('log sel other', '');
+        Observer.Verify();
+    end;
+
+    // SSG_B_Validate_None_SelRow_OtherRow: guard in OnOpenPage yes; handler steps: V0, then OK.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; after OK, SetSelectionFilter on the shipment part (the current menu) gives 1 row (1/S1/1) with the filters Key1: 1, Key2: S1, Key3: 1, on the invoice part 1 row (1/I1/1) with the filters Key1: 1, Key2: I1, Key3: 1.
+    [Test]
+    [HandlerFunctions('SsgHostHandler')]
+    procedure SSG_B_Validate_None_SelRow_OtherRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: Page "PG SSG Host";
+        Result: Action;
+        SelText: Text;
+        Menu: Integer;
+        i: Integer;
+    begin
+        SsgStart(true, false, 'V0');
+        Row.Get(1);
+        Host.SetRecord(Row);
+        Host.LookupMode(true);
+        Observer.Observe('run ok', Format(SsgTryRun(Host, Result)));
+        Observer.ObserveError('run');
+        Observer.Observe('result', Format(Result));
+        for i := 1 to SsgNames.Count() do
+            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
+        Observer.Observe('log closed', Log.Take());
+        Menu := Host.CurrentMenu();
+        Observer.Observe('menu', Format(Menu));
+        Observer.Observe('sel ok', Format(SsgTrySel(Host, Menu, SelText)));
+        Observer.ObserveError('sel');
+        Observer.Observe('sel', SelText);
+        Observer.Observe('log sel', Log.Take());
+        Observer.Observe('sel other ok', Format(SsgTrySel(Host, 1 - Menu, SelText)));
+        Observer.ObserveError('sel other');
+        Observer.Observe('sel other', SelText);
+        Observer.Observe('log sel other', Log.Take());
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;SC 1//0;SC 1//0;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SF=>< Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;SF= Yes 1/S1/1;SR 1/S1/1;SC 1/S1/1;');
+        Observer.Expect('ok ok', 'Yes');
+        Observer.Expect('log ok', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('sel ok', 'Yes');
+        Observer.Expect('sel|text', '');
+        Observer.Expect('sel|code', '');
+        Observer.Expect('sel', '1|Key1: 1, Key2: S1, Key3: 1|1/S1/1');
+        Observer.Expect('log sel', '');
+        Observer.Expect('sel other ok', 'Yes');
+        Observer.Expect('sel other|text', '');
+        Observer.Expect('sel other|code', '');
+        Observer.Expect('sel other', '1|Key1: 1, Key2: I1, Key3: 1|1/I1/1');
+        Observer.Expect('log sel other', '');
+        Observer.Verify();
+    end;
+
+    // SSG_B_Validate_None_Capture_SelRow_OtherRow: guard in OnOpenPage yes; handler steps: V0, CAP, then OK.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; after OK, SetSelectionFilter on the shipment part (the current menu) gives 1 row (1/S1/1) with the filters Key1: 1, Key2: S1, Key3: 1, on the invoice part 1 row (1/I1/1) with the filters Key1: 1, Key2: I1, Key3: 1.
+    [Test]
+    [HandlerFunctions('SsgHostHandler')]
+    procedure SSG_B_Validate_None_Capture_SelRow_OtherRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: Page "PG SSG Host";
+        Result: Action;
+        SelText: Text;
+        Menu: Integer;
+        i: Integer;
+    begin
+        SsgStart(true, false, 'V0,CAP');
+        Row.Get(1);
+        Host.SetRecord(Row);
+        Host.LookupMode(true);
+        Observer.Observe('run ok', Format(SsgTryRun(Host, Result)));
+        Observer.ObserveError('run');
+        Observer.Observe('result', Format(Result));
+        for i := 1 to SsgNames.Count() do
+            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
+        Observer.Observe('log closed', Log.Take());
+        Menu := Host.CurrentMenu();
+        Observer.Observe('menu', Format(Menu));
+        Observer.Observe('sel ok', Format(SsgTrySel(Host, Menu, SelText)));
+        Observer.ObserveError('sel');
+        Observer.Observe('sel', SelText);
+        Observer.Observe('log sel', Log.Take());
+        Observer.Observe('sel other ok', Format(SsgTrySel(Host, 1 - Menu, SelText)));
+        Observer.ObserveError('sel other');
+        Observer.Observe('sel other', SelText);
+        Observer.Observe('log sel other', Log.Take());
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;SC 1//0;SC 1//0;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SF=>< Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;SF= Yes 1/S1/1;SR 1/S1/1;SC 1/S1/1;');
+        Observer.Expect('CAP ok', 'Yes');
+        Observer.Expect('log CAP', 'HCapture 1|Key1: 1, Key2: S1, Key3: 1|1/S1/1;SF=> Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;SF= Yes 1/S1/1;SR 1/S1/1;SC 1/S1/1;IF=> Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('ok ok', 'Yes');
+        Observer.Expect('log ok', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('sel ok', 'Yes');
+        Observer.Expect('sel|text', '');
+        Observer.Expect('sel|code', '');
+        Observer.Expect('sel', '1|Key1: 1, Key2: S1, Key3: 1|1/S1/1');
+        Observer.Expect('log sel', '');
+        Observer.Expect('sel other ok', 'Yes');
+        Observer.Expect('sel other|text', '');
+        Observer.Expect('sel other|code', '');
+        Observer.Expect('sel other', '1|Key1: 1, Key2: I1, Key3: 1|1/I1/1');
+        Observer.Expect('log sel other', '');
+        Observer.Verify();
+    end;
+
+    // SSG_B_Validate_FilterOther_SelRow_OtherRow: guard in OnOpenPage yes; handler steps: V0, FI, then OK.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; after OK, SetSelectionFilter on the shipment part (the current menu) gives 1 row (1/S1/1) with the filters Key1: 1, Key2: S1, Key3: 1, on the invoice part 1 row (1/I2/1) with the filters Key1: 1, Key2: I2, Key3: 1.
+    [Test]
+    [HandlerFunctions('SsgHostHandler')]
+    procedure SSG_B_Validate_FilterOther_SelRow_OtherRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: Page "PG SSG Host";
+        Result: Action;
+        SelText: Text;
+        Menu: Integer;
+        i: Integer;
+    begin
+        SsgStart(true, false, 'V0,FI');
+        Row.Get(1);
+        Host.SetRecord(Row);
+        Host.LookupMode(true);
+        Observer.Observe('run ok', Format(SsgTryRun(Host, Result)));
+        Observer.ObserveError('run');
+        Observer.Observe('result', Format(Result));
+        for i := 1 to SsgNames.Count() do
+            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
+        Observer.Observe('log closed', Log.Take());
+        Menu := Host.CurrentMenu();
+        Observer.Observe('menu', Format(Menu));
+        Observer.Observe('sel ok', Format(SsgTrySel(Host, Menu, SelText)));
+        Observer.ObserveError('sel');
+        Observer.Observe('sel', SelText);
+        Observer.Observe('log sel', Log.Take());
+        Observer.Observe('sel other ok', Format(SsgTrySel(Host, 1 - Menu, SelText)));
+        Observer.ObserveError('sel other');
+        Observer.Observe('sel other', SelText);
+        Observer.Observe('log sel other', Log.Take());
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;SC 1//0;SC 1//0;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SF=>< Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;SF= Yes 1/S1/1;SR 1/S1/1;SC 1/S1/1;');
+        Observer.Expect('FI ok', 'Yes');
+        Observer.Expect('log FI', 'IF- Yes 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I2/1;IF= Yes 1/I2/1;IR 1/I2/1;IC 1/I2/1;');
+        Observer.Expect('ok ok', 'Yes');
+        Observer.Expect('log ok', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('sel ok', 'Yes');
+        Observer.Expect('sel|text', '');
+        Observer.Expect('sel|code', '');
+        Observer.Expect('sel', '1|Key1: 1, Key2: S1, Key3: 1|1/S1/1');
+        Observer.Expect('log sel', '');
+        Observer.Expect('sel other ok', 'Yes');
+        Observer.Expect('sel other|text', '');
+        Observer.Expect('sel other|code', '');
+        Observer.Expect('sel other', '1|Key1: 1, Key2: I2, Key3: 1|1/I2/1');
+        Observer.Expect('log sel other', '');
+        Observer.Verify();
+    end;
+
+    // SSG_B_Validate_FilterOther_Capture_SelRow_OtherRow: guard in OnOpenPage yes; handler steps: V0, FI, CAP, then OK.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; after OK, SetSelectionFilter on the shipment part (the current menu) gives 1 row (1/S1/1) with the filters Key1: 1, Key2: S1, Key3: 1, on the invoice part 1 row (1/I2/1) with the filters Key1: 1, Key2: I2, Key3: 1.
+    [Test]
+    [HandlerFunctions('SsgHostHandler')]
+    procedure SSG_B_Validate_FilterOther_Capture_SelRow_OtherRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: Page "PG SSG Host";
+        Result: Action;
+        SelText: Text;
+        Menu: Integer;
+        i: Integer;
+    begin
+        SsgStart(true, false, 'V0,FI,CAP');
+        Row.Get(1);
+        Host.SetRecord(Row);
+        Host.LookupMode(true);
+        Observer.Observe('run ok', Format(SsgTryRun(Host, Result)));
+        Observer.ObserveError('run');
+        Observer.Observe('result', Format(Result));
+        for i := 1 to SsgNames.Count() do
+            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
+        Observer.Observe('log closed', Log.Take());
+        Menu := Host.CurrentMenu();
+        Observer.Observe('menu', Format(Menu));
+        Observer.Observe('sel ok', Format(SsgTrySel(Host, Menu, SelText)));
+        Observer.ObserveError('sel');
+        Observer.Observe('sel', SelText);
+        Observer.Observe('log sel', Log.Take());
+        Observer.Observe('sel other ok', Format(SsgTrySel(Host, 1 - Menu, SelText)));
+        Observer.ObserveError('sel other');
+        Observer.Observe('sel other', SelText);
+        Observer.Observe('log sel other', Log.Take());
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;SC 1//0;SC 1//0;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SF=>< Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;SF= Yes 1/S1/1;SR 1/S1/1;SC 1/S1/1;');
+        Observer.Expect('FI ok', 'Yes');
+        Observer.Expect('log FI', 'IF- Yes 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I2/1;IF= Yes 1/I2/1;IR 1/I2/1;IC 1/I2/1;');
+        Observer.Expect('CAP ok', 'Yes');
+        Observer.Expect('log CAP', 'HCapture 1|Key1: 1, Key2: S1, Key3: 1|1/S1/1;SF=> Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;SF= Yes 1/S1/1;SR 1/S1/1;SC 1/S1/1;IF=> Yes 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I2/1;IN-1=0 1/I2/1;IF= Yes 1/I2/1;IR 1/I2/1;IC 1/I2/1;');
+        Observer.Expect('ok ok', 'Yes');
+        Observer.Expect('log ok', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('sel ok', 'Yes');
+        Observer.Expect('sel|text', '');
+        Observer.Expect('sel|code', '');
+        Observer.Expect('sel', '1|Key1: 1, Key2: S1, Key3: 1|1/S1/1');
+        Observer.Expect('log sel', '');
+        Observer.Expect('sel other ok', 'Yes');
+        Observer.Expect('sel other|text', '');
+        Observer.Expect('sel other|code', '');
+        Observer.Expect('sel other', '1|Key1: 1, Key2: I2, Key3: 1|1/I2/1');
+        Observer.Expect('log sel other', '');
+        Observer.Verify();
+    end;
+
+    // SSG_B_Validate_FilterOwn_SelRow_OtherRow: guard in OnOpenPage yes; handler steps: V0, FS, then OK.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; after OK, SetSelectionFilter on the shipment part (the current menu) gives 1 row (1/S2/1) with the filters Key1: 1, Key2: S2, Key3: 1, on the invoice part 1 row (1/I1/1) with the filters Key1: 1, Key2: I1, Key3: 1.
+    [Test]
+    [HandlerFunctions('SsgHostHandler')]
+    procedure SSG_B_Validate_FilterOwn_SelRow_OtherRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: Page "PG SSG Host";
+        Result: Action;
+        SelText: Text;
+        Menu: Integer;
+        i: Integer;
+    begin
+        SsgStart(true, false, 'V0,FS');
+        Row.Get(1);
+        Host.SetRecord(Row);
+        Host.LookupMode(true);
+        Observer.Observe('run ok', Format(SsgTryRun(Host, Result)));
+        Observer.ObserveError('run');
+        Observer.Observe('result', Format(Result));
+        for i := 1 to SsgNames.Count() do
+            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
+        Observer.Observe('log closed', Log.Take());
+        Menu := Host.CurrentMenu();
+        Observer.Observe('menu', Format(Menu));
+        Observer.Observe('sel ok', Format(SsgTrySel(Host, Menu, SelText)));
+        Observer.ObserveError('sel');
+        Observer.Observe('sel', SelText);
+        Observer.Observe('log sel', Log.Take());
+        Observer.Observe('sel other ok', Format(SsgTrySel(Host, 1 - Menu, SelText)));
+        Observer.ObserveError('sel other');
+        Observer.Observe('sel other', SelText);
+        Observer.Observe('log sel other', Log.Take());
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;SC 1//0;SC 1//0;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SF=>< Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;SF= Yes 1/S1/1;SR 1/S1/1;SC 1/S1/1;');
+        Observer.Expect('FS ok', 'Yes');
+        Observer.Expect('log FS', 'SF- Yes 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SF= Yes 1/S2/1;SR 1/S2/1;SC 1/S2/1;');
+        Observer.Expect('ok ok', 'Yes');
+        Observer.Expect('log ok', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('sel ok', 'Yes');
+        Observer.Expect('sel|text', '');
+        Observer.Expect('sel|code', '');
+        Observer.Expect('sel', '1|Key1: 1, Key2: S2, Key3: 1|1/S2/1');
+        Observer.Expect('log sel', '');
+        Observer.Expect('sel other ok', 'Yes');
+        Observer.Expect('sel other|text', '');
+        Observer.Expect('sel other|code', '');
+        Observer.Expect('sel other', '1|Key1: 1, Key2: I1, Key3: 1|1/I1/1');
+        Observer.Expect('log sel other', '');
+        Observer.Verify();
+    end;
+
+    // SSG_B_FilterOwn_Validate_SelRow_OtherRow: guard in OnOpenPage yes; handler steps: FS, V0, then OK.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; after OK, SetSelectionFilter on the shipment part (the current menu) gives 1 row (1/S2/1) with the filters Key1: 1, Key2: S2, Key3: 1, on the invoice part 1 row (1/I1/1) with the filters Key1: 1, Key2: I1, Key3: 1.
+    [Test]
+    [HandlerFunctions('SsgHostHandler')]
+    procedure SSG_B_FilterOwn_Validate_SelRow_OtherRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: Page "PG SSG Host";
+        Result: Action;
+        SelText: Text;
+        Menu: Integer;
+        i: Integer;
+    begin
+        SsgStart(true, false, 'FS,V0');
+        Row.Get(1);
+        Host.SetRecord(Row);
+        Host.LookupMode(true);
+        Observer.Observe('run ok', Format(SsgTryRun(Host, Result)));
+        Observer.ObserveError('run');
+        Observer.Observe('result', Format(Result));
+        for i := 1 to SsgNames.Count() do
+            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
+        Observer.Observe('log closed', Log.Take());
+        Menu := Host.CurrentMenu();
+        Observer.Observe('menu', Format(Menu));
+        Observer.Observe('sel ok', Format(SsgTrySel(Host, Menu, SelText)));
+        Observer.ObserveError('sel');
+        Observer.Observe('sel', SelText);
+        Observer.Observe('log sel', Log.Take());
+        Observer.Observe('sel other ok', Format(SsgTrySel(Host, 1 - Menu, SelText)));
+        Observer.ObserveError('sel other');
+        Observer.Observe('sel other', SelText);
+        Observer.Observe('log sel other', Log.Take());
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;SC 1//0;SC 1//0;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('FS ok', 'Yes');
+        Observer.Expect('log FS', 'SF- off;SC 1/S2/0;SC 1/S2/0;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SF=>< Yes 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SN-1=0 1/S2/1;SF= Yes 1/S2/1;SR 1/S2/1;SC 1/S2/1;');
+        Observer.Expect('ok ok', 'Yes');
+        Observer.Expect('log ok', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('sel ok', 'Yes');
+        Observer.Expect('sel|text', '');
+        Observer.Expect('sel|code', '');
+        Observer.Expect('sel', '1|Key1: 1, Key2: S2, Key3: 1|1/S2/1');
+        Observer.Expect('log sel', '');
+        Observer.Expect('sel other ok', 'Yes');
+        Observer.Expect('sel other|text', '');
+        Observer.Expect('sel other|code', '');
+        Observer.Expect('sel other', '1|Key1: 1, Key2: I1, Key3: 1|1/I1/1');
+        Observer.Expect('log sel other', '');
+        Observer.Verify();
+    end;
+
+    // SSG_B_Validate_Back_SelRow_OtherRow: guard in OnOpenPage yes; handler steps: V0, V1, then OK.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; after OK, SetSelectionFilter on the invoice part (the current menu) gives 1 row (1/I1/1) with the filters Key1: 1, Key2: I1, Key3: 1, on the shipment part 1 row (1/S1/1) with the filters Key1: 1, Key2: S1, Key3: 1.
+    [Test]
+    [HandlerFunctions('SsgHostHandler')]
+    procedure SSG_B_Validate_Back_SelRow_OtherRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: Page "PG SSG Host";
+        Result: Action;
+        SelText: Text;
+        Menu: Integer;
+        i: Integer;
+    begin
+        SsgStart(true, false, 'V0,V1');
+        Row.Get(1);
+        Host.SetRecord(Row);
+        Host.LookupMode(true);
+        Observer.Observe('run ok', Format(SsgTryRun(Host, Result)));
+        Observer.ObserveError('run');
+        Observer.Observe('result', Format(Result));
+        for i := 1 to SsgNames.Count() do
+            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
+        Observer.Observe('log closed', Log.Take());
+        Menu := Host.CurrentMenu();
+        Observer.Observe('menu', Format(Menu));
+        Observer.Observe('sel ok', Format(SsgTrySel(Host, Menu, SelText)));
+        Observer.ObserveError('sel');
+        Observer.Observe('sel', SelText);
+        Observer.Observe('log sel', Log.Take());
+        Observer.Observe('sel other ok', Format(SsgTrySel(Host, 1 - Menu, SelText)));
+        Observer.ObserveError('sel other');
+        Observer.Observe('sel other', SelText);
+        Observer.Observe('log sel other', Log.Take());
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;IInit Yes;SF=>< off;SC 1//0;SC 1//0;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SF=>< Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;SF= Yes 1/S1/1;SR 1/S1/1;SC 1/S1/1;');
+        Observer.Expect('V1 ok', 'Yes');
+        Observer.Expect('log V1', 'HValidate 1;IInit Yes;IF=>< Yes 1/I1/1;IR 1/I1/1;IN1=1 1/I2/1;IR 1/I2/1;IN1=1 1/I2/2;IR 1/I2/2;IN1=0 1/I2/2;IR 1/I1/1;IN-1=0 1/I1/1;IF= Yes 1/I1/1;IR 1/I1/1;IC 1/I1/1;');
+        Observer.Expect('ok ok', 'Yes');
+        Observer.Expect('log ok', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '1');
+        Observer.Expect('sel ok', 'Yes');
+        Observer.Expect('sel|text', '');
+        Observer.Expect('sel|code', '');
+        Observer.Expect('sel', '1|Key1: 1, Key2: I1, Key3: 1|1/I1/1');
+        Observer.Expect('log sel', '');
+        Observer.Expect('sel other ok', 'Yes');
+        Observer.Expect('sel other|text', '');
+        Observer.Expect('sel other|code', '');
+        Observer.Expect('sel other', '1|Key1: 1, Key2: S1, Key3: 1|1/S1/1');
+        Observer.Expect('log sel other', '');
+        Observer.Verify();
+    end;
+
+    // SSG_B_Validate_NoOpenGuard_SelRow_OtherNoRow: guard in OnOpenPage no; handler steps: V0, then OK.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; after OK, SetSelectionFilter on the shipment part (the current menu) gives 1 row (1/S1/1) with the filters Key1: 1, Key2: S1, Key3: 1, on the invoice part 0 rows with the filters Key1: 1, Key2: '', Key3: 0.
+    [Test]
+    [HandlerFunctions('SsgHostHandler')]
+    procedure SSG_B_Validate_NoOpenGuard_SelRow_OtherNoRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: Page "PG SSG Host";
+        Result: Action;
+        SelText: Text;
+        Menu: Integer;
+        i: Integer;
+    begin
+        SsgStart(false, false, 'V0');
+        Row.Get(1);
+        Host.SetRecord(Row);
+        Host.LookupMode(true);
+        Observer.Observe('run ok', Format(SsgTryRun(Host, Result)));
+        Observer.ObserveError('run');
+        Observer.Observe('result', Format(Result));
+        for i := 1 to SsgNames.Count() do
+            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
+        Observer.Observe('log closed', Log.Take());
+        Menu := Host.CurrentMenu();
+        Observer.Observe('menu', Format(Menu));
+        Observer.Observe('sel ok', Format(SsgTrySel(Host, Menu, SelText)));
+        Observer.ObserveError('sel');
+        Observer.Observe('sel', SelText);
+        Observer.Observe('log sel', Log.Take());
+        Observer.Observe('sel other ok', Format(SsgTrySel(Host, 1 - Menu, SelText)));
+        Observer.ObserveError('sel other');
+        Observer.Observe('sel other', SelText);
+        Observer.Observe('log sel other', Log.Take());
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;SF=>< off;SC 1//0;SC 1//0;IF=>< off;IC 1//0;IC 1//0;');
+        Observer.Expect('V0 ok', 'Yes');
+        Observer.Expect('log V0', 'HValidate 0;SInit Yes;SF=>< Yes 1/S1/1;SR 1/S1/1;SN1=1 1/S1/2;SR 1/S1/2;SN1=1 1/S2/1;SR 1/S2/1;SN1=0 1/S2/1;SR 1/S1/1;SN-1=0 1/S1/1;SF= Yes 1/S1/1;SR 1/S1/1;SC 1/S1/1;');
+        Observer.Expect('ok ok', 'Yes');
+        Observer.Expect('log ok', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('sel ok', 'Yes');
+        Observer.Expect('sel|text', '');
+        Observer.Expect('sel|code', '');
+        Observer.Expect('sel', '1|Key1: 1, Key2: S1, Key3: 1|1/S1/1');
+        Observer.Expect('log sel', '');
+        Observer.Expect('sel other ok', 'Yes');
+        Observer.Expect('sel other|text', '');
+        Observer.Expect('sel other|code', '');
+        Observer.Expect('sel other', '0|Key1: 1, Key2: '''', Key3: 0');
+        Observer.Expect('log sel other', '');
+        Observer.Verify();
+    end;
+
+    // SSG_C_NoGuard_None_SelNoRow_OtherNoRow: guard in OnOpenPage no; handler steps: none, then OK.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; after OK, SetSelectionFilter on the shipment part (the current menu) gives 0 rows with the filters Key1: 1, Key2: '', Key3: 0, on the invoice part 0 rows with the filters Key1: 1, Key2: '', Key3: 0. Both parts are hidden and neither guard is set (OnFindRecord logs off).
+    [Test]
+    [HandlerFunctions('SsgHostHandler')]
+    procedure SSG_C_NoGuard_None_SelNoRow_OtherNoRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: Page "PG SSG Host";
+        Result: Action;
+        SelText: Text;
+        Menu: Integer;
+        i: Integer;
+    begin
+        SsgStart(false, false, '');
+        Row.Get(1);
+        Host.SetRecord(Row);
+        Host.LookupMode(true);
+        Observer.Observe('run ok', Format(SsgTryRun(Host, Result)));
+        Observer.ObserveError('run');
+        Observer.Observe('result', Format(Result));
+        for i := 1 to SsgNames.Count() do
+            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
+        Observer.Observe('log closed', Log.Take());
+        Menu := Host.CurrentMenu();
+        Observer.Observe('menu', Format(Menu));
+        Observer.Observe('sel ok', Format(SsgTrySel(Host, Menu, SelText)));
+        Observer.ObserveError('sel');
+        Observer.Observe('sel', SelText);
+        Observer.Observe('log sel', Log.Take());
+        Observer.Observe('sel other ok', Format(SsgTrySel(Host, 1 - Menu, SelText)));
+        Observer.ObserveError('sel other');
+        Observer.Observe('sel other', SelText);
+        Observer.Observe('log sel other', Log.Take());
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;SF=>< off;SC 1//0;SC 1//0;IF=>< off;IC 1//0;IC 1//0;');
+        Observer.Expect('ok ok', 'Yes');
+        Observer.Expect('log ok', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('sel ok', 'Yes');
+        Observer.Expect('sel|text', '');
+        Observer.Expect('sel|code', '');
+        Observer.Expect('sel', '0|Key1: 1, Key2: '''', Key3: 0');
+        Observer.Expect('log sel', '');
+        Observer.Expect('sel other ok', 'Yes');
+        Observer.Expect('sel other|text', '');
+        Observer.Expect('sel other|code', '');
+        Observer.Expect('sel other', '0|Key1: 1, Key2: '''', Key3: 0');
+        Observer.Expect('log sel other', '');
+        Observer.Verify();
+    end;
+
+    // SSG_C_NoGuard_FilterOwn_SelNoRow_OtherNoRow: guard in OnOpenPage no; handler steps: FS, then OK.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; after OK, SetSelectionFilter on the shipment part (the current menu) gives 0 rows with the filters Key1: 1, Key2: S2, Key3: 0, on the invoice part 0 rows with the filters Key1: 1, Key2: '', Key3: 0. Both parts are hidden and neither guard is set (OnFindRecord logs off).
+    [Test]
+    [HandlerFunctions('SsgHostHandler')]
+    procedure SSG_C_NoGuard_FilterOwn_SelNoRow_OtherNoRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: Page "PG SSG Host";
+        Result: Action;
+        SelText: Text;
+        Menu: Integer;
+        i: Integer;
+    begin
+        SsgStart(false, false, 'FS');
+        Row.Get(1);
+        Host.SetRecord(Row);
+        Host.LookupMode(true);
+        Observer.Observe('run ok', Format(SsgTryRun(Host, Result)));
+        Observer.ObserveError('run');
+        Observer.Observe('result', Format(Result));
+        for i := 1 to SsgNames.Count() do
+            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
+        Observer.Observe('log closed', Log.Take());
+        Menu := Host.CurrentMenu();
+        Observer.Observe('menu', Format(Menu));
+        Observer.Observe('sel ok', Format(SsgTrySel(Host, Menu, SelText)));
+        Observer.ObserveError('sel');
+        Observer.Observe('sel', SelText);
+        Observer.Observe('log sel', Log.Take());
+        Observer.Observe('sel other ok', Format(SsgTrySel(Host, 1 - Menu, SelText)));
+        Observer.ObserveError('sel other');
+        Observer.Observe('sel other', SelText);
+        Observer.Observe('log sel other', Log.Take());
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;SF=>< off;SC 1//0;SC 1//0;IF=>< off;IC 1//0;IC 1//0;');
+        Observer.Expect('FS ok', 'Yes');
+        Observer.Expect('log FS', 'SF- off;SC 1/S2/0;SC 1/S2/0;');
+        Observer.Expect('ok ok', 'Yes');
+        Observer.Expect('log ok', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('sel ok', 'Yes');
+        Observer.Expect('sel|text', '');
+        Observer.Expect('sel|code', '');
+        Observer.Expect('sel', '0|Key1: 1, Key2: S2, Key3: 0');
+        Observer.Expect('log sel', '');
+        Observer.Expect('sel other ok', 'Yes');
+        Observer.Expect('sel other|text', '');
+        Observer.Expect('sel other|code', '');
+        Observer.Expect('sel other', '0|Key1: 1, Key2: '''', Key3: 0');
+        Observer.Expect('log sel other', '');
+        Observer.Verify();
+    end;
+
+    // SSG_C_NoGuard_FilterOther_SelNoRow_OtherNoRow: guard in OnOpenPage no; handler steps: FI, then OK.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; after OK, SetSelectionFilter on the shipment part (the current menu) gives 0 rows with the filters Key1: 1, Key2: '', Key3: 0, on the invoice part 0 rows with the filters Key1: 1, Key2: I2, Key3: 0. Both parts are hidden and neither guard is set (OnFindRecord logs off).
+    [Test]
+    [HandlerFunctions('SsgHostHandler')]
+    procedure SSG_C_NoGuard_FilterOther_SelNoRow_OtherNoRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: Page "PG SSG Host";
+        Result: Action;
+        SelText: Text;
+        Menu: Integer;
+        i: Integer;
+    begin
+        SsgStart(false, false, 'FI');
+        Row.Get(1);
+        Host.SetRecord(Row);
+        Host.LookupMode(true);
+        Observer.Observe('run ok', Format(SsgTryRun(Host, Result)));
+        Observer.ObserveError('run');
+        Observer.Observe('result', Format(Result));
+        for i := 1 to SsgNames.Count() do
+            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
+        Observer.Observe('log closed', Log.Take());
+        Menu := Host.CurrentMenu();
+        Observer.Observe('menu', Format(Menu));
+        Observer.Observe('sel ok', Format(SsgTrySel(Host, Menu, SelText)));
+        Observer.ObserveError('sel');
+        Observer.Observe('sel', SelText);
+        Observer.Observe('log sel', Log.Take());
+        Observer.Observe('sel other ok', Format(SsgTrySel(Host, 1 - Menu, SelText)));
+        Observer.ObserveError('sel other');
+        Observer.Observe('sel other', SelText);
+        Observer.Observe('log sel other', Log.Take());
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;SF=>< off;SC 1//0;SC 1//0;IF=>< off;IC 1//0;IC 1//0;');
+        Observer.Expect('FI ok', 'Yes');
+        Observer.Expect('log FI', 'IF- off;IC 1/I2/0;IC 1/I2/0;');
+        Observer.Expect('ok ok', 'Yes');
+        Observer.Expect('log ok', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('sel ok', 'Yes');
+        Observer.Expect('sel|text', '');
+        Observer.Expect('sel|code', '');
+        Observer.Expect('sel', '0|Key1: 1, Key2: '''', Key3: 0');
+        Observer.Expect('log sel', '');
+        Observer.Expect('sel other ok', 'Yes');
+        Observer.Expect('sel other|text', '');
+        Observer.Expect('sel other|code', '');
+        Observer.Expect('sel other', '0|Key1: 1, Key2: I2, Key3: 0');
+        Observer.Expect('log sel other', '');
+        Observer.Verify();
+    end;
+
+    // SSG_D_NoGuardVisible_None: guard in OnOpenPage no; both parts made visible in OnOpenPage without Initialize; handler steps: none, then OK.
+    // CLAIM: both parts visible, their guard never set: what SetSelectionFilter returns on each part after OK (measuring).
+    [Test]
+    [HandlerFunctions('SsgHostHandler')]
+    procedure SSG_D_NoGuardVisible_None()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "ALT Universal";
+        Host: Page "PG SSG Host";
+        Result: Action;
+        SelText: Text;
+        Menu: Integer;
+        i: Integer;
+    begin
+        SsgStart(false, true, '');
         Row.Get(1);
         Host.SetRecord(Row);
         Host.LookupMode(true);
@@ -345,10 +1295,11 @@ codeunit 95661 "LT SFL Tests"
         Observer.Finish();
     end;
 
-    // SSG_A_Open_FilterOwn: guard in OnOpenPage yes; handler steps: FI, then OK.
+    // SSG_D_NoGuardVisible_FilterOwn: guard in OnOpenPage no; both parts made visible in OnOpenPage without Initialize; handler steps: FS, then OK.
+    // CLAIM: both parts visible, their guard never set: what SetSelectionFilter returns on each part after OK (measuring).
     [Test]
     [HandlerFunctions('SsgHostHandler')]
-    procedure SSG_A_Open_FilterOwn()
+    procedure SSG_D_NoGuardVisible_FilterOwn()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -358,7 +1309,7 @@ codeunit 95661 "LT SFL Tests"
         Menu: Integer;
         i: Integer;
     begin
-        SsgStart(true, 'FI');
+        SsgStart(false, true, 'FS');
         Row.Get(1);
         Host.SetRecord(Row);
         Host.LookupMode(true);
@@ -381,10 +1332,11 @@ codeunit 95661 "LT SFL Tests"
         Observer.Finish();
     end;
 
-    // SSG_A_Open_FilterOther: guard in OnOpenPage yes; handler steps: FS, then OK.
+    // SSG_D_NoGuardVisible_FilterOther: guard in OnOpenPage no; both parts made visible in OnOpenPage without Initialize; handler steps: FI, then OK.
+    // CLAIM: both parts visible, their guard never set: what SetSelectionFilter returns on each part after OK (measuring).
     [Test]
     [HandlerFunctions('SsgHostHandler')]
-    procedure SSG_A_Open_FilterOther()
+    procedure SSG_D_NoGuardVisible_FilterOther()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -394,475 +1346,7 @@ codeunit 95661 "LT SFL Tests"
         Menu: Integer;
         i: Integer;
     begin
-        SsgStart(true, 'FS');
-        Row.Get(1);
-        Host.SetRecord(Row);
-        Host.LookupMode(true);
-        Observer.Observe('run ok', Format(SsgTryRun(Host, Result)));
-        Observer.ObserveError('run');
-        Observer.Observe('result', Format(Result));
-        for i := 1 to SsgNames.Count() do
-            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
-        Observer.Observe('log closed', Log.Take());
-        Menu := Host.CurrentMenu();
-        Observer.Observe('menu', Format(Menu));
-        Observer.Observe('sel ok', Format(SsgTrySel(Host, Menu, SelText)));
-        Observer.ObserveError('sel');
-        Observer.Observe('sel', SelText);
-        Observer.Observe('log sel', Log.Take());
-        Observer.Observe('sel other ok', Format(SsgTrySel(Host, 1 - Menu, SelText)));
-        Observer.ObserveError('sel other');
-        Observer.Observe('sel other', SelText);
-        Observer.Observe('log sel other', Log.Take());
-        Observer.Finish();
-    end;
-
-    // SSG_A_Open_None_Capture: guard in OnOpenPage yes; handler steps: CAP, then OK.
-    [Test]
-    [HandlerFunctions('SsgHostHandler')]
-    procedure SSG_A_Open_None_Capture()
-    var
-        Observer: Codeunit "Probe Observer";
-        Row: Record "ALT Universal";
-        Host: Page "PG SSG Host";
-        Result: Action;
-        SelText: Text;
-        Menu: Integer;
-        i: Integer;
-    begin
-        SsgStart(true, 'CAP');
-        Row.Get(1);
-        Host.SetRecord(Row);
-        Host.LookupMode(true);
-        Observer.Observe('run ok', Format(SsgTryRun(Host, Result)));
-        Observer.ObserveError('run');
-        Observer.Observe('result', Format(Result));
-        for i := 1 to SsgNames.Count() do
-            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
-        Observer.Observe('log closed', Log.Take());
-        Menu := Host.CurrentMenu();
-        Observer.Observe('menu', Format(Menu));
-        Observer.Observe('sel ok', Format(SsgTrySel(Host, Menu, SelText)));
-        Observer.ObserveError('sel');
-        Observer.Observe('sel', SelText);
-        Observer.Observe('log sel', Log.Take());
-        Observer.Observe('sel other ok', Format(SsgTrySel(Host, 1 - Menu, SelText)));
-        Observer.ObserveError('sel other');
-        Observer.Observe('sel other', SelText);
-        Observer.Observe('log sel other', Log.Take());
-        Observer.Finish();
-    end;
-
-    // SSG_A_Open_FilterOwn_Capture: guard in OnOpenPage yes; handler steps: FI, CAP, then OK.
-    [Test]
-    [HandlerFunctions('SsgHostHandler')]
-    procedure SSG_A_Open_FilterOwn_Capture()
-    var
-        Observer: Codeunit "Probe Observer";
-        Row: Record "ALT Universal";
-        Host: Page "PG SSG Host";
-        Result: Action;
-        SelText: Text;
-        Menu: Integer;
-        i: Integer;
-    begin
-        SsgStart(true, 'FI,CAP');
-        Row.Get(1);
-        Host.SetRecord(Row);
-        Host.LookupMode(true);
-        Observer.Observe('run ok', Format(SsgTryRun(Host, Result)));
-        Observer.ObserveError('run');
-        Observer.Observe('result', Format(Result));
-        for i := 1 to SsgNames.Count() do
-            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
-        Observer.Observe('log closed', Log.Take());
-        Menu := Host.CurrentMenu();
-        Observer.Observe('menu', Format(Menu));
-        Observer.Observe('sel ok', Format(SsgTrySel(Host, Menu, SelText)));
-        Observer.ObserveError('sel');
-        Observer.Observe('sel', SelText);
-        Observer.Observe('log sel', Log.Take());
-        Observer.Observe('sel other ok', Format(SsgTrySel(Host, 1 - Menu, SelText)));
-        Observer.ObserveError('sel other');
-        Observer.Observe('sel other', SelText);
-        Observer.Observe('log sel other', Log.Take());
-        Observer.Finish();
-    end;
-
-    // SSG_B_Validate_None: guard in OnOpenPage yes; handler steps: V0, then OK.
-    [Test]
-    [HandlerFunctions('SsgHostHandler')]
-    procedure SSG_B_Validate_None()
-    var
-        Observer: Codeunit "Probe Observer";
-        Row: Record "ALT Universal";
-        Host: Page "PG SSG Host";
-        Result: Action;
-        SelText: Text;
-        Menu: Integer;
-        i: Integer;
-    begin
-        SsgStart(true, 'V0');
-        Row.Get(1);
-        Host.SetRecord(Row);
-        Host.LookupMode(true);
-        Observer.Observe('run ok', Format(SsgTryRun(Host, Result)));
-        Observer.ObserveError('run');
-        Observer.Observe('result', Format(Result));
-        for i := 1 to SsgNames.Count() do
-            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
-        Observer.Observe('log closed', Log.Take());
-        Menu := Host.CurrentMenu();
-        Observer.Observe('menu', Format(Menu));
-        Observer.Observe('sel ok', Format(SsgTrySel(Host, Menu, SelText)));
-        Observer.ObserveError('sel');
-        Observer.Observe('sel', SelText);
-        Observer.Observe('log sel', Log.Take());
-        Observer.Observe('sel other ok', Format(SsgTrySel(Host, 1 - Menu, SelText)));
-        Observer.ObserveError('sel other');
-        Observer.Observe('sel other', SelText);
-        Observer.Observe('log sel other', Log.Take());
-        Observer.Finish();
-    end;
-
-    // SSG_B_Validate_None_Capture: guard in OnOpenPage yes; handler steps: V0, CAP, then OK.
-    [Test]
-    [HandlerFunctions('SsgHostHandler')]
-    procedure SSG_B_Validate_None_Capture()
-    var
-        Observer: Codeunit "Probe Observer";
-        Row: Record "ALT Universal";
-        Host: Page "PG SSG Host";
-        Result: Action;
-        SelText: Text;
-        Menu: Integer;
-        i: Integer;
-    begin
-        SsgStart(true, 'V0,CAP');
-        Row.Get(1);
-        Host.SetRecord(Row);
-        Host.LookupMode(true);
-        Observer.Observe('run ok', Format(SsgTryRun(Host, Result)));
-        Observer.ObserveError('run');
-        Observer.Observe('result', Format(Result));
-        for i := 1 to SsgNames.Count() do
-            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
-        Observer.Observe('log closed', Log.Take());
-        Menu := Host.CurrentMenu();
-        Observer.Observe('menu', Format(Menu));
-        Observer.Observe('sel ok', Format(SsgTrySel(Host, Menu, SelText)));
-        Observer.ObserveError('sel');
-        Observer.Observe('sel', SelText);
-        Observer.Observe('log sel', Log.Take());
-        Observer.Observe('sel other ok', Format(SsgTrySel(Host, 1 - Menu, SelText)));
-        Observer.ObserveError('sel other');
-        Observer.Observe('sel other', SelText);
-        Observer.Observe('log sel other', Log.Take());
-        Observer.Finish();
-    end;
-
-    // SSG_B_Validate_FilterOther: guard in OnOpenPage yes; handler steps: V0, FI, then OK.
-    [Test]
-    [HandlerFunctions('SsgHostHandler')]
-    procedure SSG_B_Validate_FilterOther()
-    var
-        Observer: Codeunit "Probe Observer";
-        Row: Record "ALT Universal";
-        Host: Page "PG SSG Host";
-        Result: Action;
-        SelText: Text;
-        Menu: Integer;
-        i: Integer;
-    begin
-        SsgStart(true, 'V0,FI');
-        Row.Get(1);
-        Host.SetRecord(Row);
-        Host.LookupMode(true);
-        Observer.Observe('run ok', Format(SsgTryRun(Host, Result)));
-        Observer.ObserveError('run');
-        Observer.Observe('result', Format(Result));
-        for i := 1 to SsgNames.Count() do
-            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
-        Observer.Observe('log closed', Log.Take());
-        Menu := Host.CurrentMenu();
-        Observer.Observe('menu', Format(Menu));
-        Observer.Observe('sel ok', Format(SsgTrySel(Host, Menu, SelText)));
-        Observer.ObserveError('sel');
-        Observer.Observe('sel', SelText);
-        Observer.Observe('log sel', Log.Take());
-        Observer.Observe('sel other ok', Format(SsgTrySel(Host, 1 - Menu, SelText)));
-        Observer.ObserveError('sel other');
-        Observer.Observe('sel other', SelText);
-        Observer.Observe('log sel other', Log.Take());
-        Observer.Finish();
-    end;
-
-    // SSG_B_Validate_FilterOther_Capture: guard in OnOpenPage yes; handler steps: V0, FI, CAP, then OK.
-    [Test]
-    [HandlerFunctions('SsgHostHandler')]
-    procedure SSG_B_Validate_FilterOther_Capture()
-    var
-        Observer: Codeunit "Probe Observer";
-        Row: Record "ALT Universal";
-        Host: Page "PG SSG Host";
-        Result: Action;
-        SelText: Text;
-        Menu: Integer;
-        i: Integer;
-    begin
-        SsgStart(true, 'V0,FI,CAP');
-        Row.Get(1);
-        Host.SetRecord(Row);
-        Host.LookupMode(true);
-        Observer.Observe('run ok', Format(SsgTryRun(Host, Result)));
-        Observer.ObserveError('run');
-        Observer.Observe('result', Format(Result));
-        for i := 1 to SsgNames.Count() do
-            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
-        Observer.Observe('log closed', Log.Take());
-        Menu := Host.CurrentMenu();
-        Observer.Observe('menu', Format(Menu));
-        Observer.Observe('sel ok', Format(SsgTrySel(Host, Menu, SelText)));
-        Observer.ObserveError('sel');
-        Observer.Observe('sel', SelText);
-        Observer.Observe('log sel', Log.Take());
-        Observer.Observe('sel other ok', Format(SsgTrySel(Host, 1 - Menu, SelText)));
-        Observer.ObserveError('sel other');
-        Observer.Observe('sel other', SelText);
-        Observer.Observe('log sel other', Log.Take());
-        Observer.Finish();
-    end;
-
-    // SSG_B_Validate_FilterOwn: guard in OnOpenPage yes; handler steps: V0, FS, then OK.
-    [Test]
-    [HandlerFunctions('SsgHostHandler')]
-    procedure SSG_B_Validate_FilterOwn()
-    var
-        Observer: Codeunit "Probe Observer";
-        Row: Record "ALT Universal";
-        Host: Page "PG SSG Host";
-        Result: Action;
-        SelText: Text;
-        Menu: Integer;
-        i: Integer;
-    begin
-        SsgStart(true, 'V0,FS');
-        Row.Get(1);
-        Host.SetRecord(Row);
-        Host.LookupMode(true);
-        Observer.Observe('run ok', Format(SsgTryRun(Host, Result)));
-        Observer.ObserveError('run');
-        Observer.Observe('result', Format(Result));
-        for i := 1 to SsgNames.Count() do
-            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
-        Observer.Observe('log closed', Log.Take());
-        Menu := Host.CurrentMenu();
-        Observer.Observe('menu', Format(Menu));
-        Observer.Observe('sel ok', Format(SsgTrySel(Host, Menu, SelText)));
-        Observer.ObserveError('sel');
-        Observer.Observe('sel', SelText);
-        Observer.Observe('log sel', Log.Take());
-        Observer.Observe('sel other ok', Format(SsgTrySel(Host, 1 - Menu, SelText)));
-        Observer.ObserveError('sel other');
-        Observer.Observe('sel other', SelText);
-        Observer.Observe('log sel other', Log.Take());
-        Observer.Finish();
-    end;
-
-    // SSG_B_FilterOwn_Validate: guard in OnOpenPage yes; handler steps: FS, V0, then OK.
-    [Test]
-    [HandlerFunctions('SsgHostHandler')]
-    procedure SSG_B_FilterOwn_Validate()
-    var
-        Observer: Codeunit "Probe Observer";
-        Row: Record "ALT Universal";
-        Host: Page "PG SSG Host";
-        Result: Action;
-        SelText: Text;
-        Menu: Integer;
-        i: Integer;
-    begin
-        SsgStart(true, 'FS,V0');
-        Row.Get(1);
-        Host.SetRecord(Row);
-        Host.LookupMode(true);
-        Observer.Observe('run ok', Format(SsgTryRun(Host, Result)));
-        Observer.ObserveError('run');
-        Observer.Observe('result', Format(Result));
-        for i := 1 to SsgNames.Count() do
-            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
-        Observer.Observe('log closed', Log.Take());
-        Menu := Host.CurrentMenu();
-        Observer.Observe('menu', Format(Menu));
-        Observer.Observe('sel ok', Format(SsgTrySel(Host, Menu, SelText)));
-        Observer.ObserveError('sel');
-        Observer.Observe('sel', SelText);
-        Observer.Observe('log sel', Log.Take());
-        Observer.Observe('sel other ok', Format(SsgTrySel(Host, 1 - Menu, SelText)));
-        Observer.ObserveError('sel other');
-        Observer.Observe('sel other', SelText);
-        Observer.Observe('log sel other', Log.Take());
-        Observer.Finish();
-    end;
-
-    // SSG_B_Validate_Back: guard in OnOpenPage yes; handler steps: V0, V1, then OK.
-    [Test]
-    [HandlerFunctions('SsgHostHandler')]
-    procedure SSG_B_Validate_Back()
-    var
-        Observer: Codeunit "Probe Observer";
-        Row: Record "ALT Universal";
-        Host: Page "PG SSG Host";
-        Result: Action;
-        SelText: Text;
-        Menu: Integer;
-        i: Integer;
-    begin
-        SsgStart(true, 'V0,V1');
-        Row.Get(1);
-        Host.SetRecord(Row);
-        Host.LookupMode(true);
-        Observer.Observe('run ok', Format(SsgTryRun(Host, Result)));
-        Observer.ObserveError('run');
-        Observer.Observe('result', Format(Result));
-        for i := 1 to SsgNames.Count() do
-            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
-        Observer.Observe('log closed', Log.Take());
-        Menu := Host.CurrentMenu();
-        Observer.Observe('menu', Format(Menu));
-        Observer.Observe('sel ok', Format(SsgTrySel(Host, Menu, SelText)));
-        Observer.ObserveError('sel');
-        Observer.Observe('sel', SelText);
-        Observer.Observe('log sel', Log.Take());
-        Observer.Observe('sel other ok', Format(SsgTrySel(Host, 1 - Menu, SelText)));
-        Observer.ObserveError('sel other');
-        Observer.Observe('sel other', SelText);
-        Observer.Observe('log sel other', Log.Take());
-        Observer.Finish();
-    end;
-
-    // SSG_B_Validate_NoOpenGuard: guard in OnOpenPage no; handler steps: V0, then OK.
-    [Test]
-    [HandlerFunctions('SsgHostHandler')]
-    procedure SSG_B_Validate_NoOpenGuard()
-    var
-        Observer: Codeunit "Probe Observer";
-        Row: Record "ALT Universal";
-        Host: Page "PG SSG Host";
-        Result: Action;
-        SelText: Text;
-        Menu: Integer;
-        i: Integer;
-    begin
-        SsgStart(false, 'V0');
-        Row.Get(1);
-        Host.SetRecord(Row);
-        Host.LookupMode(true);
-        Observer.Observe('run ok', Format(SsgTryRun(Host, Result)));
-        Observer.ObserveError('run');
-        Observer.Observe('result', Format(Result));
-        for i := 1 to SsgNames.Count() do
-            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
-        Observer.Observe('log closed', Log.Take());
-        Menu := Host.CurrentMenu();
-        Observer.Observe('menu', Format(Menu));
-        Observer.Observe('sel ok', Format(SsgTrySel(Host, Menu, SelText)));
-        Observer.ObserveError('sel');
-        Observer.Observe('sel', SelText);
-        Observer.Observe('log sel', Log.Take());
-        Observer.Observe('sel other ok', Format(SsgTrySel(Host, 1 - Menu, SelText)));
-        Observer.ObserveError('sel other');
-        Observer.Observe('sel other', SelText);
-        Observer.Observe('log sel other', Log.Take());
-        Observer.Finish();
-    end;
-
-    // SSG_C_NoGuard_None: guard in OnOpenPage no; handler steps: none, then OK.
-    [Test]
-    [HandlerFunctions('SsgHostHandler')]
-    procedure SSG_C_NoGuard_None()
-    var
-        Observer: Codeunit "Probe Observer";
-        Row: Record "ALT Universal";
-        Host: Page "PG SSG Host";
-        Result: Action;
-        SelText: Text;
-        Menu: Integer;
-        i: Integer;
-    begin
-        SsgStart(false, '');
-        Row.Get(1);
-        Host.SetRecord(Row);
-        Host.LookupMode(true);
-        Observer.Observe('run ok', Format(SsgTryRun(Host, Result)));
-        Observer.ObserveError('run');
-        Observer.Observe('result', Format(Result));
-        for i := 1 to SsgNames.Count() do
-            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
-        Observer.Observe('log closed', Log.Take());
-        Menu := Host.CurrentMenu();
-        Observer.Observe('menu', Format(Menu));
-        Observer.Observe('sel ok', Format(SsgTrySel(Host, Menu, SelText)));
-        Observer.ObserveError('sel');
-        Observer.Observe('sel', SelText);
-        Observer.Observe('log sel', Log.Take());
-        Observer.Observe('sel other ok', Format(SsgTrySel(Host, 1 - Menu, SelText)));
-        Observer.ObserveError('sel other');
-        Observer.Observe('sel other', SelText);
-        Observer.Observe('log sel other', Log.Take());
-        Observer.Finish();
-    end;
-
-    // SSG_C_NoGuard_FilterOwn: guard in OnOpenPage no; handler steps: FS, then OK.
-    [Test]
-    [HandlerFunctions('SsgHostHandler')]
-    procedure SSG_C_NoGuard_FilterOwn()
-    var
-        Observer: Codeunit "Probe Observer";
-        Row: Record "ALT Universal";
-        Host: Page "PG SSG Host";
-        Result: Action;
-        SelText: Text;
-        Menu: Integer;
-        i: Integer;
-    begin
-        SsgStart(false, 'FS');
-        Row.Get(1);
-        Host.SetRecord(Row);
-        Host.LookupMode(true);
-        Observer.Observe('run ok', Format(SsgTryRun(Host, Result)));
-        Observer.ObserveError('run');
-        Observer.Observe('result', Format(Result));
-        for i := 1 to SsgNames.Count() do
-            Observer.Observe(SsgNames.Get(i), SsgValues.Get(i));
-        Observer.Observe('log closed', Log.Take());
-        Menu := Host.CurrentMenu();
-        Observer.Observe('menu', Format(Menu));
-        Observer.Observe('sel ok', Format(SsgTrySel(Host, Menu, SelText)));
-        Observer.ObserveError('sel');
-        Observer.Observe('sel', SelText);
-        Observer.Observe('log sel', Log.Take());
-        Observer.Observe('sel other ok', Format(SsgTrySel(Host, 1 - Menu, SelText)));
-        Observer.ObserveError('sel other');
-        Observer.Observe('sel other', SelText);
-        Observer.Observe('log sel other', Log.Take());
-        Observer.Finish();
-    end;
-
-    // SSG_C_NoGuard_FilterOther: guard in OnOpenPage no; handler steps: FI, then OK.
-    [Test]
-    [HandlerFunctions('SsgHostHandler')]
-    procedure SSG_C_NoGuard_FilterOther()
-    var
-        Observer: Codeunit "Probe Observer";
-        Row: Record "ALT Universal";
-        Host: Page "PG SSG Host";
-        Result: Action;
-        SelText: Text;
-        Menu: Integer;
-        i: Integer;
-    begin
-        SsgStart(false, 'FI');
+        SsgStart(false, true, 'FI');
         Row.Get(1);
         Host.SetRecord(Row);
         Host.LookupMode(true);
