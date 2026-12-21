@@ -4,7 +4,8 @@
 //   page extensions 62473 and 62482, and codeunits 62468, 62469 (NoSrcPartOwnUpdatePages.al); writer NST: pages
 //   62488, 62490, 62492..62494, page extension 62491 and codeunit 62489 (same file)
 // Probe: the Expect lines hold the values BC produced: cells 1-27 observed on a BC 29.0 tier, cells 24b, 28-31 and 33 on a BC
-//   28.5 tier, cell 32 on a BC 27.5 tier; every cell green on 27, 28 and 29 by CI.
+//   28.5 tier, cell 32 on a BC 27.5 tier; every cell green on 27, 28 and 29 by CI. Writer NST cells: still measuring
+//   (Observer.Finish), no value asserted yet.
 // Abbreviations: AGCR is OnAfterGetCurrRecord, AGR is OnAfterGetRecord; NSU in object names is No-Source part Update.
 //
 // A FactBox part WITHOUT a SourceTable has a procedure that sets a page global and calls its OWN CurrPage.Update; the host calls
@@ -49,7 +50,9 @@
 //               Variant record procedure with Update(false) (Variant); routes OpenEdit + GoToRecord + action (GoTo), OpenView +
 //               Next (View), Trap + Page.Run with a record (Trap), OpenNew (New); _Hidden = the extension global left false.
 //               Part 62488 logs PartSet/PartUpdated around its Update; the hosts log HostOpen/HostAGR/HostAGCR/ExtAGCR and
-//               Action/ActionEnd; codeunit 62489 holds the cell's choice.
+//               Action/ActionEnd; codeunit 62489 holds the cell's choice. Every TestPage step after the open (row read,
+//               GoToRecord, Next, the action, Close, the Trap cells' Page.Run) runs in a try function, so a refused step is
+//               observed with its error and the later observations are still reported.
 //   Result: measuring (Observer.Finish); each cell lists its observations.
 // Facts: in cells 1-4 the part shows the global its procedure set, after Update(false), Update(true), Update() and without
 //   Update alike (cells 1-4); the part's own Update runs no trigger of the part or the host (no log entry between PartSet and
@@ -70,7 +73,7 @@
 // Not measured: the host row (RowNo) after the rolled-back error of cell 9. It was read in the first two BC 29.0 runs and was
 //   blank in one and 1 in the other, so it is not read; a runner has no BC value for it.
 // BC versions: 27, 28, 29 by CI (every cell green on each); observed on 29.0 (cells 1-27), 28.5 (24b, 28-31, 33) and 27.5
-//   (cell 32)
+//   (cell 32); writer NST cells still measuring
 
 codeunit 62470 "TP NSU Own Update Tests"
 {
@@ -1120,6 +1123,45 @@ codeunit 62470 "TP NSU Own Update Tests"
     end;
 
     [TryFunction]
+    local procedure TryRowNstExtDoc(var Host: TestPage "TP NSU Trig Doc"; var RowText: Text)
+    begin
+        RowText := '';
+        RowText := Host.RowNo.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseNstExtDoc(var Host: TestPage "TP NSU Trig Doc")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryGoToNstExtDoc(var Host: TestPage "TP NSU Trig Doc"; Row: Record "ALT Universal"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.GoToRecord(Row);
+    end;
+
+    [TryFunction]
+    local procedure TryInvokeNstExtDoc(var Host: TestPage "TP NSU Trig Doc")
+    begin
+        Host.ShowMsg.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryNextNstExtDoc(var Host: TestPage "TP NSU Trig Doc"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.Next();
+    end;
+
+    [TryFunction]
+    local procedure TryRunNstExtDoc(Row: Record "ALT Universal")
+    begin
+        Page.Run(Page::"TP NSU Trig Doc", Row);
+    end;
+
+    [TryFunction]
     local procedure TryReadNstExtDoc(var Host: TestPage "TP NSU Trig Doc"; var PartText: Text)
     begin
         PartText := '';
@@ -1133,6 +1175,32 @@ codeunit 62470 "TP NSU Own Update Tests"
     end;
 
     [TryFunction]
+    local procedure TryRowNstDoc(var Host: TestPage "TP NSU Trig Doc Base"; var RowText: Text)
+    begin
+        RowText := '';
+        RowText := Host.RowNo.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseNstDoc(var Host: TestPage "TP NSU Trig Doc Base")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryGoToNstDoc(var Host: TestPage "TP NSU Trig Doc Base"; Row: Record "ALT Universal"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.GoToRecord(Row);
+    end;
+
+    [TryFunction]
+    local procedure TryInvokeNstDoc(var Host: TestPage "TP NSU Trig Doc Base")
+    begin
+        Host.ShowMsg.Invoke();
+    end;
+
+    [TryFunction]
     local procedure TryReadNstDoc(var Host: TestPage "TP NSU Trig Doc Base"; var PartText: Text)
     begin
         PartText := '';
@@ -1143,6 +1211,32 @@ codeunit 62470 "TP NSU Own Update Tests"
     local procedure TryOpenViewNstList(var Host: TestPage "TP NSU Trig List")
     begin
         Host.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryRowNstList(var Host: TestPage "TP NSU Trig List"; var RowText: Text)
+    begin
+        RowText := '';
+        RowText := Host.RowNo.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseNstList(var Host: TestPage "TP NSU Trig List")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryNextNstList(var Host: TestPage "TP NSU Trig List"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.Next();
+    end;
+
+    [TryFunction]
+    local procedure TryRunNstList(Row: Record "ALT Universal")
+    begin
+        Page.Run(Page::"TP NSU Trig List", Row);
     end;
 
     [TryFunction]
@@ -1165,6 +1259,39 @@ codeunit 62470 "TP NSU Own Update Tests"
     end;
 
     [TryFunction]
+    local procedure TryRowNstCard(var Host: TestPage "TP NSU Trig Card"; var RowText: Text)
+    begin
+        RowText := '';
+        RowText := Host.RowNo.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseNstCard(var Host: TestPage "TP NSU Trig Card")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryGoToNstCard(var Host: TestPage "TP NSU Trig Card"; Row: Record "ALT Universal"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.GoToRecord(Row);
+    end;
+
+    [TryFunction]
+    local procedure TryInvokeNstCard(var Host: TestPage "TP NSU Trig Card")
+    begin
+        Host.ShowMsg.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryNextNstCard(var Host: TestPage "TP NSU Trig Card"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.Next();
+    end;
+
+    [TryFunction]
     local procedure TryReadNstCard(var Host: TestPage "TP NSU Trig Card"; var PartText: Text)
     begin
         PartText := '';
@@ -1181,6 +1308,8 @@ codeunit 62470 "TP NSU Own Update Tests"
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Trig Doc";
         PartText: Text;
+        RowText: Text;
+        Found: Boolean;
     begin
         Initialize();
         SeedRows();
@@ -1191,18 +1320,25 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('read ok', Format(TryReadNstExtDoc(Host, PartText)));
         Observer.ObserveError('read');
         Observer.Observe('part', PartText);
-        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('row ok', Format(TryRowNstExtDoc(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
         Row.Get(2);
-        Observer.Observe('goto', Format(Host.GoToRecord(Row)));
+        Observer.Observe('goto ok', Format(TryGoToNstExtDoc(Host, Row, Found)));
+        Observer.ObserveError('goto');
+        Observer.Observe('goto', Format(Found));
         Observer.Observe('log goto', Log.Take());
         Observer.Observe('read goto ok', Format(TryReadNstExtDoc(Host, PartText)));
         Observer.Observe('part goto', PartText);
-        Host.ShowMsg.Invoke();
+        Observer.Observe('invoke ok', Format(TryInvokeNstExtDoc(Host)));
+        Observer.ObserveError('invoke');
         Observer.Observe('log invoke', Log.Take());
         Observer.Observe('read invoke ok', Format(TryReadNstExtDoc(Host, PartText)));
         Observer.Observe('part invoke', PartText);
-        Observer.Observe('host row invoke', Host.RowNo.Value());
-        Host.Close();
+        Observer.Observe('row invoke ok', Format(TryRowNstExtDoc(Host, RowText)));
+        Observer.Observe('host row invoke', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstExtDoc(Host)));
+        Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
         Observer.Finish();
     end;
@@ -1216,6 +1352,8 @@ codeunit 62470 "TP NSU Own Update Tests"
         Mode: Codeunit "TP NSU Trig Mode";
         Host: TestPage "TP NSU Trig Doc";
         PartText: Text;
+        RowText: Text;
+        Found: Boolean;
     begin
         Initialize();
         SeedRows();
@@ -1226,13 +1364,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('read ok', Format(TryReadNstExtDoc(Host, PartText)));
         Observer.ObserveError('read');
         Observer.Observe('part', PartText);
-        Observer.Observe('host row', Host.RowNo.Value());
-        Observer.Observe('next', Format(Host.Next()));
+        Observer.Observe('row ok', Format(TryRowNstExtDoc(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
+        Observer.Observe('next ok', Format(TryNextNstExtDoc(Host, Found)));
+        Observer.ObserveError('next');
+        Observer.Observe('next', Format(Found));
         Observer.Observe('log next', Log.Take());
         Observer.Observe('read next ok', Format(TryReadNstExtDoc(Host, PartText)));
         Observer.Observe('part next', PartText);
-        Observer.Observe('host row next', Host.RowNo.Value());
-        Host.Close();
+        Observer.Observe('row next ok', Format(TryRowNstExtDoc(Host, RowText)));
+        Observer.Observe('host row next', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstExtDoc(Host)));
+        Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
         Observer.Finish();
     end;
@@ -1247,19 +1391,24 @@ codeunit 62470 "TP NSU Own Update Tests"
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Trig Doc";
         PartText: Text;
+        RowText: Text;
     begin
         Initialize();
         SeedRows();
         Mode.Set(3, 1, true);
         Row.Get(2);
         Host.Trap();
-        Page.Run(Page::"TP NSU Trig Doc", Row);
+        Observer.Observe('run ok', Format(TryRunNstExtDoc(Row)));
+        Observer.ObserveError('run');
         Observer.Observe('log open', Log.Take());
         Observer.Observe('read ok', Format(TryReadNstExtDoc(Host, PartText)));
         Observer.ObserveError('read');
         Observer.Observe('part', PartText);
-        Observer.Observe('host row', Host.RowNo.Value());
-        Host.Close();
+        Observer.Observe('row ok', Format(TryRowNstExtDoc(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstExtDoc(Host)));
+        Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
         Observer.Finish();
     end;
@@ -1273,6 +1422,7 @@ codeunit 62470 "TP NSU Own Update Tests"
         Mode: Codeunit "TP NSU Trig Mode";
         Host: TestPage "TP NSU Trig Doc";
         PartText: Text;
+        RowText: Text;
     begin
         Initialize();
         SeedRows();
@@ -1283,8 +1433,11 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('read ok', Format(TryReadNstExtDoc(Host, PartText)));
         Observer.ObserveError('read');
         Observer.Observe('part', PartText);
-        Observer.Observe('host row', Host.RowNo.Value());
-        Host.Close();
+        Observer.Observe('row ok', Format(TryRowNstExtDoc(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstExtDoc(Host)));
+        Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
         Observer.Finish();
     end;
@@ -1299,6 +1452,8 @@ codeunit 62470 "TP NSU Own Update Tests"
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Trig Doc";
         PartText: Text;
+        RowText: Text;
+        Found: Boolean;
     begin
         Initialize();
         SeedRows();
@@ -1309,18 +1464,25 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('read ok', Format(TryReadNstExtDoc(Host, PartText)));
         Observer.ObserveError('read');
         Observer.Observe('part', PartText);
-        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('row ok', Format(TryRowNstExtDoc(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
         Row.Get(2);
-        Observer.Observe('goto', Format(Host.GoToRecord(Row)));
+        Observer.Observe('goto ok', Format(TryGoToNstExtDoc(Host, Row, Found)));
+        Observer.ObserveError('goto');
+        Observer.Observe('goto', Format(Found));
         Observer.Observe('log goto', Log.Take());
         Observer.Observe('read goto ok', Format(TryReadNstExtDoc(Host, PartText)));
         Observer.Observe('part goto', PartText);
-        Host.ShowMsg.Invoke();
+        Observer.Observe('invoke ok', Format(TryInvokeNstExtDoc(Host)));
+        Observer.ObserveError('invoke');
         Observer.Observe('log invoke', Log.Take());
         Observer.Observe('read invoke ok', Format(TryReadNstExtDoc(Host, PartText)));
         Observer.Observe('part invoke', PartText);
-        Observer.Observe('host row invoke', Host.RowNo.Value());
-        Host.Close();
+        Observer.Observe('row invoke ok', Format(TryRowNstExtDoc(Host, RowText)));
+        Observer.Observe('host row invoke', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstExtDoc(Host)));
+        Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
         Observer.Finish();
     end;
@@ -1335,6 +1497,8 @@ codeunit 62470 "TP NSU Own Update Tests"
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Trig Doc";
         PartText: Text;
+        RowText: Text;
+        Found: Boolean;
     begin
         Initialize();
         SeedRows();
@@ -1345,18 +1509,25 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('read ok', Format(TryReadNstExtDoc(Host, PartText)));
         Observer.ObserveError('read');
         Observer.Observe('part', PartText);
-        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('row ok', Format(TryRowNstExtDoc(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
         Row.Get(2);
-        Observer.Observe('goto', Format(Host.GoToRecord(Row)));
+        Observer.Observe('goto ok', Format(TryGoToNstExtDoc(Host, Row, Found)));
+        Observer.ObserveError('goto');
+        Observer.Observe('goto', Format(Found));
         Observer.Observe('log goto', Log.Take());
         Observer.Observe('read goto ok', Format(TryReadNstExtDoc(Host, PartText)));
         Observer.Observe('part goto', PartText);
-        Host.ShowMsg.Invoke();
+        Observer.Observe('invoke ok', Format(TryInvokeNstExtDoc(Host)));
+        Observer.ObserveError('invoke');
         Observer.Observe('log invoke', Log.Take());
         Observer.Observe('read invoke ok', Format(TryReadNstExtDoc(Host, PartText)));
         Observer.Observe('part invoke', PartText);
-        Observer.Observe('host row invoke', Host.RowNo.Value());
-        Host.Close();
+        Observer.Observe('row invoke ok', Format(TryRowNstExtDoc(Host, RowText)));
+        Observer.Observe('host row invoke', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstExtDoc(Host)));
+        Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
         Observer.Finish();
     end;
@@ -1371,6 +1542,8 @@ codeunit 62470 "TP NSU Own Update Tests"
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Trig Doc";
         PartText: Text;
+        RowText: Text;
+        Found: Boolean;
     begin
         Initialize();
         SeedRows();
@@ -1381,18 +1554,25 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('read ok', Format(TryReadNstExtDoc(Host, PartText)));
         Observer.ObserveError('read');
         Observer.Observe('part', PartText);
-        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('row ok', Format(TryRowNstExtDoc(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
         Row.Get(2);
-        Observer.Observe('goto', Format(Host.GoToRecord(Row)));
+        Observer.Observe('goto ok', Format(TryGoToNstExtDoc(Host, Row, Found)));
+        Observer.ObserveError('goto');
+        Observer.Observe('goto', Format(Found));
         Observer.Observe('log goto', Log.Take());
         Observer.Observe('read goto ok', Format(TryReadNstExtDoc(Host, PartText)));
         Observer.Observe('part goto', PartText);
-        Host.ShowMsg.Invoke();
+        Observer.Observe('invoke ok', Format(TryInvokeNstExtDoc(Host)));
+        Observer.ObserveError('invoke');
         Observer.Observe('log invoke', Log.Take());
         Observer.Observe('read invoke ok', Format(TryReadNstExtDoc(Host, PartText)));
         Observer.Observe('part invoke', PartText);
-        Observer.Observe('host row invoke', Host.RowNo.Value());
-        Host.Close();
+        Observer.Observe('row invoke ok', Format(TryRowNstExtDoc(Host, RowText)));
+        Observer.Observe('host row invoke', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstExtDoc(Host)));
+        Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
         Observer.Finish();
     end;
@@ -1407,6 +1587,8 @@ codeunit 62470 "TP NSU Own Update Tests"
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Trig Doc";
         PartText: Text;
+        RowText: Text;
+        Found: Boolean;
     begin
         Initialize();
         SeedRows();
@@ -1417,18 +1599,25 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('read ok', Format(TryReadNstExtDoc(Host, PartText)));
         Observer.ObserveError('read');
         Observer.Observe('part', PartText);
-        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('row ok', Format(TryRowNstExtDoc(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
         Row.Get(2);
-        Observer.Observe('goto', Format(Host.GoToRecord(Row)));
+        Observer.Observe('goto ok', Format(TryGoToNstExtDoc(Host, Row, Found)));
+        Observer.ObserveError('goto');
+        Observer.Observe('goto', Format(Found));
         Observer.Observe('log goto', Log.Take());
         Observer.Observe('read goto ok', Format(TryReadNstExtDoc(Host, PartText)));
         Observer.Observe('part goto', PartText);
-        Host.ShowMsg.Invoke();
+        Observer.Observe('invoke ok', Format(TryInvokeNstExtDoc(Host)));
+        Observer.ObserveError('invoke');
         Observer.Observe('log invoke', Log.Take());
         Observer.Observe('read invoke ok', Format(TryReadNstExtDoc(Host, PartText)));
         Observer.Observe('part invoke', PartText);
-        Observer.Observe('host row invoke', Host.RowNo.Value());
-        Host.Close();
+        Observer.Observe('row invoke ok', Format(TryRowNstExtDoc(Host, RowText)));
+        Observer.Observe('host row invoke', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstExtDoc(Host)));
+        Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
         Observer.Finish();
     end;
@@ -1443,6 +1632,8 @@ codeunit 62470 "TP NSU Own Update Tests"
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Trig Doc Base";
         PartText: Text;
+        RowText: Text;
+        Found: Boolean;
     begin
         Initialize();
         SeedRows();
@@ -1453,18 +1644,25 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('read ok', Format(TryReadNstDoc(Host, PartText)));
         Observer.ObserveError('read');
         Observer.Observe('part', PartText);
-        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('row ok', Format(TryRowNstDoc(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
         Row.Get(2);
-        Observer.Observe('goto', Format(Host.GoToRecord(Row)));
+        Observer.Observe('goto ok', Format(TryGoToNstDoc(Host, Row, Found)));
+        Observer.ObserveError('goto');
+        Observer.Observe('goto', Format(Found));
         Observer.Observe('log goto', Log.Take());
         Observer.Observe('read goto ok', Format(TryReadNstDoc(Host, PartText)));
         Observer.Observe('part goto', PartText);
-        Host.ShowMsg.Invoke();
+        Observer.Observe('invoke ok', Format(TryInvokeNstDoc(Host)));
+        Observer.ObserveError('invoke');
         Observer.Observe('log invoke', Log.Take());
         Observer.Observe('read invoke ok', Format(TryReadNstDoc(Host, PartText)));
         Observer.Observe('part invoke', PartText);
-        Observer.Observe('host row invoke', Host.RowNo.Value());
-        Host.Close();
+        Observer.Observe('row invoke ok', Format(TryRowNstDoc(Host, RowText)));
+        Observer.Observe('host row invoke', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstDoc(Host)));
+        Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
         Observer.Finish();
     end;
@@ -1479,6 +1677,8 @@ codeunit 62470 "TP NSU Own Update Tests"
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Trig Doc Base";
         PartText: Text;
+        RowText: Text;
+        Found: Boolean;
     begin
         Initialize();
         SeedRows();
@@ -1489,18 +1689,25 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('read ok', Format(TryReadNstDoc(Host, PartText)));
         Observer.ObserveError('read');
         Observer.Observe('part', PartText);
-        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('row ok', Format(TryRowNstDoc(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
         Row.Get(2);
-        Observer.Observe('goto', Format(Host.GoToRecord(Row)));
+        Observer.Observe('goto ok', Format(TryGoToNstDoc(Host, Row, Found)));
+        Observer.ObserveError('goto');
+        Observer.Observe('goto', Format(Found));
         Observer.Observe('log goto', Log.Take());
         Observer.Observe('read goto ok', Format(TryReadNstDoc(Host, PartText)));
         Observer.Observe('part goto', PartText);
-        Host.ShowMsg.Invoke();
+        Observer.Observe('invoke ok', Format(TryInvokeNstDoc(Host)));
+        Observer.ObserveError('invoke');
         Observer.Observe('log invoke', Log.Take());
         Observer.Observe('read invoke ok', Format(TryReadNstDoc(Host, PartText)));
         Observer.Observe('part invoke', PartText);
-        Observer.Observe('host row invoke', Host.RowNo.Value());
-        Host.Close();
+        Observer.Observe('row invoke ok', Format(TryRowNstDoc(Host, RowText)));
+        Observer.Observe('host row invoke', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstDoc(Host)));
+        Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
         Observer.Finish();
     end;
@@ -1515,6 +1722,8 @@ codeunit 62470 "TP NSU Own Update Tests"
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Trig Doc Base";
         PartText: Text;
+        RowText: Text;
+        Found: Boolean;
     begin
         Initialize();
         SeedRows();
@@ -1525,18 +1734,25 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('read ok', Format(TryReadNstDoc(Host, PartText)));
         Observer.ObserveError('read');
         Observer.Observe('part', PartText);
-        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('row ok', Format(TryRowNstDoc(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
         Row.Get(2);
-        Observer.Observe('goto', Format(Host.GoToRecord(Row)));
+        Observer.Observe('goto ok', Format(TryGoToNstDoc(Host, Row, Found)));
+        Observer.ObserveError('goto');
+        Observer.Observe('goto', Format(Found));
         Observer.Observe('log goto', Log.Take());
         Observer.Observe('read goto ok', Format(TryReadNstDoc(Host, PartText)));
         Observer.Observe('part goto', PartText);
-        Host.ShowMsg.Invoke();
+        Observer.Observe('invoke ok', Format(TryInvokeNstDoc(Host)));
+        Observer.ObserveError('invoke');
         Observer.Observe('log invoke', Log.Take());
         Observer.Observe('read invoke ok', Format(TryReadNstDoc(Host, PartText)));
         Observer.Observe('part invoke', PartText);
-        Observer.Observe('host row invoke', Host.RowNo.Value());
-        Host.Close();
+        Observer.Observe('row invoke ok', Format(TryRowNstDoc(Host, RowText)));
+        Observer.Observe('host row invoke', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstDoc(Host)));
+        Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
         Observer.Finish();
     end;
@@ -1550,6 +1766,8 @@ codeunit 62470 "TP NSU Own Update Tests"
         Mode: Codeunit "TP NSU Trig Mode";
         Host: TestPage "TP NSU Trig List";
         PartText: Text;
+        RowText: Text;
+        Found: Boolean;
     begin
         Initialize();
         SeedRows();
@@ -1560,13 +1778,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('read ok', Format(TryReadNstList(Host, PartText)));
         Observer.ObserveError('read');
         Observer.Observe('part', PartText);
-        Observer.Observe('host row', Host.RowNo.Value());
-        Observer.Observe('next', Format(Host.Next()));
+        Observer.Observe('row ok', Format(TryRowNstList(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
+        Observer.Observe('next ok', Format(TryNextNstList(Host, Found)));
+        Observer.ObserveError('next');
+        Observer.Observe('next', Format(Found));
         Observer.Observe('log next', Log.Take());
         Observer.Observe('read next ok', Format(TryReadNstList(Host, PartText)));
         Observer.Observe('part next', PartText);
-        Observer.Observe('host row next', Host.RowNo.Value());
-        Host.Close();
+        Observer.Observe('row next ok', Format(TryRowNstList(Host, RowText)));
+        Observer.Observe('host row next', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstList(Host)));
+        Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
         Observer.Finish();
     end;
@@ -1580,6 +1804,8 @@ codeunit 62470 "TP NSU Own Update Tests"
         Mode: Codeunit "TP NSU Trig Mode";
         Host: TestPage "TP NSU Trig List";
         PartText: Text;
+        RowText: Text;
+        Found: Boolean;
     begin
         Initialize();
         SeedRows();
@@ -1590,13 +1816,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('read ok', Format(TryReadNstList(Host, PartText)));
         Observer.ObserveError('read');
         Observer.Observe('part', PartText);
-        Observer.Observe('host row', Host.RowNo.Value());
-        Observer.Observe('next', Format(Host.Next()));
+        Observer.Observe('row ok', Format(TryRowNstList(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
+        Observer.Observe('next ok', Format(TryNextNstList(Host, Found)));
+        Observer.ObserveError('next');
+        Observer.Observe('next', Format(Found));
         Observer.Observe('log next', Log.Take());
         Observer.Observe('read next ok', Format(TryReadNstList(Host, PartText)));
         Observer.Observe('part next', PartText);
-        Observer.Observe('host row next', Host.RowNo.Value());
-        Host.Close();
+        Observer.Observe('row next ok', Format(TryRowNstList(Host, RowText)));
+        Observer.Observe('host row next', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstList(Host)));
+        Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
         Observer.Finish();
     end;
@@ -1610,6 +1842,8 @@ codeunit 62470 "TP NSU Own Update Tests"
         Mode: Codeunit "TP NSU Trig Mode";
         Host: TestPage "TP NSU Trig List";
         PartText: Text;
+        RowText: Text;
+        Found: Boolean;
     begin
         Initialize();
         SeedRows();
@@ -1620,13 +1854,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('read ok', Format(TryReadNstList(Host, PartText)));
         Observer.ObserveError('read');
         Observer.Observe('part', PartText);
-        Observer.Observe('host row', Host.RowNo.Value());
-        Observer.Observe('next', Format(Host.Next()));
+        Observer.Observe('row ok', Format(TryRowNstList(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
+        Observer.Observe('next ok', Format(TryNextNstList(Host, Found)));
+        Observer.ObserveError('next');
+        Observer.Observe('next', Format(Found));
         Observer.Observe('log next', Log.Take());
         Observer.Observe('read next ok', Format(TryReadNstList(Host, PartText)));
         Observer.Observe('part next', PartText);
-        Observer.Observe('host row next', Host.RowNo.Value());
-        Host.Close();
+        Observer.Observe('row next ok', Format(TryRowNstList(Host, RowText)));
+        Observer.Observe('host row next', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstList(Host)));
+        Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
         Observer.Finish();
     end;
@@ -1641,19 +1881,24 @@ codeunit 62470 "TP NSU Own Update Tests"
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Trig List";
         PartText: Text;
+        RowText: Text;
     begin
         Initialize();
         SeedRows();
         Mode.Set(3, 1, true);
         Row.Get(2);
         Host.Trap();
-        Page.Run(Page::"TP NSU Trig List", Row);
+        Observer.Observe('run ok', Format(TryRunNstList(Row)));
+        Observer.ObserveError('run');
         Observer.Observe('log open', Log.Take());
         Observer.Observe('read ok', Format(TryReadNstList(Host, PartText)));
         Observer.ObserveError('read');
         Observer.Observe('part', PartText);
-        Observer.Observe('host row', Host.RowNo.Value());
-        Host.Close();
+        Observer.Observe('row ok', Format(TryRowNstList(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstList(Host)));
+        Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
         Observer.Finish();
     end;
@@ -1668,6 +1913,8 @@ codeunit 62470 "TP NSU Own Update Tests"
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Trig Card";
         PartText: Text;
+        RowText: Text;
+        Found: Boolean;
     begin
         Initialize();
         SeedRows();
@@ -1678,18 +1925,25 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('read ok', Format(TryReadNstCard(Host, PartText)));
         Observer.ObserveError('read');
         Observer.Observe('part', PartText);
-        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('row ok', Format(TryRowNstCard(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
         Row.Get(2);
-        Observer.Observe('goto', Format(Host.GoToRecord(Row)));
+        Observer.Observe('goto ok', Format(TryGoToNstCard(Host, Row, Found)));
+        Observer.ObserveError('goto');
+        Observer.Observe('goto', Format(Found));
         Observer.Observe('log goto', Log.Take());
         Observer.Observe('read goto ok', Format(TryReadNstCard(Host, PartText)));
         Observer.Observe('part goto', PartText);
-        Host.ShowMsg.Invoke();
+        Observer.Observe('invoke ok', Format(TryInvokeNstCard(Host)));
+        Observer.ObserveError('invoke');
         Observer.Observe('log invoke', Log.Take());
         Observer.Observe('read invoke ok', Format(TryReadNstCard(Host, PartText)));
         Observer.Observe('part invoke', PartText);
-        Observer.Observe('host row invoke', Host.RowNo.Value());
-        Host.Close();
+        Observer.Observe('row invoke ok', Format(TryRowNstCard(Host, RowText)));
+        Observer.Observe('host row invoke', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstCard(Host)));
+        Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
         Observer.Finish();
     end;
@@ -1704,6 +1958,8 @@ codeunit 62470 "TP NSU Own Update Tests"
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Trig Card";
         PartText: Text;
+        RowText: Text;
+        Found: Boolean;
     begin
         Initialize();
         SeedRows();
@@ -1714,18 +1970,25 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('read ok', Format(TryReadNstCard(Host, PartText)));
         Observer.ObserveError('read');
         Observer.Observe('part', PartText);
-        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('row ok', Format(TryRowNstCard(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
         Row.Get(2);
-        Observer.Observe('goto', Format(Host.GoToRecord(Row)));
+        Observer.Observe('goto ok', Format(TryGoToNstCard(Host, Row, Found)));
+        Observer.ObserveError('goto');
+        Observer.Observe('goto', Format(Found));
         Observer.Observe('log goto', Log.Take());
         Observer.Observe('read goto ok', Format(TryReadNstCard(Host, PartText)));
         Observer.Observe('part goto', PartText);
-        Host.ShowMsg.Invoke();
+        Observer.Observe('invoke ok', Format(TryInvokeNstCard(Host)));
+        Observer.ObserveError('invoke');
         Observer.Observe('log invoke', Log.Take());
         Observer.Observe('read invoke ok', Format(TryReadNstCard(Host, PartText)));
         Observer.Observe('part invoke', PartText);
-        Observer.Observe('host row invoke', Host.RowNo.Value());
-        Host.Close();
+        Observer.Observe('row invoke ok', Format(TryRowNstCard(Host, RowText)));
+        Observer.Observe('host row invoke', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstCard(Host)));
+        Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
         Observer.Finish();
     end;
@@ -1740,6 +2003,8 @@ codeunit 62470 "TP NSU Own Update Tests"
         Row: Record "ALT Universal";
         Host: TestPage "TP NSU Trig Card";
         PartText: Text;
+        RowText: Text;
+        Found: Boolean;
     begin
         Initialize();
         SeedRows();
@@ -1750,18 +2015,25 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('read ok', Format(TryReadNstCard(Host, PartText)));
         Observer.ObserveError('read');
         Observer.Observe('part', PartText);
-        Observer.Observe('host row', Host.RowNo.Value());
+        Observer.Observe('row ok', Format(TryRowNstCard(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
         Row.Get(2);
-        Observer.Observe('goto', Format(Host.GoToRecord(Row)));
+        Observer.Observe('goto ok', Format(TryGoToNstCard(Host, Row, Found)));
+        Observer.ObserveError('goto');
+        Observer.Observe('goto', Format(Found));
         Observer.Observe('log goto', Log.Take());
         Observer.Observe('read goto ok', Format(TryReadNstCard(Host, PartText)));
         Observer.Observe('part goto', PartText);
-        Host.ShowMsg.Invoke();
+        Observer.Observe('invoke ok', Format(TryInvokeNstCard(Host)));
+        Observer.ObserveError('invoke');
         Observer.Observe('log invoke', Log.Take());
         Observer.Observe('read invoke ok', Format(TryReadNstCard(Host, PartText)));
         Observer.Observe('part invoke', PartText);
-        Observer.Observe('host row invoke', Host.RowNo.Value());
-        Host.Close();
+        Observer.Observe('row invoke ok', Format(TryRowNstCard(Host, RowText)));
+        Observer.Observe('host row invoke', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstCard(Host)));
+        Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
         Observer.Finish();
     end;
@@ -1775,6 +2047,8 @@ codeunit 62470 "TP NSU Own Update Tests"
         Mode: Codeunit "TP NSU Trig Mode";
         Host: TestPage "TP NSU Trig Card";
         PartText: Text;
+        RowText: Text;
+        Found: Boolean;
     begin
         Initialize();
         SeedRows();
@@ -1785,13 +2059,19 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('read ok', Format(TryReadNstCard(Host, PartText)));
         Observer.ObserveError('read');
         Observer.Observe('part', PartText);
-        Observer.Observe('host row', Host.RowNo.Value());
-        Observer.Observe('next', Format(Host.Next()));
+        Observer.Observe('row ok', Format(TryRowNstCard(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
+        Observer.Observe('next ok', Format(TryNextNstCard(Host, Found)));
+        Observer.ObserveError('next');
+        Observer.Observe('next', Format(Found));
         Observer.Observe('log next', Log.Take());
         Observer.Observe('read next ok', Format(TryReadNstCard(Host, PartText)));
         Observer.Observe('part next', PartText);
-        Observer.Observe('host row next', Host.RowNo.Value());
-        Host.Close();
+        Observer.Observe('row next ok', Format(TryRowNstCard(Host, RowText)));
+        Observer.Observe('host row next', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstCard(Host)));
+        Observer.ObserveError('close');
         Observer.Observe('log close', Log.Take());
         Observer.Finish();
     end;
