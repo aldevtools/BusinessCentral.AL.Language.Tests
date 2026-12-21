@@ -26,12 +26,14 @@
 //   selection before the close. Trace (SH Trace): <part>F<Which> <found> <key> (OnFindRecord, 'off' = guard false), <part>N<steps>=<moved>,
 //   <part>R (OnAfterGetRecord), <part>C (OnAfterGetCurrRecord), <part>Init, HOpen, HShow, HValidate, HCapture. Every TestPage step, the RunModal
 //   and the page variable reads run in try functions, so a refused step is observed with its error.
-//   Result: groups A, B and C measured on BC 27.5, 28.5 and 29.0 (CI), the same values on all three, no version guard; every
-//               step succeeds. After OK, SetSelectionFilter on a part whose guard Initialize set gives that part's current row
-//               (the first row of its link, or of the TestPart filter on that part), also when the other part is the current
-//               menu. A part whose guard was never set has no current row: the selection filters a blank key (Key1 = the link
-//               value 1, Key2 blank or the value of a TestPart filter on that part, Key3 = 0) and gives no row, no error. A
-//               filter on the other part changes nothing in this one. Group D (the guard control) still measuring (Observer.Finish).
+//   Result: all 19 cells measured on BC 27.5, 28.5 and 29.0 (CI), the same values on all three, no version guard; every step
+//               succeeds. After OK, SetSelectionFilter on a part whose guard Initialize set gives that part's current row (the
+//               first row of its link, or of the TestPart filter on that part), also when the other part is the current menu.
+//               A hidden part whose guard was never set has no current row (groups A to C): the selection filters a blank key
+//               (Key1 = the link value 1, Key2 blank or the value of a TestPart filter on that part, Key3 = 0) and gives no row,
+//               no error. A visible part whose guard was never set gives the same (group D): no current row, the blank key with
+//               the own TestPart filter value, no row, no error; so the guard decides, not the visibility. A filter on the other
+//               part changes nothing in this one.
 // BC versions: 27-29
 
 table 95656 "LT SFL Head"
@@ -1258,11 +1260,11 @@ codeunit 95661 "LT SFL Tests"
         Observer.Verify();
     end;
 
-    // SSG_D_NoGuardVisible_None: guard in OnOpenPage no; both parts made visible in OnOpenPage without Initialize; handler steps: none, then OK.
-    // CLAIM: both parts visible, their guard never set: what SetSelectionFilter returns on each part after OK (measuring).
+    // SSG_D_NoGuardVisible_None_SelNoRow_OtherNoRow: guard in OnOpenPage no; both parts made visible in OnOpenPage without Initialize; handler steps: none, then OK.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; after OK, SetSelectionFilter on the shipment part (the current menu) gives 0 rows with the filters Key1: 1, Key2: '', Key3: 0, on the invoice part 0 rows with the filters Key1: 1, Key2: '', Key3: 0. Both parts are visible and neither guard is set (OnFindRecord logs off): the guard, not the visibility, leaves the part without a current row.
     [Test]
     [HandlerFunctions('SsgHostHandler')]
-    procedure SSG_D_NoGuardVisible_None()
+    procedure SSG_D_NoGuardVisible_None_SelNoRow_OtherNoRow()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -1292,14 +1294,33 @@ codeunit 95661 "LT SFL Tests"
         Observer.ObserveError('sel other');
         Observer.Observe('sel other', SelText);
         Observer.Observe('log sel other', Log.Take());
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;HShow;SF=>< off;SC 1//0;SC 1//0;IF=>< off;IC 1//0;IC 1//0;');
+        Observer.Expect('ok ok', 'Yes');
+        Observer.Expect('log ok', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('sel ok', 'Yes');
+        Observer.Expect('sel|text', '');
+        Observer.Expect('sel|code', '');
+        Observer.Expect('sel', '0|Key1: 1, Key2: '''', Key3: 0');
+        Observer.Expect('log sel', '');
+        Observer.Expect('sel other ok', 'Yes');
+        Observer.Expect('sel other|text', '');
+        Observer.Expect('sel other|code', '');
+        Observer.Expect('sel other', '0|Key1: 1, Key2: '''', Key3: 0');
+        Observer.Expect('log sel other', '');
+        Observer.Verify();
     end;
 
-    // SSG_D_NoGuardVisible_FilterOwn: guard in OnOpenPage no; both parts made visible in OnOpenPage without Initialize; handler steps: FS, then OK.
-    // CLAIM: both parts visible, their guard never set: what SetSelectionFilter returns on each part after OK (measuring).
+    // SSG_D_NoGuardVisible_FilterOwn_SelNoRow_OtherNoRow: guard in OnOpenPage no; both parts made visible in OnOpenPage without Initialize; handler steps: FS, then OK.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; after OK, SetSelectionFilter on the shipment part (the current menu) gives 0 rows with the filters Key1: 1, Key2: S2, Key3: 0, on the invoice part 0 rows with the filters Key1: 1, Key2: '', Key3: 0. Both parts are visible and neither guard is set (OnFindRecord logs off): the guard, not the visibility, leaves the part without a current row.
     [Test]
     [HandlerFunctions('SsgHostHandler')]
-    procedure SSG_D_NoGuardVisible_FilterOwn()
+    procedure SSG_D_NoGuardVisible_FilterOwn_SelNoRow_OtherNoRow()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -1329,14 +1350,35 @@ codeunit 95661 "LT SFL Tests"
         Observer.ObserveError('sel other');
         Observer.Observe('sel other', SelText);
         Observer.Observe('log sel other', Log.Take());
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;HShow;SF=>< off;SC 1//0;SC 1//0;IF=>< off;IC 1//0;IC 1//0;');
+        Observer.Expect('FS ok', 'Yes');
+        Observer.Expect('log FS', 'SF- off;SC 1/S2/0;SC 1/S2/0;');
+        Observer.Expect('ok ok', 'Yes');
+        Observer.Expect('log ok', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('sel ok', 'Yes');
+        Observer.Expect('sel|text', '');
+        Observer.Expect('sel|code', '');
+        Observer.Expect('sel', '0|Key1: 1, Key2: S2, Key3: 0');
+        Observer.Expect('log sel', '');
+        Observer.Expect('sel other ok', 'Yes');
+        Observer.Expect('sel other|text', '');
+        Observer.Expect('sel other|code', '');
+        Observer.Expect('sel other', '0|Key1: 1, Key2: '''', Key3: 0');
+        Observer.Expect('log sel other', '');
+        Observer.Verify();
     end;
 
-    // SSG_D_NoGuardVisible_FilterOther: guard in OnOpenPage no; both parts made visible in OnOpenPage without Initialize; handler steps: FI, then OK.
-    // CLAIM: both parts visible, their guard never set: what SetSelectionFilter returns on each part after OK (measuring).
+    // SSG_D_NoGuardVisible_FilterOther_SelNoRow_OtherNoRow: guard in OnOpenPage no; both parts made visible in OnOpenPage without Initialize; handler steps: FI, then OK.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds; after OK, SetSelectionFilter on the shipment part (the current menu) gives 0 rows with the filters Key1: 1, Key2: '', Key3: 0, on the invoice part 0 rows with the filters Key1: 1, Key2: I2, Key3: 0. Both parts are visible and neither guard is set (OnFindRecord logs off): the guard, not the visibility, leaves the part without a current row.
     [Test]
     [HandlerFunctions('SsgHostHandler')]
-    procedure SSG_D_NoGuardVisible_FilterOther()
+    procedure SSG_D_NoGuardVisible_FilterOther_SelNoRow_OtherNoRow()
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "ALT Universal";
@@ -1366,6 +1408,27 @@ codeunit 95661 "LT SFL Tests"
         Observer.ObserveError('sel other');
         Observer.Observe('sel other', SelText);
         Observer.Observe('log sel other', Log.Take());
-        Observer.Finish();
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('result', 'LookupOK');
+        Observer.Expect('log open', 'HOpen;HShow;SF=>< off;SC 1//0;SC 1//0;IF=>< off;IC 1//0;IC 1//0;');
+        Observer.Expect('FI ok', 'Yes');
+        Observer.Expect('log FI', 'IF- off;IC 1/I2/0;IC 1/I2/0;');
+        Observer.Expect('ok ok', 'Yes');
+        Observer.Expect('log ok', '');
+        Observer.Expect('log closed', '');
+        Observer.Expect('menu', '0');
+        Observer.Expect('sel ok', 'Yes');
+        Observer.Expect('sel|text', '');
+        Observer.Expect('sel|code', '');
+        Observer.Expect('sel', '0|Key1: 1, Key2: '''', Key3: 0');
+        Observer.Expect('log sel', '');
+        Observer.Expect('sel other ok', 'Yes');
+        Observer.Expect('sel other|text', '');
+        Observer.Expect('sel other|code', '');
+        Observer.Expect('sel other', '0|Key1: 1, Key2: I2, Key3: 0');
+        Observer.Expect('log sel other', '');
+        Observer.Verify();
     end;
 }
