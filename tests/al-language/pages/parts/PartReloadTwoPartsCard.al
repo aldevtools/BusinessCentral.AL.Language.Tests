@@ -385,7 +385,16 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardSV('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -405,7 +414,18 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardSV('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 1', 'B/OLD2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -425,7 +445,18 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardSV('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 2', 'B/OLD2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -446,7 +477,19 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardSV('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 1', 'B/OLD2/2');
+        Observer.Expect('before 2', 'B/OLD2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -464,7 +507,16 @@ codeunit 99882 "LT PRT Card Tests"
         Read1_PRTCardSV('after 1', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', '');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', 'r2 D;r2 D;c2 D;c2 ;');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -485,7 +537,19 @@ codeunit 99882 "LT PRT Card Tests"
         Read1_PRTCardSV('after 1', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 1', 'B/OLD2/2');
+        Observer.Expect('before 2', 'B/OLD2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', '');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', 'r2 D;r2 D;c2 D;c2 ;');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -503,7 +567,16 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardSH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -523,7 +596,18 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardSH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 1', 'B/OLD2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -543,7 +627,18 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardSH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 2', 'B/OLD2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -564,7 +659,19 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardSH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 1', 'B/OLD2/2');
+        Observer.Expect('before 2', 'B/OLD2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -583,7 +690,16 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardSH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -604,7 +720,18 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardSH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 1', 'B/OLD2/2');
+        Observer.Expect('before log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -625,7 +752,18 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardSH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 2', 'B/OLD2/2');
+        Observer.Expect('before log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -647,7 +785,19 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardSH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 1', 'B/OLD2/2');
+        Observer.Expect('before 2', 'B/OLD2/2');
+        Observer.Expect('before log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -665,7 +815,16 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTV('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/TWO2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/TWO2/2;D/TWO2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -683,7 +842,16 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTV('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('setvalue log', 'r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/OLD2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/OLD2/2;D/OLD2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/OLD2;H2/D/OLD2;|H1/B/TWO1;H2/B/NEW2;H2/D/NEW2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -701,7 +869,16 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTV('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/NEW2;H2/D/NEW2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -721,7 +898,18 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTV('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 1', 'B/OLD2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/TWO2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/TWO2/2;D/TWO2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -741,7 +929,18 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTV('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 1', 'B/OLD2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/OLD2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/OLD2/2;D/OLD2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/OLD2;H2/D/OLD2;|H1/B/TWO1;H2/B/NEW2;H2/D/NEW2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -761,7 +960,18 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTV('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 1', 'B/OLD2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/NEW2;H2/D/NEW2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -781,7 +991,18 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTV('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 2', 'B/TWO2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/TWO2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/TWO2/2;D/TWO2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -801,7 +1022,18 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTV('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 2', 'B/TWO2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/OLD2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/OLD2/2;D/OLD2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/OLD2;H2/D/OLD2;|H1/B/TWO1;H2/B/NEW2;H2/D/NEW2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -821,7 +1053,18 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTV('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 2', 'B/TWO2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/NEW2;H2/D/NEW2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -842,7 +1085,19 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTV('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 1', 'B/OLD2/2');
+        Observer.Expect('before 2', 'B/TWO2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/TWO2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/TWO2/2;D/TWO2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -863,7 +1118,19 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTV('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 1', 'B/OLD2/2');
+        Observer.Expect('before 2', 'B/TWO2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/OLD2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/OLD2/2;D/OLD2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/OLD2;H2/D/OLD2;|H1/B/TWO1;H2/B/NEW2;H2/D/NEW2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -884,7 +1151,19 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTV('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 1', 'B/OLD2/2');
+        Observer.Expect('before 2', 'B/TWO2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/NEW2;H2/D/NEW2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -902,7 +1181,16 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/TWO2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/TWO2/2;D/TWO2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -920,7 +1208,16 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('setvalue log', 'r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/OLD2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/OLD2/2;D/OLD2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/OLD2;H2/D/OLD2;|H1/B/TWO1;H2/B/NEW2;H2/D/NEW2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -938,7 +1235,16 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/NEW2;H2/D/NEW2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -958,7 +1264,18 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 1', 'B/OLD2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/TWO2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/TWO2/2;D/TWO2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -978,7 +1295,18 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 1', 'B/OLD2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/OLD2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/OLD2/2;D/OLD2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/OLD2;H2/D/OLD2;|H1/B/TWO1;H2/B/NEW2;H2/D/NEW2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -998,7 +1326,18 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 1', 'B/OLD2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/NEW2;H2/D/NEW2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1018,7 +1357,18 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 2', 'B/TWO2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/TWO2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/TWO2/2;D/TWO2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1038,7 +1388,18 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 2', 'B/TWO2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/OLD2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/OLD2/2;D/OLD2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/OLD2;H2/D/OLD2;|H1/B/TWO1;H2/B/NEW2;H2/D/NEW2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1058,7 +1419,18 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 2', 'B/TWO2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/NEW2;H2/D/NEW2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1079,7 +1451,19 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 1', 'B/OLD2/2');
+        Observer.Expect('before 2', 'B/TWO2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/TWO2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/TWO2/2;D/TWO2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1100,7 +1484,19 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 1', 'B/OLD2/2');
+        Observer.Expect('before 2', 'B/TWO2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/OLD2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/OLD2/2;D/OLD2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/OLD2;H2/D/OLD2;|H1/B/TWO1;H2/B/NEW2;H2/D/NEW2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1121,7 +1517,19 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 1', 'B/OLD2/2');
+        Observer.Expect('before 2', 'B/TWO2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/NEW2;H2/D/NEW2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1140,7 +1548,16 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/TWO2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/TWO2/2;D/TWO2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1159,7 +1576,16 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/OLD2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/OLD2/2;D/OLD2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/OLD2;H2/D/OLD2;|H1/B/TWO1;H2/B/NEW2;H2/D/NEW2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1178,7 +1604,16 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/NEW2;H2/D/NEW2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1199,7 +1634,18 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 1', 'B/OLD2/2');
+        Observer.Expect('before log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/TWO2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/TWO2/2;D/TWO2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1220,7 +1666,18 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 1', 'B/OLD2/2');
+        Observer.Expect('before log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('setvalue log', 'r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/OLD2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/OLD2/2;D/OLD2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/OLD2;H2/D/OLD2;|H1/B/TWO1;H2/B/NEW2;H2/D/NEW2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1241,7 +1698,18 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 1', 'B/OLD2/2');
+        Observer.Expect('before log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/NEW2;H2/D/NEW2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1262,7 +1730,18 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 2', 'B/TWO2/2');
+        Observer.Expect('before log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/TWO2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/TWO2/2;D/TWO2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1283,7 +1762,18 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 2', 'B/TWO2/2');
+        Observer.Expect('before log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('setvalue log', 'r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/OLD2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/OLD2/2;D/OLD2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/OLD2;H2/D/OLD2;|H1/B/TWO1;H2/B/NEW2;H2/D/NEW2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1304,7 +1794,18 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 2', 'B/TWO2/2');
+        Observer.Expect('before log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/NEW2;H2/D/NEW2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1326,7 +1827,19 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 1', 'B/OLD2/2');
+        Observer.Expect('before 2', 'B/TWO2/2');
+        Observer.Expect('before log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/TWO2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/TWO2/2;D/TWO2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1348,7 +1861,19 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 1', 'B/OLD2/2');
+        Observer.Expect('before 2', 'B/TWO2/2');
+        Observer.Expect('before log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('setvalue log', 'r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/OLD2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/OLD2/2;D/OLD2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/OLD2;H2/D/OLD2;|H1/B/TWO1;H2/B/NEW2;H2/D/NEW2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -1370,7 +1895,19 @@ codeunit 99882 "LT PRT Card Tests"
         Read2_PRTCardTH('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 1', 'B/OLD2/2');
+        Observer.Expect('before 2', 'B/TWO2/2');
+        Observer.Expect('before log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/NEW2;H2/D/NEW2;');
+        Observer.Verify();
     end;
 }
 

@@ -458,7 +458,14 @@ codeunit 99887 "LT PRT Extra Cells"
         Observer.Observe('after 2 log', Log.Take());
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', '');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -480,7 +487,16 @@ codeunit 99887 "LT PRT Extra Cells"
         Observer.Observe('after 2 log', Log.Take());
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 1 rows log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', '');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -500,7 +516,14 @@ codeunit 99887 "LT PRT Extra Cells"
         Observer.Observe('after 2 log', Log.Take());
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', '');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -522,7 +545,16 @@ codeunit 99887 "LT PRT Extra Cells"
         Observer.Observe('after 2 log', Log.Take());
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 1 rows log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', '');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -540,7 +572,16 @@ codeunit 99887 "LT PRT Extra Cells"
         Read2_PRTCardPlain('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -560,7 +601,18 @@ codeunit 99887 "LT PRT Extra Cells"
         Read2_PRTCardPlain('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 1', 'B/OLD2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -580,7 +632,18 @@ codeunit 99887 "LT PRT Extra Cells"
         Read2_PRTCardPlain('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 2', 'B/OLD2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -601,7 +664,19 @@ codeunit 99887 "LT PRT Extra Cells"
         Read2_PRTCardPlain('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 1', 'B/OLD2/2');
+        Observer.Expect('before 2', 'B/OLD2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -619,7 +694,16 @@ codeunit 99887 "LT PRT Extra Cells"
         Read2_PRTDocPlain('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -639,7 +723,18 @@ codeunit 99887 "LT PRT Extra Cells"
         Read2_PRTDocPlain('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 1', 'B/OLD2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -659,7 +754,18 @@ codeunit 99887 "LT PRT Extra Cells"
         Read2_PRTDocPlain('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 2', 'B/OLD2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -680,7 +786,19 @@ codeunit 99887 "LT PRT Extra Cells"
         Read2_PRTDocPlain('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o2;r1 B;r1 B;c1 B;r2 B;r2 B;c2 B;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('before 1', 'B/OLD2/2');
+        Observer.Expect('before 2', 'B/OLD2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -698,7 +816,16 @@ codeunit 99887 "LT PRT Extra Cells"
         Read2_PRTDocSame('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o1;r1 B;r1 B;c1 B;r1 B;r1 B;c1 B;r1 B;r1 D;r1 B;r1 B;c1 B;r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -718,7 +845,18 @@ codeunit 99887 "LT PRT Extra Cells"
         Read2_PRTDocSame('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o1;r1 B;r1 B;c1 B;r1 B;r1 B;c1 B;r1 B;r1 D;r1 B;r1 B;c1 B;r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('before 1', 'B/OLD2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -738,7 +876,18 @@ codeunit 99887 "LT PRT Extra Cells"
         Read2_PRTDocSame('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o1;r1 B;r1 B;c1 B;r1 B;r1 B;c1 B;r1 B;r1 D;r1 B;r1 B;c1 B;r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('before 2', 'B/OLD2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -759,6 +908,18 @@ codeunit 99887 "LT PRT Extra Cells"
         Read2_PRTDocSame('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o1;r1 B;r1 B;c1 B;r1 B;r1 B;c1 B;r1 B;r1 D;r1 B;r1 B;c1 B;r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('before 1', 'B/OLD2/2');
+        Observer.Expect('before 2', 'B/OLD2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 }

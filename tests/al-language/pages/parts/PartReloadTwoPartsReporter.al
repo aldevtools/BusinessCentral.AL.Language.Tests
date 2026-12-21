@@ -172,7 +172,16 @@ codeunit 99886 "LT PRT Reporter Cells"
         Read2_PRTReporterCard('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o1;r1 B;r1 B;c1 B;r1 B;r1 B;c1 B;r1 B;r1 D;r1 B;r1 B;c1 B;r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -191,7 +200,16 @@ codeunit 99886 "LT PRT Reporter Cells"
         Read1_PRTReporterCard('after 1', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o1;r1 B;r1 B;c1 B;r1 B;r1 B;c1 B;r1 B;r1 D;r1 B;r1 B;c1 B;r1 B;r1 D;r1 B;r1 B;c1 B;r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r1 B;r1 D;r1 B;r1 B;c1 B;r1 B;r1 D;r1 B;r1 B;c1 B;r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', '');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -211,7 +229,18 @@ codeunit 99886 "LT PRT Reporter Cells"
         Read2_PRTReporterCard('after 2', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o1;r1 B;r1 B;c1 B;r1 B;r1 B;c1 B;r1 B;r1 D;r1 B;r1 B;c1 B;r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('before', 'B/OLD2/2');
+        Observer.Expect('before log', '');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', '');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -232,7 +261,18 @@ codeunit 99886 "LT PRT Reporter Cells"
         Read1_PRTReporterCard('after 1', Host, false);
         Host.Close();
         Observer.Observe('stored', Stored());
-        Observer.Finish();
+        Observer.Expect('open log', 'o1;o1;r1 B;r1 B;c1 B;r1 B;r1 B;c1 B;r1 B;r1 D;r1 B;r1 B;c1 B;r1 B;r1 D;r1 B;r1 B;c1 B;r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('before', 'B/OLD2/2');
+        Observer.Expect('before log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('setvalue log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('after 2 part', 'B/NEW2/2');
+        Observer.Expect('after 2 log', '');
+        Observer.Expect('after 2 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('after 1 part', 'B/NEW2/2');
+        Observer.Expect('after 1 log', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('after 1 rows', 'B/NEW2/2;D/NEW2/3;//0;');
+        Observer.Expect('stored', 'H1/B/OLD1;H2/B/NEW2;H2/D/NEW2;|H1/B/TWO1;H2/B/TWO2;H2/D/TWO2;');
+        Observer.Verify();
     end;
 }
 
