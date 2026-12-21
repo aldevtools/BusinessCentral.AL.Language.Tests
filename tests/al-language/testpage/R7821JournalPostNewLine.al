@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 67138-67141 (TP R7821 *)
+// Fixtures used: Probe Observer (codeunit 69160); own objects 67138, 67140-67141, 53001 (TP R7821 *); SH Trace (codeunit 53001)
 // local object: the page's Post action is what the test checks
 // Probe: from al-runner issue 7821 (follow-up of 6027, 6292, 7197): a Worksheet with the new-row line (AutoSplitKey, DelayedInsert)
 //   filtered to batch B1 in FilterGroup(2) in OnOpenPage, with OnAfterGetRecord, OnNewRecord and OnAfterGetCurrRecord. Its Post action
@@ -27,25 +27,6 @@ table 67138 "TP R7821 Line"
     {
         key(PK; "Batch Name", "Line No.") { Clustered = true; }
     }
-}
-
-codeunit 67139 "TP R7821 Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
 }
 
 page 67140 "TP R7821 Wks"
@@ -107,21 +88,21 @@ page 67140 "TP R7821 Wks"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "TP R7821 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('R:' + Format(Rec."Line No."));
     end;
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "TP R7821 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('N:' + Format(Rec."Line No."));
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "TP R7821 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('C:' + Format(Rec."Line No."));
     end;
@@ -135,7 +116,7 @@ codeunit 67141 "TP R7821 Tests"
     local procedure Run(var Observer: Codeunit "Probe Observer"; Lines: Integer; WithPageRun: Boolean)
     var
         Line: Record "TP R7821 Line";
-        Log: Codeunit "TP R7821 Log";
+        Log: Codeunit "SH Trace";
         Worksheet: TestPage "TP R7821 Wks";
         i: Integer;
     begin

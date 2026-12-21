@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-lookup-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects 91710 - 91716 (writer Y15), 92220 - 92224 (writer Y26), 93280 - 93284 (writer Y63)
+// Fixtures used: Probe Observer (69160); own objects 91710 - 91714, 91716, 53001 (writer Y15), 92220 - 92224 (writer Y26), 93280 - 93284 (writer Y63); SH Trace (codeunit 53001)
 // Probe: written against SaaS BC 29 and the corpus CI matrix; every literal asserted below is what the BC service tier produced.
 // Facts: al-runner issue 6466, follow-up to 6290 (two-field link: pages/lt-wb-6290/WbLookupListPartTests.al). A List page over
 //   resources (No., Group Code, Region Code) has a header field ResourceNo bound to a global setting record. Its OnLookup runs the
@@ -184,31 +184,7 @@ page 91714 "LT Y15 Three Link Schedule"
 
     var
         Setting: Record "LT Y15 Lookup Setting";
-        Log: Codeunit "LT Y15 Lookup Log";
-}
-
-codeunit 91715 "LT Y15 Lookup Log"
-{
-    SingleInstance = true;
-
-    procedure Add(Entry: Text)
-    begin
-        if Entries <> '' then
-            Entries += ';';
-        Entries += Entry;
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-
-    var
-        Entries: Text;
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 91716 "LT Y15 Lookup Three Link Tests"
@@ -218,7 +194,7 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y15 Lookup Log";
+        Log: Codeunit "SH Trace";
         PickCount: Integer;
 
     // The reporter's test, with the neighbours read after the lookup.
@@ -229,6 +205,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y15 Three Link Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -260,6 +238,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y15 Three Link Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(true);
         Schedule.OpenEdit();
         Log.Take();
@@ -288,6 +268,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y15 Three Link Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         Schedule.OpenEdit();
         Log.Take();
@@ -313,6 +295,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y15 Three Link Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         PickCount := 0;
         Schedule.OpenEdit();
@@ -340,6 +324,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y26 3Link Curr Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         PickCount := 0;
         Schedule.OpenEdit();
@@ -405,6 +391,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y26 2Link Curr Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         PickCount := 0;
         Schedule.OpenEdit();
@@ -470,6 +458,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y26 3Link Plain Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         PickCount := 0;
         Schedule.OpenEdit();
@@ -535,6 +525,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y26 2Link Plain Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         PickCount := 0;
         Schedule.OpenEdit();
@@ -600,6 +592,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y26 3Link Curr Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(true);
         PickCount := 0;
         Schedule.OpenEdit();
@@ -665,6 +659,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y26 3Link Curr Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         PickCount := 0;
         Schedule.OpenEdit();
@@ -737,6 +733,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y26 3Link Curr Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         Schedule.OpenEdit();
         Log.Take();
@@ -775,6 +773,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y26 3Link Curr Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         Schedule.OpenEdit();
         Log.Take();
@@ -807,6 +807,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y26 3Link Curr Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         Schedule.OpenEdit();
         Log.Take();
@@ -839,6 +841,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y26 3Link Curr Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         Schedule.OpenEdit();
         Log.Take();
@@ -864,6 +868,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y26 3Link Curr Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(true);
         Schedule.OpenEdit();
         Log.Take();
@@ -895,6 +901,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y26 3Link Curr Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         Schedule.OpenEdit();
         Log.Take();
@@ -920,6 +928,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y26 3Link Curr Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         PickCount := 0;
         Schedule.OpenEdit();
@@ -949,6 +959,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y26 2Link Curr Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         Schedule.OpenEdit();
         Log.Take();
@@ -977,6 +989,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y26 3Link Plain Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         Schedule.OpenEdit();
         Log.Take();
@@ -1006,6 +1020,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y15 Three Link Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         Schedule.OpenEdit();
         Log.Take();
@@ -1043,6 +1059,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y63 Two Part Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -1084,6 +1102,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y63 Two Part Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         Schedule.OpenEdit();
         Log.Take();
@@ -1125,6 +1145,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y63 Two Part Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         Schedule.OpenEdit();
         Log.Take();
@@ -1164,6 +1186,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y63 Two Part Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         Schedule.OpenEdit();
         Log.Take();
@@ -1193,6 +1217,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y63 Part Then Other Sched";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -1225,6 +1251,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y63 Part Then Other Sched";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         Schedule.OpenEdit();
         Log.Take();
@@ -1289,6 +1317,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
         Setting: Record "LT Y15 Lookup Setting";
         Schedule: TestPage "LT Y63 Card Part Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         Schedule.OpenEdit();
         Observer.Observe('open log', Log.Take());
@@ -1330,6 +1360,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y63 Card Part Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         Schedule.OpenEdit();
         Log.Take();
@@ -1365,6 +1397,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y63 Card Part Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         Schedule.OpenEdit();
         Log.Take();
@@ -1398,6 +1432,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y63 Card Part Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         Schedule.OpenEdit();
         Log.Take();
@@ -1423,6 +1459,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y63 Two Part Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         Schedule.OpenEdit();
         Log.Take();
@@ -1452,6 +1490,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y63 Two Part Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         Schedule.OpenEdit();
         Observer.Observe('before', Schedule.Resources."No.".Value() + '|' + Schedule.OtherResources."No.".Value());
@@ -1479,6 +1519,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y63 Part Then Other Sched";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         Schedule.OpenEdit();
         Observer.Observe('before', Schedule.Resources."No.".Value());
@@ -1510,6 +1552,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y63 Card Part Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         Schedule.OpenEdit();
         Log.Take();
@@ -1586,6 +1630,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y15 Three Link Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         Schedule.OpenEdit();
         Log.Take();
@@ -1616,6 +1662,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y15 Three Link Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         Schedule.OpenEdit();
         Log.Take();
@@ -1649,6 +1697,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y15 Three Link Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         Schedule.OpenEdit();
         Log.Take();
@@ -1679,6 +1729,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y15 Three Link Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         Schedule.OpenEdit();
         Log.Take();
@@ -1712,6 +1764,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y15 Three Link Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         Schedule.OpenEdit();
         Log.Take();
@@ -1742,6 +1796,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y15 Three Link Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(true);
         Schedule.OpenEdit();
         Log.Take();
@@ -1772,6 +1828,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y15 Three Link Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(true);
         Schedule.OpenEdit();
         Log.Take();
@@ -1805,6 +1863,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y15 Three Link Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(true);
         Schedule.OpenEdit();
         Log.Take();
@@ -1835,6 +1895,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y15 Three Link Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(true);
         Schedule.OpenEdit();
         Log.Take();
@@ -1868,6 +1930,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y15 Three Link Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(true);
         Schedule.OpenEdit();
         Log.Take();
@@ -1899,6 +1963,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
         Schedule: TestPage "LT Y15 Three Link Schedule";
         Setting: Record "LT Y15 Lookup Setting";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         Schedule.OpenEdit();
         Log.Take();
@@ -1920,6 +1986,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y15 Three Link Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(false);
         Schedule.OpenEdit();
         Log.Take();
@@ -1949,6 +2017,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
         Schedule: TestPage "LT Y15 Three Link Schedule";
         Setting: Record "LT Y15 Lookup Setting";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(true);
         Schedule.OpenEdit();
         Log.Take();
@@ -1970,6 +2040,8 @@ codeunit 91716 "LT Y15 Lookup Three Link Tests"
     var
         Schedule: TestPage "LT Y15 Three Link Schedule";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Setup(true);
         Schedule.OpenEdit();
         Log.Take();
@@ -2065,7 +2137,7 @@ page 92220 "LT Y26 Logging Resource Part"
 
     var
         PartCurrent: Code[20];
-        Log: Codeunit "LT Y15 Lookup Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 92221 "LT Y26 3Link Curr Schedule"
@@ -2148,7 +2220,7 @@ page 92221 "LT Y26 3Link Curr Schedule"
     var
         CurrentNo: Code[20];
         Setting: Record "LT Y15 Lookup Setting";
-        Log: Codeunit "LT Y15 Lookup Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 92222 "LT Y26 2Link Curr Schedule"
@@ -2230,7 +2302,7 @@ page 92222 "LT Y26 2Link Curr Schedule"
     var
         CurrentNo: Code[20];
         Setting: Record "LT Y15 Lookup Setting";
-        Log: Codeunit "LT Y15 Lookup Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 92223 "LT Y26 3Link Plain Schedule"
@@ -2308,7 +2380,7 @@ page 92223 "LT Y26 3Link Plain Schedule"
     var
         CurrentNo: Code[20];
         Setting: Record "LT Y15 Lookup Setting";
-        Log: Codeunit "LT Y15 Lookup Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 92224 "LT Y26 2Link Plain Schedule"
@@ -2385,7 +2457,7 @@ page 92224 "LT Y26 2Link Plain Schedule"
     var
         CurrentNo: Code[20];
         Setting: Record "LT Y15 Lookup Setting";
-        Log: Codeunit "LT Y15 Lookup Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 93280 "LT Y63 Logging Other Part"
@@ -2437,7 +2509,7 @@ page 93280 "LT Y63 Logging Other Part"
 
     var
         OtherCurrent: Code[20];
-        Log: Codeunit "LT Y15 Lookup Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 93281 "LT Y63 Logging Card Part"
@@ -2485,7 +2557,7 @@ page 93281 "LT Y63 Logging Card Part"
 
     var
         CardCurrent: Code[20];
-        Log: Codeunit "LT Y15 Lookup Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 93282 "LT Y63 Two Part Schedule"
@@ -2572,7 +2644,7 @@ page 93282 "LT Y63 Two Part Schedule"
     var
         CurrentNo: Code[20];
         Setting: Record "LT Y15 Lookup Setting";
-        Log: Codeunit "LT Y15 Lookup Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 93283 "LT Y63 Card Part Schedule"
@@ -2663,7 +2735,7 @@ page 93283 "LT Y63 Card Part Schedule"
     var
         CurrentNo: Code[20];
         Setting: Record "LT Y15 Lookup Setting";
-        Log: Codeunit "LT Y15 Lookup Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 93284 "LT Y63 Part Then Other Sched"
@@ -2750,5 +2822,5 @@ page 93284 "LT Y63 Part Then Other Sched"
     var
         CurrentNo: Code[20];
         Setting: Record "LT Y15 Lookup Setting";
-        Log: Codeunit "LT Y15 Lookup Log";
+        Log: Codeunit "SH Trace";
 }
