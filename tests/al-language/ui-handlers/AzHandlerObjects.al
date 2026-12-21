@@ -17,29 +17,6 @@ table 80620 "LT AZ Hnd Row"
     }
 }
 
-// Collects what code run under a handler or a report did; one owner: codeunit "LT AZ Handler Tests".
-codeunit 80621 "LT AZ Hnd Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 codeunit 80623 "LT AZ Hnd Confirm OnRun"
 {
     trigger OnRun()
@@ -69,7 +46,7 @@ report 80624 "LT AZ Hnd Report"
         {
             trigger OnAfterGetRecord()
             var
-                Log: Codeunit "LT AZ Hnd Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('row' + Format(Row.Id));
             end;
@@ -89,7 +66,7 @@ report 80624 "LT AZ Hnd Report"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT AZ Hnd Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('prereport tag=' + Tag);
     end;

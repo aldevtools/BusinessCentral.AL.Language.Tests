@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-subpageview-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); objects of Y80SubPageViewObjects.al
+// Fixtures used: Probe Observer (codeunit 69160); objects of Y80SubPageViewObjects.al; SH Trace (codeunit 53001)
 // Probe (writer Y80): see Y80SubPageViewObjects.al. Observation form: the first run reads the values, the asserts follow.
 // BC versions: 27, 28, 29
 
@@ -11,7 +11,7 @@ codeunit 94214 "LT Y80 SV Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y80 SV Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed()
     var
@@ -21,6 +21,7 @@ codeunit 94214 "LT Y80 SV Tests"
         Head.DeleteAll();
         Line.DeleteAll();
         Log.Reset();
+        Log.SetSeparator(';', true);
         InsertHead('H1');
         InsertHead('H2');
         InsertHead('H3');
@@ -67,6 +68,8 @@ codeunit 94214 "LT Y80 SV Tests"
     var
         Doc: TestPage "LT Y80 SV Host F1";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Doc.OpenView();
         RowsF1(Doc, 'open');
@@ -84,6 +87,8 @@ codeunit 94214 "LT Y80 SV Tests"
     var
         Doc: TestPage "LT Y80 SV Host F1";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Doc.OpenEdit();
         RowsF1(Doc, 'open');
@@ -101,6 +106,8 @@ codeunit 94214 "LT Y80 SV Tests"
     var
         Doc: TestPage "LT Y80 SV Host F1";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Doc.OpenNew();
         RowsF1(Doc, 'open');
@@ -118,6 +125,8 @@ codeunit 94214 "LT Y80 SV Tests"
     var
         Doc: TestPage "LT Y80 SV Host F1";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Doc.OpenEdit();
         Observer.Observe('open', Log.Take());
@@ -175,6 +184,8 @@ codeunit 94214 "LT Y80 SV Tests"
     var
         Doc: TestPage "LT Y80 SV Host F2";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Doc.OpenView();
         RowsF2(Doc, 'open');
@@ -192,6 +203,8 @@ codeunit 94214 "LT Y80 SV Tests"
     var
         Doc: TestPage "LT Y80 SV Host F2";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Doc.OpenEdit();
         RowsF2(Doc, 'open');
@@ -209,6 +222,8 @@ codeunit 94214 "LT Y80 SV Tests"
     var
         Doc: TestPage "LT Y80 SV Host F2";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Doc.OpenNew();
         RowsF2(Doc, 'open');
@@ -226,6 +241,8 @@ codeunit 94214 "LT Y80 SV Tests"
     var
         Doc: TestPage "LT Y80 SV Host F2";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Doc.OpenEdit();
         Observer.Observe('open', Log.Take());
@@ -283,6 +300,8 @@ codeunit 94214 "LT Y80 SV Tests"
     var
         Doc: TestPage "LT Y80 SV Host F3";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Doc.OpenView();
         RowsF3(Doc, 'open');
@@ -300,6 +319,8 @@ codeunit 94214 "LT Y80 SV Tests"
     var
         Doc: TestPage "LT Y80 SV Host F3";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Doc.OpenEdit();
         RowsF3(Doc, 'open');
@@ -317,6 +338,8 @@ codeunit 94214 "LT Y80 SV Tests"
     var
         Doc: TestPage "LT Y80 SV Host F3";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Doc.OpenNew();
         RowsF3(Doc, 'open');
@@ -334,6 +357,8 @@ codeunit 94214 "LT Y80 SV Tests"
     var
         Doc: TestPage "LT Y80 SV Host F3";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Doc.OpenEdit();
         Observer.Observe('open', Log.Take());
@@ -391,6 +416,8 @@ codeunit 94214 "LT Y80 SV Tests"
     var
         Doc: TestPage "LT Y80 SV Host F4";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Doc.OpenView();
         RowsF4(Doc, 'open');
@@ -408,6 +435,8 @@ codeunit 94214 "LT Y80 SV Tests"
     var
         Doc: TestPage "LT Y80 SV Host F4";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Doc.OpenEdit();
         RowsF4(Doc, 'open');
@@ -425,6 +454,8 @@ codeunit 94214 "LT Y80 SV Tests"
     var
         Doc: TestPage "LT Y80 SV Host F4";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Doc.OpenNew();
         RowsF4(Doc, 'open');
@@ -442,6 +473,8 @@ codeunit 94214 "LT Y80 SV Tests"
     var
         Doc: TestPage "LT Y80 SV Host F4";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Doc.OpenEdit();
         Observer.Observe('open', Log.Take());
@@ -517,6 +550,8 @@ codeunit 94214 "LT Y80 SV Tests"
     var
         Doc: TestPage "LT Y80 SV Host All";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Doc.OpenView();
         RowsAll(Doc, 'open');
@@ -537,6 +572,8 @@ codeunit 94214 "LT Y80 SV Tests"
     var
         Doc: TestPage "LT Y80 SV Host All";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Doc.OpenEdit();
         RowsAll(Doc, 'open');
@@ -557,6 +594,8 @@ codeunit 94214 "LT Y80 SV Tests"
     var
         Doc: TestPage "LT Y80 SV Host All";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Doc.OpenNew();
         RowsAll(Doc, 'open');
@@ -577,6 +616,8 @@ codeunit 94214 "LT Y80 SV Tests"
     var
         Doc: TestPage "LT Y80 SV Host All";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Doc.OpenEdit();
         Observer.Observe('open', Log.Take());
@@ -608,6 +649,8 @@ codeunit 94214 "LT Y80 SV Tests"
     var
         Doc: TestPage "LT Y80 SV Host All";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Doc.OpenEdit();
         Doc.Last();
@@ -631,6 +674,8 @@ codeunit 94214 "LT Y80 SV Tests"
     var
         Doc: TestPage "LT Y80 SV Host All";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Doc.OpenEdit();
         Doc.Last();
@@ -654,6 +699,8 @@ codeunit 94214 "LT Y80 SV Tests"
     var
         Doc: TestPage "LT Y80 SV Host All";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Doc.OpenEdit();
         Observer.Observe('open', Log.Take());

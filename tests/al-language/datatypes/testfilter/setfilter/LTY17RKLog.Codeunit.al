@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfilter/testfilter-setfilter-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects 91761 - 91766 (writer Y17a)
+// Fixtures used: Probe Observer (69160); own objects 91761 - 91766 (writer Y17a); SH Trace (codeunit 53001)
 // Probe: written against SaaS BC 29 and the corpus CI matrix; every literal asserted below is what the BC service tier produced.
 // Facts: gap cycle 1, gap G6. A TestPage filter change (TestFilter.SetFilter) on a list sorted in a secondary key, when the new view
 //   holds one row, no row, three rows or more rows than the TestPage window. The Customer Ledger Entries shape: List page,
@@ -99,7 +99,7 @@ page 91762 "LT Y17 RK List Desc"
     end;
 
     var
-        Log: Codeunit "LT Y17 RK Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 91763 "LT Y17 RK List Asc"
@@ -171,7 +171,7 @@ page 91763 "LT Y17 RK List Asc"
     end;
 
     var
-        Log: Codeunit "LT Y17 RK Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 91764 "LT Y17 RK Ws Key"
@@ -243,26 +243,7 @@ page 91764 "LT Y17 RK Ws Key"
     end;
 
     var
-        Log: Codeunit "LT Y17 RK Log";
-}
-
-codeunit 91765 "LT Y17 RK Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 91766 "LT Y17 RK Tests"
@@ -272,7 +253,7 @@ codeunit 91766 "LT Y17 RK Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y17 RK Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed()
     var
@@ -314,6 +295,7 @@ codeunit 91766 "LT Y17 RK Tests"
         Count: Integer;
         i: Integer;
     begin
+        Log.Reset();
         Seed();
         P.OpenView();
         Observer.Observe('open', P."Entry No.".Value() + ':' + Log.Take());
@@ -344,6 +326,7 @@ codeunit 91766 "LT Y17 RK Tests"
         Count: Integer;
         i: Integer;
     begin
+        Log.Reset();
         Seed();
         P.OpenView();
         Observer.Observe('open', P."Entry No.".Value() + ':' + Log.Take());
@@ -367,6 +350,7 @@ codeunit 91766 "LT Y17 RK Tests"
         Count: Integer;
         i: Integer;
     begin
+        Log.Reset();
         Seed();
         P.OpenView();
         Observer.Observe('open', P."Entry No.".Value() + ':' + Log.Take());
@@ -395,6 +379,7 @@ codeunit 91766 "LT Y17 RK Tests"
         Count: Integer;
         i: Integer;
     begin
+        Log.Reset();
         Seed();
         P.OpenView();
         Observer.Observe('open', P."Entry No.".Value() + ':' + Log.Take());
@@ -418,6 +403,7 @@ codeunit 91766 "LT Y17 RK Tests"
         Count: Integer;
         i: Integer;
     begin
+        Log.Reset();
         Seed();
         P.OpenView();
         Observer.Observe('open', P."Entry No.".Value() + ':' + Log.Take());
@@ -446,6 +432,7 @@ codeunit 91766 "LT Y17 RK Tests"
         Count: Integer;
         i: Integer;
     begin
+        Log.Reset();
         Seed();
         P.OpenView();
         Observer.Observe('open', P."Entry No.".Value() + ':' + Log.Take());
@@ -469,6 +456,7 @@ codeunit 91766 "LT Y17 RK Tests"
         Count: Integer;
         i: Integer;
     begin
+        Log.Reset();
         Seed();
         P.OpenView();
         Observer.Observe('open', P."Entry No.".Value() + ':' + Log.Take());
@@ -497,6 +485,7 @@ codeunit 91766 "LT Y17 RK Tests"
         Count: Integer;
         i: Integer;
     begin
+        Log.Reset();
         Seed();
         P.OpenView();
         Observer.Observe('open', P."Entry No.".Value() + ':' + Log.Take());
@@ -520,6 +509,7 @@ codeunit 91766 "LT Y17 RK Tests"
         Count: Integer;
         i: Integer;
     begin
+        Log.Reset();
         Seed();
         P.OpenView();
         Observer.Observe('open', P."Entry No.".Value() + ':' + Log.Take());
@@ -541,6 +531,7 @@ codeunit 91766 "LT Y17 RK Tests"
         Count: Integer;
         i: Integer;
     begin
+        Log.Reset();
         Seed();
         P.OpenView();
         Observer.Observe('open', P."Entry No.".Value() + ':' + Log.Take());

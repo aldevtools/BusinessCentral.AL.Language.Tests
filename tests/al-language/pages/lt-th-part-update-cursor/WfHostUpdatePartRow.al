@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 96240-96259 (LT WF3 *)
+// Fixtures used: Probe Observer (codeunit 69160); own objects 96240-96259 (LT WF3 *); SH Trace (codeunit 53001)
 // Probe: from al-runner issue 7194 (host side of 6877, see R6877PartBothLaterRow.al): a ListPart (SubPageLink, UpdatePropagation = Both) over
 //   three lines on a Document, a Card and a ListPlus host, and on a ListPlus host without UpdatePropagation. The host's own CurrPage.Update runs
 //   from a host field's OnValidate with Update(true), from one with Update(false) and from a host action with Update(); in each case the code
@@ -47,31 +47,6 @@ table 96241 "LT WF3 Doc Line"
     }
 }
 
-codeunit 96242 "LT WF3 Host Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        if Entries <> '' then
-            Entries += ';';
-        Entries += Entry;
-    end;
-
-    procedure Reset()
-    begin
-        Entries := '';
-    end;
-
-    procedure Get(): Text
-    begin
-        exit(Entries);
-    end;
-}
-
 codeunit 96243 "LT WF3 Spread"
 {
     // Line n gets n * Factor.
@@ -109,14 +84,14 @@ page 96244 "LT WF3 Part"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT WF3 Host Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Part.OnOpenPage');
     end;
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT WF3 Host Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Part.AGR(' + Format(Rec."Line No." / 10000) + ')');
     end;
@@ -141,7 +116,7 @@ page 96245 "LT WF3 Doc Host"
                 trigger OnValidate()
                 var
                     Spread: Codeunit "LT WF3 Spread";
-                    Log: Codeunit "LT WF3 Host Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('Factor.V');
                     Spread.Spread(Rec."No.", Rec.Factor);
@@ -156,7 +131,7 @@ page 96245 "LT WF3 Doc Host"
                 trigger OnValidate()
                 var
                     Spread: Codeunit "LT WF3 Spread";
-                    Log: Codeunit "LT WF3 Host Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('FactorB.V');
                     Spread.Spread(Rec."No.", Rec.FactorB);
@@ -184,7 +159,7 @@ page 96245 "LT WF3 Doc Host"
                 trigger OnAction()
                 var
                     Spread: Codeunit "LT WF3 Spread";
-                    Log: Codeunit "LT WF3 Host Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('Double.A');
                     Spread.Spread(Rec."No.", 2);
@@ -197,14 +172,14 @@ page 96245 "LT WF3 Doc Host"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT WF3 Host Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Host.OnOpenPage');
     end;
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT WF3 Host Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Host.AGR');
     end;
@@ -229,7 +204,7 @@ page 96246 "LT WF3 Card Host"
                 trigger OnValidate()
                 var
                     Spread: Codeunit "LT WF3 Spread";
-                    Log: Codeunit "LT WF3 Host Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('Factor.V');
                     Spread.Spread(Rec."No.", Rec.Factor);
@@ -244,7 +219,7 @@ page 96246 "LT WF3 Card Host"
                 trigger OnValidate()
                 var
                     Spread: Codeunit "LT WF3 Spread";
-                    Log: Codeunit "LT WF3 Host Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('FactorB.V');
                     Spread.Spread(Rec."No.", Rec.FactorB);
@@ -272,7 +247,7 @@ page 96246 "LT WF3 Card Host"
                 trigger OnAction()
                 var
                     Spread: Codeunit "LT WF3 Spread";
-                    Log: Codeunit "LT WF3 Host Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('Double.A');
                     Spread.Spread(Rec."No.", 2);
@@ -285,14 +260,14 @@ page 96246 "LT WF3 Card Host"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT WF3 Host Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Host.OnOpenPage');
     end;
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT WF3 Host Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Host.AGR');
     end;
@@ -317,7 +292,7 @@ page 96247 "LT WF3 Plus Host"
                 trigger OnValidate()
                 var
                     Spread: Codeunit "LT WF3 Spread";
-                    Log: Codeunit "LT WF3 Host Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('Factor.V');
                     Spread.Spread(Rec."No.", Rec.Factor);
@@ -332,7 +307,7 @@ page 96247 "LT WF3 Plus Host"
                 trigger OnValidate()
                 var
                     Spread: Codeunit "LT WF3 Spread";
-                    Log: Codeunit "LT WF3 Host Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('FactorB.V');
                     Spread.Spread(Rec."No.", Rec.FactorB);
@@ -360,7 +335,7 @@ page 96247 "LT WF3 Plus Host"
                 trigger OnAction()
                 var
                     Spread: Codeunit "LT WF3 Spread";
-                    Log: Codeunit "LT WF3 Host Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('Double.A');
                     Spread.Spread(Rec."No.", 2);
@@ -373,14 +348,14 @@ page 96247 "LT WF3 Plus Host"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT WF3 Host Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Host.OnOpenPage');
     end;
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT WF3 Host Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Host.AGR');
     end;
@@ -405,7 +380,7 @@ page 96248 "LT WF3 Plus No Both"
                 trigger OnValidate()
                 var
                     Spread: Codeunit "LT WF3 Spread";
-                    Log: Codeunit "LT WF3 Host Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('Factor.V');
                     Spread.Spread(Rec."No.", Rec.Factor);
@@ -420,7 +395,7 @@ page 96248 "LT WF3 Plus No Both"
                 trigger OnValidate()
                 var
                     Spread: Codeunit "LT WF3 Spread";
-                    Log: Codeunit "LT WF3 Host Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('FactorB.V');
                     Spread.Spread(Rec."No.", Rec.FactorB);
@@ -447,7 +422,7 @@ page 96248 "LT WF3 Plus No Both"
                 trigger OnAction()
                 var
                     Spread: Codeunit "LT WF3 Spread";
-                    Log: Codeunit "LT WF3 Host Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('Double.A');
                     Spread.Spread(Rec."No.", 2);
@@ -460,14 +435,14 @@ page 96248 "LT WF3 Plus No Both"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT WF3 Host Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Host.OnOpenPage');
     end;
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT WF3 Host Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Host.AGR');
     end;
@@ -510,7 +485,7 @@ codeunit 96249 "LT WF3 Host Update"
 
     local procedure Show(var Observer: Codeunit "Probe Observer"; PartLine: Text; PartQty: Text)
     var
-        Log: Codeunit "LT WF3 Host Log";
+        Log: Codeunit "SH Trace";
     begin
         Observer.Observe('part line', PartLine);
         Observer.Observe('part qty', PartQty);
@@ -521,7 +496,7 @@ codeunit 96249 "LT WF3 Host Update"
     local procedure RunDoc(var Observer: Codeunit "Probe Observer"; PartLine: Integer; Step: Integer)
     var
         P: TestPage "LT WF3 Doc Host";
-        Log: Codeunit "LT WF3 Host Log";
+        Log: Codeunit "SH Trace";
     begin
         P.OpenEdit();
         P.GoToKey('D1');
@@ -532,6 +507,7 @@ codeunit 96249 "LT WF3 Host Update"
             P.Lines.Next();
         end;
         Log.Reset();
+        Log.SetSeparator(';', true);
         case Step of
             1:
                 P.Factor.SetValue(5);
@@ -542,6 +518,7 @@ codeunit 96249 "LT WF3 Host Update"
         end;
         Show(Observer, P.Lines."Line No.".Value(), P.Lines.Qty.Value());
         Log.Reset();
+        Log.SetSeparator(';', true);
         P.Lines.Qty.SetValue(99);
         Observer.Observe('stored after part SetValue', Stored());
         Observer.Observe('log of part SetValue', Log.Get());
@@ -551,7 +528,7 @@ codeunit 96249 "LT WF3 Host Update"
     local procedure RunCard(var Observer: Codeunit "Probe Observer"; PartLine: Integer; Step: Integer)
     var
         P: TestPage "LT WF3 Card Host";
-        Log: Codeunit "LT WF3 Host Log";
+        Log: Codeunit "SH Trace";
     begin
         P.OpenEdit();
         P.GoToKey('D1');
@@ -562,6 +539,7 @@ codeunit 96249 "LT WF3 Host Update"
             P.Lines.Next();
         end;
         Log.Reset();
+        Log.SetSeparator(';', true);
         case Step of
             1:
                 P.Factor.SetValue(5);
@@ -572,6 +550,7 @@ codeunit 96249 "LT WF3 Host Update"
         end;
         Show(Observer, P.Lines."Line No.".Value(), P.Lines.Qty.Value());
         Log.Reset();
+        Log.SetSeparator(';', true);
         P.Lines.Qty.SetValue(99);
         Observer.Observe('stored after part SetValue', Stored());
         Observer.Observe('log of part SetValue', Log.Get());
@@ -581,7 +560,7 @@ codeunit 96249 "LT WF3 Host Update"
     local procedure RunPlus(var Observer: Codeunit "Probe Observer"; PartLine: Integer; Step: Integer)
     var
         P: TestPage "LT WF3 Plus Host";
-        Log: Codeunit "LT WF3 Host Log";
+        Log: Codeunit "SH Trace";
     begin
         P.OpenEdit();
         P.GoToKey('D1');
@@ -592,6 +571,7 @@ codeunit 96249 "LT WF3 Host Update"
             P.Lines.Next();
         end;
         Log.Reset();
+        Log.SetSeparator(';', true);
         case Step of
             1:
                 P.Factor.SetValue(5);
@@ -602,6 +582,7 @@ codeunit 96249 "LT WF3 Host Update"
         end;
         Show(Observer, P.Lines."Line No.".Value(), P.Lines.Qty.Value());
         Log.Reset();
+        Log.SetSeparator(';', true);
         P.Lines.Qty.SetValue(99);
         Observer.Observe('stored after part SetValue', Stored());
         Observer.Observe('log of part SetValue', Log.Get());
@@ -611,7 +592,7 @@ codeunit 96249 "LT WF3 Host Update"
     local procedure RunPlusNoBoth(var Observer: Codeunit "Probe Observer"; PartLine: Integer; Step: Integer)
     var
         P: TestPage "LT WF3 Plus No Both";
-        Log: Codeunit "LT WF3 Host Log";
+        Log: Codeunit "SH Trace";
     begin
         P.OpenEdit();
         P.GoToKey('D1');
@@ -622,6 +603,7 @@ codeunit 96249 "LT WF3 Host Update"
             P.Lines.Next();
         end;
         Log.Reset();
+        Log.SetSeparator(';', true);
         case Step of
             1:
                 P.Factor.SetValue(5);
@@ -632,6 +614,7 @@ codeunit 96249 "LT WF3 Host Update"
         end;
         Show(Observer, P.Lines."Line No.".Value(), P.Lines.Qty.Value());
         Log.Reset();
+        Log.SetSeparator(';', true);
         P.Lines.Qty.SetValue(99);
         Observer.Observe('stored after part SetValue', Stored());
         Observer.Observe('log of part SetValue', Log.Get());
