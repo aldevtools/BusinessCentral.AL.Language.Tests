@@ -18,6 +18,21 @@
 //   stay: a later reader sees the earlier changed tables changed too.
 //   84682 Disabled changer of a row of Microsoft's "Guided Experience Item" (table 1990; it has rows when the anchor runs, written by
 //   the standard login or the install; which of the two was not separated) -> 84683 Codeunit, 84684 Function read B; 84685 restores the row.
+// Measured on BC 28.5 (28.5.54976.59048) and 29.0 (29.0.54011.59052), local BC on Linux legs that mirror the CI legs (2026-12-21);
+//   every value is the same on both:
+//   - The login ran once for the session (before the anchor's snapshot) and never again: 0 login runs since the snapshot in every
+//     reader, Codeunit and Function isolation alike, in every cell. All 11 readers run in the one session of the snapshot.
+//   - A Disabled codeunit's change to one login table (delete all rows of A1, modify a row of A2, insert a row into A3) stays for every
+//     later reader, and the readers see it (A1: 0 rows; A2: the modified row; A3: 4 rows). The changes accumulate: a later reader
+//     sees the earlier changed tables changed too.
+//   - The other login tables are not written again: A4 and B read as the login wrote them (3 rows each) in every reader, including
+//     the tables a Disabled codeunit changed before another table's change.
+//   - Control (nothing changed): all five tables as the login wrote them, in Codeunit and Function isolation.
+//   - Microsoft's "Guided Experience Item" (1990): a Disabled codeunit's modified row is read by the later Codeunit and Function readers
+//     (1 row with the marker), and B stays as the login wrote it. Only stable facts are asserted (the table has rows when the anchor
+//     runs, so the number of its rows is not asserted; the readers compare it with the snapshot).
+// BC 27.5: not measured. The observing tests and codeunits exist only on BC 28+ (#if BC28PLUS); the CI 27 legs have no TestRunnerHub
+//   and run every codeunit under 130450. The file compiles there (the tables and helper codeunits) and runs no test.
 // Object ids 84660-84685.
 // BC versions: 27.5, 28.5, 29.0
 
@@ -298,6 +313,7 @@ codeunit 84670 "LGN LTB Anchor"
 
     [Test]
     procedure LTB_Anchor_Snap()
+    // CLAIM: Setup, not a measurement: writes the snapshot that the later codeunits compare with.
     var
         Probe: Codeunit "LGN LTB Probe";
     begin
@@ -305,14 +321,30 @@ codeunit 84670 "LGN LTB Anchor"
     end;
 
     [Test]
-    procedure LTB_Anchor_Reads()
+    procedure LTB_Anchor_NoSecondLogin_AllTablesAsLoginWrote()
+    // CLAIM: After the login, the anchor codeunit reads the rows of all five login tables as the login wrote them, with no login run since its snapshot.
     var
         Observer: Codeunit "Probe Observer";
         Probe: Codeunit "LGN LTB Probe";
     begin
         Probe.ObserveAll(Observer);
         Probe.ObserveGei(Observer);
-        Observer.Finish();
+        Observer.Expect('snapshot found', 'Yes');
+        Observer.Expect('same session as the snapshot', 'Yes');
+        Observer.Expect('login runs since the snapshot', '0');
+        Observer.Expect('A1 rows', '3:1=a1-r1;2=a1-r2;3=a1-r3;');
+        Observer.Expect('A1 as the login wrote it', 'Yes');
+        Observer.Expect('A2 rows', '3:1=a2-r1;2=a2-r2;3=a2-r3;');
+        Observer.Expect('A2 as the login wrote it', 'Yes');
+        Observer.Expect('A3 rows', '3:1=a3-r1;2=a3-r2;3=a3-r3;');
+        Observer.Expect('A3 as the login wrote it', 'Yes');
+        Observer.Expect('A4 rows', '3:1=a4-r1;2=a4-r2;3=a4-r3;');
+        Observer.Expect('A4 as the login wrote it', 'Yes');
+        Observer.Expect('B rows', '3:1=b-r1;2=b-r2;3=b-r3;');
+        Observer.Expect('B as the login wrote it', 'Yes');
+        Observer.Expect('GEI rows as at the snapshot', 'Yes');
+        Observer.Expect('GEI rows with the marker', '0');
+        Observer.Verify();
     end;
 }
 
@@ -324,14 +356,30 @@ codeunit 84671 "LGN LTB Control Codeunit"
     RequiredTestIsolation = Codeunit;
 
     [Test]
-    procedure LTB_Control_Codeunit_Reads()
+    procedure LTB_Control_Codeunit_NoSecondLogin_AllTablesAsLoginWrote()
+    // CLAIM: With no table changed, a Codeunit isolation codeunit reads every login table as the login wrote it, with no second login.
     var
         Observer: Codeunit "Probe Observer";
         Probe: Codeunit "LGN LTB Probe";
     begin
         Probe.ObserveAll(Observer);
         Probe.ObserveGei(Observer);
-        Observer.Finish();
+        Observer.Expect('snapshot found', 'Yes');
+        Observer.Expect('same session as the snapshot', 'Yes');
+        Observer.Expect('login runs since the snapshot', '0');
+        Observer.Expect('A1 rows', '3:1=a1-r1;2=a1-r2;3=a1-r3;');
+        Observer.Expect('A1 as the login wrote it', 'Yes');
+        Observer.Expect('A2 rows', '3:1=a2-r1;2=a2-r2;3=a2-r3;');
+        Observer.Expect('A2 as the login wrote it', 'Yes');
+        Observer.Expect('A3 rows', '3:1=a3-r1;2=a3-r2;3=a3-r3;');
+        Observer.Expect('A3 as the login wrote it', 'Yes');
+        Observer.Expect('A4 rows', '3:1=a4-r1;2=a4-r2;3=a4-r3;');
+        Observer.Expect('A4 as the login wrote it', 'Yes');
+        Observer.Expect('B rows', '3:1=b-r1;2=b-r2;3=b-r3;');
+        Observer.Expect('B as the login wrote it', 'Yes');
+        Observer.Expect('GEI rows as at the snapshot', 'Yes');
+        Observer.Expect('GEI rows with the marker', '0');
+        Observer.Verify();
     end;
 }
 
@@ -342,14 +390,30 @@ codeunit 84672 "LGN LTB Control Function"
     RequiredTestIsolation = Function;
 
     [Test]
-    procedure LTB_Control_Function_Reads()
+    procedure LTB_Control_Function_NoSecondLogin_AllTablesAsLoginWrote()
+    // CLAIM: With no table changed, a Function isolation codeunit reads every login table as the login wrote it, with no second login.
     var
         Observer: Codeunit "Probe Observer";
         Probe: Codeunit "LGN LTB Probe";
     begin
         Probe.ObserveAll(Observer);
         Probe.ObserveGei(Observer);
-        Observer.Finish();
+        Observer.Expect('snapshot found', 'Yes');
+        Observer.Expect('same session as the snapshot', 'Yes');
+        Observer.Expect('login runs since the snapshot', '0');
+        Observer.Expect('A1 rows', '3:1=a1-r1;2=a1-r2;3=a1-r3;');
+        Observer.Expect('A1 as the login wrote it', 'Yes');
+        Observer.Expect('A2 rows', '3:1=a2-r1;2=a2-r2;3=a2-r3;');
+        Observer.Expect('A2 as the login wrote it', 'Yes');
+        Observer.Expect('A3 rows', '3:1=a3-r1;2=a3-r2;3=a3-r3;');
+        Observer.Expect('A3 as the login wrote it', 'Yes');
+        Observer.Expect('A4 rows', '3:1=a4-r1;2=a4-r2;3=a4-r3;');
+        Observer.Expect('A4 as the login wrote it', 'Yes');
+        Observer.Expect('B rows', '3:1=b-r1;2=b-r2;3=b-r3;');
+        Observer.Expect('B as the login wrote it', 'Yes');
+        Observer.Expect('GEI rows as at the snapshot', 'Yes');
+        Observer.Expect('GEI rows with the marker', '0');
+        Observer.Verify();
     end;
 }
 
@@ -376,13 +440,27 @@ codeunit 84674 "LGN LTB Delete Codeunit"
     RequiredTestIsolation = Codeunit;
 
     [Test]
-    procedure LTB_Delete_Codeunit_Reads()
+    procedure LTB_Delete_Codeunit_NoSecondLogin_OtherTablesUnchanged()
+    // CLAIM: After a Disabled codeunit deleted all rows of one login table, a Codeunit isolation codeunit reads that table empty and the other login tables as the login wrote them, with no second login.
     var
         Observer: Codeunit "Probe Observer";
         Probe: Codeunit "LGN LTB Probe";
     begin
         Probe.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('snapshot found', 'Yes');
+        Observer.Expect('same session as the snapshot', 'Yes');
+        Observer.Expect('login runs since the snapshot', '0');
+        Observer.Expect('A1 rows', '0:');
+        Observer.Expect('A1 as the login wrote it', 'No');
+        Observer.Expect('A2 rows', '3:1=a2-r1;2=a2-r2;3=a2-r3;');
+        Observer.Expect('A2 as the login wrote it', 'Yes');
+        Observer.Expect('A3 rows', '3:1=a3-r1;2=a3-r2;3=a3-r3;');
+        Observer.Expect('A3 as the login wrote it', 'Yes');
+        Observer.Expect('A4 rows', '3:1=a4-r1;2=a4-r2;3=a4-r3;');
+        Observer.Expect('A4 as the login wrote it', 'Yes');
+        Observer.Expect('B rows', '3:1=b-r1;2=b-r2;3=b-r3;');
+        Observer.Expect('B as the login wrote it', 'Yes');
+        Observer.Verify();
     end;
 }
 
@@ -393,13 +471,27 @@ codeunit 84675 "LGN LTB Delete Function"
     RequiredTestIsolation = Function;
 
     [Test]
-    procedure LTB_Delete_Function_Reads()
+    procedure LTB_Delete_Function_NoSecondLogin_OtherTablesUnchanged()
+    // CLAIM: After a Disabled codeunit deleted all rows of one login table, a Function isolation codeunit reads that table empty and the other login tables as the login wrote them, with no second login.
     var
         Observer: Codeunit "Probe Observer";
         Probe: Codeunit "LGN LTB Probe";
     begin
         Probe.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('snapshot found', 'Yes');
+        Observer.Expect('same session as the snapshot', 'Yes');
+        Observer.Expect('login runs since the snapshot', '0');
+        Observer.Expect('A1 rows', '0:');
+        Observer.Expect('A1 as the login wrote it', 'No');
+        Observer.Expect('A2 rows', '3:1=a2-r1;2=a2-r2;3=a2-r3;');
+        Observer.Expect('A2 as the login wrote it', 'Yes');
+        Observer.Expect('A3 rows', '3:1=a3-r1;2=a3-r2;3=a3-r3;');
+        Observer.Expect('A3 as the login wrote it', 'Yes');
+        Observer.Expect('A4 rows', '3:1=a4-r1;2=a4-r2;3=a4-r3;');
+        Observer.Expect('A4 as the login wrote it', 'Yes');
+        Observer.Expect('B rows', '3:1=b-r1;2=b-r2;3=b-r3;');
+        Observer.Expect('B as the login wrote it', 'Yes');
+        Observer.Verify();
     end;
 }
 
@@ -428,13 +520,27 @@ codeunit 84677 "LGN LTB Modify Codeunit"
     RequiredTestIsolation = Codeunit;
 
     [Test]
-    procedure LTB_Modify_Codeunit_Reads()
+    procedure LTB_Modify_Codeunit_NoSecondLogin_OtherTablesUnchanged()
+    // CLAIM: After a Disabled codeunit modified a row of a second login table, a Codeunit isolation codeunit reads the modified row and the untouched tables as the login wrote them, with no second login.
     var
         Observer: Codeunit "Probe Observer";
         Probe: Codeunit "LGN LTB Probe";
     begin
         Probe.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('snapshot found', 'Yes');
+        Observer.Expect('same session as the snapshot', 'Yes');
+        Observer.Expect('login runs since the snapshot', '0');
+        Observer.Expect('A1 rows', '0:');
+        Observer.Expect('A1 as the login wrote it', 'No');
+        Observer.Expect('A2 rows', '3:1=a2-r1;2=a2-changed;3=a2-r3;');
+        Observer.Expect('A2 as the login wrote it', 'No');
+        Observer.Expect('A3 rows', '3:1=a3-r1;2=a3-r2;3=a3-r3;');
+        Observer.Expect('A3 as the login wrote it', 'Yes');
+        Observer.Expect('A4 rows', '3:1=a4-r1;2=a4-r2;3=a4-r3;');
+        Observer.Expect('A4 as the login wrote it', 'Yes');
+        Observer.Expect('B rows', '3:1=b-r1;2=b-r2;3=b-r3;');
+        Observer.Expect('B as the login wrote it', 'Yes');
+        Observer.Verify();
     end;
 }
 
@@ -445,13 +551,27 @@ codeunit 84678 "LGN LTB Modify Function"
     RequiredTestIsolation = Function;
 
     [Test]
-    procedure LTB_Modify_Function_Reads()
+    procedure LTB_Modify_Function_NoSecondLogin_OtherTablesUnchanged()
+    // CLAIM: After a Disabled codeunit modified a row of a second login table, a Function isolation codeunit reads the modified row and the untouched tables as the login wrote them, with no second login.
     var
         Observer: Codeunit "Probe Observer";
         Probe: Codeunit "LGN LTB Probe";
     begin
         Probe.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('snapshot found', 'Yes');
+        Observer.Expect('same session as the snapshot', 'Yes');
+        Observer.Expect('login runs since the snapshot', '0');
+        Observer.Expect('A1 rows', '0:');
+        Observer.Expect('A1 as the login wrote it', 'No');
+        Observer.Expect('A2 rows', '3:1=a2-r1;2=a2-changed;3=a2-r3;');
+        Observer.Expect('A2 as the login wrote it', 'No');
+        Observer.Expect('A3 rows', '3:1=a3-r1;2=a3-r2;3=a3-r3;');
+        Observer.Expect('A3 as the login wrote it', 'Yes');
+        Observer.Expect('A4 rows', '3:1=a4-r1;2=a4-r2;3=a4-r3;');
+        Observer.Expect('A4 as the login wrote it', 'Yes');
+        Observer.Expect('B rows', '3:1=b-r1;2=b-r2;3=b-r3;');
+        Observer.Expect('B as the login wrote it', 'Yes');
+        Observer.Verify();
     end;
 }
 
@@ -481,13 +601,27 @@ codeunit 84680 "LGN LTB Insert Codeunit"
     RequiredTestIsolation = Codeunit;
 
     [Test]
-    procedure LTB_Insert_Codeunit_Reads()
+    procedure LTB_Insert_Codeunit_NoSecondLogin_OtherTablesUnchanged()
+    // CLAIM: After a Disabled codeunit inserted a row into a third login table, a Codeunit isolation codeunit reads the new row and the untouched tables as the login wrote them, with no second login.
     var
         Observer: Codeunit "Probe Observer";
         Probe: Codeunit "LGN LTB Probe";
     begin
         Probe.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('snapshot found', 'Yes');
+        Observer.Expect('same session as the snapshot', 'Yes');
+        Observer.Expect('login runs since the snapshot', '0');
+        Observer.Expect('A1 rows', '0:');
+        Observer.Expect('A1 as the login wrote it', 'No');
+        Observer.Expect('A2 rows', '3:1=a2-r1;2=a2-changed;3=a2-r3;');
+        Observer.Expect('A2 as the login wrote it', 'No');
+        Observer.Expect('A3 rows', '4:1=a3-r1;2=a3-r2;3=a3-r3;4=a3-new;');
+        Observer.Expect('A3 as the login wrote it', 'No');
+        Observer.Expect('A4 rows', '3:1=a4-r1;2=a4-r2;3=a4-r3;');
+        Observer.Expect('A4 as the login wrote it', 'Yes');
+        Observer.Expect('B rows', '3:1=b-r1;2=b-r2;3=b-r3;');
+        Observer.Expect('B as the login wrote it', 'Yes');
+        Observer.Verify();
     end;
 }
 
@@ -498,13 +632,27 @@ codeunit 84681 "LGN LTB Insert Function"
     RequiredTestIsolation = Function;
 
     [Test]
-    procedure LTB_Insert_Function_Reads()
+    procedure LTB_Insert_Function_NoSecondLogin_OtherTablesUnchanged()
+    // CLAIM: After a Disabled codeunit inserted a row into a third login table, a Function isolation codeunit reads the new row and the untouched tables as the login wrote them, with no second login.
     var
         Observer: Codeunit "Probe Observer";
         Probe: Codeunit "LGN LTB Probe";
     begin
         Probe.ObserveAll(Observer);
-        Observer.Finish();
+        Observer.Expect('snapshot found', 'Yes');
+        Observer.Expect('same session as the snapshot', 'Yes');
+        Observer.Expect('login runs since the snapshot', '0');
+        Observer.Expect('A1 rows', '0:');
+        Observer.Expect('A1 as the login wrote it', 'No');
+        Observer.Expect('A2 rows', '3:1=a2-r1;2=a2-changed;3=a2-r3;');
+        Observer.Expect('A2 as the login wrote it', 'No');
+        Observer.Expect('A3 rows', '4:1=a3-r1;2=a3-r2;3=a3-r3;4=a3-new;');
+        Observer.Expect('A3 as the login wrote it', 'No');
+        Observer.Expect('A4 rows', '3:1=a4-r1;2=a4-r2;3=a4-r3;');
+        Observer.Expect('A4 as the login wrote it', 'Yes');
+        Observer.Expect('B rows', '3:1=b-r1;2=b-r2;3=b-r3;');
+        Observer.Expect('B as the login wrote it', 'Yes');
+        Observer.Verify();
     end;
 }
 
@@ -540,14 +688,30 @@ codeunit 84683 "LGN LTB Gei Codeunit"
     RequiredTestIsolation = Codeunit;
 
     [Test]
-    procedure LTB_Gei_Codeunit_Reads()
+    procedure LTB_Gei_Codeunit_NoSecondLogin_ChangeVisibleLoginTableUnchanged()
+    // CLAIM: After a Disabled codeunit modified a row of Microsoft's Guided Experience Item table, a Codeunit isolation codeunit reads that change and the login table B as the login wrote it, with no second login.
     var
         Observer: Codeunit "Probe Observer";
         Probe: Codeunit "LGN LTB Probe";
     begin
         Probe.ObserveAll(Observer);
         Probe.ObserveGei(Observer);
-        Observer.Finish();
+        Observer.Expect('snapshot found', 'Yes');
+        Observer.Expect('same session as the snapshot', 'Yes');
+        Observer.Expect('login runs since the snapshot', '0');
+        Observer.Expect('A1 rows', '0:');
+        Observer.Expect('A1 as the login wrote it', 'No');
+        Observer.Expect('A2 rows', '3:1=a2-r1;2=a2-changed;3=a2-r3;');
+        Observer.Expect('A2 as the login wrote it', 'No');
+        Observer.Expect('A3 rows', '4:1=a3-r1;2=a3-r2;3=a3-r3;4=a3-new;');
+        Observer.Expect('A3 as the login wrote it', 'No');
+        Observer.Expect('A4 rows', '3:1=a4-r1;2=a4-r2;3=a4-r3;');
+        Observer.Expect('A4 as the login wrote it', 'Yes');
+        Observer.Expect('B rows', '3:1=b-r1;2=b-r2;3=b-r3;');
+        Observer.Expect('B as the login wrote it', 'Yes');
+        Observer.Expect('GEI rows as at the snapshot', 'Yes');
+        Observer.Expect('GEI rows with the marker', '1');
+        Observer.Verify();
     end;
 }
 
@@ -558,14 +722,30 @@ codeunit 84684 "LGN LTB Gei Function"
     RequiredTestIsolation = Function;
 
     [Test]
-    procedure LTB_Gei_Function_Reads()
+    procedure LTB_Gei_Function_NoSecondLogin_ChangeVisibleLoginTableUnchanged()
+    // CLAIM: After a Disabled codeunit modified a row of Microsoft's Guided Experience Item table, a Function isolation codeunit reads that change and the login table B as the login wrote it, with no second login.
     var
         Observer: Codeunit "Probe Observer";
         Probe: Codeunit "LGN LTB Probe";
     begin
         Probe.ObserveAll(Observer);
         Probe.ObserveGei(Observer);
-        Observer.Finish();
+        Observer.Expect('snapshot found', 'Yes');
+        Observer.Expect('same session as the snapshot', 'Yes');
+        Observer.Expect('login runs since the snapshot', '0');
+        Observer.Expect('A1 rows', '0:');
+        Observer.Expect('A1 as the login wrote it', 'No');
+        Observer.Expect('A2 rows', '3:1=a2-r1;2=a2-changed;3=a2-r3;');
+        Observer.Expect('A2 as the login wrote it', 'No');
+        Observer.Expect('A3 rows', '4:1=a3-r1;2=a3-r2;3=a3-r3;4=a3-new;');
+        Observer.Expect('A3 as the login wrote it', 'No');
+        Observer.Expect('A4 rows', '3:1=a4-r1;2=a4-r2;3=a4-r3;');
+        Observer.Expect('A4 as the login wrote it', 'Yes');
+        Observer.Expect('B rows', '3:1=b-r1;2=b-r2;3=b-r3;');
+        Observer.Expect('B as the login wrote it', 'Yes');
+        Observer.Expect('GEI rows as at the snapshot', 'Yes');
+        Observer.Expect('GEI rows with the marker', '1');
+        Observer.Verify();
     end;
 }
 
