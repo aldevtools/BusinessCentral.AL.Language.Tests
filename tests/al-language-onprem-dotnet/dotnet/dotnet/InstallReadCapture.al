@@ -1,5 +1,5 @@
 // BC Documentation: https://learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/devenv-extension-install-code
-// Scope: per-company installation reads of identity/configuration, calendar, Feature Key and task capability.
+// Scope: in-scope, but ONLY for a Target = OnPrem app (DotNet).
 // local object: captures install-only context; calls that might fail run in a write-free TryFunction.
 codeunit 99465 "INST Read Capture"
 {
