@@ -405,7 +405,7 @@ A subscriber runs when its publisher raises the event. So a test codeunit that u
 - A manual subscriber (`EventSubscriberInstance = Manual`) runs only after `BindSubscription` on an instance of its codeunit. It selects the test codeunits that use the subscriber codeunit, whatever its publisher. A manual subscriber that is also `SingleInstance = true` stays bound into later test codeunits, so it is treated like an automatic one.
 - A subscriber that the change does not touch still counts when the change touches an object it uses: the test codeunits that use its publisher run.
 
-Each leg also runs one small test codeunit that is not inside an `#if` (the summary calls it the sentinel). The test workflow fails a leg that ran no test at all, and a selected codeunit can be compiled out on an older BC version. A codeunit outside the job's `codeunit_range` is never selected, and neither is a `Subtype = Test` codeunit without a `[Test]` procedure.
+Each leg also runs one small test codeunit that every BC version builds (the summary calls it the sentinel): its declaration and at least one `[Test]` procedure are outside every `#if`; an `#if` inside a procedure does not matter. An app without such a codeunit runs all its test codeunits; the other apps are not affected. The test workflow fails a leg that ran no test at all, and a selected codeunit can be compiled out on an older BC version. A codeunit outside the job's `codeunit_range` is never selected, and neither is a `Subtype = Test` codeunit without a `[Test]` procedure.
 
 The summary of the `prepare` job lists every selected codeunit and the reason it was selected, or the reason for a full run.
 
