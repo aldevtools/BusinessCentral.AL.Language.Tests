@@ -405,7 +405,7 @@ A subscriber runs when its publisher raises the event. So a test codeunit that u
 - A manual subscriber (`EventSubscriberInstance = Manual`) runs only after `BindSubscription` on an instance of its codeunit. It selects the test codeunits that use the subscriber codeunit, whatever its publisher. A manual subscriber that is also `SingleInstance = true` stays bound into later test codeunits, so it is treated like an automatic one.
 - A subscriber that the change does not touch still counts when the change touches an object it uses: the test codeunits that use its publisher run.
 
-Each leg also runs one small test codeunit that is not inside an `#if` (the summary calls it the sentinel). The test workflow fails a leg that ran no test at all, and a selected codeunit can be compiled out on an older BC version. A codeunit outside the job's `codeunit_range` is never selected, and neither is a `Subtype = Test` codeunit without a `[Test]` procedure.
+Each leg also runs one small test codeunit that every BC version builds (the summary calls it the sentinel): its declaration and at least one `[Test]` procedure are outside every `#if`; an `#if` inside a procedure does not matter. An app without such a codeunit runs all its test codeunits; the other apps are not affected. The test workflow fails a leg that ran no test at all, and a selected codeunit can be compiled out on an older BC version. A codeunit outside the job's `codeunit_range` is never selected, and neither is a `Subtype = Test` codeunit without a `[Test]` procedure.
 
 The summary of the `prepare` job lists every selected codeunit and the reason it was selected, or the reason for a full run.
 
@@ -431,7 +431,7 @@ Every test codeunit runs when one of these is true:
   - a permission set, permission set extension or entitlement;
   - a shared fixture file that the base branch already has: an edit, a deletion or a move (standing rule 3);
   - more than 50 files in the test apps;
-  - a file outside the test apps that CI may read. These paths are known to be unused by CI and do not count: `docs/`, `scripts/`, `.claude/`, `tests/must-not-compile/`, Markdown files, `tests/al-surface*.json`, `v2-classification.json`, `.gitignore`, and apps under `tests/` that no CI job builds (the isolation probe).
+  - a file outside the test apps that CI may read. These paths are known to be unused by CI and do not count: `docs/`, `scripts/`, `.claude/`, `tests/must-not-compile/`, Markdown files, `tests/al-surface*.json`, `v2-classification.json`, `.gitignore`, and apps under `tests/` that no job with a test selection builds (the isolation probe, which only the job `BC WebService` builds).
 - The selection is uncertain: a changed object that no test codeunit uses (a test can still reach it through metadata, for example `AllObj` filtered on an id range), an AL file with no object the script can read, or a changed non-AL file that no object names.
 - Nothing is selected, for example when a pull request changes only documentation.
 - The selection script fails. It never fails the build.

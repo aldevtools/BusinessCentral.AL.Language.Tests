@@ -312,6 +312,7 @@ codeunit 69839 "PAG Delegated Scan Tests"
 
     [Test]
     procedure TestPage_OpenNew_TextScanStoresHeader()
+    // CLAIM: A Text scan on the plain Document stores the new header on validation.
     var
         Document: TestPage "PAG Scan Plain Text";
     begin
@@ -325,6 +326,7 @@ codeunit 69839 "PAG Delegated Scan Tests"
 
     [Test]
     procedure TestPage_OpenNew_TwinListsScanStoresHeader()
+    // CLAIM: With two linked lists the first scan stores the new header.
     var
         Document: TestPage "PAG Scan Twin Lists";
     begin
@@ -338,6 +340,7 @@ codeunit 69839 "PAG Delegated Scan Tests"
 
     [Test]
     procedure TestPage_OpenNew_TwinListsAndRowHookScanStoresHeader()
+    // CLAIM: With two linked lists and a row hook the first scan stores the new header.
     var
         Document: TestPage "PAG Scan Row Hook";
     begin
@@ -351,6 +354,7 @@ codeunit 69839 "PAG Delegated Scan Tests"
 
     [Test]
     procedure TestPage_OpenNew_RowHookReadBeforeScanStoresHeader()
+    // CLAIM: Reading the blank draft key before scanning still allows the scan to store the header.
     var
         Document: TestPage "PAG Scan Row Hook";
     begin
@@ -366,6 +370,7 @@ codeunit 69839 "PAG Delegated Scan Tests"
 
     [Test]
     procedure TestPage_OpenNew_ScanCreatesHeaderAlongsideExistingHeader()
+    // CLAIM: Scanning adds a new header alongside the unrelated row.
     var
         Header: Record "PAG Delegated Scan Header";
         Line: Record "PAG Delegated Scan Line";
@@ -393,6 +398,7 @@ codeunit 69839 "PAG Delegated Scan Tests"
 
     [Test]
     procedure TestPage_OpenNew_SecondScanUpdatesSameStoredHeader()
+    // CLAIM: The second scan updates the same stored header and increments the count.
     var
         Header: Record "PAG Delegated Scan Header";
         Document: TestPage "PAG Scan Row Hook";
@@ -411,7 +417,8 @@ codeunit 69839 "PAG Delegated Scan Tests"
     end;
 
     [Test]
-    procedure TestPage_OpenEdit_TwinListsScanUpdatesExistingHeader()
+    procedure TestPage_OpenEdit_TwinListsRowHook_UpdatesExistingHeader()
+    // CLAIM: Opening the row hook page for edit applies the scan to the existing header.
     var
         Header: Record "PAG Delegated Scan Header";
         Document: TestPage "PAG Scan Row Hook";
@@ -430,6 +437,7 @@ codeunit 69839 "PAG Delegated Scan Tests"
 
     [Test]
     procedure TestPage_OpenNew_DelayedTwinListsScanReportsMissingHeader()
+    // CLAIM: Delayed insertion leaves the header missing when the scan validates.
     var
         Document: TestPage "PAG Scan Delayed Twins";
     begin
@@ -443,7 +451,8 @@ codeunit 69839 "PAG Delegated Scan Tests"
     end;
 
     [Test]
-    procedure TestPage_OpenNew_TwinListsFieldReadWithoutScanLeavesHeaderUnsaved()
+    procedure TestPage_OpenNew_TwinListsRowHookRead_LeavesHeaderUnsaved()
+    // CLAIM: Reading the key on the row hook page without scanning leaves the header unsaved.
     var
         Header: Record "PAG Delegated Scan Header";
         Document: TestPage "PAG Scan Row Hook";
