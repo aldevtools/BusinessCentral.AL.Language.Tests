@@ -33,10 +33,11 @@
 //   F  A validate on a part field: the part page's Group Code field validates by writing the Group Code of the head's other lines
 //     (ModifyAll); the Card host, part read first, then Card.Lines."Group Code".SetValue('F1').
 //   E and F read the part row, every row of the part, and the stored lines (no trigger log).
-// Readings, the same on 27.5, 28.5 and 29.0: in every cell the part shows the stored rows after the host's write (P1 to P5, P9, D1, D2, L1, V1,
-//   E and F), the old row where nothing it shows was written (P6, P7), and the rows of the new link in P8. Two more readings: the part's
-//   OnAfterGetRecord and OnAfterGetCurrRecord run during the host's SetValue (setvalue log: the rows the write touched, then the current row;
-//   empty where nothing was written), and a part's rows loop (First, Next) ends with one more empty row, read as '//0;'.
+// Readings, the same on 27.5, 28.5 and 29.0 (all 15 tests pass on each: run 50842706866, the green run of the commit before this one):
+//   in every cell the part shows the stored rows after the host's write (P1 to P5, P9, D1, D2, L1, V1, E and F), the old row where
+//   nothing it shows was written (P6, P7), and the rows of the new link in P8. Two more readings: the part's OnAfterGetRecord and
+//   OnAfterGetCurrRecord run during the host's SetValue (setvalue log: the rows the write touched, then the current row; empty where
+//   nothing was written), and a part's rows loop (First, Next) ends with one more empty row, read as '//0;'.
 // BC versions: 27, 28, 29 by CI
 
 table 96220 "LT PVW Head"
