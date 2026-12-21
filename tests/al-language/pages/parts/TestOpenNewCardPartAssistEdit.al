@@ -1570,6 +1570,36 @@ codeunit 59070 "PAG OpenNew Assist Tests"
         CheckMarkerAfterRemoval(Host);
     end;
 
+    [Test]
+    procedure AssistEdit_DeleteThenEmptyFirstThenKey_Reinserts()
+    // CLAIM: After deleting the current row and a failed First, the key action inserts the linked row with an empty display.
+    var
+        Host: TestPage "PAG ON Assist Document";
+    begin
+        Initialize();
+        InsertLinkedDetail(Host);
+        Host.Detail.Marker.AssistEdit();
+        RemovePositionedDetail(false, 2);
+        if Host.Detail.First() then
+            Error('First found a detail after deletion.');
+        CheckKeyAfterRemoval(Host);
+    end;
+
+    [Test]
+    procedure AssistEdit_DeleteThenEmptyFirstThenMarker_MissingRow()
+    // CLAIM: After deleting the current row and a failed First, Marker reports the missing row with an empty display.
+    var
+        Host: TestPage "PAG ON Assist Document";
+    begin
+        Initialize();
+        InsertLinkedDetail(Host);
+        Host.Detail.Marker.AssistEdit();
+        RemovePositionedDetail(false, 2);
+        if Host.Detail.First() then
+            Error('First found a detail after deletion.');
+        CheckMarkerAfterRemoval(Host);
+    end;
+
     local procedure RemovePositionedDetail(AllRows: Boolean; ExpectedMarker: Integer)
     var
         Detail: Record "PAG ON Assist Detail Row";
