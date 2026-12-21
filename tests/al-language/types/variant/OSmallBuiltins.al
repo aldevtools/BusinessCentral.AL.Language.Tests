@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/variant/variant-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained table 67220 (also used by the OnPrem app), codeunits 67221 and 67222
+// Fixtures used: Probe Observer (codeunit 69160); self-contained table 67220 (also used by the OnPrem app), codeunits 67221 and 80258
 // Probe: observed on the corpus CI matrix; every literal asserted below is what the BC service tier produced.
 // Facts: Variant.IsDataClassificationType and Variant.IsSecurityFiltering over many value kinds;
 // Database.CopyCompany (errors for a missing source and an existing destination; a successful copy cannot run inside the test runner).
@@ -63,7 +63,7 @@ codeunit 67221 "LT O Small Builtins"
 
     local procedure CopyIt(Source: Text; Destination: Text): Boolean
     var
-        Runner: Codeunit "LT O Copy Runner";
+        Runner: Codeunit "LT CS Copy Runner";
     begin
         Runner.Setup(Source, Destination);
         exit(Runner.Run());
@@ -94,23 +94,5 @@ codeunit 67221 "LT O Small Builtins"
         Observer.Expect('existing destination|text', 'The record in table Company already exists. Identification fields and values: Name=''<Company>''');
         Observer.Expect('existing destination|code', 'DB:RecordExists');
         Observer.Verify();
-    end;
-}
-
-codeunit 67222 "LT O Copy Runner"
-{
-    var
-        SourceName: Text;
-        DestinationName: Text;
-
-    procedure Setup(Source: Text; Destination: Text)
-    begin
-        SourceName := Source;
-        DestinationName := Destination;
-    end;
-
-    trigger OnRun()
-    begin
-        Database.CopyCompany(SourceName, DestinationName);
     end;
 }

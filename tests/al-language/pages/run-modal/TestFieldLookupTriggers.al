@@ -1,32 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-lookup-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), own table 72896, page 72897, log codeunit 72898 (used by codeunit 72899 only)
+// Fixtures used: Probe Observer (codeunit 69160), own table 72896, page 72897, log codeunit 72898 (used by codeunit 72899 only); SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: Lookup() on three controls over one field: no control trigger, a control OnLookup answering true, a control OnLookup answering false; the log of Text at entry, table OnLookup and OnValidate; the row after Close
 // BC versions: 29 (27 and 28 by CI)
-
-codeunit 72898 "LT FLook Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Reset()
-    begin
-        Log := '';
-    end;
-
-    procedure Add(S: Text)
-    begin
-        Log += S + ';';
-    end;
-
-    procedure Get(): Text
-    begin
-        exit(Log);
-    end;
-}
 
 table 72896 "LT FLook Row"
 {
@@ -39,7 +16,7 @@ table 72896 "LT FLook Row"
         {
             trigger OnLookup()
             var
-                L: Codeunit "LT FLook Log";
+                L: Codeunit "SH Trace";
             begin
                 L.Add('tblLookup(' + Rec.Pick + ')');
                 Rec.Pick := 'FromTable';
@@ -47,7 +24,7 @@ table 72896 "LT FLook Row"
 
             trigger OnValidate()
             var
-                L: Codeunit "LT FLook Log";
+                L: Codeunit "SH Trace";
             begin
                 L.Add('validate(' + Rec.Pick + ')');
             end;
@@ -75,7 +52,7 @@ page 72897 "LT FLook Card"
 
                 trigger OnLookup(var Text: Text): Boolean
                 var
-                    L: Codeunit "LT FLook Log";
+                    L: Codeunit "SH Trace";
                 begin
                     L.Add('ctlTrue(' + Text + ')');
                     Text := 'FromCtl';
@@ -88,7 +65,7 @@ page 72897 "LT FLook Card"
 
                 trigger OnLookup(var Text: Text): Boolean
                 var
-                    L: Codeunit "LT FLook Log";
+                    L: Codeunit "SH Trace";
                 begin
                     L.Add('ctlFalse(' + Text + ')');
                     Text := 'Ignored';
@@ -120,7 +97,7 @@ codeunit 72899 "LT FLook Tests"
     local procedure Open(var TP: TestPage "LT FLook Card"; Initial: Text)
     var
         Row: Record "LT FLook Row";
-        L: Codeunit "LT FLook Log";
+        L: Codeunit "SH Trace";
     begin
         Row.DeleteAll();
         Row.Id := 1;
@@ -133,7 +110,7 @@ codeunit 72899 "LT FLook Tests"
     local procedure Run(var Observer: Codeunit "Probe Observer"; Name: Text; Which: Integer; Initial: Text; Typed: Text)
     var
         TP: TestPage "LT FLook Card";
-        L: Codeunit "LT FLook Log";
+        L: Codeunit "SH Trace";
         Row: Record "LT FLook Row";
     begin
         Open(TP, Initial);

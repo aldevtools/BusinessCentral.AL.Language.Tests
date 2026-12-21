@@ -1,33 +1,11 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onaftergetrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained codeunit 73864 (log), shared table 50001 "ALT Shape 01", pages 73866 and 73867, codeunit 73868
+// Fixtures used: Probe Observer (codeunit 69160), self-contained codeunit 73864 (log), shared table 50001 "ALT Shape 01", pages 73866 and 73867, codeunit 73868; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed row: "Action" (Page reads after an action, and a list that ends inside its window, corpus bump 7)
 // Facts: log of OnAfterGetRecord (R), OnAfterGetCurrRecord (C) and the action body (A) around an action of a card and of a list, with the cursor on the first or a later row,
 //   with an action that calls CurrPage.Update(false) or CurrPage.Update(true), and with 3, 25 and 40 rows
 // BC versions: 29 (27 and 28 by CI)
-
-codeunit 73864 "LT PnF AR Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry;
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 page 73866 "LT PnF AR List"
 {
@@ -57,7 +35,7 @@ page 73866 "LT PnF AR List"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT PnF AR Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('A');
                 end;
@@ -67,7 +45,7 @@ page 73866 "LT PnF AR List"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT PnF AR Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('A');
                     CurrPage.Update(false);
@@ -78,7 +56,7 @@ page 73866 "LT PnF AR List"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT PnF AR Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('A');
                     CurrPage.Update(true);
@@ -89,14 +67,14 @@ page 73866 "LT PnF AR List"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT PnF AR Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('R');
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT PnF AR Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('C');
     end;
@@ -127,7 +105,7 @@ page 73867 "LT PnF AR Card"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT PnF AR Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('A');
                 end;
@@ -137,7 +115,7 @@ page 73867 "LT PnF AR Card"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT PnF AR Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('A');
                     CurrPage.Update(false);
@@ -148,7 +126,7 @@ page 73867 "LT PnF AR Card"
                 ApplicationArea = All;
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT PnF AR Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('A');
                     CurrPage.Update(true);
@@ -159,14 +137,14 @@ page 73867 "LT PnF AR Card"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT PnF AR Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('R');
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT PnF AR Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('C');
     end;
@@ -197,7 +175,7 @@ codeunit 73868 "LT PnF Action Reads"
 
     local procedure ListAction(Rows: Integer; MoveNext: Integer; Which: Text; Name: Text; var Observer: Codeunit "Probe Observer")
     var
-        Log: Codeunit "LT PnF AR Log";
+        Log: Codeunit "SH Trace";
         P: TestPage "LT PnF AR List";
         Seq: Text;
         i: Integer;
@@ -226,7 +204,7 @@ codeunit 73868 "LT PnF Action Reads"
 
     local procedure CardAction(Which: Text; Name: Text; var Observer: Codeunit "Probe Observer")
     var
-        Log: Codeunit "LT PnF AR Log";
+        Log: Codeunit "SH Trace";
         P: TestPage "LT PnF AR Card";
         Seq: Text;
     begin
@@ -252,8 +230,11 @@ codeunit 73868 "LT PnF Action Reads"
     [Test]
     procedure Action_Card()
     var
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('', true);
         CardAction('none', 'card_none', Observer);
         CardAction('false', 'card_update_false', Observer);
         CardAction('true', 'card_update_true', Observer);
@@ -272,8 +253,11 @@ codeunit 73868 "LT PnF Action Reads"
     [Test]
     procedure Action_List_FirstRow()
     var
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('', true);
         ListAction(3, 0, 'none', 'list3_none', Observer);
         ListAction(3, 0, 'false', 'list3_update_false', Observer);
         ListAction(3, 0, 'true', 'list3_update_true', Observer);
@@ -295,8 +279,11 @@ codeunit 73868 "LT PnF Action Reads"
     [Test]
     procedure Action_List_LaterRow()
     var
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('', true);
         ListAction(3, 1, 'none', 'list3_row2_none', Observer);
         ListAction(3, 2, 'none', 'list3_row3_none', Observer);
         ListAction(3, 1, 'false', 'list3_row2_update_false', Observer);
@@ -323,8 +310,11 @@ codeunit 73868 "LT PnF Action Reads"
     [Test]
     procedure Action_List_ManyRows()
     var
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('', true);
         ListAction(25, 0, 'none', 'list25_none', Observer);
         ListAction(25, 0, 'false', 'list25_update_false', Observer);
         ListAction(25, 5, 'none', 'list25_row6_none', Observer);
@@ -356,8 +346,11 @@ codeunit 73868 "LT PnF Action Reads"
     [Test]
     procedure Action_List_FewRows()
     var
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('', true);
         ListAction(1, 0, 'none', 'list1_none', Observer);
         ListAction(2, 0, 'none', 'list2_none', Observer);
         ListAction(19, 0, 'none', 'list19_none', Observer);

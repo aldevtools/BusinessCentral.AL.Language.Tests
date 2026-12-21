@@ -1,31 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-infooterbar-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160)
+// Fixtures used: Probe Observer (69160); SH Trace (codeunit 53001)
 // Probe (corpus issue 663 items 20 and 21): InFooterBar set through modify() of an action in a page extension, and FileUploadAction on a page field.
 // Both compile. What a TestPage sees: the action still runs, the field still reads and writes, and AssistEdit fails on that field as on a plain one. A TestPage cannot reach a file upload action
 // (AL0132, must-not-compile case 1864). Object ids 86100-86104.
-
-codeunit 86101 "LT DH PgAct Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 page 86102 "LT DH PgAct Card"
 {
@@ -57,7 +35,7 @@ page 86102 "LT DH PgAct Card"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT DH PgAct Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('Footer');
                 end;
@@ -68,7 +46,7 @@ page 86102 "LT DH PgAct Card"
 
                 trigger OnAction(Files: List of [FileUpload])
                 var
-                    Log: Codeunit "LT DH PgAct Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('Upload');
                 end;
@@ -97,10 +75,11 @@ codeunit 86104 "LT DH PgAct Tests"
     procedure ModifyInFooterBar_Action_StillRuns()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT DH PgAct Log";
+        Log: Codeunit "SH Trace";
         Row: Record "ALT Shape 01";
         Pg: TestPage "LT DH PgAct Card";
     begin
+        Log.Reset();
         Row.DeleteAll();
         Row.Id := 1;
         Row.Insert();
@@ -121,10 +100,11 @@ codeunit 86104 "LT DH PgAct Tests"
     procedure FileUploadActionField_TestPage_ReadsAndWrites()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT DH PgAct Log";
+        Log: Codeunit "SH Trace";
         Row: Record "ALT Shape 01";
         Pg: TestPage "LT DH PgAct Card";
     begin
+        Log.Reset();
         Row.DeleteAll();
         Row.Id := 1;
         Row.Name := 'one';
@@ -151,10 +131,11 @@ codeunit 86104 "LT DH PgAct Tests"
     procedure FileUploadActionField_AssistEdit()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT DH PgAct Log";
+        Log: Codeunit "SH Trace";
         Row: Record "ALT Shape 01";
         Pg: TestPage "LT DH PgAct Card";
     begin
+        Log.Reset();
         Row.DeleteAll();
         Row.Id := 1;
         Row.Insert();

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 67132-67137 (PG R7820 *)
+// Fixtures used: Probe Observer (codeunit 69160); own objects 67132-67137 (PG R7820 *); SH Trace (codeunit 53001)
 // local object: the part's OnFindRecord trigger is what the test checks
 // Probe: from al-runner issue 7820: a Document page with a ListPart (AutoSplitKey, default UpdatePropagation) whose OnFindRecord logs
 //   Which and returns Rec.Find(Which), with OnAfterGetRecord and OnAfterGetCurrRecord, and whose Qty OnValidate runs
@@ -34,29 +34,6 @@ table 67133 "PG R7820 Line"
     {
         key(PK; "Order No.", "Line No.") { Clustered = true; }
     }
-}
-
-codeunit 67134 "PG R7820 Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Reset()
-    begin
-        Entries := '';
-    end;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Get(): Text
-    begin
-        exit(Entries);
-    end;
 }
 
 page 67135 "PG R7820 Doc"
@@ -108,7 +85,7 @@ page 67136 "PG R7820 Part"
 
     trigger OnFindRecord(Which: Text): Boolean
     var
-        Log: Codeunit "PG R7820 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('F' + Which);
         exit(Rec.Find(Which));
@@ -116,14 +93,14 @@ page 67136 "PG R7820 Part"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "PG R7820 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('R' + Format(Rec."Line No." div 10000));
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "PG R7820 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('C' + Format(Rec."Line No." div 10000));
     end;
@@ -138,7 +115,7 @@ codeunit 67137 "PG R7820 Tests"
     var
         Header: Record "PG R7820 Header";
         Line: Record "PG R7820 Line";
-        Log: Codeunit "PG R7820 Log";
+        Log: Codeunit "SH Trace";
         P: TestPage "PG R7820 Doc";
         i: Integer;
     begin

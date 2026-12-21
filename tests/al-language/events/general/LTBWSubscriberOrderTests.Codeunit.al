@@ -27,8 +27,8 @@
 //     Not told apart by this setup: dependency order vs publish order (CI publishes in dependency order), and apps ordered by
 //     their lowest subscriber codeunit id (A 61105 < B 61115 < C 61125 < M 83960).
 //   Q1: P Q R S T = ascending codeunit id, for an event of this app and for the event of app A.
-//   Q3: each app's install routines run in one session that is not the test session; app A's install and this app's install run in
-//     different sessions. Each app runs OnInstallAppPerCompany for every company (the current company, then 'My Company') before
+//   Q3: each app's install routines run in one session; the test session logged in after the install rows were written; app A's install rows were all
+//     written before the first row of this app's install (the numbers of two ended sessions are not compared: BC reuses them). Each app runs OnInstallAppPerCompany for every company (the current company, then 'My Company') before
 //     OnInstallAppPerDatabase. App A's Company Triggers subscribers (OnCompanyOpen + OnCompanyOpenCompleted) ran twice before each
 //     per-company install row (the SingleInstance counter starts again per company) and not before the per-database rows
 //     (company name empty there), in app A's own install and in this app's install.
@@ -74,11 +74,13 @@ codeunit 83950 "LT BW Subscriber Order Tests"
     procedure InstallOrder_ThisApp_FiveSubscribersPerCompanyAndPerDatabase()
     var
         Row: Record "LT BW Install Log";
+        Identity: Codeunit "LT Session Identity";
         Rows: Text;
         Counts: Text;
         Contexts: Text;
         FirstSession: Integer;
         OneSession: Boolean;
+        LastRowWritten: DateTime;
     begin
         Initialize();
         OneSession := true;
@@ -91,6 +93,8 @@ codeunit 83950 "LT BW Subscriber Order Tests"
                 Contexts += Row.Context + ';';
                 if Row."Session Id" <> FirstSession then
                     OneSession := false;
+                if Row.SystemCreatedAt > LastRowWritten then
+                    LastRowWritten := Row.SystemCreatedAt;
             until Row.Next() = 0;
         end;
         Observer.Observe('rows', Format(Row.Count()));
@@ -98,13 +102,13 @@ codeunit 83950 "LT BW Subscriber Order Tests"
         Observer.Observe('A company open calls', Counts);
         Observer.Observe('contexts', Contexts);
         Observer.Observe('one session', Format(OneSession));
-        Observer.Observe('session is the test session', Format(FirstSession = SessionId()));
+        Observer.Observe('test session logged in after the install rows were written', Identity.TestSessionLoggedInAfter(LastRowWritten));
         Observer.Expect('rows', '15');
         Observer.Expect('order', 'P@company|<Company>;Q@company|<Company>;R@company|<Company>;S@company|<Company>;T@company|<Company>;P@company|My Company;Q@company|My Company;R@company|My Company;S@company|My Company;T@company|My Company;P@database|;Q@database|;R@database|;S@database|;T@database|;');
         Observer.Expect('A company open calls', 'P=2;Q=2;R=2;S=2;T=2;P=2;Q=2;R=2;S=2;T=2;P=0;Q=0;R=0;S=0;T=0;');
         Observer.Expect('contexts', 'Install;Install;Install;Install;Install;Install;Install;Install;Install;Install;Install;Install;Install;Install;Install;');
         Observer.Expect('one session', 'Yes');
-        Observer.Expect('session is the test session', 'No');
+        Observer.Expect('test session logged in after the install rows were written', 'Yes');
         Observer.Verify();
     end;
 
@@ -116,6 +120,7 @@ codeunit 83950 "LT BW Subscriber Order Tests"
         Rows: Text;
         FirstSession: Integer;
         OneSession: Boolean;
+        LastRowOfAWritten: DateTime;
     begin
         Initialize();
         OneSession := true;
@@ -126,17 +131,19 @@ codeunit 83950 "LT BW Subscriber Order Tests"
                 Rows += Row.Routine + '|' + Row.Company + '|calls=' + Format(Row."Company Open Calls") + '|' + Row.Context + ';';
                 if Row."Session Id" <> FirstSession then
                     OneSession := false;
+                if Row.SystemCreatedAt > LastRowOfAWritten then
+                    LastRowOfAWritten := Row.SystemCreatedAt;
             until Row.Next() = 0;
         end;
         Observer.Observe('rows', Format(Row.Count()));
         Observer.Observe('order', Rows);
         Observer.Observe('one session', Format(OneSession));
         if MainRow.FindFirst() then
-            Observer.Observe('same session as the install of this app', Format(MainRow."Session Id" = FirstSession));
+            Observer.Observe('A install rows were all written before the first row of this app', Format(LastRowOfAWritten < MainRow.SystemCreatedAt));
         Observer.Expect('rows', '6');
         Observer.Expect('order', 'A1|<Company>|calls=2|Install;A2|<Company>|calls=2|Install;A1|My Company|calls=2|Install;A2|My Company|calls=2|Install;A1||calls=0|Install;A2||calls=0|Install;');
         Observer.Expect('one session', 'Yes');
-        Observer.Expect('same session as the install of this app', 'No');
+        Observer.Expect('A install rows were all written before the first row of this app', 'Yes');
         Observer.Verify();
     end;
 

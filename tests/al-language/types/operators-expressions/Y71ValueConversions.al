@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-get-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 93816-93818 and 93839, enum 93819, report 93820, page 93821, log 93822, test codeunit 93823 (writer Y71, gap cycle 7 spec G7-05)
+// Fixtures used: Probe Observer (codeunit 69160); own tables 93816-93818 and 93839, enum 93819, report 93820, page 93821, log 93822, test codeunit 93823 (writer Y71, gap cycle 7 spec G7-05); SH Trace (codeunit 53001)
 // Probe: four conversions and one name lookup that Microsoft code relies on.
 //        (a) an Option or Enum value handed to Get for a Code key field (which row matches: by name or by ordinal; SetRange, SetFilter, Validate and
 //        assignment do not compile: must-not-compile cases 2690 and 2691);
@@ -119,7 +119,7 @@ report 93820 "LT Y71 CV Gate Report"
         {
             trigger OnPreDataItem()
             var
-                Log: Codeunit "LT Y71 CV Log";
+                Log: Codeunit "SH Trace";
             begin
                 SetLoadFields(Amount, Gateway);
                 Log.Add('pre field=' + Format(DI.Gateway) + ' unqualified=' + Format(Gateway) + ' this=' + Format(this.Gateway));
@@ -130,7 +130,7 @@ report 93820 "LT Y71 CV Gate Report"
 
             trigger OnAfterGetRecord()
             var
-                Log: Codeunit "LT Y71 CV Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('row ' + Format(Id) + ' unqualified=' + Format(Gateway) + ' this=' + Format(this.Gateway) + ' amount=' + Format(Amount) + ' this_amount=' + Format(this.Amount));
             end;
@@ -174,34 +174,9 @@ page 93821 "LT Y71 CV Gate Card"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT Y71 CV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('page unqualified=' + Format(Gateway) + ' rec=' + Format(Rec.Gateway) + ' this=' + Format(this.Gateway));
-    end;
-}
-
-codeunit 93822 "LT Y71 CV Log"
-{
-    SingleInstance = true;
-
-    var
-        Lines: Text;
-
-    procedure Add(Line: Text)
-    begin
-        if Lines <> '' then
-            Lines += ';';
-        Lines += Line;
-    end;
-
-    procedure Reset()
-    begin
-        Lines := '';
-    end;
-
-    procedure Text(): Text
-    begin
-        exit(Lines);
     end;
 }
 
@@ -212,7 +187,7 @@ codeunit 93823 "LT Y71 Value Conversions"
 
     var
         Obs: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y71 CV Log";
+        Log: Codeunit "SH Trace";
 
     // ---- (a) Option and Enum values for a Code key
     local procedure SeedKeys()
@@ -307,6 +282,8 @@ codeunit 93823 "LT Y71 Value Conversions"
     [Test]
     procedure Get_OptionAndEnumValueIntoCodeKey()
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         SeedKeys();
         GetForm('clienttype_web', 1);
         GetForm('clienttype_windows', 2);
@@ -397,6 +374,8 @@ codeunit 93823 "LT Y71 Value Conversions"
     var
         G: Guid;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Evaluate(G, '{A1B2C3D4-0001-0002-0003-ABCDEF012345}');
         Storage('cleanup_delete_missing', 6, G);
         Storage('set_guid_guid', 1, G);
@@ -491,6 +470,8 @@ codeunit 93823 "LT Y71 Value Conversions"
     [Test]
     procedure Blob_FromFieldRefValueOfOtherTypes()
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         BlobForm('integer', 1);
         BlobForm('text', 2);
         BlobForm('date', 3);
@@ -564,6 +545,7 @@ codeunit 93823 "LT Y71 Value Conversions"
         Row.Amount := 20;
         Row.Insert();
         Log.Reset();
+        Log.SetSeparator(';', true);
         Rep.SetGateway(Gateway, Amount);
         Rep.UseRequestPage(false);
         Rep.RunModal();
@@ -573,6 +555,8 @@ codeunit 93823 "LT Y71 Value Conversions"
     [Test]
     procedure ReportDataItem_FieldNamedLikeGlobal()
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         RunReport('global_empty', '', 0);
         RunReport('global_b', 'b', 99);
         RunReport('global_a', 'a', 5);
@@ -589,6 +573,8 @@ codeunit 93823 "LT Y71 Value Conversions"
     var
         Row: Record "LT Y71 CV Gate Tbl";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Row.Id := 1;
         Row.Gateway := 'field';
         Obs.Observe('describe', Row.Describe());
@@ -606,11 +592,14 @@ codeunit 93823 "LT Y71 Value Conversions"
         Row: Record "LT Y71 CV Gate";
         Card: TestPage "LT Y71 CV Gate Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Row.DeleteAll();
         Row.Id := 1;
         Row.Gateway := 'a';
         Row.Insert();
         Log.Reset();
+        Log.SetSeparator(';', true);
         Card.OpenView();
         Card.First();
         Obs.Observe('page', Log.Text());
