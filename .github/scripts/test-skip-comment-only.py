@@ -238,24 +238,31 @@ def decisions():
     api = Fake(compares=cmp_([('x.md', 'modified')]), jobs={1: {**legs, **extra, 'BC 29.0 / slim_check': None}})
     check('an unfinished inner job of a leg: run', not decide(api)[0])
 
-    # a run that skipped its legs counts only when the head it relied on was tested
-    mid = 'm' * 40
-    def chain(first_ok, mid_skipped=True):
-        cm = {(PREV, HEAD): cmp_([('x.md', 'modified')])[(PREV, HEAD)],
-              (OLD, PREV): {'status': 'ahead', 'total_commits': 1, 'commits': [{'sha': PREV, 'parents': [{'sha': OLD}]}], 'files': []}}
-        return Fake(compares=cm, commits=[OLD, PREV, HEAD], runs={PREV: [Fake.run(1, PREV)], OLD: [Fake.run(2, OLD)]},
-                    jobs={1: legs, 2: legs if first_ok else {**legs, 'BC 29.0 / test': 'failure'}}, skipped={1} if mid_skipped else set())
-    skip, why = decide(chain(True))
-    check('chain: the earlier run skipped, its reference head tested: skip', skip, why)
-    skip, why = decide(chain(False))
-    check('chain: the earlier run skipped, its reference head red: run', not skip, why)
-    api = chain(True)
-    api.runs = {PREV: [Fake.run(1, PREV)]}
-    check('chain: the earlier run skipped, its reference head has no run: run', not decide(api)[0])
-    check('chain: the earlier run really ran (no skip mark), its reference head red: skip', decide(chain(False, mid_skipped=False))[0])
-    loop = chain(True)
-    loop.skipped = {1, 2}
-    check('chain: a skipped run back to the first head, which also skipped: run', not decide(loop)[0], decide(loop))
+    # a run that skipped its legs tested nothing: the search goes on to a head that was tested
+    legs = {n: 'success' for n in BC}
+
+    def skipped_run(old_jobs, old_runs=True, old_code=CODE):
+        old_head = {(OLD, HEAD): {**cmp_([(p, 'modified')])[(PREV, HEAD)]}}
+        return Fake(compares={**cmp_([(p, 'modified')]), **old_head}, files={**al_change(), (OLD, p): old_code.encode()},
+                    runs={PREV: [Fake.run(1, PREV)], **({OLD: [Fake.run(2, OLD)]} if old_runs else {})},
+                    jobs={1: legs, 2: old_jobs}, skipped={1})
+    skip, why = decide(skipped_run(legs))
+    check('skipped run: an older tested head that differs in comments only: skip, and it is the one named', skip and 'runs/2' in why, why)
+    check('skipped run: the older head is red: run', not decide(skipped_run({**legs, 'BC 29.0 / test': 'failure'}))[0])
+    check('skipped run: the older head has no run: run', not decide(skipped_run(legs, old_runs=False))[0])
+    check('skipped run: the older tested head differs in code: run', not decide(skipped_run(legs, old_code=CODE.replace('Foo();', 'Bar();')))[0])
+
+    # many skipped heads in a row: one look at each run, no recursion
+    heads = [c * 40 for c in 'abcdefgk']
+    api = Fake(commits=heads + [HEAD], runs={s: [Fake.run(i, s)] for i, s in enumerate(heads)}, jobs={i: legs for i in range(8)},
+               skipped=set(range(1, 8)), files={**al_change(), (heads[0], p): CODE.encode()},
+               compares={(heads[0], HEAD): cmp_([(p, 'modified')])[(PREV, HEAD)]})
+    calls = []
+    read = api.run_jobs
+    api.run_jobs = lambda run_id: calls.append(run_id) or read(run_id)
+    skip, why = decide(api)
+    check('eight heads, seven skipped: skip by the first, which was tested', skip and 'runs/0' in why, why)
+    check('eight heads: the jobs of each run are read once', sorted(calls) == list(range(8)), calls)
 
     # history
     merge = [{'sha': 'm' * 40, 'parents': [{'sha': PREV}, {'sha': 'z' * 40}]}, {'sha': HEAD, 'parents': [{'sha': 'm' * 40}]}]

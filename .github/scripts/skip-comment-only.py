@@ -25,10 +25,10 @@ are kept, so that changing them is a code change: a comment on a preprocessor li
 and a comment that a script of this repository reads as data (DIRECTIVES below). No leg reads one of them, but the
 tests of the cheap checks run on every head anyway, and a wrong skip would merge an untested change.
 
-The earlier green run may itself have skipped its legs by this rule (its step SKIP_MARK succeeded). Then it counts only when its own
-reference head was tested, up to MAX_CHAIN steps back.
-Master that moved without a merge into the branch is not a reason to run: a pull request is never tested again after master moves
-unless it is pushed with code (the merge train tests the merge).
+A run that itself skipped its legs by this rule (its step SKIP_MARK succeeded) tested nothing and never counts. The search goes on to
+the older heads and compares this head directly with one that was tested.
+Master that moved without a merge into the branch is not a reason to run. The skipped head is then not tested against the newer master,
+like every open pull request that is not pushed after master moves. The scheduled runs of master test the merged result.
 
 --shards JSON is the shard plan of the prepare job. When the legs are skipped, `shards=` is that plan with every leg set
 to [] (bc-leg.yml: a leg without a shard reports success without starting BC). Outputs (--github): skip=true|false, shards.
@@ -51,7 +51,6 @@ FULL_RUN_LABEL = 'full-run'
 BUMP_BRANCH = 'al-runtime-rs-staging'
 WORKFLOW = 'ci.yml'
 MAX_CANDIDATES = 12  # earlier heads looked at, newest first
-MAX_CHAIN = 4  # skipped runs followed back to a run that tested
 SKIP_MARK = 'The BC legs were skipped (comment-only push)'  # step of job prepare in ci.yml, runs only when the step skip skipped
 MAX_FILES = 100  # more differing files than this: run (the API lists at most 300)
 API_FILE_LIMIT = 300
@@ -218,30 +217,14 @@ def bc_jobs_green(jobs, required):
     return True
 
 
-def green_run(api, sha, required, pr, depth=0):
+def green_run(api, sha, required, pr):
     """The newest run of ci.yml for this pull request at `sha` that tested it, or None: every `BC ` job of it is green
-    (bc_jobs_green), and when this step itself skipped its legs (the step SKIP_MARK), the head it relied on was tested too (`tested_by`)."""
+    (bc_jobs_green), and the run did not skip its legs by this script (the step SKIP_MARK)."""
     runs = [r for r in api.workflow_runs(sha) if r.get('event') == 'pull_request' and r.get('head_sha') == sha
             and r.get('head_branch') == pr['head_ref'] and (r.get('head_repository') or {}).get('full_name') == pr['head_repo']]
     for r in sorted(runs, key=lambda r: r.get('created_at', ''), reverse=True):
-        if not bc_jobs_green(api.run_jobs(r['id']), required):
-            continue
-        if api.run_skipped(r['id']) and (depth >= MAX_CHAIN or tested_by(api, sha, required, pr, depth + 1) is None):
-            continue
-        return r
-    return None
-
-
-def tested_by(api, head, required, pr, depth):
-    """(earlier head, run) that really tested `head` through a chain of comment-only pushes, or None. Reads the pull request
-    commits the way _decide does, so a skipped run counts as tested only when its own reference head was."""
-    commits = api.pr_commits(pr['number'])
-    if head not in commits:
-        return None
-    for sha in commits[:commits.index(head)][::-1][:MAX_CANDIDATES]:
-        run = green_run(api, sha, required, pr, depth)
-        if run is not None and only_comments(api, sha, head)[0]:
-            return sha, run
+        if bc_jobs_green(api.run_jobs(r['id']), required) and not api.run_skipped(r['id']):
+            return r
     return None
 
 
