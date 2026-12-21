@@ -166,6 +166,32 @@ with tempfile.TemporaryDirectory() as t:
         expect(False, 'a facts-changes line without a reason is refused')
     except SystemExit:
         pass
+    # a deliberate removal of a broken check: a "removed" line names the base fact absent at head (supervisor, 2026-12-13)
+    Path(head_dir, 'tests/al-language/format-evaluate/zero/TFormat.al').write_text(CU.replace("Assert.AreEqual('0', Format(i)", "// Assert.AreEqual('0', Format(i)"))
+    subprocess.run(['git', '-C', head_dir, 'add', '-A'], check=True)
+    facts.extract(head_dir, head)
+    rm = lambda reason='the check read recycled memory': '\t'.join(['al-language/50100/Format_Zero_Integer', 'eq', "'0'", 'format', '',
+                                                                     'removed', '', '', '', reason]) + '\n'
+    rc, out = run_diff(base, head)
+    expect(rc == 1 and any(l.startswith('LOST FACT  al-language/50100/Format_Zero_Integer ') for l in out), 'an unlisted removal fails: %r' % out)
+    chg.write_text(rm())
+    rc, out = run_diff(base, head, None, str(chg))
+    expect(rc == 0, 'a listed removal passes: %r' % out)
+    chg.write_text(rm(''))
+    try:
+        run_diff(base, head, None, str(chg))
+        expect(False, 'a removed line without a reason is refused')
+    except SystemExit:
+        pass
+    Path(head_dir, 'tests/al-language/format-evaluate/zero/TFormat.al').write_text(CU)
+    subprocess.run(['git', '-C', head_dir, 'add', '-A'], check=True)
+    facts.extract(head_dir, head)
+    chg.write_text(rm())
+    rc, out = run_diff(base, head, None, str(chg))
+    expect(rc == 1 and any(l.startswith('BAD REMOVAL  al-language/50100/Format_Zero_Integer ') for l in out), 'a removed line naming a fact still at head fails: %r' % out)
+    Path(head_dir, 'tests/al-language/format-evaluate/zero/TFormat.al').write_text(CU.replace("AreEqual('0', Format(i)", "AreEqual('1', Format(i)"))
+    subprocess.run(['git', '-C', head_dir, 'add', '-A'], check=True)
+    facts.extract(head_dir, head)
     # the lost-fact report prints the start of the line to add
     rc, out = run_diff(base, head)
     expect(any(l.startswith("facts-changes line: al-language/50100/Format_Zero_Integer\teq\t'0'\tformat\t\t") for l in out), 'template line: %r' % out)

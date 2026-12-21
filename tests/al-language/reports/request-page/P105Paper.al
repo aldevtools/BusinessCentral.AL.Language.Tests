@@ -2,30 +2,8 @@
 // Scope: in-scope
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 29 (27 and 28 by CI)
-// Fixtures used: tables and helper of P105Fix.al; SingleInstance log 72267 is used only by test codeunit 72269; RISKY: PaperSource may not compile on the Cloud target
+// Fixtures used: tables and helper of P105Fix.al; SingleInstance log 72267 is used only by test codeunit 72269; RISKY: PaperSource may not compile on the Cloud target; SH Trace (codeunit 53001)
 // Facts: Report.PaperSource(bin) and PaperSource(bin, page) called inside a report (they only matter for printing: observed is that the report keeps running)
-
-codeunit 72267 "LT P105 PaperLog"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 report 72268 "LT P105 PaperRep"
 {
@@ -65,7 +43,7 @@ report 72268 "LT P105 PaperRep"
 
     var
         Mode: Integer;
-        L: Codeunit "LT P105 PaperLog";
+        L: Codeunit "SH Trace";
 }
 
 codeunit 72269 "LT P105 Paper Tests"
@@ -74,7 +52,7 @@ codeunit 72269 "LT P105 Paper Tests"
     TestPermissions = Disabled;
 
     var
-        L: Codeunit "LT P105 PaperLog";
+        L: Codeunit "SH Trace";
         Helper: Codeunit "LT P105 Helper";
 
     local procedure RunMode(Mode: Integer): Text
@@ -93,6 +71,7 @@ codeunit 72269 "LT P105 Paper Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Observer.Observe('log', RunMode(1));
         Observer.Expect('log', 'pre mode=1;row 1;row 2;row 3;row 4;');
         Observer.Verify();
@@ -103,6 +82,7 @@ codeunit 72269 "LT P105 Paper Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Observer.Observe('log', RunMode(2));
         Observer.Expect('log', 'pre mode=2;row 1;row 2;row 3;row 4;');
         Observer.Verify();
@@ -113,6 +93,7 @@ codeunit 72269 "LT P105 Paper Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Observer.Observe('log', RunMode(3));
         Observer.Expect('log', 'pre mode=3;row 1;row 2;row 3;row 4;');
         Observer.Verify();
@@ -123,6 +104,7 @@ codeunit 72269 "LT P105 Paper Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Observer.Observe('log', RunMode(4));
         Observer.Expect('log', 'pre mode=4;row 1;row 2;row 3;row 4;');
         Observer.Verify();

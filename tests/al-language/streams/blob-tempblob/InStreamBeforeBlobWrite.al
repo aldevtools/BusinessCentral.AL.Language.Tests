@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/instream/instream-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 74826, codeunits 74827 and 74828; System Application codeunit "Temp Blob"
+// Fixtures used: Probe Observer (codeunit 69160); own table 93805, codeunits 74827 and 74828; System Application codeunit "Temp Blob"
 // Probe: does an InStream that was created BEFORE the blob was written see the content written afterwards? Two layers: the System Application
 //        codeunit "Temp Blob" (routes FromFieldRef with a stored and a temporary source row, FromRecord, FromRecordRef, a FromFieldRef of an empty
 //        source, CreateOutStream written after the InStream, an OutStream created before the InStream and written after it, Clear of the codeunit
@@ -8,33 +8,18 @@
 //        an OutStream created first, Modify, another record variable that modifies the row followed by Get or CalcFields, TransferFields, Init).
 //        Each route runs against four states of the earlier reader: blob empty, blob filled and reader unread, reader partly read (2 characters),
 //        reader read to the end. Per cell: what the earlier reader returns, its EOS, what a reader created afterwards returns, the blob length.
-//        When the earlier reader is read past the end of the new content, BC returns bytes of freed memory; those cells are not asserted (the
-//        reader's EOS is). Reported by an outside user as runner issue 10529 (existing reader read empty after Temp Blob.FromFieldRef).
+//        When the earlier reader is read past the end of the new content, BC returns bytes of freed memory or raises a CLR exception
+//        (ArgumentOutOfRangeException), depending on what ran before in the session; the Temp Blob cells do not read that far and
+//        assert the reader's EOS instead. Reported by an outside user as runner issue 10529 (existing reader read empty after Temp Blob.FromFieldRef).
 // Probe: written against a local BC service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 27, 28, 29
-
-table 74826 "LT IB Rec"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Data; Blob) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
 
 codeunit 74827 "LT IB TempBlob"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
-    local procedure Fill(var Rec: Record "LT IB Rec"; RowId: Integer; Txt: Text)
+    local procedure Fill(var Rec: Record "LT Y71 Blob Row"; RowId: Integer; Txt: Text)
     var
         Out: OutStream;
     begin
@@ -48,23 +33,12 @@ codeunit 74827 "LT IB TempBlob"
         end;
     end;
 
-    // Reading past the end of the new content returns bytes of freed memory: report those as 'unspecified'.
-    local procedure Clean(Value: Text): Text
-    var
-        I: Integer;
-    begin
-        for I := 1 to StrLen(Value) do
-            if StrPos('abcdefhlo', Value[I]) = 0 then
-                exit('unspecified');
-        exit(Value);
-    end;
-
     // Mode: 0 blob empty, 1 filled and reader unread, 2 reader partly read, 3 reader read to the end.
     local procedure Cell(var Observer: Codeunit "Probe Observer"; Name: Text; Route: Integer; Mode: Integer)
     var
         TB: Codeunit "Temp Blob";
-        Src: Record "LT IB Rec";
-        TmpSrc: Record "LT IB Rec" temporary;
+        Src: Record "LT Y71 Blob Row";
+        TmpSrc: Record "LT Y71 Blob Row" temporary;
         RecRef: RecordRef;
         FldRef: FieldRef;
         Out: OutStream;
@@ -73,6 +47,8 @@ codeunit 74827 "LT IB TempBlob"
         Fresh: InStream;
         T: Text;
         P: Text;
+        Pos: Integer;
+        Left: Integer;
     begin
         Src.DeleteAll();
         if Route = 6 then
@@ -86,10 +62,12 @@ codeunit 74827 "LT IB TempBlob"
         if Mode = 2 then begin
             InS.ReadText(P, 2);
             Observer.Observe(Name + '.partial', P);
+            Pos := StrLen(P);
         end;
         if Mode = 3 then begin
             InS.ReadText(P);
             Observer.Observe(Name + '.full', P);
+            Pos := StrLen(P);
         end;
         case Route of
             1:
@@ -138,10 +116,17 @@ codeunit 74827 "LT IB TempBlob"
                     TB.FromFieldRef(FldRef);
                 end;
         end;
-        T := 'unset';
-        InS.ReadText(T);
-        if Clean(T) <> 'unspecified' then
+        // The old reader is read only up to the end of the new content. A read past it returns bytes of freed memory or raises a CLR
+        // exception (ArgumentOutOfRangeException in the blob stream), depending on what ran before in the session: not asserted.
+        Left := TB.Length() - Pos;
+        if Left >= 0 then begin
+            T := 'unset';
+            if Left = 0 then
+                InS.ReadText(T)
+            else
+                InS.ReadText(T, Left);
             Observer.Observe(Name + '.old', T);
+        end;
         Observer.Observe(Name + '.eos', Format(InS.EOS));
         TB.CreateInStream(Fresh);
         T := 'unset';
@@ -349,7 +334,6 @@ codeunit 74827 "LT IB TempBlob"
         Observer.Expect('r7-partial.fresh', 'hello');
         Observer.Expect('r7-partial.len', '5');
         Observer.Expect('r7-full.full', 'abcdef');
-        Observer.Expect('r7-full.old', '');
         Observer.Expect('r7-full.eos', 'Yes');
         Observer.Expect('r7-full.fresh', 'hello');
         Observer.Expect('r7-full.len', '5');
@@ -390,7 +374,7 @@ codeunit 74828 "LT IB Field"
     Subtype = Test;
     TestPermissions = Disabled;
 
-    local procedure Fill(var Rec: Record "LT IB Rec"; RowId: Integer; Txt: Text)
+    local procedure Fill(var Rec: Record "LT Y71 Blob Row"; RowId: Integer; Txt: Text)
     var
         Out: OutStream;
     begin
@@ -419,10 +403,10 @@ codeunit 74828 "LT IB Field"
     // 4 as 2 followed by Modify, 5 other variable modifies the row then Rec.Get, 6 as 5 with CalcFields,
     // 7 TransferFields from Other, 8 Init then new OutStream.
     // Mode: 0 blob empty, 1 filled and reader unread, 2 reader partly read, 3 reader read to the end.
-    local procedure Cell(var Rec: Record "LT IB Rec"; var Observer: Codeunit "Probe Observer"; Name: Text; Route: Integer; Mode: Integer)
+    local procedure Cell(var Rec: Record "LT Y71 Blob Row"; var Observer: Codeunit "Probe Observer"; Name: Text; Route: Integer; Mode: Integer)
     var
-        Rec2: Record "LT IB Rec";
-        Other: Record "LT IB Rec";
+        Rec2: Record "LT Y71 Blob Row";
+        Other: Record "LT Y71 Blob Row";
         Out: OutStream;
         Out2: OutStream;
         InS: InStream;
@@ -511,8 +495,8 @@ codeunit 74828 "LT IB Field"
     procedure ReaderBeforeWrite_AssignBlob()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT IB Rec";
-        TRec: Record "LT IB Rec" temporary;
+        Rec: Record "LT Y71 Blob Row";
+        TRec: Record "LT Y71 Blob Row" temporary;
     begin
         Cell(Rec, Observer, 'r1-empty', 1, 0);
         Cell(Rec, Observer, 'r1-unread', 1, 1);
@@ -542,8 +526,8 @@ codeunit 74828 "LT IB Field"
     procedure ReaderBeforeWrite_NewOutStreamAfterReader()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT IB Rec";
-        TRec: Record "LT IB Rec" temporary;
+        Rec: Record "LT Y71 Blob Row";
+        TRec: Record "LT Y71 Blob Row" temporary;
     begin
         Cell(Rec, Observer, 'r2-empty', 2, 0);
         Cell(Rec, Observer, 'r2-unread', 2, 1);
@@ -574,8 +558,8 @@ codeunit 74828 "LT IB Field"
     procedure ReaderBeforeWrite_OutStreamCreatedBeforeReader()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT IB Rec";
-        TRec: Record "LT IB Rec" temporary;
+        Rec: Record "LT Y71 Blob Row";
+        TRec: Record "LT Y71 Blob Row" temporary;
     begin
         Cell(Rec, Observer, 'r3-empty', 3, 0);
         Cell(Rec, Observer, 'r3-unread', 3, 1);
@@ -606,8 +590,8 @@ codeunit 74828 "LT IB Field"
     procedure ReaderBeforeWrite_NewOutStreamThenModify()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT IB Rec";
-        TRec: Record "LT IB Rec" temporary;
+        Rec: Record "LT Y71 Blob Row";
+        TRec: Record "LT Y71 Blob Row" temporary;
     begin
         Cell(Rec, Observer, 'r4-empty', 4, 0);
         Cell(Rec, Observer, 'r4-unread', 4, 1);
@@ -638,8 +622,8 @@ codeunit 74828 "LT IB Field"
     procedure ReaderBeforeWrite_OtherVariableModifyThenGet()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT IB Rec";
-        TRec: Record "LT IB Rec" temporary;
+        Rec: Record "LT Y71 Blob Row";
+        TRec: Record "LT Y71 Blob Row" temporary;
     begin
         Cell(Rec, Observer, 'r5-empty', 5, 0);
         Cell(Rec, Observer, 'r5-unread', 5, 1);
@@ -670,8 +654,8 @@ codeunit 74828 "LT IB Field"
     procedure ReaderBeforeWrite_OtherVariableModifyThenCalcFields()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT IB Rec";
-        TRec: Record "LT IB Rec" temporary;
+        Rec: Record "LT Y71 Blob Row";
+        TRec: Record "LT Y71 Blob Row" temporary;
     begin
         Cell(Rec, Observer, 'r6-empty', 6, 0);
         Cell(Rec, Observer, 'r6-unread', 6, 1);
@@ -701,8 +685,8 @@ codeunit 74828 "LT IB Field"
     procedure ReaderBeforeWrite_TransferFields()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT IB Rec";
-        TRec: Record "LT IB Rec" temporary;
+        Rec: Record "LT Y71 Blob Row";
+        TRec: Record "LT Y71 Blob Row" temporary;
     begin
         Cell(Rec, Observer, 'r7-empty', 7, 0);
         Cell(Rec, Observer, 'r7-unread', 7, 1);
@@ -733,8 +717,8 @@ codeunit 74828 "LT IB Field"
     procedure ReaderBeforeWrite_InitThenNewOutStream()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT IB Rec";
-        TRec: Record "LT IB Rec" temporary;
+        Rec: Record "LT Y71 Blob Row";
+        TRec: Record "LT Y71 Blob Row" temporary;
     begin
         Cell(Rec, Observer, 'r8-empty', 8, 0);
         Cell(Rec, Observer, 'r8-unread', 8, 1);
@@ -765,8 +749,8 @@ codeunit 74828 "LT IB Field"
     procedure ReaderBeforeWrite_TemporaryRecord_AssignBlob()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT IB Rec";
-        TRec: Record "LT IB Rec" temporary;
+        Rec: Record "LT Y71 Blob Row";
+        TRec: Record "LT Y71 Blob Row" temporary;
     begin
         Cell(TRec, Observer, 'r1-empty', 1, 0);
         Cell(TRec, Observer, 'r1-unread', 1, 1);
@@ -796,8 +780,8 @@ codeunit 74828 "LT IB Field"
     procedure ReaderBeforeWrite_TemporaryRecord_NewOutStream()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT IB Rec";
-        TRec: Record "LT IB Rec" temporary;
+        Rec: Record "LT Y71 Blob Row";
+        TRec: Record "LT Y71 Blob Row" temporary;
     begin
         Cell(TRec, Observer, 'r2-empty', 2, 0);
         Cell(TRec, Observer, 'r2-unread', 2, 1);
@@ -828,8 +812,8 @@ codeunit 74828 "LT IB Field"
     procedure ReaderBeforeWrite_TemporaryRecord_OutStreamBeforeReader()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT IB Rec";
-        TRec: Record "LT IB Rec" temporary;
+        Rec: Record "LT Y71 Blob Row";
+        TRec: Record "LT Y71 Blob Row" temporary;
     begin
         Cell(TRec, Observer, 'r3-empty', 3, 0);
         Cell(TRec, Observer, 'r3-unread', 3, 1);

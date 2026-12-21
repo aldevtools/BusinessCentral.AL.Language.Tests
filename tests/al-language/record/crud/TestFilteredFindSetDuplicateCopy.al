@@ -3,12 +3,12 @@
 // BC versions: 27, 28, 29
 // Facts: On BC 27.5, 28.5 and 29.0 the five measured copies save after related writes to the same table in the open transaction.
 // A commit with no later write, or writes only to other rows of the same table, leaves Modify raising DB:RecordChanged.
-// FilteredFindSetAfterWritesToOtherRowsRaises and FilteredFindSetAfterCommitWithoutLaterWriteRaises
-// commit both groups before the scan. Native run 48778769254 on BC 27.5, 28.5 and 29.0 returned
+// Record_FindSet_OtherRowsOnly_RaisesRecordChanged and Record_FindSet_CommitOnly_RaisesRecordChanged
+// commit both groups before the scan. Fork run 48778769254 on BC 27.5.54899.59741, 28.5.54976.59729 and 29.0.54011.55816 returned
 // "Sorry, we just updated this page. Reopen it, and try again." in both cells.
 // The five Base-prefixed cases also require Base Application at runtime and repeat the same histories.
 // Test isolation removes the committed fixture rows.
-// Not measured: Other callback bodies, a used Modify result, RecordRef writes, and other transaction histories.
+// Not measured: Callback counts in the ten boundary tests. Other callback bodies, a used Modify result, RecordRef writes, and other transaction histories.
 // local object: The four-field clustered key lets the scan select a source group while the copied row keeps its slot.
 table 59480 "REC Batch Copy Row"
 {
@@ -92,47 +92,48 @@ codeunit 59482 "REC Filtered Batch Copy Tests"
     TestPermissions = Disabled;
 
     [Test]
-    procedure FilteredFindSetCopiesRowsWrittenInThisTransaction()
-    // CLAIM: All five assigned copies save and invoke both hooks for each target.
+    procedure Record_FindSet_CurrentWrites_Saves()
+    // CLAIM: Five assigned copies save and invoke both hooks with both groups written in this transaction.
     begin
         Initialize();
         CheckCopiesRowsWrittenInThisTransaction();
     end;
 
     [Test]
-    procedure FilteredFindSetCopiesAnotherTargetBatchAfterFirstSave()
-    // CLAIM: All five assigned copies save and invoke both hooks for each target.
+    procedure Record_FindSet_SecondTargetBatch_Saves()
+    // CLAIM: Five assigned copies save and invoke both hooks in a second target batch after the first save.
     begin
         Initialize();
         CheckCopiesAnotherTargetBatchAfterFirstSave();
     end;
 
     [Test]
-    procedure FilteredFindSetCopiesWithinSameHeaderKindAfterThirdBatch()
-    // CLAIM: All five assigned copies save and invoke both hooks for each target.
+    procedure Record_FindSet_SharedPrefixThirdBatch_Saves()
+    // CLAIM: Five assigned copies save and invoke both hooks within one header kind after a third batch.
     begin
         Initialize();
         CheckCopiesWithinSameHeaderKindAfterThirdBatch();
     end;
 
     [Test]
-    procedure FilteredFindSetCopiesTwoHeaderPairsInOneTransaction()
-    // CLAIM: All five assigned copies save and invoke both hooks for each target.
+    procedure Record_FindSet_TwoHeaderPairs_Saves()
+    // CLAIM: Five assigned copies save and invoke both hooks across two header pairs in one transaction.
     begin
         Initialize();
         CheckCopiesTwoHeaderPairsInOneTransaction();
     end;
 
     [Test]
-    procedure FilteredFindSetCopiesAfterTwoCompletedHeaderPairs()
-    // CLAIM: All five assigned copies save and invoke both hooks for each target.
+    procedure Record_FindSet_AfterTwoPairs_Saves()
+    // CLAIM: Five assigned copies save and invoke both hooks after two completed header pairs.
     begin
         Initialize();
         CheckCopiesAfterTwoCompletedHeaderPairs();
     end;
 
     [Test]
-    procedure FilteredFindSetAfterWritesToOtherRowsRaises()
+    procedure Record_FindSet_OtherRowsOnly_RaisesRecordChanged()
+    // CLAIM: With writes only to other rows, Modify raises DB:RecordChanged and the target quantity remains 201.
     var
         Target: Record "REC Batch Copy Row";
     begin
@@ -153,7 +154,8 @@ codeunit 59482 "REC Filtered Batch Copy Tests"
     end;
 
     [Test]
-    procedure FilteredFindSetAfterCommitWithoutLaterWriteRaises()
+    procedure Record_FindSet_CommitOnly_RaisesRecordChanged()
+    // CLAIM: With no write after Commit, Modify raises DB:RecordChanged and the target quantity remains 201.
     var
         Target: Record "REC Batch Copy Row";
     begin
@@ -173,7 +175,7 @@ codeunit 59482 "REC Filtered Batch Copy Tests"
     end;
 
     [Test]
-    procedure FilteredFindSetOtherSeededSlotsSaves()
+    procedure Record_FindSet_OtherSlots_Saves()
     // CLAIM: Only slots six to ten were written under the target prefix after committing the original targets. The duplicate save stores the source quantity.
     var
         Source: Record "REC Batch Copy Row";
@@ -188,7 +190,7 @@ codeunit 59482 "REC Filtered Batch Copy Tests"
     end;
 
     [Test]
-    procedure FilteredFindSetRestartAfterTwoSavesSaves()
+    procedure Record_FindSet_RestartAfterTwo_Saves()
     // CLAIM: A new scan starts at the first source after saving the first two targets. The duplicate save stores the source quantity.
     var
         Source: Record "REC Batch Copy Row";
@@ -208,7 +210,7 @@ codeunit 59482 "REC Filtered Batch Copy Tests"
     end;
 
     [Test]
-    procedure FilteredFindSetRepeatedFirstTargetSaves()
+    procedure Record_FindSet_RepeatedTarget_Saves()
     // CLAIM: The first target is copied twice without advancing the scan. The duplicate save stores the source quantity.
     var
         Source: Record "REC Batch Copy Row";
@@ -222,7 +224,7 @@ codeunit 59482 "REC Filtered Batch Copy Tests"
     end;
 
     [Test]
-    procedure FilteredFindSetOtherTableInsertSaves()
+    procedure Record_FindSet_OtherTableInsert_Saves()
     // CLAIM: Another table receives an insert before the scan. The duplicate save stores the source quantity.
     var
         Source: Record "REC Batch Copy Row";
@@ -238,7 +240,7 @@ codeunit 59482 "REC Filtered Batch Copy Tests"
     end;
 
     [Test]
-    procedure FilteredFindSetPartialSourceSaves()
+    procedure Record_FindSet_PartialLoad_Saves()
     // CLAIM: The source explicitly loads only the quantity besides the key. The duplicate save stores the source quantity.
     var
         Source: Record "REC Batch Copy Row";
@@ -252,7 +254,7 @@ codeunit 59482 "REC Filtered Batch Copy Tests"
     end;
 
     [Test]
-    procedure FilteredFindSetReadCommittedSaves()
+    procedure Record_FindSet_ReadCommitted_Saves()
     // CLAIM: The source reads at ReadCommitted isolation. The duplicate save stores the source quantity.
     var
         Source: Record "REC Batch Copy Row";
@@ -266,7 +268,7 @@ codeunit 59482 "REC Filtered Batch Copy Tests"
     end;
 
     [Test]
-    procedure FilteredFindSetFourSourcesSaves()
+    procedure Record_FindSet_FourSources_Saves()
     // CLAIM: The source group has four rows. The duplicate save stores the source quantity.
     var
         Source: Record "REC Batch Copy Row";
@@ -279,7 +281,7 @@ codeunit 59482 "REC Filtered Batch Copy Tests"
     end;
 
     [Test]
-    procedure FilteredFindSetSixSourcesSaves()
+    procedure Record_FindSet_SixSources_Saves()
     // CLAIM: The source group has six rows. The duplicate save stores the source quantity.
     var
         Source: Record "REC Batch Copy Row";
@@ -292,7 +294,7 @@ codeunit 59482 "REC Filtered Batch Copy Tests"
     end;
 
     [Test]
-    procedure FilteredFindSetChangedSlotSaves()
+    procedure Record_FindSet_ChangedSlot_Saves()
     // CLAIM: The first source is copied to the second target slot. The duplicate save stores the source quantity.
     var
         Source: Record "REC Batch Copy Row";
@@ -305,7 +307,7 @@ codeunit 59482 "REC Filtered Batch Copy Tests"
     end;
 
     [Test]
-    procedure FilteredFindSetFourthFilterSaves()
+    procedure Record_FindSet_FourthFilter_Saves()
     // CLAIM: A fourth filter selects the same five slots. The duplicate save stores the source quantity.
     var
         Source: Record "REC Batch Copy Row";
@@ -321,7 +323,7 @@ codeunit 59482 "REC Filtered Batch Copy Tests"
     // Standalone builds with only System symbols define SYSTEM_ONLY. The corpus runs all five Base cases.
 #if not SYSTEM_ONLY
     [Test]
-    procedure BaseFilteredFindSetCopiesRowsWrittenInThisTransaction()
+    procedure BaseRecord_FindSet_CurrentWrites_Saves()
     // CLAIM: With Base Application loaded, all five assigned copies save and invoke both hooks.
     begin
         Initialize();
@@ -330,7 +332,7 @@ codeunit 59482 "REC Filtered Batch Copy Tests"
     end;
 
     [Test]
-    procedure BaseFilteredFindSetCopiesAnotherTargetBatchAfterFirstSave()
+    procedure BaseRecord_FindSet_SecondTargetBatch_Saves()
     // CLAIM: With Base Application loaded, all five assigned copies save and invoke both hooks.
     begin
         Initialize();
@@ -339,7 +341,7 @@ codeunit 59482 "REC Filtered Batch Copy Tests"
     end;
 
     [Test]
-    procedure BaseFilteredFindSetCopiesWithinSameHeaderKindAfterThirdBatch()
+    procedure BaseRecord_FindSet_SharedPrefixThirdBatch_Saves()
     // CLAIM: With Base Application loaded, all five assigned copies save and invoke both hooks.
     begin
         Initialize();
@@ -348,7 +350,7 @@ codeunit 59482 "REC Filtered Batch Copy Tests"
     end;
 
     [Test]
-    procedure BaseFilteredFindSetCopiesTwoHeaderPairsInOneTransaction()
+    procedure BaseRecord_FindSet_TwoHeaderPairs_Saves()
     // CLAIM: With Base Application loaded, all five assigned copies save and invoke both hooks.
     begin
         Initialize();
@@ -357,7 +359,7 @@ codeunit 59482 "REC Filtered Batch Copy Tests"
     end;
 
     [Test]
-    procedure BaseFilteredFindSetCopiesAfterTwoCompletedHeaderPairs()
+    procedure BaseRecord_FindSet_AfterTwoPairs_Saves()
     // CLAIM: With Base Application loaded, all five assigned copies save and invoke both hooks.
     begin
         Initialize();

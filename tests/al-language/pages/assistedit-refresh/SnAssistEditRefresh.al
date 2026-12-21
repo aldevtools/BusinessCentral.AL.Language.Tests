@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-assistedit-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained table 89272, pages 89273 and 89274, log codeunit 89275, test codeunit 89276
+// Fixtures used: Probe Observer (codeunit 69160); self-contained table 89272, pages 89273 and 89274, log codeunit 89275, test codeunit 89276; SH Trace (codeunit 53001)
 // Probe: writer SN (2026-10-25), runtime hand-off refuse-errors "AssistEdit on a List page: does OnAfterGetRecord run again". P82Lookups.al
 //   pins OnAssistEdit;OnAfterGetRecord(L1) on a Card page for a page-variable control; P129CallstackPageControls.al shows no OnAfterGetRecord
 //   after AssistEdit on a List page for a field control (but logs OnAfterGetRecord only for Id 1). Here the same table, the same trigger
@@ -18,30 +18,6 @@ table 89272 "LT SN AE Row"
     }
 
     keys { key(PK; Code) { Clustered = true; } }
-}
-
-codeunit 89275 "LT SN AE Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        if Entries <> '' then
-            Entries += ';';
-        Entries += Entry;
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 page 89273 "LT SN AE Card"
@@ -88,7 +64,7 @@ page 89273 "LT SN AE Card"
     }
 
     var
-        Log: Codeunit "LT SN AE Log";
+        Log: Codeunit "SH Trace";
         VarText: Text;
 
     trigger OnAfterGetRecord()
@@ -146,7 +122,7 @@ page 89274 "LT SN AE List"
     }
 
     var
-        Log: Codeunit "LT SN AE Log";
+        Log: Codeunit "SH Trace";
         VarText: Text;
 
     trigger OnAfterGetRecord()
@@ -166,7 +142,7 @@ codeunit 89276 "LT SN AE Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT SN AE Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed()
     var
@@ -188,6 +164,8 @@ codeunit 89276 "LT SN AE Tests"
         Observer: Codeunit "Probe Observer";
         Pg: TestPage "LT SN AE Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Pg.OpenEdit();
         Pg.GoToKey('B');
@@ -216,6 +194,8 @@ codeunit 89276 "LT SN AE Tests"
         Observer: Codeunit "Probe Observer";
         Pg: TestPage "LT SN AE List";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Pg.OpenEdit();
         Pg.GoToKey('B');
@@ -244,6 +224,8 @@ codeunit 89276 "LT SN AE Tests"
         Observer: Codeunit "Probe Observer";
         Pg: TestPage "LT SN AE List";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Pg.OpenView();
         Pg.First();
