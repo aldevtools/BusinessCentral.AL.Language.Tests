@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-events-in-al (IncludeSender)
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onqueryclosepage-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); table 64730 "PGA HA Doc" (PGAHAHolder.Codeunit.al); own objects "PGA HD *" (80540-80599)
+// Fixtures used: Probe Observer (codeunit 69160); table 64730 "PGA HA Doc" (PGAHAHolder.Codeunit.al); own objects "PGA HD *" (80630-80655)
 // Probe (values from the CI runs on BC 27.5, 28.5 and 29.0). Area: a page left open at the end of a test, reached from a later test.
 //   Follows PGAHAHolder.Codeunit.al F01-F16 (al-runner issue 6924). There the held host is a Card with a CardPart. Here the held host
 //   is a DOCUMENT page (or a List page) that gets its factbox part and a procedure through a PAGE EXTENSION, and the same shape on the
@@ -21,7 +21,7 @@
 // local object: the page triggers, the page extension and the SingleInstance holder are what the probe checks
 // BC versions: 27, 28, 29
 
-page 80540 "PGA HD Card Fact"
+page 80630 "PGA HD Card Fact"
 {
     PageType = CardPart;
     SourceTable = "PGA HA Doc";
@@ -76,7 +76,7 @@ page 80540 "PGA HD Card Fact"
     end;
 }
 
-page 80541 "PGA HD List Fact"
+page 80631 "PGA HD List Fact"
 {
     PageType = ListPart;
     SourceTable = "PGA HA Doc";
@@ -134,7 +134,7 @@ page 80541 "PGA HD List Fact"
     end;
 }
 
-page 80542 "PGA HD PH Fact"
+page 80632 "PGA HD PH Fact"
 {
     PageType = CardPart;
     SourceTable = "Purchase Header";
@@ -189,7 +189,7 @@ page 80542 "PGA HD PH Fact"
     end;
 }
 
-page 80543 "PGA HD SH Fact"
+page 80633 "PGA HD SH Fact"
 {
     PageType = CardPart;
     SourceTable = "Sales Header";
@@ -244,7 +244,7 @@ page 80543 "PGA HD SH Fact"
     end;
 }
 
-page 80544 "PGA HD Doc QC"
+page 80634 "PGA HD Doc QC"
 {
     PageType = Document;
     SourceTable = "PGA HA Doc";
@@ -309,7 +309,7 @@ page 80544 "PGA HD Doc QC"
     end;
 }
 
-pageextension 80545 "PGA HD Doc QC Ext" extends "PGA HD Doc QC"
+pageextension 80635 "PGA HD Doc QC Ext" extends "PGA HD Doc QC"
 {
     layout
     {
@@ -333,7 +333,7 @@ pageextension 80545 "PGA HD Doc QC Ext" extends "PGA HD Doc QC"
         Subs: Codeunit "PGA HD Subs";
 }
 
-page 80546 "PGA HD Doc QC Only"
+page 80636 "PGA HD Doc QC Only"
 {
     PageType = Document;
     SourceTable = "PGA HA Doc";
@@ -393,7 +393,7 @@ page 80546 "PGA HD Doc QC Only"
     end;
 }
 
-pageextension 80547 "PGA HD Doc QC Only Ext" extends "PGA HD Doc QC Only"
+pageextension 80637 "PGA HD Doc QC Only Ext" extends "PGA HD Doc QC Only"
 {
     layout
     {
@@ -417,7 +417,7 @@ pageextension 80547 "PGA HD Doc QC Only Ext" extends "PGA HD Doc QC Only"
         Subs: Codeunit "PGA HD Subs";
 }
 
-page 80548 "PGA HD Doc Close Only"
+page 80638 "PGA HD Doc Close Only"
 {
     PageType = Document;
     SourceTable = "PGA HA Doc";
@@ -476,7 +476,7 @@ page 80548 "PGA HD Doc Close Only"
     end;
 }
 
-pageextension 80549 "PGA HD Doc Close Only Ext" extends "PGA HD Doc Close Only"
+pageextension 80639 "PGA HD Doc Close Only Ext" extends "PGA HD Doc Close Only"
 {
     layout
     {
@@ -500,7 +500,7 @@ pageextension 80549 "PGA HD Doc Close Only Ext" extends "PGA HD Doc Close Only"
         Subs: Codeunit "PGA HD Subs";
 }
 
-page 80550 "PGA HD Doc Plain"
+page 80640 "PGA HD Doc Plain"
 {
     PageType = Document;
     SourceTable = "PGA HA Doc";
@@ -554,7 +554,7 @@ page 80550 "PGA HD Doc Plain"
     end;
 }
 
-pageextension 80551 "PGA HD Doc Plain Ext" extends "PGA HD Doc Plain"
+pageextension 80641 "PGA HD Doc Plain Ext" extends "PGA HD Doc Plain"
 {
     layout
     {
@@ -578,7 +578,7 @@ pageextension 80551 "PGA HD Doc Plain Ext" extends "PGA HD Doc Plain"
         Subs: Codeunit "PGA HD Subs";
 }
 
-page 80552 "PGA HD Doc QC L"
+page 80642 "PGA HD Doc QC L"
 {
     PageType = Document;
     SourceTable = "PGA HA Doc";
@@ -643,7 +643,7 @@ page 80552 "PGA HD Doc QC L"
     end;
 }
 
-pageextension 80553 "PGA HD Doc QC L Ext" extends "PGA HD Doc QC L"
+pageextension 80643 "PGA HD Doc QC L Ext" extends "PGA HD Doc QC L"
 {
     layout
     {
@@ -667,7 +667,7 @@ pageextension 80553 "PGA HD Doc QC L Ext" extends "PGA HD Doc QC L"
         Subs: Codeunit "PGA HD Subs";
 }
 
-page 80554 "PGA HD Doc Plain L"
+page 80644 "PGA HD Doc Plain L"
 {
     PageType = Document;
     SourceTable = "PGA HA Doc";
@@ -721,7 +721,7 @@ page 80554 "PGA HD Doc Plain L"
     end;
 }
 
-pageextension 80555 "PGA HD Doc Plain L Ext" extends "PGA HD Doc Plain L"
+pageextension 80645 "PGA HD Doc Plain L Ext" extends "PGA HD Doc Plain L"
 {
     layout
     {
@@ -745,7 +745,7 @@ pageextension 80555 "PGA HD Doc Plain L Ext" extends "PGA HD Doc Plain L"
         Subs: Codeunit "PGA HD Subs";
 }
 
-page 80556 "PGA HD List QC"
+page 80646 "PGA HD List QC"
 {
     PageType = List;
     SourceTable = "PGA HA Doc";
@@ -810,7 +810,7 @@ page 80556 "PGA HD List QC"
     end;
 }
 
-pageextension 80557 "PGA HD List QC Ext" extends "PGA HD List QC"
+pageextension 80647 "PGA HD List QC Ext" extends "PGA HD List QC"
 {
     layout
     {
@@ -834,7 +834,7 @@ pageextension 80557 "PGA HD List QC Ext" extends "PGA HD List QC"
         Subs: Codeunit "PGA HD Subs";
 }
 
-page 80558 "PGA HD Other Card"
+page 80648 "PGA HD Other Card"
 {
     PageType = Document;
     SourceTable = "PGA HA Doc";
@@ -882,7 +882,7 @@ page 80558 "PGA HD Other Card"
     end;
 }
 
-page 80559 "PGA HD Other List"
+page 80649 "PGA HD Other List"
 {
     PageType = Document;
     SourceTable = "PGA HA Doc";
@@ -930,7 +930,7 @@ page 80559 "PGA HD Other List"
     end;
 }
 
-pageextension 80560 "PGA HD Purchase Invoice Ext" extends "Purchase Invoice"
+pageextension 80650 "PGA HD Purchase Invoice Ext" extends "Purchase Invoice"
 {
     layout
     {
@@ -954,7 +954,7 @@ pageextension 80560 "PGA HD Purchase Invoice Ext" extends "Purchase Invoice"
         Subs: Codeunit "PGA HD Subs";
 }
 
-pageextension 80561 "PGA HD Purchase Order Ext" extends "Purchase Order"
+pageextension 80651 "PGA HD Purchase Order Ext" extends "Purchase Order"
 {
     layout
     {
@@ -969,7 +969,7 @@ pageextension 80561 "PGA HD Purchase Order Ext" extends "Purchase Order"
     }
 }
 
-pageextension 80562 "PGA HD Sales Invoice Ext" extends "Sales Invoice"
+pageextension 80652 "PGA HD Sales Invoice Ext" extends "Sales Invoice"
 {
     layout
     {
@@ -993,7 +993,7 @@ pageextension 80562 "PGA HD Sales Invoice Ext" extends "Sales Invoice"
         Subs: Codeunit "PGA HD Subs";
 }
 
-pageextension 80563 "PGA HD Sales Order Ext" extends "Sales Order"
+pageextension 80653 "PGA HD Sales Order Ext" extends "Sales Order"
 {
     layout
     {
@@ -1008,7 +1008,7 @@ pageextension 80563 "PGA HD Sales Order Ext" extends "Sales Order"
     }
 }
 
-codeunit 80564 "PGA HD Subs"
+codeunit 80654 "PGA HD Subs"
 {
     SingleInstance = true;
 
@@ -1457,7 +1457,7 @@ codeunit 80564 "PGA HD Subs"
     end;
 }
 
-codeunit 80565 "PGA HD Held Document Host"
+codeunit 80655 "PGA HD Held Document Host"
 {
     Subtype = Test;
     TestPermissions = Disabled;
