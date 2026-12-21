@@ -6,7 +6,8 @@
 // explicit page id. This file measures the neighbors: a temporary record, a field argument, a Variant that holds a RecordRef or a
 // Record (with and without a row, database and temporary), a Variant that holds nothing, the page types Card, Worksheet and List with
 // Editable = true, a List page WITH a SourceTable, and page id 0 resolved from the LookupPageId of the record's table.
-// Each cell is run as Page.RunModal with the result used (Act := ...), as a statement and in an if, and as Page.Run.
+// The four call forms (RunModal with the result used, as a statement and in an if, and Page.Run) fail the same everywhere, so the Record
+// variable carries all four forms and every other carrier one (RunModal with the result used). Cells that open a page and page id 0 keep all forms.
 // Cells in this file: page id 0, the page is taken from the LookupPageId of the record's table. Tables whose LookupPageId is a List
 // without SourceTable (Editable = false and unset): a database Record, a temporary Record, a field argument and a Variant holding a
 // RecordRef or a Record all fail with TableIdMismatch, in every call form.
@@ -39,7 +40,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
         asserterror Act := Page.RunModal(0, Rec);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -52,7 +56,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
         asserterror Page.RunModal(0, Rec);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -68,7 +75,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
             Lines += 'if false;';
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -81,7 +91,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
         asserterror Page.Run(0, Rec);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -95,7 +108,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
         asserterror Act := Page.RunModal(0, Tmp);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -108,7 +124,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
         asserterror Page.RunModal(0, Tmp);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -124,7 +143,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
             Lines += 'if false;';
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -137,7 +159,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
         asserterror Page.Run(0, Tmp);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -151,7 +176,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
         asserterror Act := Page.RunModal(0, Rec, Rec.Id);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -164,7 +192,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
         asserterror Page.RunModal(0, Rec, Rec.Id);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -180,7 +211,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
             Lines += 'if false;';
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -193,7 +227,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
         asserterror Page.Run(0, Rec, Rec.Id);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -210,7 +247,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
         asserterror Act := Page.RunModal(0, V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -226,7 +266,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
         asserterror Page.RunModal(0, V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -245,7 +288,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
             Lines += 'if false;';
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -261,7 +307,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
         asserterror Page.Run(0, V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -277,7 +326,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
         asserterror Act := Page.RunModal(0, V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -292,7 +344,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
         asserterror Page.RunModal(0, V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -310,7 +365,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
             Lines += 'if false;';
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -325,7 +383,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
         asserterror Page.Run(0, V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -339,7 +400,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
         asserterror Act := Page.RunModal(0, Rec);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -352,7 +416,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
         asserterror Page.RunModal(0, Rec);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -368,7 +435,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
             Lines += 'if false;';
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -381,7 +451,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
         asserterror Page.Run(0, Rec);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -395,7 +468,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
         asserterror Act := Page.RunModal(0, Tmp);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -408,7 +484,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
         asserterror Page.RunModal(0, Tmp);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -424,7 +503,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
             Lines += 'if false;';
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -437,7 +519,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
         asserterror Page.Run(0, Tmp);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -451,7 +536,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
         asserterror Act := Page.RunModal(0, Rec, Rec.Id);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -464,7 +552,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
         asserterror Page.RunModal(0, Rec, Rec.Id);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -480,7 +571,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
             Lines += 'if false;';
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -493,7 +587,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
         asserterror Page.Run(0, Rec, Rec.Id);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -510,7 +607,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
         asserterror Act := Page.RunModal(0, V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -526,7 +626,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
         asserterror Page.RunModal(0, V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -545,7 +648,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
             Lines += 'if false;';
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -561,7 +667,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
         asserterror Page.Run(0, V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -577,7 +686,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
         asserterror Act := Page.RunModal(0, V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -592,7 +704,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
         asserterror Page.RunModal(0, V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -610,7 +725,10 @@ codeunit 92673 "LT PRR Id0 Lookup"
             Lines += 'if false;';
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -625,6 +743,9 @@ codeunit 92673 "LT PRR Id0 Lookup"
         asserterror Page.Run(0, V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 }

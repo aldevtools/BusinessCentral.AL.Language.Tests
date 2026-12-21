@@ -6,7 +6,8 @@
 // explicit page id. This file measures the neighbors: a temporary record, a field argument, a Variant that holds a RecordRef or a
 // Record (with and without a row, database and temporary), a Variant that holds nothing, the page types Card, Worksheet and List with
 // Editable = true, a List page WITH a SourceTable, and page id 0 resolved from the LookupPageId of the record's table.
-// Each cell is run as Page.RunModal with the result used (Act := ...), as a statement and in an if, and as Page.Run.
+// The four call forms (RunModal with the result used, as a statement and in an if, and Page.Run) fail the same everywhere, so the Record
+// variable carries all four forms and every other carrier one (RunModal with the result used). Cells that open a page and page id 0 keep all forms.
 // Cells in this file: explicit page id on a List with Editable = true, a Card and a Worksheet (all without SourceTable) handed a
 // Record variable or a Variant holding a Record of a table; and on a List page WITH SourceTable "LT PRR Source": a record of another
 // table fails with TableIdMismatch (Record variable, Variant holding a Record, Variant holding a RecordRef), a record of the page's own
@@ -52,7 +53,10 @@ codeunit 92672 "LT PRR Explicit Other"
         asserterror Act := Page.RunModal(Page::"LT PRR List True", Rec);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -65,7 +69,10 @@ codeunit 92672 "LT PRR Explicit Other"
         asserterror Page.RunModal(Page::"LT PRR List True", Rec);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -81,7 +88,10 @@ codeunit 92672 "LT PRR Explicit Other"
             Lines += 'if false;';
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -94,7 +104,10 @@ codeunit 92672 "LT PRR Explicit Other"
         asserterror Page.Run(Page::"LT PRR List True", Rec);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -110,55 +123,10 @@ codeunit 92672 "LT PRR Explicit Other"
         asserterror Act := Page.RunModal(Page::"LT PRR List True", V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure True_VariantRecord_RunModalStatement_TableIdMismatch()
-    var
-        Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Row";
-        V: Variant;
-    begin
-        Initialize();
-        V := Rec;
-        asserterror Page.RunModal(Page::"LT PRR List True", V);
-        Observer.ObserveError('error');
-        Observer.Observe('lines', Lines);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure True_VariantRecord_RunModalInIf_TableIdMismatch()
-    var
-        Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Row";
-        V: Variant;
-    begin
-        Initialize();
-        V := Rec;
-        asserterror if Page.RunModal(Page::"LT PRR List True", V) = Action::LookupOK then
-            Lines += 'if true;'
-        else
-            Lines += 'if false;';
-        Observer.ObserveError('error');
-        Observer.Observe('lines', Lines);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure True_VariantRecord_Run_TableIdMismatch()
-    var
-        Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Row";
-        V: Variant;
-    begin
-        Initialize();
-        V := Rec;
-        asserterror Page.Run(Page::"LT PRR List True", V);
-        Observer.ObserveError('error');
-        Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -172,7 +140,10 @@ codeunit 92672 "LT PRR Explicit Other"
         asserterror Act := Page.RunModal(Page::"LT PRR Card", Rec);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -185,7 +156,10 @@ codeunit 92672 "LT PRR Explicit Other"
         asserterror Page.RunModal(Page::"LT PRR Card", Rec);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -201,7 +175,10 @@ codeunit 92672 "LT PRR Explicit Other"
             Lines += 'if false;';
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -214,7 +191,10 @@ codeunit 92672 "LT PRR Explicit Other"
         asserterror Page.Run(Page::"LT PRR Card", Rec);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -230,55 +210,10 @@ codeunit 92672 "LT PRR Explicit Other"
         asserterror Act := Page.RunModal(Page::"LT PRR Card", V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Card_VariantRecord_RunModalStatement_TableIdMismatch()
-    var
-        Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Row";
-        V: Variant;
-    begin
-        Initialize();
-        V := Rec;
-        asserterror Page.RunModal(Page::"LT PRR Card", V);
-        Observer.ObserveError('error');
-        Observer.Observe('lines', Lines);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Card_VariantRecord_RunModalInIf_TableIdMismatch()
-    var
-        Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Row";
-        V: Variant;
-    begin
-        Initialize();
-        V := Rec;
-        asserterror if Page.RunModal(Page::"LT PRR Card", V) = Action::LookupOK then
-            Lines += 'if true;'
-        else
-            Lines += 'if false;';
-        Observer.ObserveError('error');
-        Observer.Observe('lines', Lines);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Card_VariantRecord_Run_TableIdMismatch()
-    var
-        Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Row";
-        V: Variant;
-    begin
-        Initialize();
-        V := Rec;
-        asserterror Page.Run(Page::"LT PRR Card", V);
-        Observer.ObserveError('error');
-        Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -292,7 +227,10 @@ codeunit 92672 "LT PRR Explicit Other"
         asserterror Act := Page.RunModal(Page::"LT PRR Worksheet", Rec);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -305,7 +243,10 @@ codeunit 92672 "LT PRR Explicit Other"
         asserterror Page.RunModal(Page::"LT PRR Worksheet", Rec);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -321,7 +262,10 @@ codeunit 92672 "LT PRR Explicit Other"
             Lines += 'if false;';
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -334,7 +278,10 @@ codeunit 92672 "LT PRR Explicit Other"
         asserterror Page.Run(Page::"LT PRR Worksheet", Rec);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -350,55 +297,10 @@ codeunit 92672 "LT PRR Explicit Other"
         asserterror Act := Page.RunModal(Page::"LT PRR Worksheet", V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Worksheet_VariantRecord_RunModalStatement_TableIdMismatch()
-    var
-        Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Row";
-        V: Variant;
-    begin
-        Initialize();
-        V := Rec;
-        asserterror Page.RunModal(Page::"LT PRR Worksheet", V);
-        Observer.ObserveError('error');
-        Observer.Observe('lines', Lines);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Worksheet_VariantRecord_RunModalInIf_TableIdMismatch()
-    var
-        Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Row";
-        V: Variant;
-    begin
-        Initialize();
-        V := Rec;
-        asserterror if Page.RunModal(Page::"LT PRR Worksheet", V) = Action::LookupOK then
-            Lines += 'if true;'
-        else
-            Lines += 'if false;';
-        Observer.ObserveError('error');
-        Observer.Observe('lines', Lines);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Worksheet_VariantRecord_Run_TableIdMismatch()
-    var
-        Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Row";
-        V: Variant;
-    begin
-        Initialize();
-        V := Rec;
-        asserterror Page.Run(Page::"LT PRR Worksheet", V);
-        Observer.ObserveError('error');
-        Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -412,7 +314,10 @@ codeunit 92672 "LT PRR Explicit Other"
         asserterror Act := Page.RunModal(Page::"LT PRR List Src", Rec);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -425,7 +330,10 @@ codeunit 92672 "LT PRR Explicit Other"
         asserterror Page.RunModal(Page::"LT PRR List Src", Rec);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -441,7 +349,10 @@ codeunit 92672 "LT PRR Explicit Other"
             Lines += 'if false;';
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -454,7 +365,10 @@ codeunit 92672 "LT PRR Explicit Other"
         asserterror Page.Run(Page::"LT PRR List Src", Rec);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -470,55 +384,10 @@ codeunit 92672 "LT PRR Explicit Other"
         asserterror Act := Page.RunModal(Page::"LT PRR List Src", V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Src_VariantRecord_RunModalStatement_TableIdMismatch()
-    var
-        Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Row";
-        V: Variant;
-    begin
-        Initialize();
-        V := Rec;
-        asserterror Page.RunModal(Page::"LT PRR List Src", V);
-        Observer.ObserveError('error');
-        Observer.Observe('lines', Lines);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Src_VariantRecord_RunModalInIf_TableIdMismatch()
-    var
-        Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Row";
-        V: Variant;
-    begin
-        Initialize();
-        V := Rec;
-        asserterror if Page.RunModal(Page::"LT PRR List Src", V) = Action::LookupOK then
-            Lines += 'if true;'
-        else
-            Lines += 'if false;';
-        Observer.ObserveError('error');
-        Observer.Observe('lines', Lines);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Src_VariantRecord_Run_TableIdMismatch()
-    var
-        Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Row";
-        V: Variant;
-    begin
-        Initialize();
-        V := Rec;
-        asserterror Page.Run(Page::"LT PRR List Src", V);
-        Observer.ObserveError('error');
-        Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -535,58 +404,10 @@ codeunit 92672 "LT PRR Explicit Other"
         asserterror Act := Page.RunModal(Page::"LT PRR List Src", V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Src_VariantRecordRef_RunModalStatement_TableIdMismatch()
-    var
-        Observer: Codeunit "Probe Observer";
-        RRef: RecordRef;
-        V: Variant;
-    begin
-        Initialize();
-        RRef.Open(Database::"LT PRR Row");
-        V := RRef;
-        asserterror Page.RunModal(Page::"LT PRR List Src", V);
-        Observer.ObserveError('error');
-        Observer.Observe('lines', Lines);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Src_VariantRecordRef_RunModalInIf_TableIdMismatch()
-    var
-        Observer: Codeunit "Probe Observer";
-        RRef: RecordRef;
-        V: Variant;
-    begin
-        Initialize();
-        RRef.Open(Database::"LT PRR Row");
-        V := RRef;
-        asserterror if Page.RunModal(Page::"LT PRR List Src", V) = Action::LookupOK then
-            Lines += 'if true;'
-        else
-            Lines += 'if false;';
-        Observer.ObserveError('error');
-        Observer.Observe('lines', Lines);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Src_VariantRecordRef_Run_TableIdMismatch()
-    var
-        Observer: Codeunit "Probe Observer";
-        RRef: RecordRef;
-        V: Variant;
-    begin
-        Initialize();
-        RRef.Open(Database::"LT PRR Row");
-        V := RRef;
-        asserterror Page.Run(Page::"LT PRR List Src", V);
-        Observer.ObserveError('error');
-        Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -600,49 +421,10 @@ codeunit 92672 "LT PRR Explicit Other"
         asserterror Act := Page.RunModal(Page::"LT PRR List Src", V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Src_VariantEmpty_RunModalStatement_VariantNotInitialized()
-    var
-        Observer: Codeunit "Probe Observer";
-        V: Variant;
-    begin
-        Initialize();
-        asserterror Page.RunModal(Page::"LT PRR List Src", V);
-        Observer.ObserveError('error');
-        Observer.Observe('lines', Lines);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Src_VariantEmpty_RunModalInIf_VariantNotInitialized()
-    var
-        Observer: Codeunit "Probe Observer";
-        V: Variant;
-    begin
-        Initialize();
-        asserterror if Page.RunModal(Page::"LT PRR List Src", V) = Action::LookupOK then
-            Lines += 'if true;'
-        else
-            Lines += 'if false;';
-        Observer.ObserveError('error');
-        Observer.Observe('lines', Lines);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure Src_VariantEmpty_Run_VariantNotInitialized()
-    var
-        Observer: Codeunit "Probe Observer";
-        V: Variant;
-    begin
-        Initialize();
-        asserterror Page.Run(Page::"LT PRR List Src", V);
-        Observer.ObserveError('error');
-        Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'Microsoft.Dynamics.Nav.Runtime.NavVariant variable not initialized.');
+        Observer.Expect('error|code', 'NotInitialized');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -657,7 +439,9 @@ codeunit 92672 "LT PRR Explicit Other"
         Act := Page.RunModal(Page::"LT PRR List Src", Rec);
         Observer.Observe('action', Format(Act));
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('action', 'LookupCancel');
+        Observer.Expect('lines', 'handler modal;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -670,7 +454,8 @@ codeunit 92672 "LT PRR Explicit Other"
         Initialize();
         Page.RunModal(Page::"LT PRR List Src", Rec);
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('lines', 'handler modal;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -686,7 +471,8 @@ codeunit 92672 "LT PRR Explicit Other"
         else
             Lines += 'if false;';
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('lines', 'handler modal;if false;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -699,7 +485,8 @@ codeunit 92672 "LT PRR Explicit Other"
         Initialize();
         Page.Run(Page::"LT PRR List Src", Rec);
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('lines', 'handler page;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -716,7 +503,9 @@ codeunit 92672 "LT PRR Explicit Other"
         Act := Page.RunModal(Page::"LT PRR List Src", V);
         Observer.Observe('action', Format(Act));
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('action', 'LookupCancel');
+        Observer.Expect('lines', 'handler modal;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -731,7 +520,8 @@ codeunit 92672 "LT PRR Explicit Other"
         V := Rec;
         Page.RunModal(Page::"LT PRR List Src", V);
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('lines', 'handler modal;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -749,7 +539,8 @@ codeunit 92672 "LT PRR Explicit Other"
         else
             Lines += 'if false;';
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('lines', 'handler modal;if false;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -764,7 +555,8 @@ codeunit 92672 "LT PRR Explicit Other"
         V := Rec;
         Page.Run(Page::"LT PRR List Src", V);
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('lines', 'handler page;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -782,7 +574,9 @@ codeunit 92672 "LT PRR Explicit Other"
         Act := Page.RunModal(Page::"LT PRR List Src", V);
         Observer.Observe('action', Format(Act));
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('action', 'LookupCancel');
+        Observer.Expect('lines', 'handler modal;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -798,7 +592,8 @@ codeunit 92672 "LT PRR Explicit Other"
         V := RRef;
         Page.RunModal(Page::"LT PRR List Src", V);
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('lines', 'handler modal;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -817,7 +612,8 @@ codeunit 92672 "LT PRR Explicit Other"
         else
             Lines += 'if false;';
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('lines', 'handler modal;if false;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -833,6 +629,7 @@ codeunit 92672 "LT PRR Explicit Other"
         V := RRef;
         Page.Run(Page::"LT PRR List Src", V);
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('lines', 'handler page;');
+        Observer.Verify();
     end;
 }

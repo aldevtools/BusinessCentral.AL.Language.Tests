@@ -6,7 +6,8 @@
 // explicit page id. This file measures the neighbors: a temporary record, a field argument, a Variant that holds a RecordRef or a
 // Record (with and without a row, database and temporary), a Variant that holds nothing, the page types Card, Worksheet and List with
 // Editable = true, a List page WITH a SourceTable, and page id 0 resolved from the LookupPageId of the record's table.
-// Each cell is run as Page.RunModal with the result used (Act := ...), as a statement and in an if, and as Page.Run.
+// The four call forms (RunModal with the result used, as a statement and in an if, and Page.Run) fail the same everywhere, so the Record
+// variable carries all four forms and every other carrier one (RunModal with the result used). Cells that open a page and page id 0 keep all forms.
 // Cells in this file: page id 0 with a table whose LookupPageId is a List WITH SourceTable of another table (TableIdMismatch), with a
 // table whose LookupPageId is the List of its own table (opens), and with a table that has no LookupPageId (the call fails with
 // AL:MetadataNotFound, the page object with id 0 does not exist).
@@ -51,7 +52,10 @@ codeunit 92674 "LT PRR Id0 Other"
         asserterror Act := Page.RunModal(0, Rec);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -64,7 +68,10 @@ codeunit 92674 "LT PRR Id0 Other"
         asserterror Page.RunModal(0, Rec);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -80,7 +87,10 @@ codeunit 92674 "LT PRR Id0 Other"
             Lines += 'if false;';
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -93,7 +103,10 @@ codeunit 92674 "LT PRR Id0 Other"
         asserterror Page.Run(0, Rec);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -109,7 +122,10 @@ codeunit 92674 "LT PRR Id0 Other"
         asserterror Act := Page.RunModal(0, V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -124,7 +140,10 @@ codeunit 92674 "LT PRR Id0 Other"
         asserterror Page.RunModal(0, V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -142,7 +161,10 @@ codeunit 92674 "LT PRR Id0 Other"
             Lines += 'if false;';
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -157,7 +179,10 @@ codeunit 92674 "LT PRR Id0 Other"
         asserterror Page.Run(0, V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -174,7 +199,10 @@ codeunit 92674 "LT PRR Id0 Other"
         asserterror Act := Page.RunModal(0, V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -190,7 +218,10 @@ codeunit 92674 "LT PRR Id0 Other"
         asserterror Page.RunModal(0, V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -209,7 +240,10 @@ codeunit 92674 "LT PRR Id0 Other"
             Lines += 'if false;';
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -225,7 +259,10 @@ codeunit 92674 "LT PRR Id0 Other"
         asserterror Page.Run(0, V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('error|text', 'The table IDs do not match.');
+        Observer.Expect('error|code', 'TableIdMismatch');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -240,7 +277,9 @@ codeunit 92674 "LT PRR Id0 Other"
         Act := Page.RunModal(0, Rec);
         Observer.Observe('action', Format(Act));
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('action', 'LookupCancel');
+        Observer.Expect('lines', 'handler modal;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -253,7 +292,8 @@ codeunit 92674 "LT PRR Id0 Other"
         Initialize();
         Page.RunModal(0, Rec);
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('lines', 'handler modal;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -269,7 +309,8 @@ codeunit 92674 "LT PRR Id0 Other"
         else
             Lines += 'if false;';
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('lines', 'handler modal;if false;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -282,7 +323,8 @@ codeunit 92674 "LT PRR Id0 Other"
         Initialize();
         Page.Run(0, Rec);
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('lines', 'handler page;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -299,7 +341,9 @@ codeunit 92674 "LT PRR Id0 Other"
         Act := Page.RunModal(0, V);
         Observer.Observe('action', Format(Act));
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('action', 'LookupCancel');
+        Observer.Expect('lines', 'handler modal;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -314,7 +358,8 @@ codeunit 92674 "LT PRR Id0 Other"
         V := Rec;
         Page.RunModal(0, V);
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('lines', 'handler modal;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -332,7 +377,8 @@ codeunit 92674 "LT PRR Id0 Other"
         else
             Lines += 'if false;';
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('lines', 'handler modal;if false;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -347,7 +393,8 @@ codeunit 92674 "LT PRR Id0 Other"
         V := Rec;
         Page.Run(0, V);
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('lines', 'handler page;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -365,7 +412,9 @@ codeunit 92674 "LT PRR Id0 Other"
         Act := Page.RunModal(0, V);
         Observer.Observe('action', Format(Act));
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('action', 'LookupCancel');
+        Observer.Expect('lines', 'handler modal;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -381,7 +430,8 @@ codeunit 92674 "LT PRR Id0 Other"
         V := RRef;
         Page.RunModal(0, V);
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('lines', 'handler modal;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -400,7 +450,8 @@ codeunit 92674 "LT PRR Id0 Other"
         else
             Lines += 'if false;';
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('lines', 'handler modal;if false;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -416,7 +467,8 @@ codeunit 92674 "LT PRR Id0 Other"
         V := RRef;
         Page.Run(0, V);
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Expect('lines', 'handler page;');
+        Observer.Verify();
     end;
 
     [Test]
@@ -430,7 +482,10 @@ codeunit 92674 "LT PRR Id0 Other"
         asserterror Act := Page.RunModal(0, Rec);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Ignore('error|text'); // names the calling object (the test runner), not asserted
+        Observer.Expect('error|code', 'AL:MetadataNotFound');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -443,7 +498,10 @@ codeunit 92674 "LT PRR Id0 Other"
         asserterror Page.RunModal(0, Rec);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Ignore('error|text'); // names the calling object (the test runner), not asserted
+        Observer.Expect('error|code', 'AL:MetadataNotFound');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -459,7 +517,10 @@ codeunit 92674 "LT PRR Id0 Other"
             Lines += 'if false;';
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Ignore('error|text'); // names the calling object (the test runner), not asserted
+        Observer.Expect('error|code', 'AL:MetadataNotFound');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -472,7 +533,10 @@ codeunit 92674 "LT PRR Id0 Other"
         asserterror Page.Run(0, Rec);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Ignore('error|text'); // names the calling object (the test runner), not asserted
+        Observer.Expect('error|code', 'AL:MetadataNotFound');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -488,7 +552,10 @@ codeunit 92674 "LT PRR Id0 Other"
         asserterror Act := Page.RunModal(0, V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Ignore('error|text'); // names the calling object (the test runner), not asserted
+        Observer.Expect('error|code', 'AL:MetadataNotFound');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -503,7 +570,10 @@ codeunit 92674 "LT PRR Id0 Other"
         asserterror Page.RunModal(0, V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Ignore('error|text'); // names the calling object (the test runner), not asserted
+        Observer.Expect('error|code', 'AL:MetadataNotFound');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -521,7 +591,10 @@ codeunit 92674 "LT PRR Id0 Other"
             Lines += 'if false;';
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Ignore('error|text'); // names the calling object (the test runner), not asserted
+        Observer.Expect('error|code', 'AL:MetadataNotFound');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -536,6 +609,9 @@ codeunit 92674 "LT PRR Id0 Other"
         asserterror Page.Run(0, V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
-        Observer.Finish();
+        Observer.Ignore('error|text'); // names the calling object (the test runner), not asserted
+        Observer.Expect('error|code', 'AL:MetadataNotFound');
+        Observer.Expect('lines', '');
+        Observer.Verify();
     end;
 }
