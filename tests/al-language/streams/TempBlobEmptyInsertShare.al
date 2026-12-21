@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-insert-method
 // Scope: in-scope (Cloud-compatible)
-// Fixtures used: Probe Observer (codeunit 69160); Excel Buffer (Base Application); own tables 75230, 75231,
+// Fixtures used: Probe Observer (codeunit 69160); Excel Buffer (Base Application); own tables 97752, 97742,
 //   helper codeunit 75232; test codeunits 75235 to 75238
 // Probe: written against real BC for al-runner issue 6924 (an outside reporter's Excel import that failed only on the
 //   runner). Related pins: streams/TestBlobUncommittedWriteIsolation.al (same key, write after Insert),
@@ -28,42 +28,9 @@
 //     Cell Value as Text and the full 510-character text in its Blob.
 // BC versions: 27.5+
 
-table 75230 "LT TBS Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Key1; Integer) { DataClassification = SystemMetadata; }
-        field(2; Data; Blob) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; Key1) { Clustered = true; }
-    }
-}
-
-table 75231 "LT TBS Temp Row"
-{
-    DataClassification = SystemMetadata;
-    TableType = Temporary;
-
-    fields
-    {
-        field(1; Key1; Integer) { DataClassification = SystemMetadata; }
-        field(2; Data; Blob) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; Key1) { Clustered = true; }
-    }
-}
-
 codeunit 75232 "LT TBS Lib"
 {
-    procedure Write(var R: Record "LT TBS Row" temporary; T: Text)
+    procedure Write(var R: Record "LT BCP Other" temporary; T: Text)
     var
         O: OutStream;
     begin
@@ -71,14 +38,14 @@ codeunit 75232 "LT TBS Lib"
         O.WriteText(T);
     end;
 
-    procedure ReadGet(var R: Record "LT TBS Row" temporary; K: Integer): Text
+    procedure ReadGet(var R: Record "LT BCP Other" temporary; K: Integer): Text
     begin
         if not R.Get(K) then
             exit('none');
         exit(Content(R));
     end;
 
-    procedure ReadFind(var R: Record "LT TBS Row" temporary; K: Integer): Text
+    procedure ReadFind(var R: Record "LT BCP Other" temporary; K: Integer): Text
     var
         Result: Text;
     begin
@@ -91,7 +58,7 @@ codeunit 75232 "LT TBS Lib"
         exit(Result);
     end;
 
-    procedure Content(var R: Record "LT TBS Row" temporary): Text
+    procedure Content(var R: Record "LT BCP Other" temporary): Text
     var
         I: InStream;
         T: Text;
@@ -104,7 +71,7 @@ codeunit 75232 "LT TBS Lib"
         exit('hv:' + T);
     end;
 
-    procedure WriteTT(var R: Record "LT TBS Temp Row"; T: Text)
+    procedure WriteTT(var R: Record "LT BFR TmpRow"; T: Text)
     var
         O: OutStream;
     begin
@@ -112,7 +79,7 @@ codeunit 75232 "LT TBS Lib"
         O.WriteText(T);
     end;
 
-    procedure ReadGetTT(var R: Record "LT TBS Temp Row"; K: Integer): Text
+    procedure ReadGetTT(var R: Record "LT BFR TmpRow"; K: Integer): Text
     var
         I: InStream;
         T: Text;
@@ -141,7 +108,7 @@ codeunit 75235 "LT TBS Key Change"
     [Test]
     procedure InsertEmpty_KeyChangeClearWriteInsert_RowsHold()
     var
-        R: Record "LT TBS Row" temporary;
+        R: Record "LT BCP Other" temporary;
     begin
         R.DeleteAll();
         R.Key1 := 1;
@@ -166,7 +133,7 @@ codeunit 75235 "LT TBS Key Change"
     [Test]
     procedure ClearInsertEmpty_KeyChangeClearWriteInsert_RowsHold()
     var
-        R: Record "LT TBS Row" temporary;
+        R: Record "LT BCP Other" temporary;
     begin
         // The Excel Buffer shape: Clear(Blob) before every Insert, the empty row too.
         R.DeleteAll();
@@ -187,7 +154,7 @@ codeunit 75235 "LT TBS Key Change"
     [Test]
     procedure InsertEmpty_KeyChangeWriteInsert_NoClear_RowsHold()
     var
-        R: Record "LT TBS Row" temporary;
+        R: Record "LT BCP Other" temporary;
     begin
         R.DeleteAll();
         R.Key1 := 1;
@@ -205,7 +172,7 @@ codeunit 75235 "LT TBS Key Change"
     [Test]
     procedure InsertEmpty_KeyChangeClearWrite_NoInsert_Row1Holds()
     var
-        R: Record "LT TBS Row" temporary;
+        R: Record "LT BCP Other" temporary;
     begin
         R.DeleteAll();
         R.Key1 := 1;
@@ -225,7 +192,7 @@ codeunit 75235 "LT TBS Key Change"
     [Test]
     procedure InsertEmpty_KeyChangeWrite_NoClearNoInsert_Row1Holds()
     var
-        R: Record "LT TBS Row" temporary;
+        R: Record "LT BCP Other" temporary;
     begin
         R.DeleteAll();
         R.Key1 := 1;
@@ -240,7 +207,7 @@ codeunit 75235 "LT TBS Key Change"
     [Test]
     procedure InsertEmpty_SameKeyClearWrite_GetReads()
     var
-        R: Record "LT TBS Row" temporary;
+        R: Record "LT BCP Other" temporary;
     begin
         // Control: no key change.
         R.DeleteAll();
@@ -256,7 +223,7 @@ codeunit 75235 "LT TBS Key Change"
     [Test]
     procedure InsertEmpty_SameKeyWrite_NoClear_GetReads()
     var
-        R: Record "LT TBS Row" temporary;
+        R: Record "LT BCP Other" temporary;
     begin
         // Control: no key change, no Clear.
         R.DeleteAll();
@@ -282,7 +249,7 @@ codeunit 75236 "LT TBS Sequence"
     [Test]
     procedure TwoEmptyRows_ThirdClearWriteInsert_RowsHold()
     var
-        R: Record "LT TBS Row" temporary;
+        R: Record "LT BCP Other" temporary;
     begin
         R.DeleteAll();
         R.Key1 := 1;
@@ -305,7 +272,7 @@ codeunit 75236 "LT TBS Sequence"
     [Test]
     procedure WrittenRow_ThenKeyChangeClearInsert_RowsHold()
     var
-        R: Record "LT TBS Row" temporary;
+        R: Record "LT BCP Other" temporary;
     begin
         R.DeleteAll();
         R.Key1 := 1;
@@ -329,7 +296,7 @@ codeunit 75236 "LT TBS Sequence"
     [Test]
     procedure WrittenRow_ThenKeyChangeClearWriteInsert_RowsHold()
     var
-        R: Record "LT TBS Row" temporary;
+        R: Record "LT BCP Other" temporary;
     begin
         R.DeleteAll();
         R.Key1 := 1;
@@ -365,7 +332,7 @@ codeunit 75237 "LT TBS Variants"
     [Test]
     procedure ValidateKey_ClearWriteInsert_RowsHold()
     var
-        R: Record "LT TBS Row" temporary;
+        R: Record "LT BCP Other" temporary;
     begin
         R.DeleteAll();
         R.Validate(Key1, 1);
@@ -384,7 +351,7 @@ codeunit 75237 "LT TBS Variants"
     [Test]
     procedure InitThenKey_ClearWriteInsert_RowsHold()
     var
-        R: Record "LT TBS Row" temporary;
+        R: Record "LT BCP Other" temporary;
     begin
         R.DeleteAll();
         R.Init();
@@ -405,7 +372,7 @@ codeunit 75237 "LT TBS Variants"
     [Test]
     procedure InitThenKey_WriteInsert_NoClear_RowsHold()
     var
-        R: Record "LT TBS Row" temporary;
+        R: Record "LT BCP Other" temporary;
     begin
         R.DeleteAll();
         R.Init();
@@ -425,8 +392,8 @@ codeunit 75237 "LT TBS Variants"
     [Test]
     procedure SharedCopy_ReadsRow1_AfterKeyChangeClearWriteInsert()
     var
-        R: Record "LT TBS Row" temporary;
-        R2: Record "LT TBS Row" temporary;
+        R: Record "LT BCP Other" temporary;
+        R2: Record "LT BCP Other" temporary;
     begin
         R.DeleteAll();
         R2.Copy(R, true);
@@ -446,8 +413,8 @@ codeunit 75237 "LT TBS Variants"
     [Test]
     procedure SharedCopy_ReadsRow1_AfterKeyChangeClearWrite_NoInsert()
     var
-        R: Record "LT TBS Row" temporary;
-        R2: Record "LT TBS Row" temporary;
+        R: Record "LT BCP Other" temporary;
+        R2: Record "LT BCP Other" temporary;
     begin
         R.DeleteAll();
         R2.Copy(R, true);
@@ -464,7 +431,7 @@ codeunit 75237 "LT TBS Variants"
     [Test]
     procedure TempTable_KeyChangeClearWriteInsert_RowsHold()
     var
-        R: Record "LT TBS Temp Row";
+        R: Record "LT BFR TmpRow";
     begin
         R.DeleteAll();
         R.Key1 := 1;
@@ -483,7 +450,7 @@ codeunit 75237 "LT TBS Variants"
     [Test]
     procedure TempTable_KeyChangeWriteInsert_NoClear_RowsHold()
     var
-        R: Record "LT TBS Temp Row";
+        R: Record "LT BFR TmpRow";
     begin
         R.DeleteAll();
         R.Key1 := 1;
@@ -501,7 +468,7 @@ codeunit 75237 "LT TBS Variants"
     [Test]
     procedure TempTable_SameKeyClearWrite_GetReads()
     var
-        R: Record "LT TBS Temp Row";
+        R: Record "LT BFR TmpRow";
     begin
         R.DeleteAll();
         R.Key1 := 1;

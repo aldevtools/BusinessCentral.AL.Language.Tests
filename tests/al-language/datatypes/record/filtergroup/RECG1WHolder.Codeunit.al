@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-filtergroup-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 96915-96918 (REC G1W Row, REC G1W Holder, REC G1W Helper, REC G1W Setters)
+// Fixtures used: Probe Observer (codeunit 69160); own objects 96915-96918 (REC FG1 Row 1, REC G1W Holder, REC G1W Helper, REC G1W Setters)
 // Probe: from al-runner issue 9977 (login matrix): three SingleInstance codeunits each set SetRange("No.", n) in filter group 1 on
 //   their own global Record of one table, and every other Record variable of that table in the session (temporary ones too) then
 //   counted only the rows of the last filter.
@@ -32,28 +32,12 @@
 // Observation form: every test ends in Finish(); the values are what BC produced.
 // BC versions: 27.5, 28.5, 29.0
 
-table 96915 "REC G1W Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Tag; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 codeunit 96916 "REC G1W Holder"
 {
     SingleInstance = true;
 
     var
-        Held: Record "REC G1W Row";
+        Held: Record "REC FG1 Row 1";
 
     procedure SetIdInGroup1(NewId: Integer)
     begin
@@ -72,14 +56,14 @@ codeunit 96917 "REC G1W Helper"
 {
     procedure LocalCount(): Integer
     var
-        Row: Record "REC G1W Row";
+        Row: Record "REC FG1 Row 1";
     begin
         exit(Row.Count());
     end;
 
     procedure LocalGroup1Filters(): Text
     var
-        Row: Record "REC G1W Row";
+        Row: Record "REC FG1 Row 1";
         Filters: Text;
     begin
         Row.FilterGroup(1);
@@ -90,7 +74,7 @@ codeunit 96917 "REC G1W Helper"
 
     procedure TemporaryCount(): Integer
     var
-        TempRow: Record "REC G1W Row" temporary;
+        TempRow: Record "REC FG1 Row 1" temporary;
         I: Integer;
     begin
         for I := 1 to 5 do begin
@@ -103,7 +87,7 @@ codeunit 96917 "REC G1W Helper"
 
     procedure SetIdInGroup1AndReturn(NewId: Integer)
     var
-        Row: Record "REC G1W Row";
+        Row: Record "REC FG1 Row 1";
     begin
         Row.FilterGroup(1);
         Row.SetRange(Id, NewId);
@@ -117,7 +101,7 @@ codeunit 96918 "REC G1W Setters"
 
     local procedure Seed()
     var
-        Row: Record "REC G1W Row";
+        Row: Record "REC FG1 Row 1";
         I: Integer;
     begin
         TakeBack();
@@ -132,7 +116,7 @@ codeunit 96918 "REC G1W Setters"
 
     local procedure TakeBack()
     var
-        Row: Record "REC G1W Row";
+        Row: Record "REC FG1 Row 1";
     begin
         Row.FilterGroup(1);
         Row.SetRange(Id);
@@ -142,14 +126,14 @@ codeunit 96918 "REC G1W Setters"
 
     local procedure FreshCount(): Text
     var
-        Row: Record "REC G1W Row";
+        Row: Record "REC FG1 Row 1";
     begin
         exit(Format(Row.Count()));
     end;
 
     local procedure FreshGroup1(): Text
     var
-        Row: Record "REC G1W Row";
+        Row: Record "REC FG1 Row 1";
         Filters: Text;
     begin
         Row.FilterGroup(1);
@@ -160,7 +144,7 @@ codeunit 96918 "REC G1W Setters"
 
     local procedure FreshGroup0(): Text
     var
-        Row: Record "REC G1W Row";
+        Row: Record "REC FG1 Row 1";
     begin
         exit(Row.GetFilters());
     end;
@@ -169,7 +153,7 @@ codeunit 96918 "REC G1W Setters"
     procedure KeyField_OtherVariable_Reads()
     var
         Observer: Codeunit "Probe Observer";
-        Setter: Record "REC G1W Row";
+        Setter: Record "REC FG1 Row 1";
     begin
         Seed();
         Observer.Observe('base', FreshCount());
@@ -197,8 +181,8 @@ codeunit 96918 "REC G1W Setters"
     procedure TwoSetters_TwoFields_BothStay()
     var
         Observer: Codeunit "Probe Observer";
-        First: Record "REC G1W Row";
-        Second: Record "REC G1W Row";
+        First: Record "REC FG1 Row 1";
+        Second: Record "REC FG1 Row 1";
     begin
         Seed();
         First.FilterGroup(1);
@@ -227,8 +211,8 @@ codeunit 96918 "REC G1W Setters"
     procedure TwoSetters_OneField_LaterReplaces()
     var
         Observer: Codeunit "Probe Observer";
-        First: Record "REC G1W Row";
-        Second: Record "REC G1W Row";
+        First: Record "REC FG1 Row 1";
+        Second: Record "REC FG1 Row 1";
     begin
         Seed();
         First.FilterGroup(1);
@@ -307,8 +291,8 @@ codeunit 96918 "REC G1W Setters"
     procedure SetFilter_Expression_And_EmptyByOther()
     var
         Observer: Codeunit "Probe Observer";
-        Setter: Record "REC G1W Row";
-        Other: Record "REC G1W Row";
+        Setter: Record "REC FG1 Row 1";
+        Other: Record "REC FG1 Row 1";
     begin
         Seed();
         Setter.FilterGroup(1);
@@ -335,9 +319,9 @@ codeunit 96918 "REC G1W Setters"
     procedure Reader_OwnGroup0Filter_And_CopyFilters()
     var
         Observer: Codeunit "Probe Observer";
-        Setter: Record "REC G1W Row";
-        Reader: Record "REC G1W Row";
-        Copy: Record "REC G1W Row";
+        Setter: Record "REC FG1 Row 1";
+        Reader: Record "REC FG1 Row 1";
+        Copy: Record "REC FG1 Row 1";
     begin
         Seed();
         Setter.FilterGroup(1);
@@ -370,7 +354,7 @@ codeunit 96918 "REC G1W Setters"
     procedure Setter_ResetInGroup1_And_Clear()
     var
         Observer: Codeunit "Probe Observer";
-        Setter: Record "REC G1W Row";
+        Setter: Record "REC FG1 Row 1";
     begin
         Seed();
         Setter.FilterGroup(1);
@@ -401,8 +385,8 @@ codeunit 96918 "REC G1W Setters"
     procedure Groups10And255_NotShared()
     var
         Observer: Codeunit "Probe Observer";
-        Setter: Record "REC G1W Row";
-        Other: Record "REC G1W Row";
+        Setter: Record "REC FG1 Row 1";
+        Other: Record "REC FG1 Row 1";
     begin
         Seed();
         Setter.FilterGroup(10);
