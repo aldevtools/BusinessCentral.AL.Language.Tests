@@ -646,6 +646,30 @@ def support_app_cases():
           and any('dependency app' in x for x in r['reasons']), r['reasons'])
 
 
+def real_repo_case(jobs):
+    """On the real tree a new test file selects only itself. A change that makes every pull request a full run (a new test
+    app or job the selection cannot handle) fails here, in its own pull request."""
+    repo = str(HERE.parent.parent)
+    app = 'tests/al-language'
+    text = '\n'.join(st.Git(repo).read('HEAD', [f for f in st.Git(repo).files('HEAD') if f.endswith('.al')]).values())
+    used = set(re.findall(r'(?im)^\s*codeunit\s+(\d+)', text))
+    span = next(st.spans(j['range']) for j in jobs if j['key'] == app)
+    cid = next(i for lo, hi in span for i in range(hi, lo - 1, -1) if str(i) not in used)
+    env = dict(os.environ, GIT_INDEX_FILE=os.path.join(ROOT, 'real-index'))
+
+    def g(*a, stdin=None):
+        return subprocess.run(['git', '-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false']
+                              + list(a), check=True, capture_output=True, text=True, input=stdin, env=env).stdout.strip()
+    blob = g('hash-object', '-w', '--stdin', stdin='codeunit %d "Selection Self Test"\n{\n    Subtype = Test;\n    [Test]\n'
+             '    procedure A() begin end;\n}\n' % cid)
+    g('read-tree', 'HEAD')
+    g('update-index', '--add', '--cacheinfo', '100644,%s,%s/SelectionSelfTest.al' % (blob, app))
+    head = g('commit-tree', g('write-tree'), '-p', 'HEAD', '-m', 'self test')
+    r = st.select(st.Git(repo), 'HEAD', head)
+    check('real repo: a new test file runs alone, no full run', r['mode'] == 'subset' and ids(r, app) == [cid]
+          and all(e['sentinel'] for a, e in r['apps'].items() if a != app), r['reasons'] or {a: ids(r, a)[:5] for a in r['apps']})
+
+
 def main():
     support_app_cases()
     r = make(touch('tests/main/T1.al'))
@@ -661,6 +685,29 @@ def main():
     with_if['tests/main/Tiny.al'] = '#if BC29PLUS\ncodeunit 50016 Tiny\n{\n    Subtype = Test;\n    [Test]\n    procedure A() begin end;\n}\n#endif\n'
     r = make(touch('tests/main/T1.al'), with_if)
     check('a codeunit in #if is never the sentinel', sentinels(r, 'tests/main') == [50014], r['apps']['tests/main'])
+
+    # Corpus PR 2402 added an app whose only test codeunit has an #if inside a procedure; every pull request then ran everything.
+    body_if = {k: v for k, v in BASE_FILES.items() if k != 'tests/onprem/O2.al'}
+    body_if['tests/onprem/O1.al'] = ('codeunit 60010 "OnPrem Body If"\n{\n    Subtype = Test;\n    [Test]\n    procedure A()\n    begin\n'
+                                     '#if BC28PLUS\n        Sleep(1);\n#else\n        Sleep(2);\n#endif\n    end;\n}\n')
+    r = make(touch('tests/main/T1.al'), body_if)
+    check('an #if inside a procedure does not stop a codeunit from being the sentinel', r['mode'] == 'subset'
+          and sentinels(r, 'tests/onprem') == [60010] and ids(r, 'tests/onprem') == [], r)
+
+    for what, text in (('every codeunit in #if', '#if BC29PLUS\ncodeunit 60010 A\n{\n    Subtype = Test;\n    [Test]\n    procedure A() begin end;\n}\n#endif\n'),
+                       ('the declaration in #if, the body outside', '#if BC29PLUS\ncodeunit 60010 A\n#else\ncodeunit 60010 B\n#endif\n{\n    Subtype = Test;\n    [Test]\n    procedure A() begin end;\n}\n'),
+                       ('every [Test] in #if', 'codeunit 60010 A\n{\n    Subtype = Test;\n#if BC29PLUS\n    [Test]\n    procedure A() begin end;\n#endif\n}\n')):
+        files = {k: v for k, v in BASE_FILES.items() if k != 'tests/onprem/O2.al'}
+        files['tests/onprem/O1.al'] = text
+        r = make(touch('tests/main/T1.al'), files)
+        check('an app with no sentinel (%s) runs whole, the other apps do not' % what, r['mode'] == 'subset'
+              and ids(r, 'tests/onprem') == [60010] and not r['apps']['tests/onprem']['sentinel']
+              and ids(r, 'tests/main') == [50010], r)
+
+    after_if = dict(BASE_FILES)
+    after_if['tests/onprem/O2.al'] = ('#if BC29PLUS\ncodeunit 60012 A\n{\n}\n#endif\n' + BASE_FILES['tests/onprem/O2.al'])
+    r = make(touch('tests/main/T1.al'), after_if)
+    check('a codeunit after a closed #if can be the sentinel', sentinels(r, 'tests/onprem') == [60011], r['apps'].get('tests/onprem'))
 
     comment_only = dict(BASE_FILES)
     comment_only['tests/main/Notes.al'] = '// placeholder, no object yet\n'
@@ -812,6 +859,8 @@ def main():
     tl = [j for j in real if j['job'] == 'test-testlibraries']
     check('real ci.yml job test-testlibraries runs 81550..81649 in full', len(tl) == 1
           and tl[0]['key'] == 'tests/al-language-testlibraries' and st.spans(tl[0]['range']) == [(81550, 81649)], tl)
+
+    real_repo_case(real)
 
     if FAILED:
         print('%d failed: %s' % (len(FAILED), ', '.join(FAILED)))
