@@ -10353,12 +10353,12 @@ codeunit 82260 "CLKT Plus Plain Holder"
         exit(HCnt);
     end;
 
-    procedure PullPlain(var O: Codeunit "CLKH Plus Plain Owner")
+    procedure PullPlain(var O: Codeunit "CLKP Plus Plain Owner")
     begin
         O.ShareAlias(G);
     end;
 
-    procedure ViaVarPlain(var O: Codeunit "CLKH Plus Plain Owner"; var Y: Codeunit "CLQ Store Plus"; var Observer: Codeunit "Probe Observer")
+    procedure ViaVarPlain(var O: Codeunit "CLKP Plus Plain Owner"; var Y: Codeunit "CLQ Store Plus"; var Observer: Codeunit "Probe Observer")
     begin
         O.ClearAllGlobals();
         Observer.Observe('owner', O.StateX());
@@ -10370,7 +10370,7 @@ codeunit 82260 "CLKT Plus Plain Holder"
         Observer.Observe('holder after owner write', Y.State());
     end;
 
-    procedure ViaByValPlain(var O: Codeunit "CLKH Plus Plain Owner"; Y: Codeunit "CLQ Store Plus"; var Observer: Codeunit "Probe Observer")
+    procedure ViaByValPlain(var O: Codeunit "CLKP Plus Plain Owner"; Y: Codeunit "CLQ Store Plus"; var Observer: Codeunit "Probe Observer")
     begin
         O.ClearAllGlobals();
         Observer.Observe('owner', O.StateX());
@@ -10382,7 +10382,7 @@ codeunit 82260 "CLKT Plus Plain Holder"
         Observer.Observe('holder after owner write', Y.State());
     end;
 
-    procedure LoadVarPlainRows(var O: Codeunit "CLKH Plus Plain Owner"; var V: Variant)
+    procedure LoadVarPlainRows(var O: Codeunit "CLKP Plus Plain Owner"; var V: Variant)
     var
         Y: Codeunit "CLQ Store Plus";
     begin
@@ -10393,12 +10393,12 @@ codeunit 82260 "CLKT Plus Plain Holder"
         V := Y;
     end;
 
-    procedure FillVarPlainRows(var O: Codeunit "CLKH Plus Plain Owner")
+    procedure FillVarPlainRows(var O: Codeunit "CLKP Plus Plain Owner")
     begin
         LoadVarPlainRows(O, GV);
     end;
 
-    procedure KeepVarPlainRows(var O: Codeunit "CLKH Plus Plain Owner"; var Observer: Codeunit "Probe Observer")
+    procedure KeepVarPlainRows(var O: Codeunit "CLKP Plus Plain Owner"; var Observer: Codeunit "Probe Observer")
     var
         V: Variant;
         C: Codeunit "CLQ Store Plus";
@@ -10417,7 +10417,7 @@ codeunit 82260 "CLKT Plus Plain Holder"
         Observer.Observe('holder after owner write', C.State());
     end;
 
-    procedure LoadVarPlainNever(var O: Codeunit "CLKH Plus Plain Owner"; var V: Variant)
+    procedure LoadVarPlainNever(var O: Codeunit "CLKP Plus Plain Owner"; var V: Variant)
     var
         Y: Codeunit "CLQ Store Plus";
     begin
@@ -10426,12 +10426,12 @@ codeunit 82260 "CLKT Plus Plain Holder"
         V := Y;
     end;
 
-    procedure FillVarPlainNever(var O: Codeunit "CLKH Plus Plain Owner")
+    procedure FillVarPlainNever(var O: Codeunit "CLKP Plus Plain Owner")
     begin
         LoadVarPlainNever(O, GV);
     end;
 
-    procedure KeepVarPlainNever(var O: Codeunit "CLKH Plus Plain Owner"; var Observer: Codeunit "Probe Observer")
+    procedure KeepVarPlainNever(var O: Codeunit "CLKP Plus Plain Owner"; var Observer: Codeunit "Probe Observer")
     var
         V: Variant;
         C: Codeunit "CLQ Store Plus";
@@ -10459,7 +10459,7 @@ codeunit 82261 "CLKT Plus Plain SI Holder"
         G: Codeunit "CLQ Store Plus";
         HCnt: Integer;
 
-    procedure PullPlain(var O: Codeunit "CLKH Plus Plain Owner")
+    procedure PullPlain(var O: Codeunit "CLKP Plus Plain Owner")
     begin
         O.ShareAlias(G);
     end;
@@ -10509,7 +10509,7 @@ codeunit 82262 "CLKT Plus Plain Tests"
     procedure PlainPlus_TwoOtherGlobal_Rows()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH Plus Plain Owner";
+        O: Codeunit "CLKP Plus Plain Owner";
         K: Codeunit "CLKT Plus Plain Holder";
         Y2: Codeunit "CLQ Store Plus";
     begin
@@ -10543,7 +10543,7 @@ codeunit 82262 "CLKT Plus Plain Tests"
     procedure PlainPlus_TwoVarParam_Rows()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH Plus Plain Owner";
+        O: Codeunit "CLKP Plus Plain Owner";
         Y: Codeunit "CLQ Store Plus";
         K: Codeunit "CLKT Plus Plain Holder";
         Y2: Codeunit "CLQ Store Plus";
@@ -10571,7 +10571,7 @@ codeunit 82262 "CLKT Plus Plain Tests"
     procedure PlainPlus_TwoByValPassed_Rows()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH Plus Plain Owner";
+        O: Codeunit "CLKP Plus Plain Owner";
         Y: Codeunit "CLQ Store Plus";
         K: Codeunit "CLKT Plus Plain Holder";
         Y2: Codeunit "CLQ Store Plus";
@@ -10601,7 +10601,7 @@ codeunit 82262 "CLKT Plus Plain Tests"
     procedure PlainPlus_TwoVariantLocal_Rows()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH Plus Plain Owner";
+        O: Codeunit "CLKP Plus Plain Owner";
         K: Codeunit "CLKT Plus Plain Holder";
         V: Variant;
         C: Codeunit "CLQ Store Plus";
@@ -10637,7 +10637,7 @@ codeunit 82262 "CLKT Plus Plain Tests"
     procedure PlainPlus_TwoGlobalPair_Rows()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH Plus Plain Owner";
+        O: Codeunit "CLKP Plus Plain Owner";
         K: Codeunit "CLKT Plus Plain Holder";
         KS: Codeunit "CLKT Plus Plain SI Holder";
     begin
@@ -10672,7 +10672,7 @@ codeunit 82262 "CLKT Plus Plain Tests"
     procedure PlainPlus_TwoOtherGlobal_Never()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH Plus Plain Owner";
+        O: Codeunit "CLKP Plus Plain Owner";
         K: Codeunit "CLKT Plus Plain Holder";
         Y2: Codeunit "CLQ Store Plus";
     begin
@@ -10704,7 +10704,7 @@ codeunit 82262 "CLKT Plus Plain Tests"
     procedure PlainPlus_TwoVarParam_Never()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH Plus Plain Owner";
+        O: Codeunit "CLKP Plus Plain Owner";
         Y: Codeunit "CLQ Store Plus";
         K: Codeunit "CLKT Plus Plain Holder";
         Y2: Codeunit "CLQ Store Plus";
@@ -10730,7 +10730,7 @@ codeunit 82262 "CLKT Plus Plain Tests"
     procedure PlainPlus_TwoByValPassed_Never()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH Plus Plain Owner";
+        O: Codeunit "CLKP Plus Plain Owner";
         Y: Codeunit "CLQ Store Plus";
         K: Codeunit "CLKT Plus Plain Holder";
         Y2: Codeunit "CLQ Store Plus";
@@ -10758,7 +10758,7 @@ codeunit 82262 "CLKT Plus Plain Tests"
     procedure PlainPlus_TwoVariantLocal_Never()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH Plus Plain Owner";
+        O: Codeunit "CLKP Plus Plain Owner";
         K: Codeunit "CLKT Plus Plain Holder";
         V: Variant;
         C: Codeunit "CLQ Store Plus";
@@ -10794,7 +10794,7 @@ codeunit 82262 "CLKT Plus Plain Tests"
     procedure PlainPlus_TwoGlobalPair_Never()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH Plus Plain Owner";
+        O: Codeunit "CLKP Plus Plain Owner";
         K: Codeunit "CLKT Plus Plain Holder";
         KS: Codeunit "CLKT Plus Plain SI Holder";
     begin

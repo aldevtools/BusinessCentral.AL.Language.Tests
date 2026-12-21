@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/outstream/outstream-write-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), LT OutIn Rec (71751), LT OutIn Helper (71752)
+// Fixtures used: Probe Observer (69160), LT PnE Stream Rec (72526), LT OutIn Helper (71752)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Pins OutStream.Write(Value, Length) and InStream.Read(var Value, Length) for Integer, BigInteger, Boolean, Byte: per case the Write return or error, the bytes in the blob, and a read of the same Length (return or error, value, EOS, position) followed by a second read at the end of the stream.
 // BC versions: 29 (27 and 28 by CI)
@@ -31,7 +31,7 @@ codeunit 67860 "LT Q Stream Len Int"
     local procedure Do_Integer(var Observer: Codeunit "Probe Observer"; Id: Text; V: Integer; WL: Integer; RL: Integer)
     var
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
         R: Integer;
@@ -80,7 +80,7 @@ codeunit 67860 "LT Q Stream Len Int"
     local procedure Do_BigInteger(var Observer: Codeunit "Probe Observer"; Id: Text; V: BigInteger; WL: Integer; RL: Integer)
     var
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
         R: BigInteger;
@@ -129,7 +129,7 @@ codeunit 67860 "LT Q Stream Len Int"
     local procedure Do_Boolean(var Observer: Codeunit "Probe Observer"; Id: Text; V: Boolean; WL: Integer; RL: Integer)
     var
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
         R: Boolean;
@@ -178,7 +178,7 @@ codeunit 67860 "LT Q Stream Len Int"
     local procedure Do_Byte(var Observer: Codeunit "Probe Observer"; Id: Text; V: Byte; WL: Integer; RL: Integer)
     var
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
         R: Byte;
