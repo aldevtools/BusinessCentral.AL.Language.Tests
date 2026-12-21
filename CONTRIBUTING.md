@@ -16,6 +16,7 @@ Thank you for contributing! This repo is an executable specification proving AL 
 - [Local development](#local-development)
 - [Running CI locally](#running-ci-locally)
 - [Test selection in CI](#test-selection-in-ci)
+- [Push that changes only comments](#push-that-changes-only-comments)
 - [Slim app in pull requests](#slim-app-in-pull-requests)
 - [Pull request checklist](#pull-request-checklist)
 
@@ -470,6 +471,21 @@ python3 .github/scripts/select-tests.py --head HEAD --codeunits '{"tests/al-lang
 ```
 
 ---
+
+## Push that changes only comments
+
+A push to a pull request that changes only comment text, trailing blanks or `.md` files does not run the BC test legs again, when an earlier head of the same pull request had every `BC ` job of its `ci.yml` run green. The step `skip` of the job `prepare` (`.github/scripts/skip-comment-only.py`) gives every leg no shard, so each leg reports success without starting BC, as a leg with nothing affected does. The summary of `prepare` says in one line why, and names the green run. The cheap checks (object ids, id ranges, coverage facts, cited runs, the script self-tests) are other jobs and always run. Any doubt means the tests run:
+
+- The earlier head is found through the API (a commit of the pull request, a run of `ci.yml` for the same head repository and branch), never from a commit message. It must be an ancestor of the head, and no commit in between is a merge (master merged into the branch).
+- **Every job of that run whose name starts with `BC `** must have ended in `success`: all legs (`BC <version>`, OnPrem, OnPrem DotNet, TestLibraries, TryWrites, HttpsUrls, GetUrl, WebService, Install Session, Login Session, Implied App), the required ones and the others, and their shards. A red, cancelled, unfinished, skipped or missing one means the tests run. Only the helper jobs inside a leg (a name with ` / ` that does not end in ` / test`: `slim_check`, `drop_slim_results`, `slim shard`, `base_plan`) may be `skipped`, as they are in every green run.
+- A run that itself skipped its legs by this rule (its step "The BC legs were skipped (comment-only push)" succeeded) tested nothing and never counts. The search goes on to the older heads and compares the new head directly with one that was tested.
+- **Line numbers are visible to tests** (Code Coverage `Line No.`, `line N` in call stacks, the same reason as the rule for the test selection below that comments change a file). So a `.al` file counts as unchanged only when every line stays on its line: the files are equal after every comment is blanked in place (`//` and `/* */` outside text literals and quoted identifiers), byte for byte, trailing blanks of a line excepted. An added or removed line, a comment line or a blank line too, is code and runs the tests; the text of a comment that stays on its lines may change. A comment on a `#if`, `#pragma` or `#region` line is code. A file that was added, deleted or renamed, and every other file type (`app.json`, `.yml`, `.py`, `.xlf`, `.rdlc`, `.txt`, `.tsv`), is code.
+- A comment that a script reads as data (`// @expect`, `@from`, `@until`, `@target`, `@depends`, `@tags`, `singleinstance-shared-on-purpose`, `Cited CI runs`) counts as code, so changing one runs the tests.
+- The label `full-run`, a corpus bump (`al-runtime-rs-staging`) and any API error also run the tests. A pull request from a fork works: the step only reads, with the read-only token.
+- The script and `ci.yml` that decide come from the pull request's own merge checkout, as every workflow file does. A pull request that edits them is not trusted more than before: the edit is code (a `.py` or `.yml` file), so it runs the tests of the push that carries it, but the next push of that pull request decides with the edited script.
+- Master that moved without a merge into the branch is not a reason to run. The skipped head is then not tested against the newer master, like every open pull request that is not pushed after master moves. The scheduled runs of master test the merged result.
+
+Dry run on a pull request: `GH_TOKEN=... python3 .github/scripts/skip-comment-only.py decide --repo aldevtools/BusinessCentral.AL.Language.Tests --pr <n> --head <head sha>` prints the decision and writes nothing.
 
 ## Slim app in pull requests
 
