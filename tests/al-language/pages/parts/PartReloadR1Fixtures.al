@@ -7,6 +7,16 @@
 //   DELFLT:<filter>, DET, RELINK*, CC:<MODALL|INS|SAME>), page variables PgPlain, PgPartUpd (CurrPage.Lines.Page.Update(false) after), PgUpdBefore / PgUpdAfter (CurrPage.Update(false)).
 //   Trace of the part: o OnOpenPage, r<book> OnAfterGetRecord, c<book> OnAfterGetCurrRecord; a long trace is cut to its first four and last four entries plus counts.
 //   Steps are numbered; rd = the part's current row (Book/Group Code/Qty), rows = all rows by First/Next. A trailing //0 row is the empty line after the last row.
+// local object: the triggers (field OnValidate, part OnAfterGetRecord / OnAfterGetCurrRecord / OnOpenPage) and the part link are what is measured; no shared fixture has them.
+// Rule the cells show: a part reloads after a host validate when the validate (1) writes the part's source table by a statement (any company, any row), (2) calls Update
+//   (Page.Update on the part or CurrPage.Update; cells S5_*_NoWrite write no line), or (3) changes the link field (cells S6_LinkField_*, no line written). A validate that writes
+//   nothing and calls no Update does not reload (S1 Ctl and NoWriteVal). What the reload reads depends on the write kind: see the cells.
+// Not measured: ListPlus, Worksheet and Document hosts with one part (pull request 2420 holds Document and ListPlus; pull request 2431 holds Document, ListPlus and Worksheet with two
+//   parts), a part page extension, Update(true), Commit in the validate. Shapes that pull request 2420 also holds: Card with one part, ModifyAll, Modify, Insert, Delete of the shown row,
+//   relink, with and without a read before. Shapes that pull request 2431 also holds: ModifyAll, Modify, Insert, Delete on the Card host.
+// Company: the S10 cells that write through ChangeCompany need a second company in the test database (found by Ops.OtherCompany); they are not valid without one.
+// Cleanup: Initialize leaves one row in the other company after the run (nothing else reads table 65041).
+// Long logs: a log over 80 characters is cut to its first four and last four entries plus counts (Lg); the middle is not asserted. For the row counts 20 and 60 the middle is the same row sequence.
 // BC versions: 27, 28, 29 by CI (the local observation was identical on all three)
 
 table 65040 "LT PRR Head"

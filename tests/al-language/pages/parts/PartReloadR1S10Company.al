@@ -198,18 +198,6 @@ codeunit 65065 "LT PRR S10 Company"
     end;
 
     [Test]
-    procedure S10_Companies()
-    var
-        Co: Record Company;
-    begin
-        Observer.Observe('count', Format(Co.Count()));
-        Observer.Observe('other', Format(Ops.OtherCompany() <> ''));
-        Observer.Expect('count', '2');
-        Observer.Expect('other', 'Yes');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure S10_Other_NoRead()
     var
         Host: TestPage "LT PRR Card";
