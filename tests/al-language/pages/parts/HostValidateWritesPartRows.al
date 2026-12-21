@@ -37,6 +37,10 @@
 //   stored rows after each write (P1 to P5, P9, D1, D2, L1, V1), the old row where nothing it
 //   shows was written (P6, P7), and the rows of the new link in P8. Only the part value of P1, P2 and V1 was read on a BC 28.4 (the issue's
 //   repro: NEW2).
+// OBSERVE state: ten cells (the eight that failed in the earlier run, plus E and F) end with Observer.Finish(), which fails on purpose and
+//   shows every observation, because the earlier run showed two gaps in the predictions: the part's OnAfterGetRecord and
+//   OnAfterGetCurrRecord run during the host's SetValue, and a part's rows loop ends with one more empty row. The Expect lines stay
+//   as the old predictions until the readings replace them.
 // BC versions: 27, 28, 29 by CI
 
 table 96220 "LT PVW Head"
@@ -464,7 +468,7 @@ codeunit 96226 "LT PVW Part Rows Tests"
         Observer.Expect('read log', '');
         Observer.Expect('rows', 'B/NEW2/2;D/NEW2/3;');
         Observer.Expect('stored', 'H1/B/OLD1/1;H1/E/NEW2/5;H2/B/NEW2/2;H2/D/NEW2/3;');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     // CLAIM: the same edit with no part read before it: the part shows NEW2 (predicted; BC 28.4 read NEW2).
@@ -482,7 +486,7 @@ codeunit 96226 "LT PVW Part Rows Tests"
         Observer.Expect('read log', '');
         Observer.Expect('rows', 'B/NEW2/2;D/NEW2/3;');
         Observer.Expect('stored', 'H1/B/OLD1/1;H1/E/NEW2/5;H2/B/NEW2/2;H2/D/NEW2/3;');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     // CLAIM: after a Modify of the part's row in the host's OnValidate, the part shows the new Qty 7 (predicted).
@@ -501,7 +505,7 @@ codeunit 96226 "LT PVW Part Rows Tests"
         Observer.Expect('read log', '');
         Observer.Expect('rows', 'B/OLD2/7;D/OLD2/3;');
         Observer.Expect('stored', 'H1/B/OLD1/1;H1/E/NEW2/5;H2/B/OLD2/7;H2/D/OLD2/3;');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     // CLAIM: after an Insert of H2/C in the host's OnValidate, the part stays on B and lists C (predicted).
@@ -520,7 +524,7 @@ codeunit 96226 "LT PVW Part Rows Tests"
         Observer.Expect('read log', '');
         Observer.Expect('rows', 'B/OLD2/2;C/OLD2/9;D/OLD2/3;');
         Observer.Expect('stored', 'H1/B/OLD1/1;H1/E/NEW2/5;H2/B/OLD2/2;H2/C/OLD2/9;H2/D/OLD2/3;');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     // CLAIM: after a Delete of the part's row B in the host's OnValidate, the part shows D (predicted).
@@ -539,7 +543,7 @@ codeunit 96226 "LT PVW Part Rows Tests"
         Observer.Expect('read log', '');
         Observer.Expect('rows', 'D/OLD2/3;');
         Observer.Expect('stored', 'H1/B/OLD1/1;H1/E/NEW2/5;H2/D/OLD2/3;');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     // CLAIM: control: a ModifyAll over the other head's lines leaves the part on B/OLD2/2 (predicted).
@@ -558,7 +562,7 @@ codeunit 96226 "LT PVW Part Rows Tests"
         Observer.Expect('read log', '');
         Observer.Expect('rows', 'B/OLD2/2;D/OLD2/3;');
         Observer.Expect('stored', 'H1/B/X1/1;H1/E/X1/5;H2/B/OLD2/2;H2/D/OLD2/3;');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     // CLAIM: control: an OnValidate that writes no line leaves the part on B/OLD2/2 (predicted).
@@ -577,7 +581,7 @@ codeunit 96226 "LT PVW Part Rows Tests"
         Observer.Expect('read log', '');
         Observer.Expect('rows', 'B/OLD2/2;D/OLD2/3;');
         Observer.Expect('stored', 'H1/B/OLD1/1;H1/E/NEW2/5;H2/B/OLD2/2;H2/D/OLD2/3;');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     // CLAIM: a part linked on the edited field shows the rows of the new link value: H1/E, the only line of group NEW2 (predicted).
@@ -603,7 +607,7 @@ codeunit 96226 "LT PVW Part Rows Tests"
         Observer.Expect('before', 'B/OLD2/2');
         Observer.Expect('part', 'E/NEW2/5');
         Observer.Expect('rows', 'E/NEW2/5;');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     // CLAIM: a part with no link, on its first row H1/B, shows ALL after the host's ModifyAll over every line (predicted).
@@ -649,7 +653,7 @@ codeunit 96226 "LT PVW Part Rows Tests"
         Observer.Expect('part', 'B/ACT/2');
         Observer.Expect('rows', 'B/ACT/2;D/OLD2/3;');
         Observer.Expect('stored', 'H1/B/OLD1/1;H1/E/NEW2/5;H2/B/ACT/2;H2/D/OLD2/3;');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     // CLAIM: F, control: a validate on the part's Group Code field writes the sibling rows; the part shows F1 on its row and on
@@ -675,7 +679,7 @@ codeunit 96226 "LT PVW Part Rows Tests"
         Observer.Expect('part', 'B/F1/2');
         Observer.Expect('rows', 'B/F1/2;D/F1/3;');
         Observer.Expect('stored', 'H1/B/OLD1/1;H1/E/NEW2/5;H2/B/F1/2;H2/D/F1/3;');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     // CLAIM: on a Document host, after the P1 edit, the part shows NEW2 on its row (predicted).
