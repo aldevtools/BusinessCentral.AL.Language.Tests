@@ -582,7 +582,7 @@ xmlport 94845 "LT Y91 Run Both"
 
                 trigger OnAfterGetRecord()
                 var
-                    Log: Codeunit "LT Y91 Run Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('Both agr ' + Format(Rw.Id));
                 end;
@@ -592,7 +592,7 @@ xmlport 94845 "LT Y91 Run Both"
 
     trigger OnPreXmlPort()
     var
-        Log: Codeunit "LT Y91 Run Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Both pre');
     end;
@@ -616,7 +616,7 @@ xmlport 94846 "LT Y91 Run Export"
 
                 trigger OnAfterGetRecord()
                 var
-                    Log: Codeunit "LT Y91 Run Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('Export agr ' + Format(Rw.Id));
                 end;
@@ -626,7 +626,7 @@ xmlport 94846 "LT Y91 Run Export"
 
     trigger OnPreXmlPort()
     var
-        Log: Codeunit "LT Y91 Run Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Export pre');
     end;
@@ -650,7 +650,7 @@ xmlport 94847 "LT Y91 Run Import"
 
                 trigger OnAfterGetRecord()
                 var
-                    Log: Codeunit "LT Y91 Run Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('Import agr ' + Format(Rw.Id));
                 end;
@@ -660,7 +660,7 @@ xmlport 94847 "LT Y91 Run Import"
 
     trigger OnPreXmlPort()
     var
-        Log: Codeunit "LT Y91 Run Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Import pre');
     end;

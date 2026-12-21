@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/reportinstance-runmodal-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); SingleInstance log 92721 is used only by test codeunit 92725
+// Fixtures used: Probe Observer (69160); SingleInstance log 92721 is used only by test codeunit 92725; SH Trace (codeunit 53001)
 // Writer Y40 (2026-10-31): Report methods that RUN the report, called bare (no CurrReport., no variable) in the report's own
 // procedure and trigger: a procedure that does UseRequestPage(false); RunModal(); exit(Found) (a processing-only report that runs
 // itself to look for rows), bare Run(), a second call on the same variable, the bare RunModal() with the request page (handler typed
@@ -28,28 +28,6 @@ table 92720 "LT Y40 BRR Row"
     {
         key(PK; Id) { Clustered = true; }
     }
-}
-
-codeunit 92721 "LT Y40 BRR Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 report 92722 "LT Y40 BRR Finder"
@@ -118,7 +96,7 @@ report 92722 "LT Y40 BRR Finder"
     end;
 
     var
-        Log: Codeunit "LT Y40 BRR Log";
+        Log: Codeunit "SH Trace";
         Found: Boolean;
         Visited: Integer;
         Note: Text[30];
@@ -179,7 +157,7 @@ codeunit 92725 "LT Y40 BRR Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT Y40 BRR Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed(Count: Integer)
     var
@@ -216,6 +194,7 @@ codeunit 92725 "LT Y40 BRR Tests"
         Rep: Report "LT Y40 BRR Finder";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(3);
         Observer.Observe('call', FindModal(Rep));
         Observer.Observe('log', Log.Take());
@@ -232,6 +211,7 @@ codeunit 92725 "LT Y40 BRR Tests"
         Rep: Report "LT Y40 BRR Finder";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(0);
         Observer.Observe('call', FindModal(Rep));
         Observer.Observe('log', Log.Take());
@@ -248,6 +228,7 @@ codeunit 92725 "LT Y40 BRR Tests"
         Rep: Report "LT Y40 BRR Finder";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(2);
         Observer.Observe('first', FindModal(Rep));
         Observer.Observe('first_log', Log.Take());
@@ -268,6 +249,7 @@ codeunit 92725 "LT Y40 BRR Tests"
         Rep: Report "LT Y40 BRR Finder";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(2);
         Observer.Observe('found', Format(Rep.FindRowsRun()));
         Observer.Observe('log', Log.Take());
@@ -285,6 +267,7 @@ codeunit 92725 "LT Y40 BRR Tests"
         R: Record "LT Y40 BRR Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(3);
         R.SetRange(Id, 2);
         Rep.SetTableView(R);
@@ -304,6 +287,7 @@ codeunit 92725 "LT Y40 BRR Tests"
         Rep: Report "LT Y40 BRR Finder";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         // No write before the run: an uncommitted write before a run with a request page ends the run in an error before the page
         // opens (Y36BareReportMember.al, Y36_BareGetter_InsideRun_RequestWindow). So the rows are whatever the earlier tests of this
         // codeunit left, which differed between CI runs: the row counts are masked.
@@ -347,6 +331,7 @@ codeunit 92725 "LT Y40 BRR Tests"
         Caption: Text;
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(1);
         ClearLastError();
         if TryOptionsCaption(Rep, Caption) then
@@ -379,6 +364,7 @@ codeunit 92725 "LT Y40 BRR Tests"
         Rep: Report "LT Y40 BRR Finder";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed(1);
         Rep.RunModalInsidePreReport();
         Observer.Observe('log', Log.Take());

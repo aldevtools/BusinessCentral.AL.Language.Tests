@@ -120,53 +120,6 @@ interface "CLKH Price Owner"
     procedure GetCnt(): Integer;
 }
 
-codeunit 82438 "CLKH CLX Plain Owner"
-{
-    var
-        X: Codeunit "CLX Store";
-        Cnt: Integer;
-
-    procedure WriteX(V: Integer)
-    begin
-        X.Set(V);
-    end;
-
-    procedure StateX(): Text
-    begin
-        exit(Format(X.Get()));
-    end;
-
-    procedure ShareAlias(var Y: Codeunit "CLX Store")
-    begin
-        Y := X;
-    end;
-
-    procedure SetStore(var NewS: Codeunit "CLX Store")
-    begin
-        X := NewS;
-    end;
-
-    procedure SetStoreByVal(NewS: Codeunit "CLX Store")
-    begin
-        X := NewS;
-    end;
-
-    procedure ClearAllGlobals()
-    begin
-        ClearAll();
-    end;
-
-    procedure SetCnt(V: Integer)
-    begin
-        Cnt := V;
-    end;
-
-    procedure GetCnt(): Integer
-    begin
-        exit(Cnt);
-    end;
-}
-
 codeunit 82439 "CLKH CLX Plain Holder"
 {
     var
@@ -270,12 +223,12 @@ codeunit 82439 "CLKH CLX Plain Holder"
         exit(HCnt);
     end;
 
-    procedure PullPlain(var O: Codeunit "CLKH CLX Plain Owner")
+    procedure PullPlain(var O: Codeunit "CLJ CLX Plain Owner")
     begin
         O.ShareAlias(G);
     end;
 
-    procedure ViaIfacePlain(var O: Codeunit "CLKH CLX Plain Owner"; var I: Interface "CLX IStore"; var Observer: Codeunit "Probe Observer")
+    procedure ViaIfacePlain(var O: Codeunit "CLJ CLX Plain Owner"; var I: Interface "CLX IStore"; var Observer: Codeunit "Probe Observer")
     begin
         O.ClearAllGlobals();
         Observer.Observe('owner', O.StateX());
@@ -287,7 +240,7 @@ codeunit 82439 "CLKH CLX Plain Holder"
         Observer.Observe('holder after owner write', Format(I.Get()));
     end;
 
-    procedure ViaIfaceByValPlain(var O: Codeunit "CLKH CLX Plain Owner"; I: Interface "CLX IStore"; var Observer: Codeunit "Probe Observer")
+    procedure ViaIfaceByValPlain(var O: Codeunit "CLJ CLX Plain Owner"; I: Interface "CLX IStore"; var Observer: Codeunit "Probe Observer")
     begin
         O.ClearAllGlobals();
         Observer.Observe('owner', O.StateX());
@@ -299,7 +252,7 @@ codeunit 82439 "CLKH CLX Plain Holder"
         Observer.Observe('holder after owner write', Format(I.Get()));
     end;
 
-    procedure LoadVarPlainWritten(var O: Codeunit "CLKH CLX Plain Owner"; var V: Variant)
+    procedure LoadVarPlainWritten(var O: Codeunit "CLJ CLX Plain Owner"; var V: Variant)
     var
         Y: Codeunit "CLX Store";
     begin
@@ -309,12 +262,12 @@ codeunit 82439 "CLKH CLX Plain Holder"
         V := Y;
     end;
 
-    procedure FillVarPlainWritten(var O: Codeunit "CLKH CLX Plain Owner")
+    procedure FillVarPlainWritten(var O: Codeunit "CLJ CLX Plain Owner")
     begin
         LoadVarPlainWritten(O, GV);
     end;
 
-    procedure KeepVarPlainWritten(var O: Codeunit "CLKH CLX Plain Owner"; var Observer: Codeunit "Probe Observer")
+    procedure KeepVarPlainWritten(var O: Codeunit "CLJ CLX Plain Owner"; var Observer: Codeunit "Probe Observer")
     var
         V: Variant;
         C: Codeunit "CLX Store";
@@ -333,7 +286,7 @@ codeunit 82439 "CLKH CLX Plain Holder"
         Observer.Observe('holder after owner write', Format(C.Get()));
     end;
 
-    procedure LoadIfacePlainWritten(var O: Codeunit "CLKH CLX Plain Owner"; var I: Interface "CLX IStore")
+    procedure LoadIfacePlainWritten(var O: Codeunit "CLJ CLX Plain Owner"; var I: Interface "CLX IStore")
     var
         Y: Codeunit "CLX Store";
     begin
@@ -343,7 +296,7 @@ codeunit 82439 "CLKH CLX Plain Holder"
         I := Y;
     end;
 
-    procedure LoadListPlainWritten(var O: Codeunit "CLKH CLX Plain Owner"; var L: List of [Interface "CLX IStore"])
+    procedure LoadListPlainWritten(var O: Codeunit "CLJ CLX Plain Owner"; var L: List of [Interface "CLX IStore"])
     var
         Y: Codeunit "CLX Store";
         I: Interface "CLX IStore";
@@ -355,7 +308,7 @@ codeunit 82439 "CLKH CLX Plain Holder"
         L.Add(I);
     end;
 
-    procedure LoadDictPlainWritten(var O: Codeunit "CLKH CLX Plain Owner"; var D: Dictionary of [Integer, Interface "CLX IStore"])
+    procedure LoadDictPlainWritten(var O: Codeunit "CLJ CLX Plain Owner"; var D: Dictionary of [Integer, Interface "CLX IStore"])
     var
         Y: Codeunit "CLX Store";
         I: Interface "CLX IStore";
@@ -367,22 +320,22 @@ codeunit 82439 "CLKH CLX Plain Holder"
         D.Add(1, I);
     end;
 
-    procedure FillIfacePlainWritten(var O: Codeunit "CLKH CLX Plain Owner")
+    procedure FillIfacePlainWritten(var O: Codeunit "CLJ CLX Plain Owner")
     begin
         LoadIfacePlainWritten(O, GI);
     end;
 
-    procedure FillListPlainWritten(var O: Codeunit "CLKH CLX Plain Owner")
+    procedure FillListPlainWritten(var O: Codeunit "CLJ CLX Plain Owner")
     begin
         LoadListPlainWritten(O, GL);
     end;
 
-    procedure FillDictPlainWritten(var O: Codeunit "CLKH CLX Plain Owner")
+    procedure FillDictPlainWritten(var O: Codeunit "CLJ CLX Plain Owner")
     begin
         LoadDictPlainWritten(O, GD);
     end;
 
-    procedure KeepIfacePlainWritten(var O: Codeunit "CLKH CLX Plain Owner"; var Observer: Codeunit "Probe Observer")
+    procedure KeepIfacePlainWritten(var O: Codeunit "CLJ CLX Plain Owner"; var Observer: Codeunit "Probe Observer")
     var
         I: Interface "CLX IStore";
     begin
@@ -397,7 +350,7 @@ codeunit 82439 "CLKH CLX Plain Holder"
         Observer.Observe('holder after owner write', Format(I.Get()));
     end;
 
-    procedure ViaIfaceByValFillPlainWritten(var O: Codeunit "CLKH CLX Plain Owner"; I: Interface "CLX IStore"; var Observer: Codeunit "Probe Observer")
+    procedure ViaIfaceByValFillPlainWritten(var O: Codeunit "CLJ CLX Plain Owner"; I: Interface "CLX IStore"; var Observer: Codeunit "Probe Observer")
     begin
         LoadIfacePlainWritten(O, I);
         O.ClearAllGlobals();
@@ -410,7 +363,7 @@ codeunit 82439 "CLKH CLX Plain Holder"
         Observer.Observe('holder after owner write', Format(I.Get()));
     end;
 
-    procedure LoadVarPlainNever(var O: Codeunit "CLKH CLX Plain Owner"; var V: Variant)
+    procedure LoadVarPlainNever(var O: Codeunit "CLJ CLX Plain Owner"; var V: Variant)
     var
         Y: Codeunit "CLX Store";
     begin
@@ -419,12 +372,12 @@ codeunit 82439 "CLKH CLX Plain Holder"
         V := Y;
     end;
 
-    procedure FillVarPlainNever(var O: Codeunit "CLKH CLX Plain Owner")
+    procedure FillVarPlainNever(var O: Codeunit "CLJ CLX Plain Owner")
     begin
         LoadVarPlainNever(O, GV);
     end;
 
-    procedure KeepVarPlainNever(var O: Codeunit "CLKH CLX Plain Owner"; var Observer: Codeunit "Probe Observer")
+    procedure KeepVarPlainNever(var O: Codeunit "CLJ CLX Plain Owner"; var Observer: Codeunit "Probe Observer")
     var
         V: Variant;
         C: Codeunit "CLX Store";
@@ -443,7 +396,7 @@ codeunit 82439 "CLKH CLX Plain Holder"
         Observer.Observe('holder after owner write', Format(C.Get()));
     end;
 
-    procedure LoadIfacePlainNever(var O: Codeunit "CLKH CLX Plain Owner"; var I: Interface "CLX IStore")
+    procedure LoadIfacePlainNever(var O: Codeunit "CLJ CLX Plain Owner"; var I: Interface "CLX IStore")
     var
         Y: Codeunit "CLX Store";
     begin
@@ -452,7 +405,7 @@ codeunit 82439 "CLKH CLX Plain Holder"
         I := Y;
     end;
 
-    procedure LoadListPlainNever(var O: Codeunit "CLKH CLX Plain Owner"; var L: List of [Interface "CLX IStore"])
+    procedure LoadListPlainNever(var O: Codeunit "CLJ CLX Plain Owner"; var L: List of [Interface "CLX IStore"])
     var
         Y: Codeunit "CLX Store";
         I: Interface "CLX IStore";
@@ -463,7 +416,7 @@ codeunit 82439 "CLKH CLX Plain Holder"
         L.Add(I);
     end;
 
-    procedure LoadDictPlainNever(var O: Codeunit "CLKH CLX Plain Owner"; var D: Dictionary of [Integer, Interface "CLX IStore"])
+    procedure LoadDictPlainNever(var O: Codeunit "CLJ CLX Plain Owner"; var D: Dictionary of [Integer, Interface "CLX IStore"])
     var
         Y: Codeunit "CLX Store";
         I: Interface "CLX IStore";
@@ -474,22 +427,22 @@ codeunit 82439 "CLKH CLX Plain Holder"
         D.Add(1, I);
     end;
 
-    procedure FillIfacePlainNever(var O: Codeunit "CLKH CLX Plain Owner")
+    procedure FillIfacePlainNever(var O: Codeunit "CLJ CLX Plain Owner")
     begin
         LoadIfacePlainNever(O, GI);
     end;
 
-    procedure FillListPlainNever(var O: Codeunit "CLKH CLX Plain Owner")
+    procedure FillListPlainNever(var O: Codeunit "CLJ CLX Plain Owner")
     begin
         LoadListPlainNever(O, GL);
     end;
 
-    procedure FillDictPlainNever(var O: Codeunit "CLKH CLX Plain Owner")
+    procedure FillDictPlainNever(var O: Codeunit "CLJ CLX Plain Owner")
     begin
         LoadDictPlainNever(O, GD);
     end;
 
-    procedure KeepIfacePlainNever(var O: Codeunit "CLKH CLX Plain Owner"; var Observer: Codeunit "Probe Observer")
+    procedure KeepIfacePlainNever(var O: Codeunit "CLJ CLX Plain Owner"; var Observer: Codeunit "Probe Observer")
     var
         I: Interface "CLX IStore";
     begin
@@ -504,7 +457,7 @@ codeunit 82439 "CLKH CLX Plain Holder"
         Observer.Observe('holder after owner write', Format(I.Get()));
     end;
 
-    procedure ViaIfaceByValFillPlainNever(var O: Codeunit "CLKH CLX Plain Owner"; I: Interface "CLX IStore"; var Observer: Codeunit "Probe Observer")
+    procedure ViaIfaceByValFillPlainNever(var O: Codeunit "CLJ CLX Plain Owner"; I: Interface "CLX IStore"; var Observer: Codeunit "Probe Observer")
     begin
         LoadIfacePlainNever(O, I);
         O.ClearAllGlobals();
@@ -526,7 +479,7 @@ codeunit 82440 "CLKH CLX Plain SI Holder"
         G: Codeunit "CLX Store";
         HCnt: Integer;
 
-    procedure PullPlain(var O: Codeunit "CLKH CLX Plain Owner")
+    procedure PullPlain(var O: Codeunit "CLJ CLX Plain Owner")
     begin
         O.ShareAlias(G);
     end;
@@ -571,7 +524,7 @@ codeunit 82441 "CLKH CLX Plain Tests"
     procedure PlainCLX_HcaGlobal_Written()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH CLX Plain Owner";
+        O: Codeunit "CLJ CLX Plain Owner";
         K: Codeunit "CLKH CLX Plain Holder";
     begin
         K.PullPlain(O);
@@ -600,7 +553,7 @@ codeunit 82441 "CLKH CLX Plain Tests"
     procedure PlainCLX_HcaSIGlobal_Written()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH CLX Plain Owner";
+        O: Codeunit "CLJ CLX Plain Owner";
         KS: Codeunit "CLKH CLX Plain SI Holder";
     begin
         KS.PullPlain(O);
@@ -630,7 +583,7 @@ codeunit 82441 "CLKH CLX Plain Tests"
     procedure PlainCLX_HcaVariantGlobal_Written()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH CLX Plain Owner";
+        O: Codeunit "CLJ CLX Plain Owner";
         K: Codeunit "CLKH CLX Plain Holder";
     begin
         K.FillVarPlainWritten(O);
@@ -652,7 +605,7 @@ codeunit 82441 "CLKH CLX Plain Tests"
     procedure PlainCLX_HcaIfaceGlobal_Written()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH CLX Plain Owner";
+        O: Codeunit "CLJ CLX Plain Owner";
         K: Codeunit "CLKH CLX Plain Holder";
     begin
         K.FillIfacePlainWritten(O);
@@ -674,7 +627,7 @@ codeunit 82441 "CLKH CLX Plain Tests"
     procedure PlainCLX_HcaListGlobal_Written()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH CLX Plain Owner";
+        O: Codeunit "CLJ CLX Plain Owner";
         K: Codeunit "CLKH CLX Plain Holder";
     begin
         K.FillListPlainWritten(O);
@@ -696,7 +649,7 @@ codeunit 82441 "CLKH CLX Plain Tests"
     procedure PlainCLX_HcaDictGlobal_Written()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH CLX Plain Owner";
+        O: Codeunit "CLJ CLX Plain Owner";
         K: Codeunit "CLKH CLX Plain Holder";
     begin
         K.FillDictPlainWritten(O);
@@ -718,7 +671,7 @@ codeunit 82441 "CLKH CLX Plain Tests"
     procedure PlainCLX_HcaGlobal_Never()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH CLX Plain Owner";
+        O: Codeunit "CLJ CLX Plain Owner";
         K: Codeunit "CLKH CLX Plain Holder";
     begin
         K.PullPlain(O);
@@ -746,7 +699,7 @@ codeunit 82441 "CLKH CLX Plain Tests"
     procedure PlainCLX_HcaSIGlobal_Never()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH CLX Plain Owner";
+        O: Codeunit "CLJ CLX Plain Owner";
         KS: Codeunit "CLKH CLX Plain SI Holder";
     begin
         KS.PullPlain(O);
@@ -775,7 +728,7 @@ codeunit 82441 "CLKH CLX Plain Tests"
     procedure PlainCLX_HcaVariantGlobal_Never()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH CLX Plain Owner";
+        O: Codeunit "CLJ CLX Plain Owner";
         K: Codeunit "CLKH CLX Plain Holder";
     begin
         K.FillVarPlainNever(O);
@@ -797,7 +750,7 @@ codeunit 82441 "CLKH CLX Plain Tests"
     procedure PlainCLX_HcaIfaceGlobal_Never()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH CLX Plain Owner";
+        O: Codeunit "CLJ CLX Plain Owner";
         K: Codeunit "CLKH CLX Plain Holder";
     begin
         K.FillIfacePlainNever(O);
@@ -819,7 +772,7 @@ codeunit 82441 "CLKH CLX Plain Tests"
     procedure PlainCLX_HcaListGlobal_Never()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH CLX Plain Owner";
+        O: Codeunit "CLJ CLX Plain Owner";
         K: Codeunit "CLKH CLX Plain Holder";
     begin
         K.FillListPlainNever(O);
@@ -841,7 +794,7 @@ codeunit 82441 "CLKH CLX Plain Tests"
     procedure PlainCLX_HcaDictGlobal_Never()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH CLX Plain Owner";
+        O: Codeunit "CLJ CLX Plain Owner";
         K: Codeunit "CLKH CLX Plain Holder";
     begin
         K.FillDictPlainNever(O);
@@ -3460,53 +3413,6 @@ codeunit 82471 "CLKH TG CLX 12" implements "CLKH CLX Owner"
     end;
 }
 
-codeunit 82472 "CLKH CLB Plain Owner"
-{
-    var
-        X: Codeunit "CLB Store";
-        Cnt: Integer;
-
-    procedure WriteX(V: Integer)
-    begin
-        X.Write(V);
-    end;
-
-    procedure StateX(): Text
-    begin
-        exit(X.State());
-    end;
-
-    procedure ShareAlias(var Y: Codeunit "CLB Store")
-    begin
-        Y := X;
-    end;
-
-    procedure SetStore(var NewS: Codeunit "CLB Store")
-    begin
-        X := NewS;
-    end;
-
-    procedure SetStoreByVal(NewS: Codeunit "CLB Store")
-    begin
-        X := NewS;
-    end;
-
-    procedure ClearAllGlobals()
-    begin
-        ClearAll();
-    end;
-
-    procedure SetCnt(V: Integer)
-    begin
-        Cnt := V;
-    end;
-
-    procedure GetCnt(): Integer
-    begin
-        exit(Cnt);
-    end;
-}
-
 codeunit 82473 "CLKH CLB Plain Holder"
 {
     var
@@ -3610,12 +3516,12 @@ codeunit 82473 "CLKH CLB Plain Holder"
         exit(HCnt);
     end;
 
-    procedure PullPlain(var O: Codeunit "CLKH CLB Plain Owner")
+    procedure PullPlain(var O: Codeunit "CLJ CLB Plain Owner")
     begin
         O.ShareAlias(G);
     end;
 
-    procedure ViaIfacePlain(var O: Codeunit "CLKH CLB Plain Owner"; var I: Interface "CLB IStore"; var Observer: Codeunit "Probe Observer")
+    procedure ViaIfacePlain(var O: Codeunit "CLJ CLB Plain Owner"; var I: Interface "CLB IStore"; var Observer: Codeunit "Probe Observer")
     begin
         O.ClearAllGlobals();
         Observer.Observe('owner', O.StateX());
@@ -3627,7 +3533,7 @@ codeunit 82473 "CLKH CLB Plain Holder"
         Observer.Observe('holder after owner write', I.State());
     end;
 
-    procedure ViaIfaceByValPlain(var O: Codeunit "CLKH CLB Plain Owner"; I: Interface "CLB IStore"; var Observer: Codeunit "Probe Observer")
+    procedure ViaIfaceByValPlain(var O: Codeunit "CLJ CLB Plain Owner"; I: Interface "CLB IStore"; var Observer: Codeunit "Probe Observer")
     begin
         O.ClearAllGlobals();
         Observer.Observe('owner', O.StateX());
@@ -3639,7 +3545,7 @@ codeunit 82473 "CLKH CLB Plain Holder"
         Observer.Observe('holder after owner write', I.State());
     end;
 
-    procedure LoadVarPlainRows(var O: Codeunit "CLKH CLB Plain Owner"; var V: Variant)
+    procedure LoadVarPlainRows(var O: Codeunit "CLJ CLB Plain Owner"; var V: Variant)
     var
         Y: Codeunit "CLB Store";
     begin
@@ -3649,12 +3555,12 @@ codeunit 82473 "CLKH CLB Plain Holder"
         V := Y;
     end;
 
-    procedure FillVarPlainRows(var O: Codeunit "CLKH CLB Plain Owner")
+    procedure FillVarPlainRows(var O: Codeunit "CLJ CLB Plain Owner")
     begin
         LoadVarPlainRows(O, GV);
     end;
 
-    procedure KeepVarPlainRows(var O: Codeunit "CLKH CLB Plain Owner"; var Observer: Codeunit "Probe Observer")
+    procedure KeepVarPlainRows(var O: Codeunit "CLJ CLB Plain Owner"; var Observer: Codeunit "Probe Observer")
     var
         V: Variant;
         C: Codeunit "CLB Store";
@@ -3673,7 +3579,7 @@ codeunit 82473 "CLKH CLB Plain Holder"
         Observer.Observe('holder after owner write', C.State());
     end;
 
-    procedure LoadIfacePlainRows(var O: Codeunit "CLKH CLB Plain Owner"; var I: Interface "CLB IStore")
+    procedure LoadIfacePlainRows(var O: Codeunit "CLJ CLB Plain Owner"; var I: Interface "CLB IStore")
     var
         Y: Codeunit "CLB Store";
     begin
@@ -3683,7 +3589,7 @@ codeunit 82473 "CLKH CLB Plain Holder"
         I := Y;
     end;
 
-    procedure LoadListPlainRows(var O: Codeunit "CLKH CLB Plain Owner"; var L: List of [Interface "CLB IStore"])
+    procedure LoadListPlainRows(var O: Codeunit "CLJ CLB Plain Owner"; var L: List of [Interface "CLB IStore"])
     var
         Y: Codeunit "CLB Store";
         I: Interface "CLB IStore";
@@ -3695,7 +3601,7 @@ codeunit 82473 "CLKH CLB Plain Holder"
         L.Add(I);
     end;
 
-    procedure LoadDictPlainRows(var O: Codeunit "CLKH CLB Plain Owner"; var D: Dictionary of [Integer, Interface "CLB IStore"])
+    procedure LoadDictPlainRows(var O: Codeunit "CLJ CLB Plain Owner"; var D: Dictionary of [Integer, Interface "CLB IStore"])
     var
         Y: Codeunit "CLB Store";
         I: Interface "CLB IStore";
@@ -3707,22 +3613,22 @@ codeunit 82473 "CLKH CLB Plain Holder"
         D.Add(1, I);
     end;
 
-    procedure FillIfacePlainRows(var O: Codeunit "CLKH CLB Plain Owner")
+    procedure FillIfacePlainRows(var O: Codeunit "CLJ CLB Plain Owner")
     begin
         LoadIfacePlainRows(O, GI);
     end;
 
-    procedure FillListPlainRows(var O: Codeunit "CLKH CLB Plain Owner")
+    procedure FillListPlainRows(var O: Codeunit "CLJ CLB Plain Owner")
     begin
         LoadListPlainRows(O, GL);
     end;
 
-    procedure FillDictPlainRows(var O: Codeunit "CLKH CLB Plain Owner")
+    procedure FillDictPlainRows(var O: Codeunit "CLJ CLB Plain Owner")
     begin
         LoadDictPlainRows(O, GD);
     end;
 
-    procedure KeepIfacePlainRows(var O: Codeunit "CLKH CLB Plain Owner"; var Observer: Codeunit "Probe Observer")
+    procedure KeepIfacePlainRows(var O: Codeunit "CLJ CLB Plain Owner"; var Observer: Codeunit "Probe Observer")
     var
         I: Interface "CLB IStore";
     begin
@@ -3737,7 +3643,7 @@ codeunit 82473 "CLKH CLB Plain Holder"
         Observer.Observe('holder after owner write', I.State());
     end;
 
-    procedure ViaIfaceByValFillPlainRows(var O: Codeunit "CLKH CLB Plain Owner"; I: Interface "CLB IStore"; var Observer: Codeunit "Probe Observer")
+    procedure ViaIfaceByValFillPlainRows(var O: Codeunit "CLJ CLB Plain Owner"; I: Interface "CLB IStore"; var Observer: Codeunit "Probe Observer")
     begin
         LoadIfacePlainRows(O, I);
         O.ClearAllGlobals();
@@ -3750,7 +3656,7 @@ codeunit 82473 "CLKH CLB Plain Holder"
         Observer.Observe('holder after owner write', I.State());
     end;
 
-    procedure LoadVarPlainNever(var O: Codeunit "CLKH CLB Plain Owner"; var V: Variant)
+    procedure LoadVarPlainNever(var O: Codeunit "CLJ CLB Plain Owner"; var V: Variant)
     var
         Y: Codeunit "CLB Store";
     begin
@@ -3759,12 +3665,12 @@ codeunit 82473 "CLKH CLB Plain Holder"
         V := Y;
     end;
 
-    procedure FillVarPlainNever(var O: Codeunit "CLKH CLB Plain Owner")
+    procedure FillVarPlainNever(var O: Codeunit "CLJ CLB Plain Owner")
     begin
         LoadVarPlainNever(O, GV);
     end;
 
-    procedure KeepVarPlainNever(var O: Codeunit "CLKH CLB Plain Owner"; var Observer: Codeunit "Probe Observer")
+    procedure KeepVarPlainNever(var O: Codeunit "CLJ CLB Plain Owner"; var Observer: Codeunit "Probe Observer")
     var
         V: Variant;
         C: Codeunit "CLB Store";
@@ -3783,7 +3689,7 @@ codeunit 82473 "CLKH CLB Plain Holder"
         Observer.Observe('holder after owner write', C.State());
     end;
 
-    procedure LoadIfacePlainNever(var O: Codeunit "CLKH CLB Plain Owner"; var I: Interface "CLB IStore")
+    procedure LoadIfacePlainNever(var O: Codeunit "CLJ CLB Plain Owner"; var I: Interface "CLB IStore")
     var
         Y: Codeunit "CLB Store";
     begin
@@ -3792,7 +3698,7 @@ codeunit 82473 "CLKH CLB Plain Holder"
         I := Y;
     end;
 
-    procedure LoadListPlainNever(var O: Codeunit "CLKH CLB Plain Owner"; var L: List of [Interface "CLB IStore"])
+    procedure LoadListPlainNever(var O: Codeunit "CLJ CLB Plain Owner"; var L: List of [Interface "CLB IStore"])
     var
         Y: Codeunit "CLB Store";
         I: Interface "CLB IStore";
@@ -3803,7 +3709,7 @@ codeunit 82473 "CLKH CLB Plain Holder"
         L.Add(I);
     end;
 
-    procedure LoadDictPlainNever(var O: Codeunit "CLKH CLB Plain Owner"; var D: Dictionary of [Integer, Interface "CLB IStore"])
+    procedure LoadDictPlainNever(var O: Codeunit "CLJ CLB Plain Owner"; var D: Dictionary of [Integer, Interface "CLB IStore"])
     var
         Y: Codeunit "CLB Store";
         I: Interface "CLB IStore";
@@ -3814,22 +3720,22 @@ codeunit 82473 "CLKH CLB Plain Holder"
         D.Add(1, I);
     end;
 
-    procedure FillIfacePlainNever(var O: Codeunit "CLKH CLB Plain Owner")
+    procedure FillIfacePlainNever(var O: Codeunit "CLJ CLB Plain Owner")
     begin
         LoadIfacePlainNever(O, GI);
     end;
 
-    procedure FillListPlainNever(var O: Codeunit "CLKH CLB Plain Owner")
+    procedure FillListPlainNever(var O: Codeunit "CLJ CLB Plain Owner")
     begin
         LoadListPlainNever(O, GL);
     end;
 
-    procedure FillDictPlainNever(var O: Codeunit "CLKH CLB Plain Owner")
+    procedure FillDictPlainNever(var O: Codeunit "CLJ CLB Plain Owner")
     begin
         LoadDictPlainNever(O, GD);
     end;
 
-    procedure KeepIfacePlainNever(var O: Codeunit "CLKH CLB Plain Owner"; var Observer: Codeunit "Probe Observer")
+    procedure KeepIfacePlainNever(var O: Codeunit "CLJ CLB Plain Owner"; var Observer: Codeunit "Probe Observer")
     var
         I: Interface "CLB IStore";
     begin
@@ -3844,7 +3750,7 @@ codeunit 82473 "CLKH CLB Plain Holder"
         Observer.Observe('holder after owner write', I.State());
     end;
 
-    procedure ViaIfaceByValFillPlainNever(var O: Codeunit "CLKH CLB Plain Owner"; I: Interface "CLB IStore"; var Observer: Codeunit "Probe Observer")
+    procedure ViaIfaceByValFillPlainNever(var O: Codeunit "CLJ CLB Plain Owner"; I: Interface "CLB IStore"; var Observer: Codeunit "Probe Observer")
     begin
         LoadIfacePlainNever(O, I);
         O.ClearAllGlobals();
@@ -3866,7 +3772,7 @@ codeunit 82474 "CLKH CLB Plain SI Holder"
         G: Codeunit "CLB Store";
         HCnt: Integer;
 
-    procedure PullPlain(var O: Codeunit "CLKH CLB Plain Owner")
+    procedure PullPlain(var O: Codeunit "CLJ CLB Plain Owner")
     begin
         O.ShareAlias(G);
     end;
@@ -3911,7 +3817,7 @@ codeunit 82475 "CLKH CLB Plain Tests"
     procedure PlainCLB_HcaGlobal_Rows()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH CLB Plain Owner";
+        O: Codeunit "CLJ CLB Plain Owner";
         K: Codeunit "CLKH CLB Plain Holder";
     begin
         K.PullPlain(O);
@@ -3940,7 +3846,7 @@ codeunit 82475 "CLKH CLB Plain Tests"
     procedure PlainCLB_HcaSIGlobal_Rows()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH CLB Plain Owner";
+        O: Codeunit "CLJ CLB Plain Owner";
         KS: Codeunit "CLKH CLB Plain SI Holder";
     begin
         KS.PullPlain(O);
@@ -3970,7 +3876,7 @@ codeunit 82475 "CLKH CLB Plain Tests"
     procedure PlainCLB_HcaVariantGlobal_Rows()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH CLB Plain Owner";
+        O: Codeunit "CLJ CLB Plain Owner";
         K: Codeunit "CLKH CLB Plain Holder";
     begin
         K.FillVarPlainRows(O);
@@ -3992,7 +3898,7 @@ codeunit 82475 "CLKH CLB Plain Tests"
     procedure PlainCLB_HcaIfaceGlobal_Rows()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH CLB Plain Owner";
+        O: Codeunit "CLJ CLB Plain Owner";
         K: Codeunit "CLKH CLB Plain Holder";
     begin
         K.FillIfacePlainRows(O);
@@ -4014,7 +3920,7 @@ codeunit 82475 "CLKH CLB Plain Tests"
     procedure PlainCLB_HcaListGlobal_Rows()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH CLB Plain Owner";
+        O: Codeunit "CLJ CLB Plain Owner";
         K: Codeunit "CLKH CLB Plain Holder";
     begin
         K.FillListPlainRows(O);
@@ -4036,7 +3942,7 @@ codeunit 82475 "CLKH CLB Plain Tests"
     procedure PlainCLB_HcaDictGlobal_Rows()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH CLB Plain Owner";
+        O: Codeunit "CLJ CLB Plain Owner";
         K: Codeunit "CLKH CLB Plain Holder";
     begin
         K.FillDictPlainRows(O);
@@ -4058,7 +3964,7 @@ codeunit 82475 "CLKH CLB Plain Tests"
     procedure PlainCLB_HcaGlobal_Never()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH CLB Plain Owner";
+        O: Codeunit "CLJ CLB Plain Owner";
         K: Codeunit "CLKH CLB Plain Holder";
     begin
         K.PullPlain(O);
@@ -4086,7 +3992,7 @@ codeunit 82475 "CLKH CLB Plain Tests"
     procedure PlainCLB_HcaSIGlobal_Never()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH CLB Plain Owner";
+        O: Codeunit "CLJ CLB Plain Owner";
         KS: Codeunit "CLKH CLB Plain SI Holder";
     begin
         KS.PullPlain(O);
@@ -4115,7 +4021,7 @@ codeunit 82475 "CLKH CLB Plain Tests"
     procedure PlainCLB_HcaVariantGlobal_Never()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH CLB Plain Owner";
+        O: Codeunit "CLJ CLB Plain Owner";
         K: Codeunit "CLKH CLB Plain Holder";
     begin
         K.FillVarPlainNever(O);
@@ -4137,7 +4043,7 @@ codeunit 82475 "CLKH CLB Plain Tests"
     procedure PlainCLB_HcaIfaceGlobal_Never()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH CLB Plain Owner";
+        O: Codeunit "CLJ CLB Plain Owner";
         K: Codeunit "CLKH CLB Plain Holder";
     begin
         K.FillIfacePlainNever(O);
@@ -4159,7 +4065,7 @@ codeunit 82475 "CLKH CLB Plain Tests"
     procedure PlainCLB_HcaListGlobal_Never()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH CLB Plain Owner";
+        O: Codeunit "CLJ CLB Plain Owner";
         K: Codeunit "CLKH CLB Plain Holder";
     begin
         K.FillListPlainNever(O);
@@ -4181,7 +4087,7 @@ codeunit 82475 "CLKH CLB Plain Tests"
     procedure PlainCLB_HcaDictGlobal_Never()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH CLB Plain Owner";
+        O: Codeunit "CLJ CLB Plain Owner";
         K: Codeunit "CLKH CLB Plain Holder";
     begin
         K.FillDictPlainNever(O);
@@ -8505,53 +8411,6 @@ codeunit 82527 "CLKH TG Arr 06" implements "CLKH Arr Owner"
     end;
 }
 
-codeunit 82528 "CLKH Plus Plain Owner"
-{
-    var
-        X: Codeunit "CLQ Store Plus";
-        Cnt: Integer;
-
-    procedure WriteX(V: Integer)
-    begin
-        X.Write(V);
-    end;
-
-    procedure StateX(): Text
-    begin
-        exit(X.State());
-    end;
-
-    procedure ShareAlias(var Y: Codeunit "CLQ Store Plus")
-    begin
-        Y := X;
-    end;
-
-    procedure SetStore(var NewS: Codeunit "CLQ Store Plus")
-    begin
-        X := NewS;
-    end;
-
-    procedure SetStoreByVal(NewS: Codeunit "CLQ Store Plus")
-    begin
-        X := NewS;
-    end;
-
-    procedure ClearAllGlobals()
-    begin
-        ClearAll();
-    end;
-
-    procedure SetCnt(V: Integer)
-    begin
-        Cnt := V;
-    end;
-
-    procedure GetCnt(): Integer
-    begin
-        exit(Cnt);
-    end;
-}
-
 codeunit 82529 "CLKH Plus Plain Holder"
 {
     var
@@ -8623,12 +8482,12 @@ codeunit 82529 "CLKH Plus Plain Holder"
         exit(HCnt);
     end;
 
-    procedure PullPlain(var O: Codeunit "CLKH Plus Plain Owner")
+    procedure PullPlain(var O: Codeunit "CLKP Plus Plain Owner")
     begin
         O.ShareAlias(G);
     end;
 
-    procedure LoadVarPlainRows(var O: Codeunit "CLKH Plus Plain Owner"; var V: Variant)
+    procedure LoadVarPlainRows(var O: Codeunit "CLKP Plus Plain Owner"; var V: Variant)
     var
         Y: Codeunit "CLQ Store Plus";
     begin
@@ -8639,12 +8498,12 @@ codeunit 82529 "CLKH Plus Plain Holder"
         V := Y;
     end;
 
-    procedure FillVarPlainRows(var O: Codeunit "CLKH Plus Plain Owner")
+    procedure FillVarPlainRows(var O: Codeunit "CLKP Plus Plain Owner")
     begin
         LoadVarPlainRows(O, GV);
     end;
 
-    procedure KeepVarPlainRows(var O: Codeunit "CLKH Plus Plain Owner"; var Observer: Codeunit "Probe Observer")
+    procedure KeepVarPlainRows(var O: Codeunit "CLKP Plus Plain Owner"; var Observer: Codeunit "Probe Observer")
     var
         V: Variant;
         C: Codeunit "CLQ Store Plus";
@@ -8663,7 +8522,7 @@ codeunit 82529 "CLKH Plus Plain Holder"
         Observer.Observe('holder after owner write', C.State());
     end;
 
-    procedure LoadVarPlainNever(var O: Codeunit "CLKH Plus Plain Owner"; var V: Variant)
+    procedure LoadVarPlainNever(var O: Codeunit "CLKP Plus Plain Owner"; var V: Variant)
     var
         Y: Codeunit "CLQ Store Plus";
     begin
@@ -8672,12 +8531,12 @@ codeunit 82529 "CLKH Plus Plain Holder"
         V := Y;
     end;
 
-    procedure FillVarPlainNever(var O: Codeunit "CLKH Plus Plain Owner")
+    procedure FillVarPlainNever(var O: Codeunit "CLKP Plus Plain Owner")
     begin
         LoadVarPlainNever(O, GV);
     end;
 
-    procedure KeepVarPlainNever(var O: Codeunit "CLKH Plus Plain Owner"; var Observer: Codeunit "Probe Observer")
+    procedure KeepVarPlainNever(var O: Codeunit "CLKP Plus Plain Owner"; var Observer: Codeunit "Probe Observer")
     var
         V: Variant;
         C: Codeunit "CLQ Store Plus";
@@ -8705,7 +8564,7 @@ codeunit 82530 "CLKH Plus Plain SI Holder"
         G: Codeunit "CLQ Store Plus";
         HCnt: Integer;
 
-    procedure PullPlain(var O: Codeunit "CLKH Plus Plain Owner")
+    procedure PullPlain(var O: Codeunit "CLKP Plus Plain Owner")
     begin
         O.ShareAlias(G);
     end;
@@ -8755,7 +8614,7 @@ codeunit 82531 "CLKH Plus Plain Tests"
     procedure PlainPlus_HcaGlobal_Rows()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH Plus Plain Owner";
+        O: Codeunit "CLKP Plus Plain Owner";
         K: Codeunit "CLKH Plus Plain Holder";
     begin
         K.PullPlain(O);
@@ -8785,7 +8644,7 @@ codeunit 82531 "CLKH Plus Plain Tests"
     procedure PlainPlus_HcaSIGlobal_Rows()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH Plus Plain Owner";
+        O: Codeunit "CLKP Plus Plain Owner";
         KS: Codeunit "CLKH Plus Plain SI Holder";
     begin
         KS.PullPlain(O);
@@ -8816,7 +8675,7 @@ codeunit 82531 "CLKH Plus Plain Tests"
     procedure PlainPlus_HcaVariantGlobal_Rows()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH Plus Plain Owner";
+        O: Codeunit "CLKP Plus Plain Owner";
         K: Codeunit "CLKH Plus Plain Holder";
     begin
         K.FillVarPlainRows(O);
@@ -8838,7 +8697,7 @@ codeunit 82531 "CLKH Plus Plain Tests"
     procedure PlainPlus_HcaGlobal_Never()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH Plus Plain Owner";
+        O: Codeunit "CLKP Plus Plain Owner";
         K: Codeunit "CLKH Plus Plain Holder";
     begin
         K.PullPlain(O);
@@ -8866,7 +8725,7 @@ codeunit 82531 "CLKH Plus Plain Tests"
     procedure PlainPlus_HcaSIGlobal_Never()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH Plus Plain Owner";
+        O: Codeunit "CLKP Plus Plain Owner";
         KS: Codeunit "CLKH Plus Plain SI Holder";
     begin
         KS.PullPlain(O);
@@ -8895,7 +8754,7 @@ codeunit 82531 "CLKH Plus Plain Tests"
     procedure PlainPlus_HcaVariantGlobal_Never()
     var
         Observer: Codeunit "Probe Observer";
-        O: Codeunit "CLKH Plus Plain Owner";
+        O: Codeunit "CLKP Plus Plain Owner";
         K: Codeunit "CLKH Plus Plain Holder";
     begin
         K.FillVarPlainNever(O);

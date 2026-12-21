@@ -1,0 +1,28 @@
+// @expect AL0104 | Syntax error, '}' expected
+// @expect AL0198 | Expected one of the application object keywords (table, tableextension, page, pageextension, pagecustomization, profile, profileextension, codeunit, report, reportextension, xmlport, query, controladdin, dotnet, enum, enumextension, interface, permissionset, permissionsetextension, entitlement)
+// A report with a property after its rendering section: AL0104 '}' expected and AL0198 at the property's name.
+// The compilers of BC 27, 28 and 29 (AL 16.4 on BC 27, AL 17.0 on BC 28, AL 18.0 on BC 29) give the same.
+table 54741 "MNC LP4350 T"
+{
+    fields { field(1; Id; Integer) { } }
+}
+
+report 54742 "MNC LP4350 R"
+{
+    ProcessingOnly = true;
+
+    dataset
+    {
+        dataitem(Row; "MNC LP4350 T") { }
+    }
+    requestpage
+    {
+        layout { }
+        actions { }
+    }
+    rendering
+    {
+    }
+
+    Caption = 'Late';
+}

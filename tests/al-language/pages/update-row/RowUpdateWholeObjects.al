@@ -178,21 +178,21 @@ page 91011 "PGU Whole Trig"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "PGU Whole Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('g' + Format(Rec.Id));
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "PGU Whole Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('c' + Format(Rec.Id) + '/x' + Format(xRec.Id));
     end;
 
     trigger OnModifyRecord(): Boolean
     var
-        Log: Codeunit "PGU Whole Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('m' + Format(Rec.Id) + '/' + Rec.Name);
         exit(true);
