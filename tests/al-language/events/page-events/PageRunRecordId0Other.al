@@ -1,0 +1,538 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-runmodal-method
+// Scope: in-scope
+// Fixtures used: Probe Observer (codeunit 69160); the tables and pages of PageRunRecordFixtures.al
+// Probe: written against a BC service tier (al-runner pull request 11056); every literal asserted below is what that tier produced.
+// Companion of NoSourceListLookupRecord.al, which pins a database Record variable handed to a List page without a SourceTable by an
+// explicit page id. This file measures the neighbors: a temporary record, a field argument, a Variant that holds a RecordRef or a
+// Record (with and without a row, database and temporary), a Variant that holds nothing, the page types Card, Worksheet and List with
+// Editable = true, a List page WITH a SourceTable, and page id 0 resolved from the LookupPageId of the record's table.
+// Each cell is run as Page.RunModal with the result used (Act := ...), as a statement and in an if, and as Page.Run.
+// Cells in this file: page id 0 with a table whose LookupPageId is a List WITH SourceTable of another table (TableIdMismatch), with a
+// table whose LookupPageId is the List of its own table (opens), and with a table that has no LookupPageId (the call fails with
+// AL:MetadataNotFound, the page object with id 0 does not exist).
+// BC versions: 27 to 29 (CI matrix)
+
+codeunit 92674 "LT PRR Id0 Other"
+{
+    Subtype = Test;
+
+    var
+        Lines: Text;
+
+    [ModalPageHandler]
+    procedure HandleSrcModal(var P: TestPage "LT PRR List Src")
+    begin
+        Lines += 'handler modal;';
+    end;
+
+    [PageHandler]
+    procedure HandleSrcPage(var P: TestPage "LT PRR List Src")
+    begin
+        Lines += 'handler page;';
+    end;
+
+    local procedure Initialize()
+    var
+        Row: Record "LT PRR Row";
+    begin
+        Row.DeleteAll();
+        Commit();
+        Lines := '';
+    end;
+
+    [Test]
+    procedure Id0OtherSource_Rec_RunModalResultUsed_TableIdMismatch()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: Record "LT PRR Other Source";
+        Act: Action;
+    begin
+        Initialize();
+        asserterror Act := Page.RunModal(0, Rec);
+        Observer.ObserveError('error');
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Id0OtherSource_Rec_RunModalStatement_TableIdMismatch()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: Record "LT PRR Other Source";
+    begin
+        Initialize();
+        asserterror Page.RunModal(0, Rec);
+        Observer.ObserveError('error');
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Id0OtherSource_Rec_RunModalInIf_TableIdMismatch()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: Record "LT PRR Other Source";
+    begin
+        Initialize();
+        asserterror if Page.RunModal(0, Rec) = Action::LookupOK then
+            Lines += 'if true;'
+        else
+            Lines += 'if false;';
+        Observer.ObserveError('error');
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Id0OtherSource_Rec_Run_TableIdMismatch()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: Record "LT PRR Other Source";
+    begin
+        Initialize();
+        asserterror Page.Run(0, Rec);
+        Observer.ObserveError('error');
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Id0OtherSource_VariantRecord_RunModalResultUsed_TableIdMismatch()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: Record "LT PRR Other Source";
+        V: Variant;
+        Act: Action;
+    begin
+        Initialize();
+        V := Rec;
+        asserterror Act := Page.RunModal(0, V);
+        Observer.ObserveError('error');
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Id0OtherSource_VariantRecord_RunModalStatement_TableIdMismatch()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: Record "LT PRR Other Source";
+        V: Variant;
+    begin
+        Initialize();
+        V := Rec;
+        asserterror Page.RunModal(0, V);
+        Observer.ObserveError('error');
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Id0OtherSource_VariantRecord_RunModalInIf_TableIdMismatch()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: Record "LT PRR Other Source";
+        V: Variant;
+    begin
+        Initialize();
+        V := Rec;
+        asserterror if Page.RunModal(0, V) = Action::LookupOK then
+            Lines += 'if true;'
+        else
+            Lines += 'if false;';
+        Observer.ObserveError('error');
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Id0OtherSource_VariantRecord_Run_TableIdMismatch()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: Record "LT PRR Other Source";
+        V: Variant;
+    begin
+        Initialize();
+        V := Rec;
+        asserterror Page.Run(0, V);
+        Observer.ObserveError('error');
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Id0OtherSource_VariantRecordRef_RunModalResultUsed_TableIdMismatch()
+    var
+        Observer: Codeunit "Probe Observer";
+        RRef: RecordRef;
+        V: Variant;
+        Act: Action;
+    begin
+        Initialize();
+        RRef.Open(Database::"LT PRR Other Source");
+        V := RRef;
+        asserterror Act := Page.RunModal(0, V);
+        Observer.ObserveError('error');
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Id0OtherSource_VariantRecordRef_RunModalStatement_TableIdMismatch()
+    var
+        Observer: Codeunit "Probe Observer";
+        RRef: RecordRef;
+        V: Variant;
+    begin
+        Initialize();
+        RRef.Open(Database::"LT PRR Other Source");
+        V := RRef;
+        asserterror Page.RunModal(0, V);
+        Observer.ObserveError('error');
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Id0OtherSource_VariantRecordRef_RunModalInIf_TableIdMismatch()
+    var
+        Observer: Codeunit "Probe Observer";
+        RRef: RecordRef;
+        V: Variant;
+    begin
+        Initialize();
+        RRef.Open(Database::"LT PRR Other Source");
+        V := RRef;
+        asserterror if Page.RunModal(0, V) = Action::LookupOK then
+            Lines += 'if true;'
+        else
+            Lines += 'if false;';
+        Observer.ObserveError('error');
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Id0OtherSource_VariantRecordRef_Run_TableIdMismatch()
+    var
+        Observer: Codeunit "Probe Observer";
+        RRef: RecordRef;
+        V: Variant;
+    begin
+        Initialize();
+        RRef.Open(Database::"LT PRR Other Source");
+        V := RRef;
+        asserterror Page.Run(0, V);
+        Observer.ObserveError('error');
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Id0Source_Rec_RunModalResultUsed_TestCodeUnit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: Record "LT PRR Source";
+        Act: Action;
+    begin
+        Initialize();
+        asserterror Act := Page.RunModal(0, Rec);
+        Observer.ObserveError('error');
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleSrcModal')]
+    procedure Id0Source_Rec_RunModalStatement_Opens()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: Record "LT PRR Source";
+    begin
+        Initialize();
+        Page.RunModal(0, Rec);
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Id0Source_Rec_RunModalInIf_TestCodeUnit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: Record "LT PRR Source";
+    begin
+        Initialize();
+        asserterror if Page.RunModal(0, Rec) = Action::LookupOK then
+            Lines += 'if true;'
+        else
+            Lines += 'if false;';
+        Observer.ObserveError('error');
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleSrcPage')]
+    procedure Id0Source_Rec_Run_Opens()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: Record "LT PRR Source";
+    begin
+        Initialize();
+        Page.Run(0, Rec);
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Id0Source_VariantRecord_RunModalResultUsed_TestCodeUnit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: Record "LT PRR Source";
+        V: Variant;
+        Act: Action;
+    begin
+        Initialize();
+        V := Rec;
+        asserterror Act := Page.RunModal(0, V);
+        Observer.ObserveError('error');
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleSrcModal')]
+    procedure Id0Source_VariantRecord_RunModalStatement_Opens()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: Record "LT PRR Source";
+        V: Variant;
+    begin
+        Initialize();
+        V := Rec;
+        Page.RunModal(0, V);
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Id0Source_VariantRecord_RunModalInIf_TestCodeUnit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: Record "LT PRR Source";
+        V: Variant;
+    begin
+        Initialize();
+        V := Rec;
+        asserterror if Page.RunModal(0, V) = Action::LookupOK then
+            Lines += 'if true;'
+        else
+            Lines += 'if false;';
+        Observer.ObserveError('error');
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleSrcPage')]
+    procedure Id0Source_VariantRecord_Run_Opens()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: Record "LT PRR Source";
+        V: Variant;
+    begin
+        Initialize();
+        V := Rec;
+        Page.Run(0, V);
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Id0Source_VariantRecordRef_RunModalResultUsed_TestCodeUnit()
+    var
+        Observer: Codeunit "Probe Observer";
+        RRef: RecordRef;
+        V: Variant;
+        Act: Action;
+    begin
+        Initialize();
+        RRef.Open(Database::"LT PRR Source");
+        V := RRef;
+        asserterror Act := Page.RunModal(0, V);
+        Observer.ObserveError('error');
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleSrcModal')]
+    procedure Id0Source_VariantRecordRef_RunModalStatement_Opens()
+    var
+        Observer: Codeunit "Probe Observer";
+        RRef: RecordRef;
+        V: Variant;
+    begin
+        Initialize();
+        RRef.Open(Database::"LT PRR Source");
+        V := RRef;
+        Page.RunModal(0, V);
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Id0Source_VariantRecordRef_RunModalInIf_TestCodeUnit()
+    var
+        Observer: Codeunit "Probe Observer";
+        RRef: RecordRef;
+        V: Variant;
+    begin
+        Initialize();
+        RRef.Open(Database::"LT PRR Source");
+        V := RRef;
+        asserterror if Page.RunModal(0, V) = Action::LookupOK then
+            Lines += 'if true;'
+        else
+            Lines += 'if false;';
+        Observer.ObserveError('error');
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('HandleSrcPage')]
+    procedure Id0Source_VariantRecordRef_Run_Opens()
+    var
+        Observer: Codeunit "Probe Observer";
+        RRef: RecordRef;
+        V: Variant;
+    begin
+        Initialize();
+        RRef.Open(Database::"LT PRR Source");
+        V := RRef;
+        Page.Run(0, V);
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Id0Plain_Rec_RunModalResultUsed_PageIdNotFound()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: Record "LT PRR Row";
+        Act: Action;
+    begin
+        Initialize();
+        asserterror Act := Page.RunModal(0, Rec);
+        Observer.ObserveError('error');
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Id0Plain_Rec_RunModalStatement_PageIdNotFound()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: Record "LT PRR Row";
+    begin
+        Initialize();
+        asserterror Page.RunModal(0, Rec);
+        Observer.ObserveError('error');
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Id0Plain_Rec_RunModalInIf_PageIdNotFound()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: Record "LT PRR Row";
+    begin
+        Initialize();
+        asserterror if Page.RunModal(0, Rec) = Action::LookupOK then
+            Lines += 'if true;'
+        else
+            Lines += 'if false;';
+        Observer.ObserveError('error');
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Id0Plain_Rec_Run_PageIdNotFound()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: Record "LT PRR Row";
+    begin
+        Initialize();
+        asserterror Page.Run(0, Rec);
+        Observer.ObserveError('error');
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Id0Plain_VariantRecord_RunModalResultUsed_PageIdNotFound()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: Record "LT PRR Row";
+        V: Variant;
+        Act: Action;
+    begin
+        Initialize();
+        V := Rec;
+        asserterror Act := Page.RunModal(0, V);
+        Observer.ObserveError('error');
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Id0Plain_VariantRecord_RunModalStatement_PageIdNotFound()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: Record "LT PRR Row";
+        V: Variant;
+    begin
+        Initialize();
+        V := Rec;
+        asserterror Page.RunModal(0, V);
+        Observer.ObserveError('error');
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Id0Plain_VariantRecord_RunModalInIf_PageIdNotFound()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: Record "LT PRR Row";
+        V: Variant;
+    begin
+        Initialize();
+        V := Rec;
+        asserterror if Page.RunModal(0, V) = Action::LookupOK then
+            Lines += 'if true;'
+        else
+            Lines += 'if false;';
+        Observer.ObserveError('error');
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Id0Plain_VariantRecord_Run_PageIdNotFound()
+    var
+        Observer: Codeunit "Probe Observer";
+        Rec: Record "LT PRR Row";
+        V: Variant;
+    begin
+        Initialize();
+        V := Rec;
+        asserterror Page.Run(0, V);
+        Observer.ObserveError('error');
+        Observer.Observe('lines', Lines);
+        Observer.Finish();
+    end;
+}
