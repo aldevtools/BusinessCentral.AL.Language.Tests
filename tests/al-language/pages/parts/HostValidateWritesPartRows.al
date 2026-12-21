@@ -26,7 +26,15 @@
 //   L1 ListPlus host ("LT PVW ListPlus"), part read first.
 //   V1 Card host ("LT PVW Later Card") whose part has Visible = Multi; a field's OnDrillDown sets Multi and calls CurrPage.Update(false),
 //     then the part is read and the edit made (the issue's D shape).
-// PREDICTED, not measured yet: the part shows the stored rows after each write (P1 to P5, P9, D1, D2, L1, V1), the old row where nothing it
+//   Controls from the maintainer's plan on issue 11038 (the part's own write; both are reported to pass on the runner and on BC: the part
+//     shows the new value):
+//   E  The part's own action: "Set group" on the part page ("LT PVW Lines") sets the row's Group Code to ACT and modifies the row; the Card
+//     host "LT PVW Card", part read first, then Card.Lines.SetGroupAction.Invoke().
+//   F  A validate on a part field: the part page's Group Code field validates by writing the Group Code of the head's other lines
+//     (ModifyAll); the Card host, part read first, then Card.Lines."Group Code".SetValue('F1').
+//   E and F read the part row, every row of the part, and the stored lines (no trigger log).
+// E and F: predicted; maintainer reports BC agrees (part shows the new value). Otherwise PREDICTED, not measured yet: the part shows the
+//   stored rows after each write (P1 to P5, P9, D1, D2, L1, V1), the old row where nothing it
 //   shows was written (P6, P7), and the rows of the new link in P8. Only the part value of P1, P2 and V1 was read on a BC 28.4 (the issue's
 //   repro: NEW2).
 // BC versions: 27, 28, 29 by CI
@@ -149,8 +157,36 @@ page 96222 "LT PVW Lines"
             repeater(Rows)
             {
                 field(Book; Rec.Book) { }
-                field("Group Code"; Rec."Group Code") { }
+                field("Group Code"; Rec."Group Code")
+                {
+                    trigger OnValidate()
+                    var
+                        Sibling: Record "LT PVW Line";
+                    begin
+                        Sibling.SetRange("Head No.", Rec."Head No.");
+                        Sibling.SetFilter(Book, '<>%1', Rec.Book);
+                        Sibling.ModifyAll("Group Code", Rec."Group Code");
+                    end;
+                }
                 field(Qty; Rec.Qty) { }
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(SetGroupAction)
+            {
+                Caption = 'Set group';
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec."Group Code" := 'ACT';
+                    Rec.Modify();
+                end;
             }
         }
     }
@@ -587,6 +623,58 @@ codeunit 96226 "LT PVW Part Rows Tests"
         Observer.Expect('before', 'B/OLD1/1');
         Observer.Expect('part', 'B/ALL/1');
         Observer.Expect('stored', 'H1/B/ALL/1;H1/E/ALL/5;H2/B/ALL/2;H2/D/ALL/3;');
+        Observer.Verify();
+    end;
+
+    // CLAIM: E, control: the part's own action sets the Group Code of the row the part shows; the part shows ACT (predicted;
+    // maintainer reports BC agrees).
+    [Test]
+    procedure PartRows_PartAction_Control()
+    var
+        Card: TestPage "LT PVW Card";
+        Rows: Text;
+    begin
+        Initialize();
+        OpenOnH2(Card, true);
+        Card.Lines.SetGroupAction.Invoke();
+        Observer.Observe('part', Card.Lines.Book.Value() + '/' + Card.Lines."Group Code".Value() + '/' + Card.Lines.Qty.Value());
+        if Card.Lines.First() then
+            repeat
+                Rows += Card.Lines.Book.Value() + '/' + Card.Lines."Group Code".Value() + '/' + Card.Lines.Qty.Value() + ';';
+            until not Card.Lines.Next();
+        Observer.Observe('rows', Rows);
+        Card.Close();
+        Observer.Observe('stored', Stored());
+        Observer.Expect('before', 'B/OLD2/2');
+        Observer.Expect('part', 'B/ACT/2');
+        Observer.Expect('rows', 'B/ACT/2;D/OLD2/3;');
+        Observer.Expect('stored', 'H1/B/OLD1/1;H1/E/NEW2/5;H2/B/ACT/2;H2/D/OLD2/3;');
+        Observer.Verify();
+    end;
+
+    // CLAIM: F, control: a validate on the part's Group Code field writes the sibling rows; the part shows F1 on its row and on
+    // the sibling (predicted; maintainer reports BC agrees).
+    [Test]
+    procedure PartRows_PartFieldValidateWritesSiblings_Control()
+    var
+        Card: TestPage "LT PVW Card";
+        Rows: Text;
+    begin
+        Initialize();
+        OpenOnH2(Card, true);
+        Card.Lines."Group Code".SetValue('F1');
+        Observer.Observe('part', Card.Lines.Book.Value() + '/' + Card.Lines."Group Code".Value() + '/' + Card.Lines.Qty.Value());
+        if Card.Lines.First() then
+            repeat
+                Rows += Card.Lines.Book.Value() + '/' + Card.Lines."Group Code".Value() + '/' + Card.Lines.Qty.Value() + ';';
+            until not Card.Lines.Next();
+        Observer.Observe('rows', Rows);
+        Card.Close();
+        Observer.Observe('stored', Stored());
+        Observer.Expect('before', 'B/OLD2/2');
+        Observer.Expect('part', 'B/F1/2');
+        Observer.Expect('rows', 'B/F1/2;D/F1/3;');
+        Observer.Expect('stored', 'H1/B/OLD1/1;H1/E/NEW2/5;H2/B/F1/2;H2/D/F1/3;');
         Observer.Verify();
     end;
 
