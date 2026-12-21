@@ -285,28 +285,6 @@ codeunit 68669 "W2 Find Tests"
 }
 
 // md:472: Pg.Field.Value := 'x' compared with Pg.Field.SetValue('x'): OnValidate, read-back, non-editable field.
-codeunit 68671 "W2 Assign Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 page 68672 "W2 Assign Card"
 {
     PageType = Card;
@@ -325,7 +303,7 @@ page 68672 "W2 Assign Card"
 
                 trigger OnValidate()
                 var
-                    Log: Codeunit "W2 Assign Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('EditableCtl.OnValidate(' + EditableText + ')');
                 end;
@@ -337,7 +315,7 @@ page 68672 "W2 Assign Card"
 
                 trigger OnValidate()
                 var
-                    Log: Codeunit "W2 Assign Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('FixedCtl.OnValidate(' + FixedText + ')');
                 end;
@@ -348,7 +326,7 @@ page 68672 "W2 Assign Card"
 
                 trigger OnValidate()
                 var
-                    Log: Codeunit "W2 Assign Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('NumberCtl.OnValidate(' + Format(NumberVar) + ')');
                 end;
@@ -376,10 +354,11 @@ codeunit 68670 "W2 Assign Tests"
     procedure ValueAssign_EditableControl_VersusSetValue()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Assign Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Assign Card";
         Ok: Boolean;
     begin
+        Log.Reset();
         Pg.OpenEdit();
         Log.Take();
         Ok := AssignEditable(Pg, 'by-value');
@@ -406,10 +385,11 @@ codeunit 68670 "W2 Assign Tests"
     procedure ValueAssign_NotEditableControl_VersusSetValue()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Assign Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Assign Card";
         Ok: Boolean;
     begin
+        Log.Reset();
         Pg.OpenEdit();
         Log.Take();
         Ok := AssignFixed(Pg, 'by-value');
@@ -438,10 +418,11 @@ codeunit 68670 "W2 Assign Tests"
     procedure ValueAssign_IntegerControl_TextAndNonNumber()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Assign Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Assign Card";
         Ok: Boolean;
     begin
+        Log.Reset();
         Pg.OpenEdit();
         Log.Take();
         Ok := AssignNumber(Pg, '42');

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects table 92960, pages 92960 - 92962, codeunits 92960 - 92961 (writer Y50)
+// Fixtures used: Probe Observer (69160); own objects table 92960, pages 92960 - 92962, codeunits 92960 - 92961 (writer Y50); SH Trace (codeunit 53001)
 // Probe: measured on the SaaS sandbox BC 29 and the corpus CI matrix 27.5, 28.5, 29.0 (identical); every literal asserted below is what the BC service tier produced.
 // Facts: gap cycle 5, gap G5-16: CurrPage.Update() WITHOUT an argument in a procedure of a Page variable that never ran (the pinned
 //   neighbours, UnopenedCurrPage.al and P82PageVar.al, call Update(false) / Update(true) only). Shapes: a NavigatePage with no source
@@ -22,27 +22,6 @@ table 92960 "LT Y50 UN Item"
     {
         key(PK; "No.") { Clustered = true; }
     }
-}
-
-codeunit 92960 "LT Y50 UN Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        if Entries <> '' then
-            Entries += ';';
-        Entries += Entry;
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
 }
 
 page 92960 "LT Y50 UN Navigate"
@@ -98,7 +77,7 @@ page 92960 "LT Y50 UN Navigate"
     end;
 
     var
-        Log: Codeunit "LT Y50 UN Log";
+        Log: Codeunit "SH Trace";
         Shown: Text;
         Answer: Text;
 }
@@ -144,7 +123,7 @@ page 92961 "LT Y50 UN Card"
     end;
 
     var
-        Log: Codeunit "LT Y50 UN Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 92962 "LT Y50 UN List"
@@ -191,7 +170,7 @@ page 92962 "LT Y50 UN List"
     end;
 
     var
-        Log: Codeunit "LT Y50 UN Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 92961 "LT Y50 UN Tests"
@@ -201,7 +180,7 @@ codeunit 92961 "LT Y50 UN Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y50 UN Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed()
     var
@@ -243,6 +222,8 @@ codeunit 92961 "LT Y50 UN Tests"
         Pg: Page "LT Y50 UN Navigate";
         R: Text;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         R := Pg.Ask('hello');
         Observer.Observe('result', R);
@@ -261,6 +242,8 @@ codeunit 92961 "LT Y50 UN Tests"
         Pg: Page "LT Y50 UN Navigate";
         Ok: Boolean;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Ok := TryUpdateOnly(Pg);
         Observer.Observe('try', Format(Ok));
@@ -279,6 +262,8 @@ codeunit 92961 "LT Y50 UN Tests"
     var
         Pg: Page "LT Y50 UN Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Pg.SetFilterAndUpdate('B');
         Observer.Observe('after call', Log.Take());
@@ -294,6 +279,8 @@ codeunit 92961 "LT Y50 UN Tests"
     [HandlerFunctions('ListHandler')]
     procedure G516_List_UpdateNoArg_BeforeRun_Twice()
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         RunListOnce('B');
         Observer.Observe('first', Log.Take());
@@ -319,6 +306,8 @@ codeunit 92961 "LT Y50 UN Tests"
         Pg: Page "LT Y50 UN Card";
         Ok: Boolean;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Ok := TryUpdateNoArg(Pg);
         Observer.Observe('try', Format(Ok));
@@ -339,6 +328,8 @@ codeunit 92961 "LT Y50 UN Tests"
         Pg: Page "LT Y50 UN Card";
         Ok: Boolean;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Item.Get('A');
         Pg.SetRecord(Item);

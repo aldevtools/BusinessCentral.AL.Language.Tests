@@ -6,6 +6,8 @@
 // and what the subscriber sees in SystemId before it assigns.
 // BC versions: 27, 28, 29
 
+// Must stay private (never replace by a shared table): the static subscribers below are bound to this table, and a table that other tests insert
+//   into would raise them there too.
 table 78308 "LT AF Sys"
 {
     DataClassification = SystemMetadata;

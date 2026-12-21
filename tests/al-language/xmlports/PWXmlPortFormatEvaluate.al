@@ -1,20 +1,12 @@
 // Probe writer-c, round 2: XmlPort FormatEvaluate = Xml with kinds not yet pinned (docs/probes-needed.md "XmlPort FormatEvaluate").
 // Each import test feeds ONE field in the form under test (all other elements are MinOccurs = Zero) and records
 // Imported, GetLastErrorText / code and the stored value. Observe-only.
-// Fixtures: enum 69767, table 69768, xmlports 69769 / 69770, codeunit 69771.
+// Fixtures: enum 74857, table 69768, xmlports 69769 / 69770, codeunit 69771.
 // Writer TU (2026-10-29), TU_Export_TimeMilliseconds, xmlport 90130 (a temporary copy of the table): export of a Time and a DateTime with
 //   milliseconds. Observed on the BC 29.0 SaaS sandbox (two runs, same values); other versions by the corpus CI matrix.
 //   BC: FormatEvaluate = Xml writes the milliseconds with trailing zeros dropped (12:34:56.789, 12:34:56.78, 12:34:56.5, 12:34:56.007,
 //   00:00:00 without a fraction); Legacy drops them. A row in the database table holds the value SQL Server stored: .789 comes back as .79,
 //   00:00:00.001 as 00:00:00 and 23:59:59.999 as 00:00:00 (the DateTime moves to the next day). A temporary record keeps the exact value.
-
-enum 69767 "PW FE Enum"
-{
-    Extensible = true;
-
-    value(0; Zero) { Caption = 'Zero cap'; }
-    value(1; One) { Caption = 'One cap'; }
-}
 
 table 69768 "PW FE Table"
 {
@@ -26,7 +18,7 @@ table 69768 "PW FE Table"
         field(2; Tm; Time) { }
         field(3; Dur; Duration) { }
         field(4; Opt; Option) { OptionMembers = Alpha,Beta,Gamma; OptionCaption = 'Alpha cap,Beta cap,Gamma cap'; }
-        field(5; En; Enum "PW FE Enum") { }
+        field(5; En; Enum "LT TFE Named") { }
         field(6; Dec; Decimal) { }
         field(7; Bl; Boolean) { }
         field(8; Dtm; DateTime) { }
