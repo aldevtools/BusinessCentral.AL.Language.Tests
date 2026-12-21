@@ -8,14 +8,14 @@
 // XApp B relates to Customer (18), XApp C to Item (27), XApp D to G/L Account (15) and this app to Bank Account (270), so the number tells whose
 //   relation it is. C depends on B and D, this app on A, B and C; B and D do not depend on each other.
 // Each cell reads one field with Record.Get on the Field table and gives RelationTableNo/RelationFieldNo; "no row": Get found none.
-// Measured on BC 27.5, 28.5 and 29.0 by CI: the eight tests before the Pair group. The field gets the first relation: that of the base field, or else
+// MEASURED in run 50652097519, the same on BC 27.5, 28.5 and 29.0: every test, the eight before the Pair group and the Pair and Many groups. The field gets the first relation: that of the base field, or else
 //   that of the app that comes first in dependency order. Ground before CI: modify() by one extension (FieldRelationFieldNoMoreShapes.al, FieldTable_Modify_*).
 //   XApp B against XApp D (no dependency between them): XApp B comes first (bare_bd, bare_bdm and bare_bdcm give 18/0, Customer), although CI publishes
 //   D before B; so the publish order is not the rule. The app name and the app id as text both put B first; these cells do not tell those apart.
 //   Two extensions of this app (twoinone_mm): 59254 comes first (18/0, Customer). 59254 has the lower id, comes later in the file and has the later name.
-// PREDICTED, not measured yet: the Pair group and the Many group after it. They tell apart the three rules twoinone_mm cannot: the lower object id,
+//   The Pair group and the Many group tell apart the three rules twoinone_mm cannot: the lower object id,
 //   the later place in this file and the later name. The extensions, in file order: 59251 "MD RelTwo Pair C" (Employee, 5200), 59250 "MD RelTwo Pair A"
-//   (Resource, 156), 59252 "MD RelTwo Pair B" ("Salesperson/Purchaser", 13). The prediction is the lower object id, the rule twoinone_mm fits.
+//   (Resource, 156), 59252 "MD RelTwo Pair B" ("Salesperson/Purchaser", 13). The reading is the lower object id, the rule twoinone_mm fits.
 // Cells (56), by the name of the test FieldTable_<Group>; the comment of each test has the relations:
 //   Bare         the base field has no relation; the name of the cell lists the apps that modify it (M: this app).
 //   Vendor       the same, and the base field relates to Vendor.
@@ -24,12 +24,12 @@
 //   Where        the relations have a where().
 //   Same         two or three apps set the same relation, also the one the base field has.
 //   Several      two table extensions of this app, alone and beside those of XApp B, C and D (five extensions).
-//   Pair         two table extensions of this app, the pairs of 59250, 59251 and 59252 (predicted):
+//   Pair         two table extensions of this app, the pairs of 59250, 59251 and 59252:
 //                  IdSecondInFile  59250 and 59251: the lower id comes later in the file and has the earlier name.
 //                  Control         59250 and 59252: the lower id comes first in the file and has the earlier name.
 //                  IdLaterName     59251 and 59252: the lower id comes first in the file and has the later name.
-//                Lower id predicts 156, 156, 5200; later in the file 156, 13, 13; later name 5200, 13, 5200; and each opposite rule the other one of the pair.
-//   Many         the same three pairs beside XApp B, D and C (predicted: XApp B, 18/0, whichever pair). The pair relates to other tables than
+//                Lower id gives 156, 156, 5200 (the readings); later in the file would give 156, 13, 13; later name 5200, 13, 5200; and each opposite rule the other one of the pair.
+//   Many         the same three pairs beside XApp B, D and C (measured: XApp B, 18/0, whichever pair). The pair relates to other tables than
 //                Customer, so, unlike many_bdcmm, a relation of this app is told apart from that of XApp B.
 //   One          only one app modifies the field: the control for the other groups, and modify() in another app than the table with a where() or a filter condition.
 // Nothing is written and no row is read but those of the Field table.
@@ -472,7 +472,7 @@ codeunit 59256 "MD RelTwo Tests"
         Observer.Verify();
     end;
 
-    // PREDICTED, not measured yet.
+    // Measured.
     // IdSecondInFile: no relation; this app's 59251 (first in the file, name C): Employee, 59250 (second in the file, name A): Resource.
     // Control: no relation; this app's 59250 (first in the file, name A): Resource, 59252 (later in the file, name B): "Salesperson/Purchaser".
     // IdLaterName: no relation; this app's 59251 (first in the file, name C): Employee, 59252 (later in the file, name B): "Salesperson/Purchaser".
@@ -491,7 +491,7 @@ codeunit 59256 "MD RelTwo Tests"
         Observer.Verify();
     end;
 
-    // PREDICTED, not measured yet. Each: no relation; XApp B: Customer, XApp D: "G/L Account", XApp C: Item, and the pair of the Pair cell of the same name.
+    // Measured. Each: no relation; XApp B: Customer, XApp D: "G/L Account", XApp C: Item, and the pair of the Pair cell of the same name.
     [Test]
     procedure FieldTable_Many()
     var
