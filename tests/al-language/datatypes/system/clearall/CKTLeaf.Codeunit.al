@@ -11,26 +11,10 @@
 // still reads the register's entry counter through the nested codeunit's back link (the back link is kept). No difference between BC 27.5, 28.5 and 29.0.
 // BC versions: 27, 28, 29
 
-codeunit 86293 "CKT Leaf"
-{
-    var
-        N: Integer;
-
-    procedure SetN(V: Integer)
-    begin
-        N := V;
-    end;
-
-    procedure State(): Text
-    begin
-        exit(Format(N));
-    end;
-}
-
 codeunit 86294 "CKT M3"
 {
     var
-        Leaf: Codeunit "CKT Leaf";
+        Leaf: Codeunit "CKS Leaf";
         I: Integer;
 
     procedure SetN(V: Integer)

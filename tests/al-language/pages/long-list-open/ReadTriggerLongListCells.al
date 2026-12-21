@@ -2,7 +2,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-gotokey-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-next-method
 // Scope: in-scope (Cloud). TestPage; ModalPageHandler with a TestPage.
-// Fixtures used: Probe Observer (codeunit 69160); own table 64850, log codeunit 64851, pages 64852 and 64853, test codeunit 64859
+// Fixtures used: Probe Observer (codeunit 69160); own table 64850, log codeunit 64851, pages 64852 and 64853, test codeunit 64859; SH Trace (codeunit 53001)
 // Probe (values from the CI runs on BC 27.5, 28.5 and 29.0, the same on all three). Area: TestPage moves on lists whose page has OnAfterGetRecord and OnAfterGetCurrRecord (al-runner issues
 //   7475, 7757 and 7799). Cells: Last() on a list of 61 rows opened with OpenView and run modally in lookup mode from a Page variable
 //   (the Item List shape of 7475); GoToKey with a lowercase Code key and with an Integer for a Code key on a list of 5 rows, from its
@@ -31,25 +31,6 @@ table 64850 "PGP4 Row"
     }
 
     keys { key(PK; "Code") { Clustered = true; } }
-}
-
-codeunit 64851 "PGP4 Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ' ';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
 }
 
 page 64852 "PGP4 List"
@@ -82,7 +63,7 @@ page 64852 "PGP4 List"
     end;
 
     var
-        Log: Codeunit "PGP4 Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 64853 "PGP4 Worksheet"
@@ -121,7 +102,7 @@ page 64853 "PGP4 Worksheet"
     end;
 
     var
-        Log: Codeunit "PGP4 Log";
+        Log: Codeunit "SH Trace";
         Term: Integer;
 }
 
@@ -132,7 +113,7 @@ codeunit 64859 "PGP4 Read Trigger Cells"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "PGP4 Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Initialize(Count: Integer)
     var
@@ -178,6 +159,8 @@ codeunit 64859 "PGP4 Read Trigger Cells"
     var
         P: TestPage "PGP4 List";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize(61);
         P.OpenView();
         LastAndPrevious(P);
@@ -200,6 +183,8 @@ codeunit 64859 "PGP4 Read Trigger Cells"
         Row: Record "PGP4 Row";
         List: Page "PGP4 List";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize(61);
         List.Editable(false);
         List.LookupMode(true);
@@ -259,6 +244,8 @@ codeunit 64859 "PGP4 Read Trigger Cells"
     [Test]
     procedure WithCurrRecord_GoToKey_Lowercase_FromFirstRow()
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         GoToKeyForm(false, 'r1002');
         Observer.Expect('GoToKey', 'No');
         Observer.Expect('shown after GoToKey', 'R1001');
@@ -269,6 +256,8 @@ codeunit 64859 "PGP4 Read Trigger Cells"
     [Test]
     procedure WithCurrRecord_GoToKey_Lowercase_FromThirdRow()
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         GoToKeyForm(true, 'r1002');
         Observer.Expect('GoToKey', 'No');
         Observer.Expect('shown after GoToKey', 'R1003');
@@ -279,6 +268,8 @@ codeunit 64859 "PGP4 Read Trigger Cells"
     [Test]
     procedure WithCurrRecord_GoToKey_IntegerForCode_FromFirstRow()
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         GoToKeyForm(false, 1002);
         Observer.Expect('GoToKey', 'No');
         Observer.Expect('shown after GoToKey', 'R1001');
@@ -289,6 +280,8 @@ codeunit 64859 "PGP4 Read Trigger Cells"
     [Test]
     procedure WithCurrRecord_GoToKey_IntegerForCode_FromThirdRow()
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         GoToKeyForm(true, 1002);
         Observer.Expect('GoToKey', 'No');
         Observer.Expect('shown after GoToKey', 'R1003');
@@ -301,6 +294,8 @@ codeunit 64859 "PGP4 Read Trigger Cells"
     var
         Ws: TestPage "PGP4 Worksheet";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize(3);
         Ws.OpenEdit();
         Observer.Observe('log of the open', Log.Take());

@@ -29,7 +29,7 @@ codeunit 67200 "Test Page BgTask TxWorker"
             until Row.Next() = 0;
         Results.Add('Keys', Keys);
         Results.Add('InWriteTx', BoolText(Database.IsInWriteTransaction()));
-        Results.Add('GuardedRun', BoolText(Codeunit.Run(Codeunit::"Test Page BgTask TxNoop")));
+        Results.Add('GuardedRun', BoolText(Codeunit.Run(Codeunit::"NTC Plain Codeunit")));
         Page.SetBackgroundTaskResult(Results);
     end;
 

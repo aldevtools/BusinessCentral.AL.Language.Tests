@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-xmlport-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); fixtures of Y91XpFixtures.al, ports of Y91XpPorts.al
+// Fixtures used: Probe Observer (codeunit 69160); fixtures of Y91XpFixtures.al, ports of Y91XpPorts.al; SH Trace (codeunit 53001)
 // Probe: writer Y91. Empty element forms on XML import: <x />, <x></x>, <x> </x> and other spellings of an empty or blank value, for a text element, a text attribute and a field element, with the variable (or the record field) holding an old value, with and without PreserveWhiteSpace.
 // BC versions: 27-29
 
@@ -461,11 +461,12 @@ codeunit 94851 "LT Y91 Run Tests"
     var
         Observer: Codeunit "Probe Observer";
         Helper: Codeunit "LT Y91 Helper";
-        Log: Codeunit "LT Y91 Run Log";
+        Log: Codeunit "SH Trace";
 
     [Test]
     procedure Y91_Run_Both()
     begin
+        Log.Reset();
         Seed();
         Observer.Observe('both static', RunPort(94845, 1, false));
         Observer.Observe('both static import', RunPort(94845, 1, true));
@@ -481,6 +482,7 @@ codeunit 94851 "LT Y91 Run Tests"
     [Test]
     procedure Y91_Run_Export()
     begin
+        Log.Reset();
         Seed();
         Observer.Observe('export static', RunPort(94846, 1, false));
         Observer.Observe('export static import', RunPort(94846, 1, true));
@@ -496,6 +498,7 @@ codeunit 94851 "LT Y91 Run Tests"
     [Test]
     procedure Y91_Run_Import()
     begin
+        Log.Reset();
         Seed();
         Observer.Observe('import static', RunPort(94847, 1, false));
         Observer.Observe('import static import', RunPort(94847, 1, true));
