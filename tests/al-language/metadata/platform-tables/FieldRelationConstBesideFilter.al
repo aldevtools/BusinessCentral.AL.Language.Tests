@@ -6,8 +6,9 @@
 //   an else whose conditions are a const() and a filter(), for the const values that FieldRelationConstKinds.al (corpus PR 2370) has only
 //   alone, or has not at all. A companion of that file: the same method and controls.
 // Each cell reads one field with Record.Get on the Field table and gives RelationTableNo/RelationFieldNo; "no row": Get found none.
-// PREDICTED, not measured yet: every conditional cell gives 0/0, as the conditional relations of FieldRelationConstKinds.al do. Controls
-//   (measured there): a plain relation gives the related table and 0, a named one the table and the field's number.
+// MEASURED in run 51052632954, the same on BC 27.5, 28.5 and 29.0: every conditional cell gives 0/0, as the conditional relations of
+//   FieldRelationConstKinds.al do, and the controls as measured there: a plain relation gives the related table and 0, a named one the table
+//   and the field's number.
 // Nothing is written and no row is read but those of the Field table.
 // BC versions: 27, 28, 29 by CI
 
