@@ -559,9 +559,11 @@ codeunit 90420 "LT UL Clear Xml Ref"
         Mgr.AddNamespace('a', 'urn:a');
         Mgr.PushScope();
         Mgr.AddNamespace('s', 'urn:s');
+        Observer.Observe('before Clear|s', NsLookup(Mgr, 's'));
         Clear(Mgr);
         Observer.Observe('after Clear|a', NsLookup(Mgr, 'a'));
         Observer.Observe('after Clear|s', NsLookup(Mgr, 's'));
+        Observer.Expect('before Clear|s', '1, uri=[urn:s]');
         Observer.Expect('after Clear|a', '0, uri=[]');
         Observer.Expect('after Clear|s', '0, uri=[]');
         Observer.Verify();
@@ -579,10 +581,12 @@ codeunit 90420 "LT UL Clear Xml Ref"
         Mgr.AddNamespace('a', 'urn:a');
         Mgr.PushScope();
         Mgr.AddNamespace('s', 'urn:s');
+        Observer.Observe('before Clear|s', NsLookup(Mgr, 's'));
         Clear(Mgr);
         Mgr.PopScope();
         Observer.Observe('after PopScope|a', NsLookup(Mgr, 'a'));
         Observer.Observe('after PopScope|s', NsLookup(Mgr, 's'));
+        Observer.Expect('before Clear|s', '1, uri=[urn:s]');
         Observer.Expect('after PopScope|a', '0, uri=[]');
         Observer.Expect('after PopScope|s', '0, uri=[]');
         Observer.Verify();
