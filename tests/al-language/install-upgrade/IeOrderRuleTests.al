@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/codeunit/codeunit-company-triggers
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); XApp O "LT IO Log" (50291, read through a RecordRef), "LT IO Writer" (tests/al-language-xapp-o/IoLog.al); XApp U, V, W, Y
-//   "LT IO Ord Delta", "Bravo", "Alpha", "Charlie" (tests/al-language-xapp-u .. -y, IoUSubs.al .. IoYSubs.al).
+//   "LT IO Ord Delta", "Bravo", "Alpha", "Charlie" (tests/al-language-xapp-s, -x, -w, -y: IoUSubs.al .. IoYSubs.al).
 // Probe: al-runner issue 10774. IeInstallSessionTests.al pins that the subscribers of several apps run in a later app's install session in
 //   the order A, D, E, T, which is neither ascending codeunit id nor install order. Which property of the app or the subscriber decides it?
 //   Four apps U, V, W, Y publish right after the fixture (before A), each with one subscriber of OnCompanyOpen and OnCompanyOpenCompleted

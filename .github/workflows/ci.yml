@@ -634,8 +634,8 @@ jobs:
       app_dirs: |
         tests/al-language-internals-fixture
         tests/al-language-xapp-o
-        tests/al-language-xapp-u
-        tests/al-language-xapp-v
+        tests/al-language-xapp-s
+        tests/al-language-xapp-x
         tests/al-language-xapp-w
         tests/al-language-xapp-y
         tests/al-language-xapp-a
@@ -751,8 +751,8 @@ jobs:
       app_dirs: |
         tests/al-language-internals-fixture
         tests/al-language-xapp-o
-        tests/al-language-xapp-u
-        tests/al-language-xapp-v
+        tests/al-language-xapp-s
+        tests/al-language-xapp-x
         tests/al-language-xapp-w
         tests/al-language-xapp-y
         tests/al-language-xapp-a
@@ -813,8 +813,8 @@ jobs:
       app_dirs: |
         tests/al-language-internals-fixture
         tests/al-language-xapp-o
-        tests/al-language-xapp-u
-        tests/al-language-xapp-v
+        tests/al-language-xapp-s
+        tests/al-language-xapp-x
         tests/al-language-xapp-w
         tests/al-language-xapp-y
         tests/al-language-xapp-a
@@ -894,8 +894,8 @@ jobs:
       app_dirs: |
         tests/al-language-internals-fixture
         tests/al-language-xapp-o
-        tests/al-language-xapp-u
-        tests/al-language-xapp-v
+        tests/al-language-xapp-s
+        tests/al-language-xapp-x
         tests/al-language-xapp-w
         tests/al-language-xapp-y
         tests/al-language-xhandler-lib
@@ -960,8 +960,8 @@ jobs:
       app_dirs: |
         tests/al-language-internals-fixture
         tests/al-language-xapp-o
-        tests/al-language-xapp-u
-        tests/al-language-xapp-v
+        tests/al-language-xapp-s
+        tests/al-language-xapp-x
         tests/al-language-xapp-w
         tests/al-language-xapp-y
         tests/al-language-xapp-a
@@ -1451,8 +1451,8 @@ jobs:
       app_dirs: |
         tests/al-language-internals-fixture
         tests/al-language-xapp-o
-        tests/al-language-xapp-u
-        tests/al-language-xapp-v
+        tests/al-language-xapp-s
+        tests/al-language-xapp-x
         tests/al-language-xapp-w
         tests/al-language-xapp-y
         tests/al-language-xapp-a
@@ -1511,8 +1511,8 @@ jobs:
       app_dirs: |
         tests/al-language-internals-fixture
         tests/al-language-xapp-o
-        tests/al-language-xapp-u
-        tests/al-language-xapp-v
+        tests/al-language-xapp-s
+        tests/al-language-xapp-x
         tests/al-language-xapp-w
         tests/al-language-xapp-y
         tests/al-language-xapp-a
@@ -1579,8 +1579,8 @@ jobs:
       app_dirs: |
         tests/al-language-internals-fixture
         tests/al-language-xapp-o
-        tests/al-language-xapp-u
-        tests/al-language-xapp-v
+        tests/al-language-xapp-s
+        tests/al-language-xapp-x
         tests/al-language-xapp-w
         tests/al-language-xapp-y
         tests/al-language-xapp-a
