@@ -27,7 +27,8 @@
 // SetTable_* (runner pull request 11079): temporary rows A (T1 to T3 with content), RR.GetTable(A), T1 read by RR.Get or RR.FindSet without
 //   CalcField, then RR.SetTable into a temporary record C, without share (C has its own row T1 'own') or with share (A's table). Then C.Modify of
 //   a new Note, or C.Insert under T9; the row is read again, with its Note.
-// PREDICTED, not measured yet: the SetTable_* cells; a Blob that was never loaded is not written, as for := and Copy.
+// MEASURED in run 51166547332, the same on BC 27.5, 28.5 and 29.0: every SetTable_* cell; a Blob that was never loaded is not written, as for
+//   := and Copy.
 // BC versions: 27, 28, 29 by CI
 codeunit 73787 "LT BIU Temp Forms Tests"
 {
