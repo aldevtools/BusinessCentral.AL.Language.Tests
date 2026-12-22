@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/xmlport/xmlport-skip-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); log table 93240 (Y61Log.al) where logs are read; own objects: table 93866; codeunit 93860,93861; xmlport 93850,93851,93852
+// Fixtures used: Probe Observer (codeunit 69160); log table 93240 (Y61Log.al) where logs are read; own objects: table 73140; codeunit 93860,93861; xmlport 93850,93851,93852; SH Trace (codeunit 53001)
 // Probe: written against BC on the corpus CI matrix (27.5, 28.5, 29.0); every literal asserted below is what that tier produced.
 // Facts: XmlPort export shapes of e-invoice ports (namespaces with the empty default prefix and two prefixes, a root table element over
 //   Integer with MaxOccurs = Once). Family A: a text element with a value and a text attribute whose OnBeforePassVariable skips when
@@ -24,42 +24,8 @@
 //   elements do not run (no OnPreXmlItem, no OnAfterGetRecord); the next sibling is written.
 // BC versions: all (CI)
 
-table 93866 "LT Y72 XP Src"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys { key(PK; Id) { Clustered = true; } }
-}
-
-codeunit 93860 "LT Y72 XP Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 // Family A over an Integer root element.
+
 xmlport 93850 "LT Y72 XP FamA"
 {
     Direction = Export;
@@ -223,7 +189,7 @@ xmlport 93850 "LT Y72 XP FamA"
     }
 
     var
-        Log: Codeunit "LT Y72 XP Log";
+        Log: Codeunit "SH Trace";
         Mode: Integer;
 
     procedure SetMode(NewMode: Integer)
@@ -285,7 +251,7 @@ xmlport 93851 "LT Y72 XP FamA Table"
 
     schema
     {
-        tableelement(hdr; "LT Y72 XP Src")
+        tableelement(hdr; "LT P128 PE Row")
         {
             XmlName = 'Invoice';
 
@@ -366,7 +332,7 @@ xmlport 93851 "LT Y72 XP FamA Table"
     }
 
     var
-        Log: Codeunit "LT Y72 XP Log";
+        Log: Codeunit "SH Trace";
 }
 
 // Family B.
@@ -705,7 +671,7 @@ xmlport 93852 "LT Y72 XP FamB"
     }
 
     var
-        Log: Codeunit "LT Y72 XP Log";
+        Log: Codeunit "SH Trace";
         SubCount: Integer;
         BreakAt: Integer;
         SkipAt: Integer;
@@ -756,7 +722,7 @@ codeunit 93861 "LT Y72 XP EInvoice Shapes"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y72 XP Log";
+        Log: Codeunit "SH Trace";
 
     local procedure ReadLines(var TempBlob: Codeunit "Temp Blob"): Text
     var
@@ -796,7 +762,7 @@ codeunit 93861 "LT Y72 XP EInvoice Shapes"
 
     local procedure ExportATable(Name: Text; Rows: Integer)
     var
-        Src: Record "LT Y72 XP Src";
+        Src: Record "LT P128 PE Row";
         XP: XmlPort "LT Y72 XP FamA Table";
         TempBlob: Codeunit "Temp Blob";
         OutS: OutStream;
@@ -836,6 +802,7 @@ codeunit 93861 "LT Y72 XP EInvoice Shapes"
     [Test]
     procedure DeepAttrLeaf_AllFilled()
     begin
+        Log.Reset();
         Start();
         ExportA('all filled', 1);
         Observer.Expect('all filled xml', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Invoice xmlns:cac="urn:p:cac" xmlns:cbc="urn:p:cbc" xmlns="urn:p:inv">|  <cbc:ID>INV1</cbc:ID>|  <cac:AccountingSupplierParty>|    <cac:Party>|      <cbc:EndpointID schemeID="0088">EP1</cbc:EndpointID>|      <cac:PartyIdentification>|        <cbc:ID schemeID="PS">PI1</cbc:ID>|      </cac:PartyIdentification>|      <cac:PartyLegalEntity>|        <cbc:RegistrationName>Reg Name</cbc:RegistrationName>|        <cbc:CompanyID schemeID="CS">CO1</cbc:CompanyID>|      </cac:PartyLegalEntity>|    </cac:Party>|  </cac:AccountingSupplierParty>|  <cac:Delivery>|    <cbc:ActualDeliveryDate>2024-01-02</cbc:ActualDeliveryDate>|    <cac:DeliveryLocation>|      <cbc:ID schemeID="DS">DL1</cbc:ID>|      <cac:Address>|        <cbc:StreetName>Main St</cbc:StreetName>|      </cac:Address>|    </cac:DeliveryLocation>|  </cac:Delivery>|  <cbc:After>t</cbc:After>|</Invoice>|');
@@ -849,6 +816,7 @@ codeunit 93861 "LT Y72 XP EInvoice Shapes"
     [Test]
     procedure DeepAttrLeaf_SkipVariants_EndpointIdentLegal()
     begin
+        Log.Reset();
         Start();
         ExportA('a endpoint empty', 2);
         ExportA('b party identification empty', 3);
@@ -868,6 +836,7 @@ codeunit 93861 "LT Y72 XP EInvoice Shapes"
     [Test]
     procedure DeepAttrLeaf_SkipVariants_CompanyDeliveryParty()
     begin
+        Log.Reset();
         Start();
         ExportA('d company id empty, attribute set', 5);
         ExportA('e delivery date and id empty', 6);
@@ -887,6 +856,7 @@ codeunit 93861 "LT Y72 XP EInvoice Shapes"
     [Test]
     procedure DeepAttrLeaf_RealTableRoot_TwoRows()
     begin
+        Log.Reset();
         Start();
         ExportATable('one row', 1);
         ExportATable('two rows', 2);
@@ -903,6 +873,7 @@ codeunit 93861 "LT Y72 XP EInvoice Shapes"
     [Test]
     procedure TableContainer_TaxTotal()
     begin
+        Log.Reset();
         Start();
         ExportB('sub 2', 2, '30', '31', '', 0, 0, 0, false, false);
         ExportB('sub 0', 0, '30', '31', '', 0, 0, 0, false, false);
@@ -925,6 +896,7 @@ codeunit 93861 "LT Y72 XP EInvoice Shapes"
     [Test]
     procedure TableContainer_ItemAndPrice()
     begin
+        Log.Reset();
         Start();
         ExportB('two lines', 0, '30', '31', '', 0, 0, 2, true, false);
         ExportB('one line', 0, '30', '31', '', 0, 0, 1, false, false);
@@ -941,6 +913,7 @@ codeunit 93861 "LT Y72 XP EInvoice Shapes"
     [Test]
     procedure TableContainer_SkipContainer()
     begin
+        Log.Reset();
         Start();
         ExportB('item skipped', 0, '30', '31', '', 0, 0, 2, false, true);
         Observer.Expect('item skipped xml', '<?xml version="1.0" encoding="UTF-8" standalone="no"?>|<Invoice xmlns:cac="urn:p:cac" xmlns:cbc="urn:p:cbc" xmlns="urn:p:inv">|  <cbc:ID>INV1</cbc:ID>|  <cac:TaxTotal>|    <cbc:TaxAmount currencyID="EUR">30</cbc:TaxAmount>|  </cac:TaxTotal>|  <cac:TaxTotal>|    <cbc:TaxAmount>31</cbc:TaxAmount>|  </cac:TaxTotal>|  <cac:InvoiceLine>|    <cbc:ID>1</cbc:ID>|    <cac:Price>|      <cbc:PriceAmount currencyID="EUR">5.01</cbc:PriceAmount>|      <cac:AllowanceCharge>|        <cbc:ChargeIndicator>false</cbc:ChargeIndicator>|      </cac:AllowanceCharge>|    </cac:Price>|  </cac:InvoiceLine>|  <cac:InvoiceLine>|    <cbc:ID>2</cbc:ID>|    <cac:Price>|      <cbc:PriceAmount currencyID="EUR">5.02</cbc:PriceAmount>|      <cac:AllowanceCharge>|        <cbc:ChargeIndicator>false</cbc:ChargeIndicator>|      </cac:AllowanceCharge>|    </cac:Price>|  </cac:InvoiceLine>|</Invoice>|');
@@ -954,6 +927,7 @@ codeunit 93861 "LT Y72 XP EInvoice Shapes"
     [Test]
     procedure TableContainer_BreakAndSkipInInnerTable()
     begin
+        Log.Reset();
         Start();
         ExportB('break at 2 of 3', 3, '30', '31', '', 2, 0, 0, false, false);
         ExportB('skip at 2 of 3', 3, '30', '31', '', 0, 2, 0, false, false);

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-setcurrentkey-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own enum 66360, tables 66361 and 66362, test codeunit 66363
+// Fixtures used: Probe Observer (codeunit 69160); own enum 86271, tables 66361 and 66362, test codeunit 66363
 // local object: the CalcFormula definitions and the declared keys are what the tests measure.
 // Probe (al-runner issue 7427: SetCurrentKey("My Flag", "My Type", "My Date") whose first field is a Boolean Lookup FlowField; the code
 //   then filters the Enum and the Date field and reads the rows): observation form, the values are read from the corpus CI matrix.
@@ -16,13 +16,6 @@
 //   Text and Decimal lookups that are not in a declared key; keys-sorting/PwFlowFieldKeyRule.al and SetCurrentKeyFlowFieldOrder.al pin
 //   count, sum and exist FlowFields.
 // BC versions: 27, 28, 29 by CI
-
-enum 66360 "REC LkKey Type"
-{
-    Extensible = false;
-    value(0; A) { }
-    value(1; B) { }
-}
 
 table 66361 "REC LkKey Setup"
 {
@@ -48,7 +41,7 @@ table 66362 "REC LkKey Part"
     {
         field(1; Id; Integer) { }
         field(2; "Type Code"; Code[10]) { }
-        field(3; "My Type"; Enum "REC LkKey Type") { }
+        field(3; "My Type"; Enum "CKK Color") { }
         field(4; "My Date"; Date) { }
         field(10; Flag; Boolean) { FieldClass = FlowField; CalcFormula = lookup("REC LkKey Setup".Flag where("Code" = field("Type Code"))); }
         field(11; Rank; Integer) { FieldClass = FlowField; CalcFormula = lookup("REC LkKey Setup".Rank where("Code" = field("Type Code"))); }
@@ -99,7 +92,7 @@ codeunit 66363 "REC LkKey Tests"
         S.Insert();
     end;
 
-    local procedure AddPart(var P: Record "REC LkKey Part"; Id: Integer; TypeCode: Code[10]; MyType: Enum "REC LkKey Type"; MyDate: Date)
+    local procedure AddPart(var P: Record "REC LkKey Part"; Id: Integer; TypeCode: Code[10]; MyType: Enum "CKK Color"; MyDate: Date)
     begin
         P.Init();
         P.Id := Id;

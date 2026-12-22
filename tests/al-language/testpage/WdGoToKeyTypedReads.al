@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-gotokey-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained objects 90760-90764
+// Fixtures used: Probe Observer (codeunit 69160); self-contained objects 90760, 90762-90764, 53001; SH Trace (codeunit 53001)
 // Probe: written against al-runner issue 6304. pages/lt-ai-list-order/QgGoToKeyNextCall.al pins the sequence GoToKey, field .Value read, action on a list with OnAfterGetRecord
 //        and no OnAfterGetCurrRecord. Here the field read is AsBoolean() / AsInteger() / AsDecimal(), and the control property reads Enabled(), Visible(), Editable() and Caption(),
 //        then the action. Log: R:<code> = OnAfterGetRecord, A:<name> = the action trigger. Every value asserted below is what the BC service tier produced.
@@ -21,31 +21,6 @@ table 90760 "LT WD Module"
     {
         key(PK; "Code") { Clustered = true; }
     }
-}
-
-codeunit 90761 "LT WD Log"
-{
-    SingleInstance = true;
-
-    var
-        Lines: Text;
-
-    procedure Add(Line: Text)
-    begin
-        if Lines <> '' then
-            Lines += ',';
-        Lines += Line;
-    end;
-
-    procedure Dump(): Text
-    begin
-        exit(Lines);
-    end;
-
-    procedure Reset()
-    begin
-        Lines := '';
-    end;
 }
 
 page 90762 "LT WD Modules"
@@ -78,7 +53,7 @@ page 90762 "LT WD Modules"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT WD Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('A:' + Rec."Code");
                     Rec.Active := true;
@@ -90,7 +65,7 @@ page 90762 "LT WD Modules"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT WD Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('R:' + Rec."Code");
         IsActive := Rec.Active;
@@ -108,7 +83,7 @@ codeunit 90764 "LT WD GoToKey Typed Reads"
     local procedure Setup()
     var
         Module: Record "LT WD Module";
-        Log: Codeunit "LT WD Log";
+        Log: Codeunit "SH Trace";
     begin
         Module.DeleteAll();
         Module."Code" := 'A';
@@ -118,15 +93,18 @@ codeunit 90764 "LT WD GoToKey Typed Reads"
         Module.Amount := 2;
         Module.Insert();
         Log.Reset();
+        Log.SetSeparator(',', true);
     end;
 
     [Test]
     procedure WD_GoToKey_AsBoolean_ThenAction()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT WD Log";
+        Log: Codeunit "SH Trace";
         Modules: TestPage "LT WD Modules";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Setup();
         Modules.OpenEdit();
         Observer.Observe('open', Log.Dump());
@@ -152,13 +130,16 @@ codeunit 90764 "LT WD GoToKey Typed Reads"
     procedure WD_GoToKey_AsBooleanEnabled_ThenAction()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT WD Log";
+        Log: Codeunit "SH Trace";
         Modules: TestPage "LT WD Modules";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Setup();
         Modules.OpenEdit();
         Modules.GoToKey('B');
         Log.Reset();
+        Log.SetSeparator(',', true);
         Observer.Observe('active', Format(Modules.Active.AsBoolean()));
         Observer.Observe('after AsBoolean', Log.Dump());
         Observer.Observe('enabled', Format(Modules.Activate.Enabled()));
@@ -178,13 +159,16 @@ codeunit 90764 "LT WD GoToKey Typed Reads"
     procedure WD_GoToKey_Enabled_ThenAction()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT WD Log";
+        Log: Codeunit "SH Trace";
         Modules: TestPage "LT WD Modules";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Setup();
         Modules.OpenEdit();
         Modules.GoToKey('B');
         Log.Reset();
+        Log.SetSeparator(',', true);
         Observer.Observe('enabled', Format(Modules.Activate.Enabled()));
         Observer.Observe('after Enabled', Log.Dump());
         Modules.Activate.Invoke();
@@ -200,13 +184,16 @@ codeunit 90764 "LT WD GoToKey Typed Reads"
     procedure WD_GoToKey_AsInteger_ThenAction()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT WD Log";
+        Log: Codeunit "SH Trace";
         Modules: TestPage "LT WD Modules";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Setup();
         Modules.OpenEdit();
         Modules.GoToKey('B');
         Log.Reset();
+        Log.SetSeparator(',', true);
         Observer.Observe('amount', Format(Modules.Amount.AsInteger()));
         Observer.Observe('after AsInteger', Log.Dump());
         Modules.Activate.Invoke();
@@ -222,13 +209,16 @@ codeunit 90764 "LT WD GoToKey Typed Reads"
     procedure WD_GoToKey_ControlProperties_ThenAction()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT WD Log";
+        Log: Codeunit "SH Trace";
         Modules: TestPage "LT WD Modules";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Setup();
         Modules.OpenEdit();
         Modules.GoToKey('B');
         Log.Reset();
+        Log.SetSeparator(',', true);
         Observer.Observe('visible', Format(Modules.Active.Visible()));
         Observer.Observe('after Visible', Log.Dump());
         Observer.Observe('editable', Format(Modules.Active.Editable()));

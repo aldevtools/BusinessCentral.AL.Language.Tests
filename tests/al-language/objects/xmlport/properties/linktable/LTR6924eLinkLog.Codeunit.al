@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-linktable-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects: tables 95350-95351, codeunit 95352 (log), xmlport 95353, test codeunit 95354.
+// Fixtures used: Probe Observer (codeunit 69160); own objects: tables 95350-95351, codeunit 53001, 53002 (log), xmlport 95353, test codeunit 95354; SH Trace (codeunit 53001); SH Trace 2 (codeunit 53002)
 // Probe: al-runner issue 6924 (a partner app's XmlPort whose line table element names, in LinkTable, a header table element that is
 //   its preceding sibling, not an element above it). An Xml port Root > TransportHeader, TransportLine with
 //   LinkTable = TransportHeader and LinkFields "Doc No." = field("No."). Questions: does it compile; which lines an export writes
@@ -47,28 +47,6 @@ table 95351 "LT R6924e Line"
     {
         key(PK; "Doc No.", "Line No.") { Clustered = true; }
     }
-}
-
-codeunit 95352 "LT R6924e Link Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 xmlport 95353 "LT R6924e Link Sibling"
@@ -121,7 +99,7 @@ xmlport 95353 "LT R6924e Link Sibling"
     }
 
     var
-        Log: Codeunit "LT R6924e Link Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 95354 "LT R6924e Link Sibling Tests"
@@ -131,7 +109,7 @@ codeunit 95354 "LT R6924e Link Sibling Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT R6924e Link Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Start()
     var
@@ -223,6 +201,7 @@ codeunit 95354 "LT R6924e Link Sibling Tests"
     [Test]
     procedure LinkSibling_Export_TwoHeaders()
     begin
+        Log.Reset();
         Start();
         AddHdr('H1');
         AddHdr('H2');
@@ -239,6 +218,7 @@ codeunit 95354 "LT R6924e Link Sibling Tests"
     [Test]
     procedure LinkSibling_Export_NoHeader()
     begin
+        Log.Reset();
         Start();
         AddLine('H1', 1);
         Export('no header');
@@ -250,6 +230,7 @@ codeunit 95354 "LT R6924e Link Sibling Tests"
     [Test]
     procedure LinkSibling_Import_HeadersFirst()
     begin
+        Log.Reset();
         Start();
         Import('headers first', '<Root><TransportHeader No="H1" /><TransportHeader No="H2" /><TransportLine LineNo="1" Item="a" /><TransportLine LineNo="2" Item="b" /></Root>');
         Observer.Expect('headers first rows', 'H H1;H H2;L -1 a;L -2 b;');
@@ -260,6 +241,7 @@ codeunit 95354 "LT R6924e Link Sibling Tests"
     [Test]
     procedure LinkSibling_Import_LineWithDoc()
     begin
+        Log.Reset();
         Start();
         asserterror Import('line with doc', '<Root><TransportHeader No="H1" /><TransportLine Doc="Z1" LineNo="1" Item="a" /></Root>');
         Observer.Observe('line with doc error', GetLastErrorText());
@@ -270,6 +252,7 @@ codeunit 95354 "LT R6924e Link Sibling Tests"
     [Test]
     procedure LinkSibling_Import_Interleaved()
     begin
+        Log.Reset();
         Start();
         asserterror Import('interleaved', '<Root><TransportHeader No="H1" /><TransportLine LineNo="1" Item="a" /><TransportHeader No="H2" /><TransportLine LineNo="2" Item="b" /></Root>');
         Observer.Observe('interleaved error', GetLastErrorText());
@@ -286,28 +269,6 @@ codeunit 95354 "LT R6924e Link Sibling Tests"
 //   header element and then raises the Min Occurs error for the line element. With MinOccurs = Zero on both elements every row is still read
 //   into the header element: the first row of a line (blank key) is inserted as a header, a second one raises DB:RecordExists. No row reaches the
 //   line element, so the link is never applied. A row whose key is not blank (Z1) is inserted as a header. Same on 27.5, 28.5 and 29.0.
-
-codeunit 97064 "LT R6924e Text Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 table 97060 "LT R6924e Outer"
 {
@@ -390,7 +351,7 @@ xmlport 95355 "LT R6924e Link VT"
     }
 
     var
-        Log: Codeunit "LT R6924e Text Log";
+        Log: Codeunit "SH Trace 2";
 }
 
 xmlport 95356 "LT R6924e Link FT"
@@ -442,7 +403,7 @@ xmlport 95356 "LT R6924e Link FT"
     }
 
     var
-        Log: Codeunit "LT R6924e Text Log";
+        Log: Codeunit "SH Trace 2";
 }
 
 xmlport 95357 "LT R6924e Link Gap"
@@ -508,7 +469,7 @@ xmlport 95357 "LT R6924e Link Gap"
     }
 
     var
-        Log: Codeunit "LT R6924e Text Log";
+        Log: Codeunit "SH Trace 2";
 }
 
 xmlport 95358 "LT R6924e Link Nest"
@@ -575,7 +536,7 @@ xmlport 95358 "LT R6924e Link Nest"
     }
 
     var
-        Log: Codeunit "LT R6924e Text Log";
+        Log: Codeunit "SH Trace 2";
 }
 
 xmlport 95359 "LT R6924e Link Pairs"
@@ -659,7 +620,7 @@ xmlport 95359 "LT R6924e Link Pairs"
     }
 
     var
-        Log: Codeunit "LT R6924e Text Log";
+        Log: Codeunit "SH Trace 2";
 }
 
 xmlport 97065 "LT R6924e Link VT0"
@@ -715,7 +676,7 @@ xmlport 97065 "LT R6924e Link VT0"
     }
 
     var
-        Log: Codeunit "LT R6924e Text Log";
+        Log: Codeunit "SH Trace 2";
 }
 
 xmlport 97066 "LT R6924e Link FT0"
@@ -769,7 +730,7 @@ xmlport 97066 "LT R6924e Link FT0"
     }
 
     var
-        Log: Codeunit "LT R6924e Text Log";
+        Log: Codeunit "SH Trace 2";
 }
 
 // Runs one import inside Codeunit.Run so an error is observed as a result, not a failed test.
@@ -805,7 +766,7 @@ codeunit 97063 "LT R6924e Link Text Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT R6924e Text Log";
+        Log: Codeunit "SH Trace 2";
 
     local procedure Start()
     var
@@ -944,6 +905,7 @@ codeunit 97063 "LT R6924e Link Text Tests"
     [Test]
     procedure VT_Export()
     begin
+        Log.Reset(0);
         Start();
         Fill();
         Export('vt export', 95355);
@@ -955,6 +917,7 @@ codeunit 97063 "LT R6924e Link Text Tests"
     [Test]
     procedure VT_Export_NoHeader()
     begin
+        Log.Reset(0);
         Start();
         AddLine('H1', 1);
         Export('vt no header', 95355);
@@ -966,6 +929,7 @@ codeunit 97063 "LT R6924e Link Text Tests"
     [Test]
     procedure VT_Import_HeadersFirst()
     begin
+        Log.Reset(0);
         Start();
         Import('vt headers first', 95355, 'H1,nH1' + Lf() + 'H2,nH2' + Lf() + ',1,a' + Lf() + ',2,b' + Lf());
         Observer.Expect('vt headers first error|text', 'The Element <TransportLine> is expected by Min Occurs value: Once. Element received: <Root>.');
@@ -978,6 +942,7 @@ codeunit 97063 "LT R6924e Link Text Tests"
     [Test]
     procedure VT_Import_Interleaved()
     begin
+        Log.Reset(0);
         Start();
         Import('vt interleaved', 95355, 'H1,nH1' + Lf() + ',1,a' + Lf() + 'H2,nH2' + Lf() + ',2,b' + Lf());
         Observer.Expect('vt interleaved error|text', 'The Element <TransportLine> is expected by Min Occurs value: Once. Element received: <Root>.');
@@ -990,6 +955,7 @@ codeunit 97063 "LT R6924e Link Text Tests"
     [Test]
     procedure VT_Import_LineWithDoc()
     begin
+        Log.Reset(0);
         Start();
         Import('vt line with doc', 95355, 'H1,nH1' + Lf() + 'Z1,1,a' + Lf());
         Observer.Expect('vt line with doc error|text', 'The Element <TransportLine> is expected by Min Occurs value: Once. Element received: <Root>.');
@@ -1002,6 +968,7 @@ codeunit 97063 "LT R6924e Link Text Tests"
     [Test]
     procedure VT_Import_HeadersOnly()
     begin
+        Log.Reset(0);
         Start();
         Import('vt headers only', 95355, 'H1,nH1' + Lf() + 'H2,nH2' + Lf());
         Observer.Expect('vt headers only error|text', 'The Element <TransportLine> is expected by Min Occurs value: Once. Element received: <Root>.');
@@ -1016,6 +983,7 @@ codeunit 97063 "LT R6924e Link Text Tests"
     [Test]
     procedure FT_Export()
     begin
+        Log.Reset(0);
         Start();
         Fill();
         Export('ft export', 95356);
@@ -1027,6 +995,7 @@ codeunit 97063 "LT R6924e Link Text Tests"
     [Test]
     procedure FT_Export_NoHeader()
     begin
+        Log.Reset(0);
         Start();
         AddLine('H1', 1);
         Export('ft no header', 95356);
@@ -1038,6 +1007,7 @@ codeunit 97063 "LT R6924e Link Text Tests"
     [Test]
     procedure FT_Import_HeadersFirst()
     begin
+        Log.Reset(0);
         Start();
         Import('ft headers first', 95356, 'H1  nH1  ' + Lf() + 'H2  nH2  ' + Lf() + '      1a    ' + Lf() + '      2b    ' + Lf());
         Observer.Expect('ft headers first error|text', 'The Element <TransportLine> is expected by Min Occurs value: Once. Element received: <Root>.');
@@ -1050,6 +1020,7 @@ codeunit 97063 "LT R6924e Link Text Tests"
     [Test]
     procedure FT_Import_Interleaved()
     begin
+        Log.Reset(0);
         Start();
         Import('ft interleaved', 95356, 'H1  nH1  ' + Lf() + '      1a    ' + Lf() + 'H2  nH2  ' + Lf() + '      2b    ' + Lf());
         Observer.Expect('ft interleaved error|text', 'The Element <TransportLine> is expected by Min Occurs value: Once. Element received: <Root>.');
@@ -1062,6 +1033,7 @@ codeunit 97063 "LT R6924e Link Text Tests"
     [Test]
     procedure FT_Import_LineWithDoc()
     begin
+        Log.Reset(0);
         Start();
         Import('ft line with doc', 95356, 'H1  nH1  ' + Lf() + 'Z1    1a    ' + Lf());
         Observer.Expect('ft line with doc error|text', 'The Element <TransportLine> is expected by Min Occurs value: Once. Element received: <Root>.');
@@ -1074,6 +1046,7 @@ codeunit 97063 "LT R6924e Link Text Tests"
     [Test]
     procedure FT_Import_HeadersOnly()
     begin
+        Log.Reset(0);
         Start();
         Import('ft headers only', 95356, 'H1  nH1  ' + Lf() + 'H2  nH2  ' + Lf());
         Observer.Expect('ft headers only error|text', 'The Element <TransportLine> is expected by Min Occurs value: Once. Element received: <Root>.');
@@ -1089,6 +1062,7 @@ codeunit 97063 "LT R6924e Link Text Tests"
     [Test]
     procedure VT0_Import_HeadersFirst()
     begin
+        Log.Reset(0);
         Start();
         Import('vt0 headers first', 97065, 'H1,nH1' + Lf() + 'H2,nH2' + Lf() + ',1,a' + Lf() + ',2,b' + Lf());
         Observer.Expect('vt0 headers first error|text', 'The record in table LT R6924e Hdr already exists. Identification fields and values: No.=''''');
@@ -1101,6 +1075,7 @@ codeunit 97063 "LT R6924e Link Text Tests"
     [Test]
     procedure VT0_Import_Interleaved()
     begin
+        Log.Reset(0);
         Start();
         Import('vt0 interleaved', 97065, 'H1,nH1' + Lf() + ',1,a' + Lf() + 'H2,nH2' + Lf() + ',2,b' + Lf());
         Observer.Expect('vt0 interleaved error|text', 'The record in table LT R6924e Hdr already exists. Identification fields and values: No.=''''');
@@ -1113,6 +1088,7 @@ codeunit 97063 "LT R6924e Link Text Tests"
     [Test]
     procedure VT0_Import_LineWithDoc()
     begin
+        Log.Reset(0);
         Start();
         Import('vt0 line with doc', 97065, 'H1,nH1' + Lf() + 'Z1,1,a' + Lf());
         Observer.Expect('vt0 line with doc result', 'ok');
@@ -1124,6 +1100,7 @@ codeunit 97063 "LT R6924e Link Text Tests"
     [Test]
     procedure FT0_Import_HeadersFirst()
     begin
+        Log.Reset(0);
         Start();
         Import('ft0 headers first', 97066, 'H1  nH1  ' + Lf() + 'H2  nH2  ' + Lf() + '      1a    ' + Lf() + '      2b    ' + Lf());
         Observer.Expect('ft0 headers first error|text', 'The record in table LT R6924e Hdr already exists. Identification fields and values: No.=''''');
@@ -1136,6 +1113,7 @@ codeunit 97063 "LT R6924e Link Text Tests"
     [Test]
     procedure FT0_Import_Interleaved()
     begin
+        Log.Reset(0);
         Start();
         Import('ft0 interleaved', 97066, 'H1  nH1  ' + Lf() + '      1a    ' + Lf() + 'H2  nH2  ' + Lf() + '      2b    ' + Lf());
         Observer.Expect('ft0 interleaved error|text', 'The record in table LT R6924e Hdr already exists. Identification fields and values: No.=''''');
@@ -1148,6 +1126,7 @@ codeunit 97063 "LT R6924e Link Text Tests"
     [Test]
     procedure FT0_Import_LineWithDoc()
     begin
+        Log.Reset(0);
         Start();
         Import('ft0 line with doc', 97066, 'H1  nH1  ' + Lf() + 'Z1    1a    ' + Lf());
         Observer.Expect('ft0 line with doc result', 'ok');
@@ -1163,6 +1142,7 @@ codeunit 97063 "LT R6924e Link Text Tests"
     var
         Other: Record "LT R6924e Other";
     begin
+        Log.Reset(0);
         Start();
         Fill();
         Other.Code := 'O1';
@@ -1178,6 +1158,7 @@ codeunit 97063 "LT R6924e Link Text Tests"
     [Test]
     procedure Gap_Import_InOrder()
     begin
+        Log.Reset(0);
         Start();
         Import('gap in order', 95357, '<Root><TransportHeader No="H1" /><TransportHeader No="H2" /><Between Code="O1" /><TransportLine LineNo="1" /><TransportLine LineNo="2" /></Root>');
         Observer.Expect('gap in order result', 'ok');
@@ -1189,6 +1170,7 @@ codeunit 97063 "LT R6924e Link Text Tests"
     [Test]
     procedure Gap_Import_LineWithDoc()
     begin
+        Log.Reset(0);
         Start();
         Import('gap line with doc', 95357, '<Root><TransportHeader No="H1" /><Between Code="O1" /><TransportLine Doc="Z1" LineNo="1" /></Root>');
         Observer.Expect('gap line with doc error|text', 'The data conflicts with the LinkTable and LinkFields setup of Table TransportLine.');
@@ -1205,6 +1187,7 @@ codeunit 97063 "LT R6924e Link Text Tests"
     var
         Outer: Record "LT R6924e Outer";
     begin
+        Log.Reset(0);
         Start();
         Fill();
         Outer.Code := 'O1';
@@ -1220,6 +1203,7 @@ codeunit 97063 "LT R6924e Link Text Tests"
     [Test]
     procedure Nest_Import()
     begin
+        Log.Reset(0);
         Start();
         Import('nest import', 95358, '<Root><Outer Code="O1"><TransportHeader No="H1" /><TransportHeader No="H2" /><TransportLine LineNo="1" /></Outer><Outer Code="O2"><TransportHeader No="H3" /><TransportLine LineNo="2" /></Outer></Root>');
         Observer.Expect('nest import result', 'ok');
@@ -1231,6 +1215,7 @@ codeunit 97063 "LT R6924e Link Text Tests"
     [Test]
     procedure Nest_Import_LineWithDoc()
     begin
+        Log.Reset(0);
         Start();
         Import('nest line with doc', 95358, '<Root><Outer Code="O1"><TransportHeader No="H1" /><TransportLine Doc="Z1" LineNo="1" /></Outer></Root>');
         Observer.Expect('nest line with doc error|text', 'The data conflicts with the LinkTable and LinkFields setup of Table TransportLine.');
@@ -1245,6 +1230,7 @@ codeunit 97063 "LT R6924e Link Text Tests"
     [Test]
     procedure Pairs_Export()
     begin
+        Log.Reset(0);
         Start();
         Fill();
         Export('pairs export', 95359);
@@ -1256,6 +1242,7 @@ codeunit 97063 "LT R6924e Link Text Tests"
     [Test]
     procedure Pairs_Import()
     begin
+        Log.Reset(0);
         Start();
         Import('pairs import', 95359, '<Root><HdrA No="H1" /><HdrA No="H2" /><LineA LineNo="1" /><HdrB No="H3" /><LineB LineNo="2" /></Root>');
         Observer.Expect('pairs import result', 'ok');
