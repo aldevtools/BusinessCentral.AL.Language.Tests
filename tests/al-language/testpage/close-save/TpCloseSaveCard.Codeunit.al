@@ -76,6 +76,18 @@ codeunit 67230 "TP CloseSave Card Tests"
     end;
 
     [Test]
+    procedure TC_Card_N_C_EXISTS_NONE_E()
+    var
+        Assert: Codeunit Assert;
+        Log: Codeunit "TP CloseSave Log";
+    begin
+        Run_CardN('TC', 'C', 'EXISTS', 'NONE', 'E');
+        Assert.AreEqual(
+            'err=TestWrapped:The record in table TP CloseSave Other already exists. Identification fields and values: Code=''X''|trg=pm tm|row=R1=start;|open=Y|err2=none|trg2=|row2=R1=start;|open2=N|',
+            Log.AllNotes(), 'what BC did');
+    end;
+
+    [Test]
     procedure TC_Card_N_C_EMPTY_NONE_E()
     var
         Assert: Codeunit Assert;

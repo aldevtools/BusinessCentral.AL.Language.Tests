@@ -232,6 +232,30 @@ codeunit 67231 "TP CloseSave List Tests"
     end;
 
     [Test]
+    procedure TC_List_N_C_EXISTS_NONE_E()
+    var
+        Assert: Codeunit Assert;
+        Log: Codeunit "TP CloseSave Log";
+    begin
+        Run_ListN('TC', 'C', 'EXISTS', 'NONE', 'E');
+        Assert.AreEqual(
+            'err=TestWrapped:The record in table TP CloseSave Other already exists. Identification fields and values: Code=''X''|trg=pm tm|row=R1=start;|open=Y|err2=none|trg2=|row2=R1=start;|open2=N|',
+            Log.AllNotes(), 'what BC did');
+    end;
+
+    [Test]
+    procedure TC_List_N_C_EXISTS_SET_E()
+    var
+        Assert: Codeunit Assert;
+        Log: Codeunit "TP CloseSave Log";
+    begin
+        Run_ListN('TC', 'C', 'EXISTS', 'SET', 'E');
+        Assert.AreEqual(
+            'err=TestWrapped:The record in table TP CloseSave Other already exists. Identification fields and values: Code=''X''|trg=pm tm|row=R1=start;|open=Y|fix=none |err2=none|trg2=|row2=R1=start;|open2=N|',
+            Log.AllNotes(), 'what BC did');
+    end;
+
+    [Test]
     procedure TC_List_N_N_TF_SET_E()
     var
         Assert: Codeunit Assert;
