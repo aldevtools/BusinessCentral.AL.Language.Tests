@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-setselectionfilter-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own table 73716, log 73718 (used only by test codeunit 73719), page 73717
+// Fixtures used: Probe Observer (69160); own table 73716, log 73718 (used only by test codeunit 73719), page 73717; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 29 (27 and 28 by CI)
 
@@ -19,28 +19,6 @@ table 73716 "LT P132 Sel Row"
     {
         key(PK; Id) { Clustered = true; }
     }
-}
-
-codeunit 73718 "LT P132 Sel Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 page 73717 "LT P132 Sel List"
@@ -131,7 +109,7 @@ page 73717 "LT P132 Sel List"
                 trigger OnAction()
                 var
                     Sel: Record "LT P132 Sel Row";
-                    Log: Codeunit "LT P132 Sel Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Sel.FilterGroup(2);
                     Sel.SetFilter(Qty, '>=2');
@@ -185,7 +163,7 @@ page 73717 "LT P132 Sel List"
 
     local procedure LogSel(Tag: Text; var Sel: Record "LT P132 Sel Row")
     var
-        Log: Codeunit "LT P132 Sel Log";
+        Log: Codeunit "SH Trace";
         Ids: Text;
         Probe: Record "LT P132 Sel Row";
     begin
@@ -206,7 +184,7 @@ codeunit 73719 "LT P132 Selection Filter"
     local procedure Seed()
     var
         R: Record "LT P132 Sel Row";
-        Log: Codeunit "LT P132 Sel Log";
+        Log: Codeunit "SH Trace";
     begin
         R.DeleteAll();
         R.Id := 'A';
@@ -232,9 +210,10 @@ codeunit 73719 "LT P132 Selection Filter"
     procedure P132_Selection_PlainControl()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P132 Sel Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "LT P132 Sel List";
     begin
+        Log.Reset();
         Seed();
         List.OpenView();
         List.GoToKey('B');
@@ -249,9 +228,10 @@ codeunit 73719 "LT P132 Selection Filter"
     procedure P132_Selection_OtherFieldFilter()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P132 Sel Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "LT P132 Sel List";
     begin
+        Log.Reset();
         Seed();
         List.OpenView();
         List.GoToKey('B');
@@ -274,9 +254,10 @@ codeunit 73719 "LT P132 Selection Filter"
     procedure P132_Selection_KeyFieldFilter()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P132 Sel Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "LT P132 Sel List";
     begin
+        Log.Reset();
         Seed();
         List.OpenView();
         List.GoToKey('A');
@@ -299,9 +280,10 @@ codeunit 73719 "LT P132 Selection Filter"
     procedure P132_Selection_RangeAndGroupFilter()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P132 Sel Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "LT P132 Sel List";
     begin
+        Log.Reset();
         Seed();
         List.OpenView();
         List.GoToKey('A');
@@ -324,9 +306,10 @@ codeunit 73719 "LT P132 Selection Filter"
     procedure P132_Selection_PositionedAndRepeated()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P132 Sel Log";
+        Log: Codeunit "SH Trace";
         List: TestPage "LT P132 Sel List";
     begin
+        Log.Reset();
         Seed();
         List.OpenView();
         List.GoToKey('B');

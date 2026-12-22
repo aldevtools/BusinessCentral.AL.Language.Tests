@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-ext-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own pages 81880-81886, page extensions 81881-81887, codeunit 81890 (ImplicitCreationObjects.al)
+// Fixtures used: Probe Observer (codeunit 69160); own pages 81880-81886, page extensions 81881-81887, codeunit 81890 (ImplicitCreationObjects.al); SH Trace (codeunit 53001)
 // Probe: corpus issue 673 item 6 (al-runtime-rs #297). Every literal asserted below is what BC 27.5, 28.5 and 29.0 produced in the corpus CI.
 // Facts: a page extension adds actions to the implicit Creation area (and Processing, Navigation, Reporting) of pages that declare no actions or only area(Processing): List with a temporary Integer source and Worksheet (a ListPart has no implicit Creation area: must-not-compile case 1360); does a TestPage open with OpenView, OpenEdit and OpenNew, and do the added actions run with Invoke (Visible, Enabled, the OnAction log).
 // BC versions: 27+
@@ -16,7 +16,9 @@ codeunit 81891 "LT BL Implicit Creation"
     var
         Observer: Codeunit "Probe Observer";
         List: TestPage "LT BL Creation List";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         List.OpenView();
         List.Close();
         Observer.Observe('opened and closed', 'yes');
@@ -28,9 +30,10 @@ codeunit 81891 "LT BL Implicit Creation"
     procedure List_OpenView()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT BL Creation Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "LT BL Creation List";
     begin
+        Log.Reset();
         Log.Take();
         Pg.OpenView();
         Observer.Observe('OpenView ProbeAction visible', Format(Pg.ProbeAction.Visible()));
@@ -48,9 +51,10 @@ codeunit 81891 "LT BL Implicit Creation"
     procedure List_OpenEdit()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT BL Creation Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "LT BL Creation List";
     begin
+        Log.Reset();
         Log.Take();
         Pg.OpenEdit();
         Observer.Observe('OpenEdit ProbeAction visible', Format(Pg.ProbeAction.Visible()));
@@ -68,9 +72,10 @@ codeunit 81891 "LT BL Implicit Creation"
     procedure List_OpenNew()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT BL Creation Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "LT BL Creation List";
     begin
+        Log.Reset();
         Log.Take();
         Pg.OpenNew();
         Observer.Observe('OpenNew ProbeAction visible', Format(Pg.ProbeAction.Visible()));
@@ -88,9 +93,10 @@ codeunit 81891 "LT BL Implicit Creation"
     procedure Areas_OpenView()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT BL Creation Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "LT BL Creation Areas";
     begin
+        Log.Reset();
         Log.Take();
         Pg.OpenView();
         Observer.Observe('OpenView CreFirst visible', Format(Pg.CreFirst.Visible()));
@@ -123,9 +129,10 @@ codeunit 81891 "LT BL Implicit Creation"
     procedure Areas_OpenEdit()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT BL Creation Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "LT BL Creation Areas";
     begin
+        Log.Reset();
         Log.Take();
         Pg.OpenEdit();
         Observer.Observe('OpenEdit CreFirst visible', Format(Pg.CreFirst.Visible()));
@@ -158,9 +165,10 @@ codeunit 81891 "LT BL Implicit Creation"
     procedure Areas_OpenNew()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT BL Creation Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "LT BL Creation Areas";
     begin
+        Log.Reset();
         Log.Take();
         Pg.OpenNew();
         Observer.Observe('OpenNew CreFirst visible', Format(Pg.CreFirst.Visible()));
@@ -193,9 +201,10 @@ codeunit 81891 "LT BL Implicit Creation"
     procedure ProcOnly_OpenView()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT BL Creation Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "LT BL Creation Proc Only";
     begin
+        Log.Reset();
         Log.Take();
         Pg.OpenView();
         Observer.Observe('OpenView BaseProc visible', Format(Pg.BaseProc.Visible()));
@@ -218,9 +227,10 @@ codeunit 81891 "LT BL Implicit Creation"
     procedure ProcOnly_OpenEdit()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT BL Creation Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "LT BL Creation Proc Only";
     begin
+        Log.Reset();
         Log.Take();
         Pg.OpenEdit();
         Observer.Observe('OpenEdit BaseProc visible', Format(Pg.BaseProc.Visible()));
@@ -243,9 +253,10 @@ codeunit 81891 "LT BL Implicit Creation"
     procedure ProcOnly_OpenNew()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT BL Creation Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "LT BL Creation Proc Only";
     begin
+        Log.Reset();
         Log.Take();
         Pg.OpenNew();
         Observer.Observe('OpenNew BaseProc visible', Format(Pg.BaseProc.Visible()));
@@ -268,9 +279,10 @@ codeunit 81891 "LT BL Implicit Creation"
     procedure Worksheet_OpenView()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT BL Creation Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "LT BL Creation Worksheet";
     begin
+        Log.Reset();
         Log.Take();
         Pg.OpenView();
         Observer.Observe('OpenView WsCreLast visible', Format(Pg.WsCreLast.Visible()));
@@ -288,9 +300,10 @@ codeunit 81891 "LT BL Implicit Creation"
     procedure Worksheet_OpenEdit()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT BL Creation Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "LT BL Creation Worksheet";
     begin
+        Log.Reset();
         Log.Take();
         Pg.OpenEdit();
         Observer.Observe('OpenEdit WsCreLast visible', Format(Pg.WsCreLast.Visible()));
@@ -309,7 +322,9 @@ codeunit 81891 "LT BL Implicit Creation"
     var
         Observer: Codeunit "Probe Observer";
         Pg: TestPage "LT BL Creation Worksheet";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         asserterror Pg.OpenNew();
         Observer.ObserveError('OpenNew');
         Observer.Expect('OpenNew|text', 'The view mode ''Create'' is not supported by the page ID ''81886''.');

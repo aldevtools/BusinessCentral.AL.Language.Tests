@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-testfield-method
 // Scope: in-scope
-// Fixtures used: TestFieldTypedFixture.al (table 70955 "LT TFT Rec", enum 70954 "LT TFT Kind")
+// Fixtures used: TestFieldTypedFixture.al (table 70955 "LT TFT Rec", enum 72002 "LT RcB TF Kind")
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: Record.TestField(Field, Value) called with a variable of exactly the named type, equal to the stored value (no error) and different (error text and code), and with an ErrorInfo (Message, Title, DetailedMessage set): are the texts in the error.
 // BC versions: 29 (27 and 28 by CI)
@@ -68,8 +68,8 @@ codeunit 70958 "LT TFT Rec Other"
     procedure P189_Rec_Enum_Value()
     var
         Rec: Record "LT TFT Rec";
-        V: Enum "LT TFT Kind";
-        D: Enum "LT TFT Kind";
+        V: Enum "LT RcB TF Kind";
+        D: Enum "LT RcB TF Kind";
         Observer: Codeunit "Probe Observer";
     begin
         Rec.DeleteAll();
@@ -90,8 +90,8 @@ codeunit 70958 "LT TFT Rec Other"
     procedure P189_Rec_Enum_WithErrorInfo()
     var
         Rec: Record "LT TFT Rec";
-        V: Enum "LT TFT Kind";
-        D: Enum "LT TFT Kind";
+        V: Enum "LT RcB TF Kind";
+        D: Enum "LT RcB TF Kind";
         Info: ErrorInfo;
         Observer: Codeunit "Probe Observer";
     begin

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-format-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 74464, enum 74465, test codeunit 74466
+// Fixtures used: Probe Observer (codeunit 69160); own table 74464, enum 74459, test codeunit 74466
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: a Variant that holds a Text assigned to a Decimal (value or error text and code); Format of a Time with <Hours24,2> at midnight and from 01:00 to 09:00 and with <Minutes> below 10 and without a width; SetFilter on an Enum field with a text that matches no caption and no name (error text and code), and with a matching name and caption.
 // BC versions: 29 (27 and 28 by CI)
@@ -12,18 +12,10 @@ table 74464 "LT VT Row"
     fields
     {
         field(1; Id; Integer) { }
-        field(2; Kind; Enum "LT VT Kind") { }
+        field(2; Kind; Enum "LT ON Kind") { }
     }
 
     keys { key(PK; Id) { Clustered = true; } }
-}
-
-enum 74465 "LT VT Kind"
-{
-    Extensible = true;
-
-    value(0; Alpha) { Caption = 'Alpha Caption'; }
-    value(1; Beta) { Caption = 'Beta Caption'; }
 }
 
 codeunit 74466 "LT Variant Time Enum"

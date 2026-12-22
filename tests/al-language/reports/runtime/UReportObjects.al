@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-object
 // Scope: in-scope
-// Fixtures used: ALT Parent, ALT Child, ALT Universal, LT U Page Src (69585)
+// Fixtures used: ALT Parent, ALT Child, ALT Universal, LT U Page Src (69585); SH Trace (codeunit 53001)
 // Objects of the issue 601 probes (report, report extension, query, XmlPort properties); the tests are in UPropertyTests.al.
 // Object ids 69783 to 69788. The layout files LtUReport.rdlc and LtUReport.docx are written by the AL compiler when they are missing, like the other layouts of this app.
 
@@ -22,7 +22,7 @@ report 69783 "LT U Report"
 
             trigger OnAfterGetRecord()
             var
-                State: Codeunit "LT U State";
+                State: Codeunit "SH Trace";
             begin
                 State.Add(StrSubstNo('base count=%1 amount=%2 first=%3', Parent."Child Count", Parent."Child Amount", Parent."First Child Code"));
             end;
@@ -68,7 +68,7 @@ reportextension 69784 "LT U Report Ext" extends "LT U Report"
 
             trigger OnAfterAfterGetRecord()
             var
-                State: Codeunit "LT U State";
+                State: Codeunit "SH Trace";
             begin
                 State.Add(StrSubstNo('ext count=%1 amount=%2 first=%3', Parent."Child Count", Parent."Child Amount", Parent."First Child Code"));
             end;
@@ -97,7 +97,7 @@ report 69785 "LT U Report Plain"
 
     trigger OnPreReport()
     var
-        State: Codeunit "LT U State";
+        State: Codeunit "SH Trace";
     begin
         State.Add('plain report ran');
     end;
@@ -159,7 +159,7 @@ xmlport 69788 "LT U XmlPort"
 
                 trigger OnBeforeInsertRecord()
                 var
-                    State: Codeunit "LT U State";
+                    State: Codeunit "SH Trace";
                     BigValue: Text;
                 begin
                     BigAttr.GetSubText(BigValue, 1);
