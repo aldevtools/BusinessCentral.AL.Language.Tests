@@ -13,7 +13,7 @@
 //   a SourceTableView WHERE, OnPreXmlItem and OnAfterGetRecord three levels below a temporary reply table element (LinkTable without
 //   LinkFields); a text element with text attributes and a nested optional text element over an unlinked temporary table element; a
 //   second Import on one instance; an optional unlinked table element without rows.
-// Writer TU: tests TU_* on tables 90120-90125 and xmlports 90126-90129 (TuXpObjects.al), observed on the BC 29.0 SaaS sandbox (two runs, same
+// Writer TU: tests TU_* on tables 90120-90123, 90125, 90397 and xmlports 90126-90129 (TuXpObjects.al), observed on the BC 29.0 SaaS sandbox (two runs, same
 //   values). LinkTable without LinkFields (90126 MaxOccurs = Once, 90127 Unbounded): every pass of the child element starts from the
 //   SourceTableView key (or the primary key without a view), ascending; a SetCurrentKey, Ascending(false) or Reset done in OnPreXmlItem at one
 //   pass does not carry to the next pass. Nested table elements without LinkTable over real (90128) or temporary (90129) tables: each pass
@@ -29,22 +29,6 @@
 //   containers absent or once as their MinOccurs allows; a missing required container or a second one fails the schema check with
 //   'Imported XML cannot validate with the schema: ...' / XmlPortInvalidXml before any row is made.
 // BC versions: 27, 28, 29
-
-table 87275 "LT QR XP Head"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
 
 table 87276 "LT QR XP Line"
 {
@@ -80,7 +64,7 @@ xmlport 87277 "LT QR XP Containers"
             {
                 MinOccurs = Once;
                 MaxOccurs = Once;
-                tableelement(head; "LT QR XP Head")
+                tableelement(head; "LT FB Row")
                 {
                     UseTemporary = true;
                     MinOccurs = Zero;

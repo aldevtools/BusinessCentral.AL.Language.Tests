@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-events-in-al
 // Scope: in-scope
 // Subscribers of XApp B in the xRec probe on Microsoft tables (main app test XRecMsTablesTests.al, the *_Sub* tests; al-runner issue 6924):
-// OnBeforeInsertEvent and OnBeforeDeleteEvent of Sales Line, Sales Header, Item and Purchase Header. While the mode of "XA XSM Log" starts
+// OnBeforeInsertEvent and OnBeforeDeleteEvent of Sales Line, Sales Header, Item and Purchase Header. While the mode of "XA XSM Mode" starts
 // with xsv., each runs one act on Rec (the mode names it) and then logs Rec: read a field, Validate the field the extensions log,
 // Validate a second field, assign the field the extensions log, TestField of a key field, FieldCaption, FieldName and TableCaption.
 // Nothing runs or logs in any other mode, so the other tests of the probe are not touched.
@@ -10,6 +10,7 @@ codeunit 54133 "XB XSV Subs"
 {
     var
         Log: Codeunit "XA XSM Log";
+        XsmMode: Codeunit "XA XSM Mode";
 
     [EventSubscriber(ObjectType::Table, Database::"Sales Line", OnBeforeInsertEvent, '', false, false)]
     local procedure SL_OnBeforeInsertEvent(var Rec: Record "Sales Line"; RunTrigger: Boolean)
@@ -35,7 +36,7 @@ codeunit 54133 "XB XSV Subs"
     var
         Txt: Text;
     begin
-        case Log.GetMode() of
+        case XsmMode.GetMode() of
             'xsv.read':
                 Txt := Rec."Description";
             'xsv.validate':
@@ -83,7 +84,7 @@ codeunit 54133 "XB XSV Subs"
     var
         Txt: Text;
     begin
-        case Log.GetMode() of
+        case XsmMode.GetMode() of
             'xsv.read':
                 Txt := Rec."Your Reference";
             'xsv.validate':
@@ -131,7 +132,7 @@ codeunit 54133 "XB XSV Subs"
     var
         Txt: Text;
     begin
-        case Log.GetMode() of
+        case XsmMode.GetMode() of
             'xsv.read':
                 Txt := Rec."Description";
             'xsv.validate':
@@ -179,7 +180,7 @@ codeunit 54133 "XB XSV Subs"
     var
         Txt: Text;
     begin
-        case Log.GetMode() of
+        case XsmMode.GetMode() of
             'xsv.read':
                 Txt := Rec."Your Reference";
             'xsv.validate':

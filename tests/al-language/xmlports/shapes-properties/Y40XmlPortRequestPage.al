@@ -35,7 +35,7 @@ xmlport 92728 "LT Y40 XRP Export"
     {
         textelement(Root)
         {
-            tableelement(Row; "LT Y40 XRP Row")
+            tableelement(Row; "LT P128 PE Row")
             {
                 fieldelement(Id; Row.Id) { }
                 fieldelement(Name; Row.Name) { }
@@ -126,7 +126,7 @@ xmlport 92729 "LT Y40 XRP Import"
     {
         textelement(Root)
         {
-            tableelement(Row; "LT Y40 XRP Row")
+            tableelement(Row; "LT P128 PE Row")
             {
                 fieldelement(Id; Row.Id) { }
                 fieldelement(Name; Row.Name) { MinOccurs = Zero; }
@@ -185,7 +185,7 @@ codeunit 92731 "LT Y40 XRP Tests"
 
     local procedure Seed()
     var
-        R: Record "LT Y40 XRP Row";
+        R: Record "LT P128 PE Row";
         I: Integer;
     begin
         R.DeleteAll();
@@ -199,7 +199,7 @@ codeunit 92731 "LT Y40 XRP Tests"
 
     local procedure Rows(): Text
     var
-        R: Record "LT Y40 XRP Row";
+        R: Record "LT P128 PE Row";
         Result: Text;
     begin
         if R.FindSet() then
@@ -316,7 +316,7 @@ codeunit 92731 "LT Y40 XRP Tests"
     [Test]
     procedure Y40_Import_FromCode()
     var
-        R: Record "LT Y40 XRP Row";
+        R: Record "LT P128 PE Row";
         Observer: Codeunit "Probe Observer";
     begin
         Log.Reset();

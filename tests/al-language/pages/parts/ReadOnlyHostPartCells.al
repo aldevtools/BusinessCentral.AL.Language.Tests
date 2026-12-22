@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-editable-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 80777 and 80778, pages 80779 to 80791 and 80793 to 80798, test
+// Fixtures used: Probe Observer (69160); own tables 80777 and 74775, pages 80779 to 80791 and 80793 to 80798, test
 //   codeunit 80792
 // local object: the pages under test (their page types, Editable properties, part controls and code are what the cells
 //   measure) and the tables they show.
@@ -64,21 +64,6 @@ table 80777 "LT RHP Line"
         field(1; "No."; Code[20]) { }
         field(2; Qty; Decimal) { }
         field(3; Head; Code[10]) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
-table 80778 "LT RHP Head"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { }
     }
 
     keys
@@ -418,7 +403,7 @@ page 80784 "LT RHP Locked Host"
 page 80785 "LT RHP RO Src Host"
 {
     PageType = Card;
-    SourceTable = "LT RHP Head";
+    SourceTable = "LT SPNB Header";
     Editable = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -444,7 +429,7 @@ page 80785 "LT RHP RO Src Host"
 page 80786 "LT RHP Src Host"
 {
     PageType = Card;
-    SourceTable = "LT RHP Head";
+    SourceTable = "LT SPNB Header";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -469,7 +454,7 @@ page 80786 "LT RHP Src Host"
 page 80787 "LT RHP RO Doc Host"
 {
     PageType = Document;
-    SourceTable = "LT RHP Head";
+    SourceTable = "LT SPNB Header";
     Editable = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -494,7 +479,7 @@ page 80787 "LT RHP RO Doc Host"
 page 80788 "LT RHP Doc Host"
 {
     PageType = Document;
-    SourceTable = "LT RHP Head";
+    SourceTable = "LT SPNB Header";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -518,7 +503,7 @@ page 80788 "LT RHP Doc Host"
 page 80789 "LT RHP RO ListPlus Host"
 {
     PageType = ListPlus;
-    SourceTable = "LT RHP Head";
+    SourceTable = "LT SPNB Header";
     Editable = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -543,7 +528,7 @@ page 80789 "LT RHP RO ListPlus Host"
 page 80790 "LT RHP ListPlus Host"
 {
     PageType = ListPlus;
-    SourceTable = "LT RHP Head";
+    SourceTable = "LT SPNB Header";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -2061,7 +2046,7 @@ codeunit 80792 "LT RHP Tests"
     local procedure Initialize(RowCount: Integer)
     var
         Line: Record "LT RHP Line";
-        Head: Record "LT RHP Head";
+        Head: Record "LT SPNB Header";
         Index: Integer;
     begin
         Line.DeleteAll();

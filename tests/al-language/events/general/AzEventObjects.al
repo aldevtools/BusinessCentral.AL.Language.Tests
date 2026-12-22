@@ -28,6 +28,8 @@ codeunit 80700 "LT AZ Ev Log"
     end;
 }
 
+// Must stay private (never replace by a shared table): BC asks the Global Triggers setup subscribers once per table and session, so a table that
+//   an earlier test of the same session already used gives no setup event here.
 table 80701 "LT AZ Ev Row"
 {
     DataClassification = SystemMetadata;
