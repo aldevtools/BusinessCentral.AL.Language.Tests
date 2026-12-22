@@ -248,7 +248,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: .github/scripts
+          sparse-checkout: |
+            .github/scripts
+            ${{ inputs.test_app_dirs }}
       - id: merge
         name: Merge the shards' JUnit and stamp their provenance
         env:
@@ -284,8 +286,22 @@ jobs:
           print('Merged JUnit: %d codeunits, %s tests, %s failures, %s errors' % (len(r.findall('testsuite')), r.get('tests'), r.get('failures'), r.get('errors')))
           EOF
           echo "merged=1" >> "$GITHUB_OUTPUT"
+      # A leg that may publish a slim app (side apps, a pull request's slim app) must lose no test: every [Test] of its test app in
+      # the leg's codeunit ranges needs a result (slim-app.py tests). Unit shards ('per-shard') are not checked here.
+      - name: Every test of the leg has a result
+        if: ${{ steps.merge.outputs.merged == '1' && inputs.slim_seeds_b64 != '' && inputs.slim_seeds_b64 != 'per-shard' && inputs.test_app_dirs != 'tests/al-language' }}
+        env:
+          XML: merged/${{ steps.merge.outputs.xml }}
+          TEST_APP_DIRS: ${{ inputs.test_app_dirs }}
+          SHARDS: ${{ inputs.shards }}
+          RANGE: ${{ inputs.codeunit_range }}
+          SYMBOLS: ${{ inputs.preprocessor_symbols }}
+        run: |
+          set -euo pipefail
+          ranges=$(python3 -c 'import json,os; s=os.environ["SHARDS"]; print(os.environ["RANGE"] if s == "null" else "|".join(x["range"] for x in json.loads(s)))')
+          python3 .github/scripts/slim-app.py tests --apps "$TEST_APP_DIRS" --ranges "$ranges" --symbols "$SYMBOLS" "$XML" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Upload the leg's JUnit
-        if: ${{ steps.merge.outputs.merged == '1' }}
+        if: ${{ !cancelled() && steps.merge.outputs.merged == '1' }}
         uses: actions/upload-artifact@v4
         with:
           name: junit-test-results-${{ inputs.bc_version }}
