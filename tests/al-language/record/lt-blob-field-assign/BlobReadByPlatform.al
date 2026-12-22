@@ -15,8 +15,8 @@
 //   Record_*_Control: a plain FindSet, and FindSet with Next, as corpus PR 2436 measures them.
 //   SharedTable_*: A reads a row (Get, FindSet); B, sharing the temporary table, writes another Blob and Modifies; A changes another field
 //   and Modifies the same key. Which Blob does the row hold?
-// PREDICTED, not measured yet. The platform reads are predicted to answer as the reads by AL record methods do (no content travels), and in
-// the SharedTable cells B's content is predicted to stay (nothing measured speaks for it).
+// MEASURED in run 51042669156, the same on BC 27.5, 28.5 and 29.0: all 27 cells as written here. The platform reads answer as the reads by
+//   AL record methods do (no content travels), and in the SharedTable cells B's content stays.
 // BC versions: 27, 28, 29
 
 // local object: the temporary rows.
