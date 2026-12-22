@@ -13,7 +13,7 @@
 // RecordRef or a Record all fail with TableIdMismatch, in every call form.
 // BC versions: 27 to 29 (CI matrix)
 
-codeunit 92673 "LT PRR Id0 Lookup"
+codeunit 92673 "LT PRP Id0 Lookup"
 {
     Subtype = Test;
 
@@ -22,7 +22,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
 
     local procedure Initialize()
     var
-        Row: Record "LT PRR Row";
+        Row: Record "LT PRP Row";
     begin
         Row.DeleteAll();
         Commit();
@@ -33,7 +33,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupFalse_Rec_RunModalResultUsed_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Lookup False";
+        Rec: Record "LT PRP Lookup False";
         Act: Action;
     begin
         Initialize();
@@ -50,7 +50,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupFalse_Rec_RunModalStatement_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Lookup False";
+        Rec: Record "LT PRP Lookup False";
     begin
         Initialize();
         asserterror Page.RunModal(0, Rec);
@@ -66,7 +66,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupFalse_Rec_RunModalInIf_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Lookup False";
+        Rec: Record "LT PRP Lookup False";
     begin
         Initialize();
         asserterror if Page.RunModal(0, Rec) = Action::LookupOK then
@@ -85,7 +85,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupFalse_Rec_Run_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Lookup False";
+        Rec: Record "LT PRP Lookup False";
     begin
         Initialize();
         asserterror Page.Run(0, Rec);
@@ -101,7 +101,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupFalse_TempRec_RunModalResultUsed_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Tmp: Record "LT PRR Lookup False" temporary;
+        Tmp: Record "LT PRP Lookup False" temporary;
         Act: Action;
     begin
         Initialize();
@@ -118,7 +118,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupFalse_TempRec_RunModalStatement_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Tmp: Record "LT PRR Lookup False" temporary;
+        Tmp: Record "LT PRP Lookup False" temporary;
     begin
         Initialize();
         asserterror Page.RunModal(0, Tmp);
@@ -134,7 +134,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupFalse_TempRec_RunModalInIf_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Tmp: Record "LT PRR Lookup False" temporary;
+        Tmp: Record "LT PRP Lookup False" temporary;
     begin
         Initialize();
         asserterror if Page.RunModal(0, Tmp) = Action::LookupOK then
@@ -153,7 +153,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupFalse_TempRec_Run_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Tmp: Record "LT PRR Lookup False" temporary;
+        Tmp: Record "LT PRP Lookup False" temporary;
     begin
         Initialize();
         asserterror Page.Run(0, Tmp);
@@ -169,7 +169,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupFalse_RecField_RunModalResultUsed_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Lookup False";
+        Rec: Record "LT PRP Lookup False";
         Act: Action;
     begin
         Initialize();
@@ -186,7 +186,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupFalse_RecField_RunModalStatement_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Lookup False";
+        Rec: Record "LT PRP Lookup False";
     begin
         Initialize();
         asserterror Page.RunModal(0, Rec, Rec.Id);
@@ -202,7 +202,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupFalse_RecField_RunModalInIf_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Lookup False";
+        Rec: Record "LT PRP Lookup False";
     begin
         Initialize();
         asserterror if Page.RunModal(0, Rec, Rec.Id) = Action::LookupOK then
@@ -221,7 +221,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupFalse_RecField_Run_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Lookup False";
+        Rec: Record "LT PRP Lookup False";
     begin
         Initialize();
         asserterror Page.Run(0, Rec, Rec.Id);
@@ -242,7 +242,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
         Act: Action;
     begin
         Initialize();
-        RRef.Open(Database::"LT PRR Lookup False");
+        RRef.Open(Database::"LT PRP Lookup False");
         V := RRef;
         asserterror Act := Page.RunModal(0, V);
         Observer.ObserveError('error');
@@ -261,7 +261,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
         V: Variant;
     begin
         Initialize();
-        RRef.Open(Database::"LT PRR Lookup False");
+        RRef.Open(Database::"LT PRP Lookup False");
         V := RRef;
         asserterror Page.RunModal(0, V);
         Observer.ObserveError('error');
@@ -280,7 +280,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
         V: Variant;
     begin
         Initialize();
-        RRef.Open(Database::"LT PRR Lookup False");
+        RRef.Open(Database::"LT PRP Lookup False");
         V := RRef;
         asserterror if Page.RunModal(0, V) = Action::LookupOK then
             Lines += 'if true;'
@@ -302,7 +302,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
         V: Variant;
     begin
         Initialize();
-        RRef.Open(Database::"LT PRR Lookup False");
+        RRef.Open(Database::"LT PRP Lookup False");
         V := RRef;
         asserterror Page.Run(0, V);
         Observer.ObserveError('error');
@@ -317,7 +317,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupFalse_VariantRecord_RunModalResultUsed_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Lookup False";
+        Rec: Record "LT PRP Lookup False";
         V: Variant;
         Act: Action;
     begin
@@ -336,7 +336,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupFalse_VariantRecord_RunModalStatement_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Lookup False";
+        Rec: Record "LT PRP Lookup False";
         V: Variant;
     begin
         Initialize();
@@ -354,7 +354,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupFalse_VariantRecord_RunModalInIf_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Lookup False";
+        Rec: Record "LT PRP Lookup False";
         V: Variant;
     begin
         Initialize();
@@ -375,7 +375,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupFalse_VariantRecord_Run_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Lookup False";
+        Rec: Record "LT PRP Lookup False";
         V: Variant;
     begin
         Initialize();
@@ -393,7 +393,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupUnset_Rec_RunModalResultUsed_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Lookup Unset";
+        Rec: Record "LT PRP Lookup Unset";
         Act: Action;
     begin
         Initialize();
@@ -410,7 +410,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupUnset_Rec_RunModalStatement_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Lookup Unset";
+        Rec: Record "LT PRP Lookup Unset";
     begin
         Initialize();
         asserterror Page.RunModal(0, Rec);
@@ -426,7 +426,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupUnset_Rec_RunModalInIf_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Lookup Unset";
+        Rec: Record "LT PRP Lookup Unset";
     begin
         Initialize();
         asserterror if Page.RunModal(0, Rec) = Action::LookupOK then
@@ -445,7 +445,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupUnset_Rec_Run_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Lookup Unset";
+        Rec: Record "LT PRP Lookup Unset";
     begin
         Initialize();
         asserterror Page.Run(0, Rec);
@@ -461,7 +461,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupUnset_TempRec_RunModalResultUsed_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Tmp: Record "LT PRR Lookup Unset" temporary;
+        Tmp: Record "LT PRP Lookup Unset" temporary;
         Act: Action;
     begin
         Initialize();
@@ -478,7 +478,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupUnset_TempRec_RunModalStatement_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Tmp: Record "LT PRR Lookup Unset" temporary;
+        Tmp: Record "LT PRP Lookup Unset" temporary;
     begin
         Initialize();
         asserterror Page.RunModal(0, Tmp);
@@ -494,7 +494,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupUnset_TempRec_RunModalInIf_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Tmp: Record "LT PRR Lookup Unset" temporary;
+        Tmp: Record "LT PRP Lookup Unset" temporary;
     begin
         Initialize();
         asserterror if Page.RunModal(0, Tmp) = Action::LookupOK then
@@ -513,7 +513,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupUnset_TempRec_Run_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Tmp: Record "LT PRR Lookup Unset" temporary;
+        Tmp: Record "LT PRP Lookup Unset" temporary;
     begin
         Initialize();
         asserterror Page.Run(0, Tmp);
@@ -529,7 +529,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupUnset_RecField_RunModalResultUsed_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Lookup Unset";
+        Rec: Record "LT PRP Lookup Unset";
         Act: Action;
     begin
         Initialize();
@@ -546,7 +546,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupUnset_RecField_RunModalStatement_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Lookup Unset";
+        Rec: Record "LT PRP Lookup Unset";
     begin
         Initialize();
         asserterror Page.RunModal(0, Rec, Rec.Id);
@@ -562,7 +562,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupUnset_RecField_RunModalInIf_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Lookup Unset";
+        Rec: Record "LT PRP Lookup Unset";
     begin
         Initialize();
         asserterror if Page.RunModal(0, Rec, Rec.Id) = Action::LookupOK then
@@ -581,7 +581,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupUnset_RecField_Run_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Lookup Unset";
+        Rec: Record "LT PRP Lookup Unset";
     begin
         Initialize();
         asserterror Page.Run(0, Rec, Rec.Id);
@@ -602,7 +602,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
         Act: Action;
     begin
         Initialize();
-        RRef.Open(Database::"LT PRR Lookup Unset");
+        RRef.Open(Database::"LT PRP Lookup Unset");
         V := RRef;
         asserterror Act := Page.RunModal(0, V);
         Observer.ObserveError('error');
@@ -621,7 +621,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
         V: Variant;
     begin
         Initialize();
-        RRef.Open(Database::"LT PRR Lookup Unset");
+        RRef.Open(Database::"LT PRP Lookup Unset");
         V := RRef;
         asserterror Page.RunModal(0, V);
         Observer.ObserveError('error');
@@ -640,7 +640,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
         V: Variant;
     begin
         Initialize();
-        RRef.Open(Database::"LT PRR Lookup Unset");
+        RRef.Open(Database::"LT PRP Lookup Unset");
         V := RRef;
         asserterror if Page.RunModal(0, V) = Action::LookupOK then
             Lines += 'if true;'
@@ -662,7 +662,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
         V: Variant;
     begin
         Initialize();
-        RRef.Open(Database::"LT PRR Lookup Unset");
+        RRef.Open(Database::"LT PRP Lookup Unset");
         V := RRef;
         asserterror Page.Run(0, V);
         Observer.ObserveError('error');
@@ -677,7 +677,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupUnset_VariantRecord_RunModalResultUsed_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Lookup Unset";
+        Rec: Record "LT PRP Lookup Unset";
         V: Variant;
         Act: Action;
     begin
@@ -696,7 +696,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupUnset_VariantRecord_RunModalStatement_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Lookup Unset";
+        Rec: Record "LT PRP Lookup Unset";
         V: Variant;
     begin
         Initialize();
@@ -714,7 +714,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupUnset_VariantRecord_RunModalInIf_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Lookup Unset";
+        Rec: Record "LT PRP Lookup Unset";
         V: Variant;
     begin
         Initialize();
@@ -735,7 +735,7 @@ codeunit 92673 "LT PRR Id0 Lookup"
     procedure Id0LookupUnset_VariantRecord_Run_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Lookup Unset";
+        Rec: Record "LT PRP Lookup Unset";
         V: Variant;
     begin
         Initialize();

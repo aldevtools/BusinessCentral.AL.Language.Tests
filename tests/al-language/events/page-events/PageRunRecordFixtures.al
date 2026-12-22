@@ -4,11 +4,11 @@
 // Probe: written against a BC service tier (al-runner pull request 11056).
 // local object: the tables and pages the PageRunRecord*.al test codeunits hand to Page.Run and Page.RunModal. Five tables (one
 // without a LookupPageId, two whose LookupPageId is a List page without SourceTable, two whose LookupPageId is a List page with
-// SourceTable "LT PRR Source") and six pages: List without SourceTable with Editable = false, unset and true, a Card and a
-// Worksheet without SourceTable, and a List with SourceTable "LT PRR Source".
+// SourceTable "LT PRP Source") and six pages: List without SourceTable with Editable = false, unset and true, a Card and a
+// Worksheet without SourceTable, and a List with SourceTable "LT PRP Source".
 // BC versions: 27 to 29 (CI matrix)
 
-table 92660 "LT PRR Row"
+table 92660 "LT PRP Row"
 {
     DataClassification = SystemMetadata;
 
@@ -22,10 +22,10 @@ table 92660 "LT PRR Row"
     }
 }
 
-table 92661 "LT PRR Lookup False"
+table 92661 "LT PRP Lookup False"
 {
     DataClassification = SystemMetadata;
-    LookupPageId = "LT PRR List False";
+    LookupPageId = "LT PRP List False";
 
     fields
     {
@@ -37,10 +37,10 @@ table 92661 "LT PRR Lookup False"
     }
 }
 
-table 92662 "LT PRR Lookup Unset"
+table 92662 "LT PRP Lookup Unset"
 {
     DataClassification = SystemMetadata;
-    LookupPageId = "LT PRR List Unset";
+    LookupPageId = "LT PRP List Unset";
 
     fields
     {
@@ -52,10 +52,10 @@ table 92662 "LT PRR Lookup Unset"
     }
 }
 
-table 92663 "LT PRR Source"
+table 92663 "LT PRP Source"
 {
     DataClassification = SystemMetadata;
-    LookupPageId = "LT PRR List Src";
+    LookupPageId = "LT PRP List Src";
 
     fields
     {
@@ -67,10 +67,10 @@ table 92663 "LT PRR Source"
     }
 }
 
-table 92664 "LT PRR Other Source"
+table 92664 "LT PRP Other Source"
 {
     DataClassification = SystemMetadata;
-    LookupPageId = "LT PRR List Src";
+    LookupPageId = "LT PRP List Src";
 
     fields
     {
@@ -82,7 +82,7 @@ table 92664 "LT PRR Other Source"
     }
 }
 
-page 92660 "LT PRR List False"
+page 92660 "LT PRP List False"
 {
     PageType = List;
     ApplicationArea = All;
@@ -101,7 +101,7 @@ page 92660 "LT PRR List False"
         Txt: Text;
 }
 
-page 92661 "LT PRR List Unset"
+page 92661 "LT PRP List Unset"
 {
     PageType = List;
     ApplicationArea = All;
@@ -119,7 +119,7 @@ page 92661 "LT PRR List Unset"
         Txt: Text;
 }
 
-page 92662 "LT PRR List True"
+page 92662 "LT PRP List True"
 {
     PageType = List;
     ApplicationArea = All;
@@ -138,7 +138,7 @@ page 92662 "LT PRR List True"
         Txt: Text;
 }
 
-page 92663 "LT PRR Card"
+page 92663 "LT PRP Card"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -156,7 +156,7 @@ page 92663 "LT PRR Card"
         Txt: Text;
 }
 
-page 92664 "LT PRR Worksheet"
+page 92664 "LT PRP Worksheet"
 {
     PageType = Worksheet;
     ApplicationArea = All;
@@ -174,12 +174,12 @@ page 92664 "LT PRR Worksheet"
         Txt: Text;
 }
 
-page 92665 "LT PRR List Src"
+page 92665 "LT PRP List Src"
 {
     PageType = List;
     ApplicationArea = All;
     UsageCategory = None;
-    SourceTable = "LT PRR Source";
+    SourceTable = "LT PRP Source";
 
     layout
     {

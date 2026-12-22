@@ -13,7 +13,7 @@
 // AL:MetadataNotFound, the page object with id 0 does not exist).
 // BC versions: 27 to 29 (CI matrix)
 
-codeunit 92674 "LT PRR Id0 Other"
+codeunit 92674 "LT PRP Id0 Other"
 {
     Subtype = Test;
 
@@ -21,20 +21,20 @@ codeunit 92674 "LT PRR Id0 Other"
         Lines: Text;
 
     [ModalPageHandler]
-    procedure HandleSrcModal(var P: TestPage "LT PRR List Src")
+    procedure HandleSrcModal(var P: TestPage "LT PRP List Src")
     begin
         Lines += 'handler modal;';
     end;
 
     [PageHandler]
-    procedure HandleSrcPage(var P: TestPage "LT PRR List Src")
+    procedure HandleSrcPage(var P: TestPage "LT PRP List Src")
     begin
         Lines += 'handler page;';
     end;
 
     local procedure Initialize()
     var
-        Row: Record "LT PRR Row";
+        Row: Record "LT PRP Row";
     begin
         Row.DeleteAll();
         Commit();
@@ -45,7 +45,7 @@ codeunit 92674 "LT PRR Id0 Other"
     procedure Id0OtherSource_Rec_RunModalResultUsed_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Other Source";
+        Rec: Record "LT PRP Other Source";
         Act: Action;
     begin
         Initialize();
@@ -62,7 +62,7 @@ codeunit 92674 "LT PRR Id0 Other"
     procedure Id0OtherSource_Rec_RunModalStatement_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Other Source";
+        Rec: Record "LT PRP Other Source";
     begin
         Initialize();
         asserterror Page.RunModal(0, Rec);
@@ -78,7 +78,7 @@ codeunit 92674 "LT PRR Id0 Other"
     procedure Id0OtherSource_Rec_RunModalInIf_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Other Source";
+        Rec: Record "LT PRP Other Source";
     begin
         Initialize();
         asserterror if Page.RunModal(0, Rec) = Action::LookupOK then
@@ -97,7 +97,7 @@ codeunit 92674 "LT PRR Id0 Other"
     procedure Id0OtherSource_Rec_Run_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Other Source";
+        Rec: Record "LT PRP Other Source";
     begin
         Initialize();
         asserterror Page.Run(0, Rec);
@@ -113,7 +113,7 @@ codeunit 92674 "LT PRR Id0 Other"
     procedure Id0OtherSource_VariantRecord_RunModalResultUsed_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Other Source";
+        Rec: Record "LT PRP Other Source";
         V: Variant;
         Act: Action;
     begin
@@ -132,7 +132,7 @@ codeunit 92674 "LT PRR Id0 Other"
     procedure Id0OtherSource_VariantRecord_RunModalStatement_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Other Source";
+        Rec: Record "LT PRP Other Source";
         V: Variant;
     begin
         Initialize();
@@ -150,7 +150,7 @@ codeunit 92674 "LT PRR Id0 Other"
     procedure Id0OtherSource_VariantRecord_RunModalInIf_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Other Source";
+        Rec: Record "LT PRP Other Source";
         V: Variant;
     begin
         Initialize();
@@ -171,7 +171,7 @@ codeunit 92674 "LT PRR Id0 Other"
     procedure Id0OtherSource_VariantRecord_Run_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Other Source";
+        Rec: Record "LT PRP Other Source";
         V: Variant;
     begin
         Initialize();
@@ -194,7 +194,7 @@ codeunit 92674 "LT PRR Id0 Other"
         Act: Action;
     begin
         Initialize();
-        RRef.Open(Database::"LT PRR Other Source");
+        RRef.Open(Database::"LT PRP Other Source");
         V := RRef;
         asserterror Act := Page.RunModal(0, V);
         Observer.ObserveError('error');
@@ -213,7 +213,7 @@ codeunit 92674 "LT PRR Id0 Other"
         V: Variant;
     begin
         Initialize();
-        RRef.Open(Database::"LT PRR Other Source");
+        RRef.Open(Database::"LT PRP Other Source");
         V := RRef;
         asserterror Page.RunModal(0, V);
         Observer.ObserveError('error');
@@ -232,7 +232,7 @@ codeunit 92674 "LT PRR Id0 Other"
         V: Variant;
     begin
         Initialize();
-        RRef.Open(Database::"LT PRR Other Source");
+        RRef.Open(Database::"LT PRP Other Source");
         V := RRef;
         asserterror if Page.RunModal(0, V) = Action::LookupOK then
             Lines += 'if true;'
@@ -254,7 +254,7 @@ codeunit 92674 "LT PRR Id0 Other"
         V: Variant;
     begin
         Initialize();
-        RRef.Open(Database::"LT PRR Other Source");
+        RRef.Open(Database::"LT PRP Other Source");
         V := RRef;
         asserterror Page.Run(0, V);
         Observer.ObserveError('error');
@@ -270,7 +270,7 @@ codeunit 92674 "LT PRR Id0 Other"
     procedure Id0Source_Rec_RunModalResultUsed_Opens()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Source";
+        Rec: Record "LT PRP Source";
         Act: Action;
     begin
         Initialize();
@@ -287,7 +287,7 @@ codeunit 92674 "LT PRR Id0 Other"
     procedure Id0Source_Rec_RunModalStatement_Opens()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Source";
+        Rec: Record "LT PRP Source";
     begin
         Initialize();
         Page.RunModal(0, Rec);
@@ -301,7 +301,7 @@ codeunit 92674 "LT PRR Id0 Other"
     procedure Id0Source_Rec_RunModalInIf_Opens()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Source";
+        Rec: Record "LT PRP Source";
     begin
         Initialize();
         if Page.RunModal(0, Rec) = Action::LookupOK then
@@ -318,7 +318,7 @@ codeunit 92674 "LT PRR Id0 Other"
     procedure Id0Source_Rec_Run_Opens()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Source";
+        Rec: Record "LT PRP Source";
     begin
         Initialize();
         Page.Run(0, Rec);
@@ -332,7 +332,7 @@ codeunit 92674 "LT PRR Id0 Other"
     procedure Id0Source_VariantRecord_RunModalResultUsed_Opens()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Source";
+        Rec: Record "LT PRP Source";
         V: Variant;
         Act: Action;
     begin
@@ -351,7 +351,7 @@ codeunit 92674 "LT PRR Id0 Other"
     procedure Id0Source_VariantRecord_RunModalStatement_Opens()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Source";
+        Rec: Record "LT PRP Source";
         V: Variant;
     begin
         Initialize();
@@ -367,7 +367,7 @@ codeunit 92674 "LT PRR Id0 Other"
     procedure Id0Source_VariantRecord_RunModalInIf_Opens()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Source";
+        Rec: Record "LT PRP Source";
         V: Variant;
     begin
         Initialize();
@@ -386,7 +386,7 @@ codeunit 92674 "LT PRR Id0 Other"
     procedure Id0Source_VariantRecord_Run_Opens()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Source";
+        Rec: Record "LT PRP Source";
         V: Variant;
     begin
         Initialize();
@@ -407,7 +407,7 @@ codeunit 92674 "LT PRR Id0 Other"
         Act: Action;
     begin
         Initialize();
-        RRef.Open(Database::"LT PRR Source");
+        RRef.Open(Database::"LT PRP Source");
         V := RRef;
         Act := Page.RunModal(0, V);
         Observer.Observe('action', Format(Act));
@@ -426,7 +426,7 @@ codeunit 92674 "LT PRR Id0 Other"
         V: Variant;
     begin
         Initialize();
-        RRef.Open(Database::"LT PRR Source");
+        RRef.Open(Database::"LT PRP Source");
         V := RRef;
         Page.RunModal(0, V);
         Observer.Observe('lines', Lines);
@@ -443,7 +443,7 @@ codeunit 92674 "LT PRR Id0 Other"
         V: Variant;
     begin
         Initialize();
-        RRef.Open(Database::"LT PRR Source");
+        RRef.Open(Database::"LT PRP Source");
         V := RRef;
         if Page.RunModal(0, V) = Action::LookupOK then
             Lines += 'if true;'
@@ -463,7 +463,7 @@ codeunit 92674 "LT PRR Id0 Other"
         V: Variant;
     begin
         Initialize();
-        RRef.Open(Database::"LT PRR Source");
+        RRef.Open(Database::"LT PRP Source");
         V := RRef;
         Page.Run(0, V);
         Observer.Observe('lines', Lines);
@@ -475,7 +475,7 @@ codeunit 92674 "LT PRR Id0 Other"
     procedure Id0Plain_Rec_RunModalResultUsed_PageIdNotFound()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Row";
+        Rec: Record "LT PRP Row";
         Act: Action;
     begin
         Initialize();
@@ -492,7 +492,7 @@ codeunit 92674 "LT PRR Id0 Other"
     procedure Id0Plain_Rec_RunModalStatement_PageIdNotFound()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Row";
+        Rec: Record "LT PRP Row";
     begin
         Initialize();
         asserterror Page.RunModal(0, Rec);
@@ -508,7 +508,7 @@ codeunit 92674 "LT PRR Id0 Other"
     procedure Id0Plain_Rec_RunModalInIf_PageIdNotFound()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Row";
+        Rec: Record "LT PRP Row";
     begin
         Initialize();
         asserterror if Page.RunModal(0, Rec) = Action::LookupOK then
@@ -527,7 +527,7 @@ codeunit 92674 "LT PRR Id0 Other"
     procedure Id0Plain_Rec_Run_PageIdNotFound()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Row";
+        Rec: Record "LT PRP Row";
     begin
         Initialize();
         asserterror Page.Run(0, Rec);
@@ -543,7 +543,7 @@ codeunit 92674 "LT PRR Id0 Other"
     procedure Id0Plain_VariantRecord_RunModalResultUsed_PageIdNotFound()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Row";
+        Rec: Record "LT PRP Row";
         V: Variant;
         Act: Action;
     begin
@@ -562,7 +562,7 @@ codeunit 92674 "LT PRR Id0 Other"
     procedure Id0Plain_VariantRecord_RunModalStatement_PageIdNotFound()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Row";
+        Rec: Record "LT PRP Row";
         V: Variant;
     begin
         Initialize();
@@ -580,7 +580,7 @@ codeunit 92674 "LT PRR Id0 Other"
     procedure Id0Plain_VariantRecord_RunModalInIf_PageIdNotFound()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Row";
+        Rec: Record "LT PRP Row";
         V: Variant;
     begin
         Initialize();
@@ -601,7 +601,7 @@ codeunit 92674 "LT PRR Id0 Other"
     procedure Id0Plain_VariantRecord_Run_PageIdNotFound()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Row";
+        Rec: Record "LT PRP Row";
         V: Variant;
     begin
         Initialize();

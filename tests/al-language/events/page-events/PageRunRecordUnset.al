@@ -12,7 +12,7 @@
 // Editable = false (PageRunRecordFalse.al): TableIdMismatch for every record carrier, NotInitialized for an empty Variant.
 // BC versions: 27 to 29 (CI matrix)
 
-codeunit 92671 "LT PRR Explicit Unset"
+codeunit 92671 "LT PRP Explicit Unset"
 {
     Subtype = Test;
 
@@ -21,7 +21,7 @@ codeunit 92671 "LT PRR Explicit Unset"
 
     local procedure Initialize()
     var
-        Row: Record "LT PRR Row";
+        Row: Record "LT PRP Row";
     begin
         Row.DeleteAll();
         Commit();
@@ -32,11 +32,11 @@ codeunit 92671 "LT PRR Explicit Unset"
     procedure Unset_TempRec_RunModalResultUsed_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Tmp: Record "LT PRR Row" temporary;
+        Tmp: Record "LT PRP Row" temporary;
         Act: Action;
     begin
         Initialize();
-        asserterror Act := Page.RunModal(Page::"LT PRR List Unset", Tmp);
+        asserterror Act := Page.RunModal(Page::"LT PRP List Unset", Tmp);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
         Observer.Expect('error|text', 'The table IDs do not match.');
@@ -49,10 +49,10 @@ codeunit 92671 "LT PRR Explicit Unset"
     procedure Unset_TempRec_RunModalStatement_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Tmp: Record "LT PRR Row" temporary;
+        Tmp: Record "LT PRP Row" temporary;
     begin
         Initialize();
-        asserterror Page.RunModal(Page::"LT PRR List Unset", Tmp);
+        asserterror Page.RunModal(Page::"LT PRP List Unset", Tmp);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
         Observer.Expect('error|text', 'The table IDs do not match.');
@@ -65,10 +65,10 @@ codeunit 92671 "LT PRR Explicit Unset"
     procedure Unset_TempRec_RunModalInIf_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Tmp: Record "LT PRR Row" temporary;
+        Tmp: Record "LT PRP Row" temporary;
     begin
         Initialize();
-        asserterror if Page.RunModal(Page::"LT PRR List Unset", Tmp) = Action::LookupOK then
+        asserterror if Page.RunModal(Page::"LT PRP List Unset", Tmp) = Action::LookupOK then
             Lines += 'if true;'
         else
             Lines += 'if false;';
@@ -84,10 +84,10 @@ codeunit 92671 "LT PRR Explicit Unset"
     procedure Unset_TempRec_Run_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Tmp: Record "LT PRR Row" temporary;
+        Tmp: Record "LT PRP Row" temporary;
     begin
         Initialize();
-        asserterror Page.Run(Page::"LT PRR List Unset", Tmp);
+        asserterror Page.Run(Page::"LT PRP List Unset", Tmp);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
         Observer.Expect('error|text', 'The table IDs do not match.');
@@ -100,11 +100,11 @@ codeunit 92671 "LT PRR Explicit Unset"
     procedure Unset_RecField_RunModalResultUsed_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Row";
+        Rec: Record "LT PRP Row";
         Act: Action;
     begin
         Initialize();
-        asserterror Act := Page.RunModal(Page::"LT PRR List Unset", Rec, Rec.Id);
+        asserterror Act := Page.RunModal(Page::"LT PRP List Unset", Rec, Rec.Id);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
         Observer.Expect('error|text', 'The table IDs do not match.');
@@ -117,11 +117,11 @@ codeunit 92671 "LT PRR Explicit Unset"
     procedure Unset_TempRecField_RunModalResultUsed_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Tmp: Record "LT PRR Row" temporary;
+        Tmp: Record "LT PRP Row" temporary;
         Act: Action;
     begin
         Initialize();
-        asserterror Act := Page.RunModal(Page::"LT PRR List Unset", Tmp, Tmp.Id);
+        asserterror Act := Page.RunModal(Page::"LT PRP List Unset", Tmp, Tmp.Id);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
         Observer.Expect('error|text', 'The table IDs do not match.');
@@ -139,9 +139,9 @@ codeunit 92671 "LT PRR Explicit Unset"
         Act: Action;
     begin
         Initialize();
-        RRef.Open(Database::"LT PRR Row");
+        RRef.Open(Database::"LT PRP Row");
         V := RRef;
-        asserterror Act := Page.RunModal(Page::"LT PRR List Unset", V);
+        asserterror Act := Page.RunModal(Page::"LT PRP List Unset", V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
         Observer.Expect('error|text', 'The table IDs do not match.');
@@ -159,9 +159,9 @@ codeunit 92671 "LT PRR Explicit Unset"
         Act: Action;
     begin
         Initialize();
-        RRef.Open(Database::"LT PRR Row", true);
+        RRef.Open(Database::"LT PRP Row", true);
         V := RRef;
-        asserterror Act := Page.RunModal(Page::"LT PRR List Unset", V);
+        asserterror Act := Page.RunModal(Page::"LT PRP List Unset", V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
         Observer.Expect('error|text', 'The table IDs do not match.');
@@ -174,13 +174,13 @@ codeunit 92671 "LT PRR Explicit Unset"
     procedure Unset_VariantRecord_RunModalResultUsed_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Row";
+        Rec: Record "LT PRP Row";
         V: Variant;
         Act: Action;
     begin
         Initialize();
         V := Rec;
-        asserterror Act := Page.RunModal(Page::"LT PRR List Unset", V);
+        asserterror Act := Page.RunModal(Page::"LT PRP List Unset", V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
         Observer.Expect('error|text', 'The table IDs do not match.');
@@ -193,7 +193,7 @@ codeunit 92671 "LT PRR Explicit Unset"
     procedure Unset_VariantRecordWithRow_RunModalResultUsed_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT PRR Row";
+        Rec: Record "LT PRP Row";
         V: Variant;
         Act: Action;
     begin
@@ -202,7 +202,7 @@ codeunit 92671 "LT PRR Explicit Unset"
         Rec.Insert();
         Commit();
         V := Rec;
-        asserterror Act := Page.RunModal(Page::"LT PRR List Unset", V);
+        asserterror Act := Page.RunModal(Page::"LT PRP List Unset", V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
         Observer.Expect('error|text', 'The table IDs do not match.');
@@ -215,13 +215,13 @@ codeunit 92671 "LT PRR Explicit Unset"
     procedure Unset_VariantTempRecord_RunModalResultUsed_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Tmp: Record "LT PRR Row" temporary;
+        Tmp: Record "LT PRP Row" temporary;
         V: Variant;
         Act: Action;
     begin
         Initialize();
         V := Tmp;
-        asserterror Act := Page.RunModal(Page::"LT PRR List Unset", V);
+        asserterror Act := Page.RunModal(Page::"LT PRP List Unset", V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
         Observer.Expect('error|text', 'The table IDs do not match.');
@@ -238,7 +238,7 @@ codeunit 92671 "LT PRR Explicit Unset"
         Act: Action;
     begin
         Initialize();
-        asserterror Act := Page.RunModal(Page::"LT PRR List Unset", V);
+        asserterror Act := Page.RunModal(Page::"LT PRP List Unset", V);
         Observer.ObserveError('error');
         Observer.Observe('lines', Lines);
         Observer.Expect('error|text', 'Microsoft.Dynamics.Nav.Runtime.NavVariant variable not initialized.');
