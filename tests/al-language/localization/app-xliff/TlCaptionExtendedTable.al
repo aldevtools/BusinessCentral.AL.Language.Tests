@@ -6,17 +6,18 @@
 // Probe: own-app table extension caption cells. A table whose extensions all belong to its own app, and none of them declares a
 //   Caption or CaptionML: the app's "Table <table> - Property Caption" unit in its de-DE translation file gives the caption.
 //   Under GlobalLanguage 1031, one extension with and without a field, two and three extensions and a table in a namespace are read
-//   through TableCaption, RecordRef.Caption, the Get(RecordId) error text and Format(RecordId, 0, 1); Format(RecordId, 0, 9)
-//   names the table.
-// Values: measured on a local BC 27 series (build 48260.2) setup running with de-DE under GlobalLanguage 1031. They are not
-//   pinned by a CI run: each trans-unit id must equal what the AL compiler generates, and a wrong id yields the English text,
-//   so the German asserts below fail.
+//   through TableCaption, RecordRef.Caption and the Get(RecordId) error text. Format(RecordId, 0, 1) keeps the caption as the
+//   source declares it, also for a table without an extension (the control cell); Format(RecordId, 0, 9) names the table.
+// Values: captions and error texts measured on a local BC 27 series (build 48260.2) setup running with de-DE under
+//   GlobalLanguage 1031. The Format(RecordId, 0, 1) values are those of a W1 BC 28.5 session with a de-DE file under
+//   GlobalLanguage 1031 (the de-DE setup gave the translated caption there; CI runs W1). Each trans-unit id must equal what
+//   the AL compiler generates: a wrong id yields the English text, so the German asserts below fail.
 
 using TlCap.Ns;
 
 table 76032 "TlCap One Ext"
 {
-    Caption = 'TlCap One Ext';
+    Caption = 'One Ext Source';
     fields
     {
         field(1; "No."; Code[20]) { }
@@ -79,7 +80,7 @@ tableextension 76043 "TlCap Two Ext B" extends "TlCap Two Ext"
 
 table 76035 "TlCap Plain"
 {
-    Caption = 'TlCap Plain';
+    Caption = 'Plain Source';
     fields
     {
         field(1; "No."; Code[20]) { }
@@ -249,6 +250,25 @@ codeunit 76037 "TlCaptionExtendedTable"
     end;
 
     [Test]
+    procedure FormatRecordId1_PlainTableKeepsSourceCaption()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "TlCap Plain";
+        Saved: Integer;
+    begin
+        R.Init();
+        R."No." := 'A';
+        Saved := GlobalLanguage();
+        GlobalLanguage(1031);
+        Observer.Observe('table_caption', R.TableCaption());
+        Observer.Observe('recordid_format1', Format(R.RecordId, 0, 1));
+        GlobalLanguage(Saved);
+        Observer.Expect('table_caption', 'Schlicht');
+        Observer.Expect('recordid_format1', 'Plain Source: A');
+        Observer.Verify();
+    end;
+
+    [Test]
     procedure FormatRecordId1_OneExtensionWithField()
     var
         Observer: Codeunit "Probe Observer";
@@ -261,7 +281,7 @@ codeunit 76037 "TlCaptionExtendedTable"
         GlobalLanguage(1031);
         Observer.Observe('recordid_format1', Format(R.RecordId, 0, 1));
         GlobalLanguage(Saved);
-        Observer.Expect('recordid_format1', 'Eigene Beschriftung: A');
+        Observer.Expect('recordid_format1', 'One Ext Source: A');
         Observer.Verify();
     end;
 
@@ -278,7 +298,7 @@ codeunit 76037 "TlCaptionExtendedTable"
         GlobalLanguage(1031);
         Observer.Observe('recordid_format1', Format(R.RecordId, 0, 1));
         GlobalLanguage(Saved);
-        Observer.Expect('recordid_format1', 'Ohne Feld: A');
+        Observer.Expect('recordid_format1', 'TlCap One No Field: A');
         Observer.Verify();
     end;
 
@@ -295,7 +315,7 @@ codeunit 76037 "TlCaptionExtendedTable"
         GlobalLanguage(1031);
         Observer.Observe('recordid_format1', Format(R.RecordId, 0, 1));
         GlobalLanguage(Saved);
-        Observer.Expect('recordid_format1', 'Zwei Erweiterungen: A');
+        Observer.Expect('recordid_format1', 'TlCap Two Ext: A');
         Observer.Verify();
     end;
 
@@ -312,7 +332,7 @@ codeunit 76037 "TlCaptionExtendedTable"
         GlobalLanguage(1031);
         Observer.Observe('recordid_format1', Format(R.RecordId, 0, 1));
         GlobalLanguage(Saved);
-        Observer.Expect('recordid_format1', 'Namensraum: A');
+        Observer.Expect('recordid_format1', 'TlCap Ns Ext: A');
         Observer.Verify();
     end;
 

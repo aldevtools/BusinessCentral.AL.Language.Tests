@@ -4,7 +4,7 @@
     <body>
       <group id="body">
         <trans-unit id="Table 1493309529 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>TlCap One Ext</source>
+          <source>One Ext Source</source>
           <target>Eigene Beschriftung</target>
           <note from="Xliff Generator" annotates="general" priority="3">Table TlCap One Ext - Property Caption</note>
         </trans-unit>
@@ -19,7 +19,7 @@
           <note from="Xliff Generator" annotates="general" priority="3">Table TlCap Two Ext - Property Caption</note>
         </trans-unit>
         <trans-unit id="Table 1676963100 - Property 2879900210" size-unit="char" translate="yes" xml:space="preserve">
-          <source>TlCap Plain</source>
+          <source>Plain Source</source>
           <target>Schlicht</target>
           <note from="Xliff Generator" annotates="general" priority="3">Table TlCap Plain - Property Caption</note>
         </trans-unit>
