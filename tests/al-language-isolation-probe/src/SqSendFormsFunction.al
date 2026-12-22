@@ -24,8 +24,9 @@
 //   B3C: Twice Commit(), Next, a guarded run that ends well, then as B1F.
 //   D1C: Commit(), Next, then asserterror Mail.Send: a guarded outer run traps the failure of a guarded inner run and ends well; then Send raises.
 //   E1F: An earlier test under TransactionModel::AutoRollback that draws nothing; then a test draws Commit(), Next; two tests read.
-//   E2C: As E1F, but the AutoRollback test works on a temporary table: two inserts whose OnInsert trigger reads the last entry number
-//     through a RecordRef, a Blob written and read back, a Modify, a Delete and a Count. It draws nothing and writes no database row.
+//   E2C: As E1F, but the AutoRollback test works on a temporary table, and an ordinary table through a temporary record: inserts whose
+//     OnInsert trigger reads the last entry number through a RecordRef, a Blob written and read back, Modify, Delete and Count. It draws
+//     nothing and writes no database row.
 // In E1F and E2C the tests are named A (the AutoRollback test), B (the draw), C and D (the reads); the log calls the draw a and the reads b and c.
 // The report of the R cells has a dataset on a table row, a Word layout and no request page. It is saved with Report.SaveAs(Id, '',
 //   ReportFormat::Pdf, OutStream, RecordRef), after the row is written and committed in the same procedure, and its OnPostReport takes a Next of a
@@ -1035,6 +1036,7 @@ codeunit 64849 "LT SQSF E2 C"
     procedure A_AutoRollbackOnTemporaryRows()
     var
         Entry: Record "LT SQSF Entry" temporary;
+        Row: Record "LT SQSF Row" temporary;
         Target: OutStream;
         Source: InStream;
         Content: Text;
@@ -1062,6 +1064,14 @@ codeunit 64849 "LT SQSF E2 C"
         Entry.Delete();
         if Entry.Count() <> 1 then
             Error('E2C: %1 rows are left', Entry.Count());
+
+        Row.Id := 1;
+        Row.Insert(true);
+        Row.Writes := 1;
+        Row.Modify();
+        Row.Delete();
+        if not Row.IsEmpty() then
+            Error('E2C: the temporary record of "LT SQSF Row" is not empty');
     end;
 
     [Test]
