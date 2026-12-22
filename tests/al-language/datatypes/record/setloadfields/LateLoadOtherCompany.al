@@ -10,8 +10,11 @@
 //   other company. Each load cell loads only Id.
 // Cells. "other" is the company the record or RecordRef reads.
 //   L1 ChangeCompany, SetLoadFields(Id), Get(1), read Name. L2 SetLoadFields before ChangeCompany. L3 FindFirst. L4 FindSet over two rows.
-//   L5 GetBySystemId. L6 LoadFields(Name) after Get. L7 AreFieldsLoaded(Name) before and after the read. L8 Modify after setting Amount, Name never read.
+//   L5 GetBySystemId. L6 LoadFields(Name) after Get. L7 AreFieldsLoaded(Name) before and after the read.
+//   L8 Modify after setting Amount, Name never read.
 //   L9 a row that is only in the other company.
+//   L10 to L12 change the company after the fetch: L10 Get in the session company, then ChangeCompany(other); L11 the reverse, back to the
+//   session company; L12 as L10 with the row deleted in the other company. The read is in a TryFunction: its result, Name and the error.
 //   G1 the row deleted in the other company after the Get, still in the own one: read Name. G2 deleted in the own company, still in the
 //   other: read Name. G3 as G1 with Validate(Name). G4 as G1 with Rename.
 //   B1 the Blob, not loaded: CalcFields and its text. RF1 RecordRef.Open in the other company, SetLoadFields, FindFirst, read Name. RF2
@@ -19,6 +22,8 @@
 // record/system-fields/GetBySystemIdOtherCompanyEffects.al (F2) loads Name itself with GetBySystemId; the late load after it is L5 here.
 // PREDICTED, not measured yet: every later load reads the record's company. G1, G3 and G4 raise the error of a later load whose row is
 //   gone, as LTPGJitLoadGone.Codeunit.al measured it; whether the list of G4 names the Blob is not known, the prediction leaves it out.
+// L10 to L12: nothing measures them. Predicted: the company the record has at the time of the read ('other' in L10, 'own' in L11, the error
+//   of a later load whose row is gone in L12).
 // BC versions: 27, 28, 29 by CI
 
 // local object: a per-company table that only these cells write.
@@ -235,6 +240,90 @@ codeunit 64404 "LT SLC Tests"
     end;
 
     [Test]
+    procedure LateLoad_L10_ChangeCompanyAfterGet()
+    // CLAIM: (L10) With ChangeCompany after the Get of the session company's row, the later read of Name comes from the other company.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT SLC Row";
+        Value: Text;
+        OtherName: Text;
+    begin
+        OtherName := Setup(Observer);
+        Row.SetLoadFields(Id);
+        Row.Get(1);
+        Row.ChangeCompany(OtherName);
+        ClearLastError();
+        Observer.Observe('read', Format(TryReadName(Row, Value)));
+        Observer.Observe('name', Value);
+        Observer.ObserveError('error');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('name', 'other');
+        Observer.Expect('error|text', '');
+        Observer.Expect('error|code', '');
+        Observer.Verify();
+        CleanUp(OtherName);
+    end;
+
+    [Test]
+    procedure LateLoad_L11_ChangeCompanyBackAfterGet()
+    // CLAIM: (L11) With ChangeCompany back to the session company after the Get in the other company, the later read comes from the session
+    //   company.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT SLC Row";
+        Value: Text;
+        OtherName: Text;
+    begin
+        OtherName := Setup(Observer);
+        Row.ChangeCompany(OtherName);
+        Row.SetLoadFields(Id);
+        Row.Get(1);
+        Row.ChangeCompany(CompanyName());
+        ClearLastError();
+        Observer.Observe('read', Format(TryReadName(Row, Value)));
+        Observer.Observe('name', Value);
+        Observer.ObserveError('error');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('read', 'Yes');
+        Observer.Expect('name', 'own');
+        Observer.Expect('error|text', '');
+        Observer.Expect('error|code', '');
+        Observer.Verify();
+        CleanUp(OtherName);
+    end;
+
+    [Test]
+    procedure LateLoad_L12_ChangeCompanyToGoneRow()
+    // CLAIM: (L12) As L10 with row 1 deleted in the other company before the ChangeCompany: the later read raises.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT SLC Row";
+        Second: Record "LT SLC Row";
+        Value: Text;
+        OtherName: Text;
+    begin
+        OtherName := Setup(Observer);
+        Row.SetLoadFields(Id);
+        Row.Get(1);
+        Second.ChangeCompany(OtherName);
+        Second.Get(1);
+        Second.Delete();
+        Row.ChangeCompany(OtherName);
+        ClearLastError();
+        Observer.Observe('read', Format(TryReadName(Row, Value)));
+        Observer.Observe('name', Value);
+        Observer.ObserveError('error');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('read', 'No');
+        Observer.Expect('name', '');
+        Observer.Expect('error|text', 'JIT loading of field(s): ''Name'' failed for table: ''LT SLC Row'' identification values: ''Id=''1''''');
+        Observer.Expect('error|code', 'JustInTimeFieldLoad');
+        Observer.Verify();
+        CleanUp(OtherName);
+    end;
+
+    [Test]
     procedure LateLoad_G1_DeletedInOther()
     // CLAIM: (G1) With the row deleted in the other company after the Get, reading Name raises although the own company has the row.
     var
@@ -435,6 +524,12 @@ codeunit 64404 "LT SLC Tests"
         Observer.Expect('name', 'own');
         Observer.Verify();
         CleanUp(OtherName);
+    end;
+
+    [TryFunction]
+    local procedure TryReadName(var Row: Record "LT SLC Row"; var Value: Text)
+    begin
+        Value := Row.Name;
     end;
 
     local procedure Setup(var Observer: Codeunit "Probe Observer"): Text
