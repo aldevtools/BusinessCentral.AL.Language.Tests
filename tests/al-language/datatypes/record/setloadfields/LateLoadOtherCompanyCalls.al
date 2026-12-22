@@ -14,9 +14,10 @@
 //     company that the call reaches has another SystemId (OtherId), the same SystemId and another creation time (SameId), or is gone (Gone).
 //   B Delete() with no change of company after the Get, the row deleted meanwhile. C the row of the other company deleted and inserted again
 //     after the Get, then Name read. D Rename with only the Blob left out (SetLoadFields(Name, Amount)), D5 with SetLoadFields(Id).
-// PREDICTED, not measured yet, every cell. LoadFields, Modify, Validate and Rename raise InconsistentRead as a later read does
-//   (LateLoadOtherCompany.al measured it for a read), and the error of a later load whose row is gone. Delete deletes the row it reaches,
-//   and returns false without an error where there is none.
+// MEASURED by CI runs of earlier heads, the same on BC 27.5, 28.5 and 29.0: every cell as written here. LoadFields, Validate and Rename that
+//   reach another row raise InconsistentRead as a later read does, and the later load's error where the row is gone; Delete() does both too,
+//   so it returns false in none of these cells. Modify raises DB:RecordChanged or DB:RecordNotFound instead, and after a change back to the
+//   session company it succeeds on the row there. Rename of a gone row with only the Blob left out raises DB:RecordNotFound.
 // BC versions: 27, 28, 29 by CI
 
 // local object: the rows of the cells; a plain codeunit, so no state is shared between tests.
@@ -224,9 +225,9 @@ codeunit 64400 "LT SLC Calls Tests"
     end;
 
     [Test]
-    procedure LateLoad_Modify_ToOther_OtherId_InconsistentSystemId()
-    // CLAIM: (A) Modify after setting Amount, fetched in the session company, then ChangeCompany to the other; the reached row has another
-    //   SystemId: raises InconsistentRead on $systemId.
+    procedure LateLoad_Modify_ToOther_OtherId_RaisesRecordChanged()
+    // CLAIM: (A) Modify after setting Amount, fetched in the session company, then ChangeCompany to the other one, where row 1 has another
+    //   SystemId: raises DB:RecordChanged, both rows kept.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -234,17 +235,16 @@ codeunit 64400 "LT SLC Calls Tests"
         RunCell(Observer, 'Modify', 'ToOther', 'OtherId');
         Observer.Expect('other company', 'Yes');
         Observer.Expect('result', 'No');
-        Observer.Expect('code', 'InconsistentRead');
-        Observer.Expect('text', InconsistentText('$systemId', 'Name'));
+        Observer.Expect('code', 'DB:RecordChanged');
+        Observer.Expect('text', NotCurrentText());
         Observer.Expect('own', 'own/10/Yes');
         Observer.Expect('other', 'other/200/Yes');
-        Dump(Observer);
+        Finish(Observer);
     end;
 
     [Test]
-    procedure LateLoad_Modify_ToOther_SameId_InconsistentSystemCreatedAt()
-    // CLAIM: (A) Modify after setting Amount, fetched in the session company, then ChangeCompany to the other; the reached row has the same
-    //   SystemId and another creation time: raises InconsistentRead on SystemCreatedAt.
+    procedure LateLoad_Modify_ToOther_SameId_RaisesRecordChanged()
+    // CLAIM: (A) The same with the same SystemId and another creation time in the other company: raises DB:RecordChanged, both rows kept.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -252,17 +252,16 @@ codeunit 64400 "LT SLC Calls Tests"
         RunCell(Observer, 'Modify', 'ToOther', 'SameId');
         Observer.Expect('other company', 'Yes');
         Observer.Expect('result', 'No');
-        Observer.Expect('code', 'InconsistentRead');
-        Observer.Expect('text', InconsistentText('SystemCreatedAt', 'Name'));
+        Observer.Expect('code', 'DB:RecordChanged');
+        Observer.Expect('text', NotCurrentText());
         Observer.Expect('own', 'own/10/Yes');
         Observer.Expect('other', 'other/200/Yes');
-        Dump(Observer);
+        Finish(Observer);
     end;
 
     [Test]
-    procedure LateLoad_Modify_ToOther_Gone_JitLoadError()
-    // CLAIM: (A) Modify after setting Amount, fetched in the session company, then ChangeCompany to the other; the reached row is gone:
-    //   raises the error of a later load whose row is gone.
+    procedure LateLoad_Modify_ToOther_Gone_RaisesRecordNotFound()
+    // CLAIM: (A) The same with row 1 gone in the other company: raises DB:RecordNotFound, not the error of a later load.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -270,53 +269,51 @@ codeunit 64400 "LT SLC Calls Tests"
         RunCell(Observer, 'Modify', 'ToOther', 'Gone');
         Observer.Expect('other company', 'Yes');
         Observer.Expect('result', 'No');
-        Observer.Expect('code', 'JustInTimeFieldLoad');
-        Observer.Expect('text', JitText('Name'));
+        Observer.Expect('code', 'DB:RecordNotFound');
+        Observer.Expect('text', GoneText());
         Observer.Expect('own', 'own/10/Yes');
         Observer.Expect('other', 'gone');
-        Dump(Observer);
+        Finish(Observer);
     end;
 
     [Test]
-    procedure LateLoad_Modify_ToOwn_OtherId_InconsistentSystemId()
-    // CLAIM: (A) Modify after setting Amount, fetched in the other company, then ChangeCompany to the session one; the reached row has
-    //   another SystemId: raises InconsistentRead on $systemId.
+    procedure LateLoad_Modify_ToOwn_OtherId_ModifiesOwnRow()
+    // CLAIM: (A) Modify after setting Amount, fetched in the other company, then ChangeCompany to the session one, where row 1 has another
+    //   SystemId: succeeds and changes the session company's row, whose Name and Blob are kept.
     var
         Observer: Codeunit "Probe Observer";
     begin
         OtherName := Lib.Initialize(Observer);
         RunCell(Observer, 'Modify', 'ToOwn', 'OtherId');
         Observer.Expect('other company', 'Yes');
-        Observer.Expect('result', 'No');
-        Observer.Expect('code', 'InconsistentRead');
-        Observer.Expect('text', InconsistentText('$systemId', 'Name'));
-        Observer.Expect('own', 'own/10/Yes');
+        Observer.Expect('result', 'Yes');
+        Observer.Expect('code', '');
+        Observer.Expect('text', '');
+        Observer.Expect('own', 'own/77/Yes');
         Observer.Expect('other', 'other/200/Yes');
-        Dump(Observer);
+        Finish(Observer);
     end;
 
     [Test]
-    procedure LateLoad_Modify_ToOwn_SameId_InconsistentSystemCreatedAt()
-    // CLAIM: (A) Modify after setting Amount, fetched in the other company, then ChangeCompany to the session one; the reached row has the
-    //   same SystemId and another creation time: raises InconsistentRead on SystemCreatedAt.
+    procedure LateLoad_Modify_ToOwn_SameId_ModifiesOwnRow()
+    // CLAIM: (A) The same with the same SystemId and another creation time: succeeds and changes the session company's row.
     var
         Observer: Codeunit "Probe Observer";
     begin
         OtherName := Lib.Initialize(Observer);
         RunCell(Observer, 'Modify', 'ToOwn', 'SameId');
         Observer.Expect('other company', 'Yes');
-        Observer.Expect('result', 'No');
-        Observer.Expect('code', 'InconsistentRead');
-        Observer.Expect('text', InconsistentText('SystemCreatedAt', 'Name'));
-        Observer.Expect('own', 'own/10/Yes');
+        Observer.Expect('result', 'Yes');
+        Observer.Expect('code', '');
+        Observer.Expect('text', '');
+        Observer.Expect('own', 'own/77/Yes');
         Observer.Expect('other', 'other/200/Yes');
-        Dump(Observer);
+        Finish(Observer);
     end;
 
     [Test]
-    procedure LateLoad_Modify_ToOwn_Gone_JitLoadError()
-    // CLAIM: (A) Modify after setting Amount, fetched in the other company, then ChangeCompany to the session one; the reached row is gone:
-    //   raises the error of a later load whose row is gone.
+    procedure LateLoad_Modify_ToOwn_Gone_RaisesRecordNotFound()
+    // CLAIM: (A) The same with row 1 gone in the session company: raises DB:RecordNotFound, not the error of a later load.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -324,11 +321,11 @@ codeunit 64400 "LT SLC Calls Tests"
         RunCell(Observer, 'Modify', 'ToOwn', 'Gone');
         Observer.Expect('other company', 'Yes');
         Observer.Expect('result', 'No');
-        Observer.Expect('code', 'JustInTimeFieldLoad');
-        Observer.Expect('text', JitText('Name'));
+        Observer.Expect('code', 'DB:RecordNotFound');
+        Observer.Expect('text', GoneText());
         Observer.Expect('own', 'gone');
         Observer.Expect('other', 'other/200/Yes');
-        Dump(Observer);
+        Finish(Observer);
     end;
 
     [Test]
@@ -548,45 +545,44 @@ codeunit 64400 "LT SLC Calls Tests"
     end;
 
     [Test]
-    procedure LateLoad_Delete_ToOther_OtherId_DeletesReachedRow()
-    // CLAIM: (A) Delete(), fetched in the session company, then ChangeCompany to the other; the reached row has another SystemId: deletes
-    //   the reached row.
+    procedure LateLoad_Delete_ToOther_OtherId_InconsistentSystemId()
+    // CLAIM: (A) Delete() after ChangeCompany (ToOther), the reached row with another SystemId: raises InconsistentRead on $systemId, both
+    //   rows kept.
     var
         Observer: Codeunit "Probe Observer";
     begin
         OtherName := Lib.Initialize(Observer);
         RunCell(Observer, 'Delete', 'ToOther', 'OtherId');
         Observer.Expect('other company', 'Yes');
-        Observer.Expect('result', 'Yes');
-        Observer.Expect('code', '');
-        Observer.Expect('text', '');
+        Observer.Expect('result', 'No');
+        Observer.Expect('code', 'InconsistentRead');
+        Observer.Expect('text', InconsistentText('$systemId', 'Name, Amount'));
         Observer.Expect('own', 'own/10/Yes');
-        Observer.Expect('other', 'gone');
-        Dump(Observer);
+        Observer.Expect('other', 'other/200/Yes');
+        Finish(Observer);
     end;
 
     [Test]
-    procedure LateLoad_Delete_ToOther_SameId_DeletesReachedRow()
-    // CLAIM: (A) Delete(), fetched in the session company, then ChangeCompany to the other; the reached row has the same SystemId and
-    //   another creation time: deletes the reached row.
+    procedure LateLoad_Delete_ToOther_SameId_InconsistentSystemCreatedAt()
+    // CLAIM: (A) Delete() after ChangeCompany (ToOther), the reached row with another creation time: raises InconsistentRead on
+    //   SystemCreatedAt, both rows kept.
     var
         Observer: Codeunit "Probe Observer";
     begin
         OtherName := Lib.Initialize(Observer);
         RunCell(Observer, 'Delete', 'ToOther', 'SameId');
         Observer.Expect('other company', 'Yes');
-        Observer.Expect('result', 'Yes');
-        Observer.Expect('code', '');
-        Observer.Expect('text', '');
+        Observer.Expect('result', 'No');
+        Observer.Expect('code', 'InconsistentRead');
+        Observer.Expect('text', InconsistentText('SystemCreatedAt', 'Name, Amount'));
         Observer.Expect('own', 'own/10/Yes');
-        Observer.Expect('other', 'gone');
-        Dump(Observer);
+        Observer.Expect('other', 'other/200/Yes');
+        Finish(Observer);
     end;
 
     [Test]
-    procedure LateLoad_Delete_ToOther_Gone_ReturnsFalse()
-    // CLAIM: (A) Delete(), fetched in the session company, then ChangeCompany to the other; the reached row is gone: returns false without
-    //   an error.
+    procedure LateLoad_Delete_ToOther_Gone_JitLoadError()
+    // CLAIM: (A) Delete() after ChangeCompany (ToOther), row 1 gone there: raises the error of a later load, it does not return false.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -594,53 +590,52 @@ codeunit 64400 "LT SLC Calls Tests"
         RunCell(Observer, 'Delete', 'ToOther', 'Gone');
         Observer.Expect('other company', 'Yes');
         Observer.Expect('result', 'No');
-        Observer.Expect('code', '');
-        Observer.Expect('text', '');
+        Observer.Expect('code', 'JustInTimeFieldLoad');
+        Observer.Expect('text', JitText('Name, Amount'));
         Observer.Expect('own', 'own/10/Yes');
         Observer.Expect('other', 'gone');
-        Dump(Observer);
+        Finish(Observer);
     end;
 
     [Test]
-    procedure LateLoad_Delete_ToOwn_OtherId_DeletesReachedRow()
-    // CLAIM: (A) Delete(), fetched in the other company, then ChangeCompany to the session one; the reached row has another SystemId:
-    //   deletes the reached row.
+    procedure LateLoad_Delete_ToOwn_OtherId_InconsistentSystemId()
+    // CLAIM: (A) Delete() after ChangeCompany (ToOwn), the reached row with another SystemId: raises InconsistentRead on $systemId, both
+    //   rows kept.
     var
         Observer: Codeunit "Probe Observer";
     begin
         OtherName := Lib.Initialize(Observer);
         RunCell(Observer, 'Delete', 'ToOwn', 'OtherId');
         Observer.Expect('other company', 'Yes');
-        Observer.Expect('result', 'Yes');
-        Observer.Expect('code', '');
-        Observer.Expect('text', '');
-        Observer.Expect('own', 'gone');
+        Observer.Expect('result', 'No');
+        Observer.Expect('code', 'InconsistentRead');
+        Observer.Expect('text', InconsistentText('$systemId', 'Name, Amount'));
+        Observer.Expect('own', 'own/10/Yes');
         Observer.Expect('other', 'other/200/Yes');
-        Dump(Observer);
+        Finish(Observer);
     end;
 
     [Test]
-    procedure LateLoad_Delete_ToOwn_SameId_DeletesReachedRow()
-    // CLAIM: (A) Delete(), fetched in the other company, then ChangeCompany to the session one; the reached row has the same SystemId and
-    //   another creation time: deletes the reached row.
+    procedure LateLoad_Delete_ToOwn_SameId_InconsistentSystemCreatedAt()
+    // CLAIM: (A) Delete() after ChangeCompany (ToOwn), the reached row with another creation time: raises InconsistentRead on
+    //   SystemCreatedAt, both rows kept.
     var
         Observer: Codeunit "Probe Observer";
     begin
         OtherName := Lib.Initialize(Observer);
         RunCell(Observer, 'Delete', 'ToOwn', 'SameId');
         Observer.Expect('other company', 'Yes');
-        Observer.Expect('result', 'Yes');
-        Observer.Expect('code', '');
-        Observer.Expect('text', '');
-        Observer.Expect('own', 'gone');
+        Observer.Expect('result', 'No');
+        Observer.Expect('code', 'InconsistentRead');
+        Observer.Expect('text', InconsistentText('SystemCreatedAt', 'Name, Amount'));
+        Observer.Expect('own', 'own/10/Yes');
         Observer.Expect('other', 'other/200/Yes');
-        Dump(Observer);
+        Finish(Observer);
     end;
 
     [Test]
-    procedure LateLoad_Delete_ToOwn_Gone_ReturnsFalse()
-    // CLAIM: (A) Delete(), fetched in the other company, then ChangeCompany to the session one; the reached row is gone: returns false
-    //   without an error.
+    procedure LateLoad_Delete_ToOwn_Gone_JitLoadError()
+    // CLAIM: (A) Delete() after ChangeCompany (ToOwn), row 1 gone there: raises the error of a later load, it does not return false.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -648,16 +643,17 @@ codeunit 64400 "LT SLC Calls Tests"
         RunCell(Observer, 'Delete', 'ToOwn', 'Gone');
         Observer.Expect('other company', 'Yes');
         Observer.Expect('result', 'No');
-        Observer.Expect('code', '');
-        Observer.Expect('text', '');
+        Observer.Expect('code', 'JustInTimeFieldLoad');
+        Observer.Expect('text', JitText('Name, Amount'));
         Observer.Expect('own', 'gone');
         Observer.Expect('other', 'other/200/Yes');
-        Dump(Observer);
+        Finish(Observer);
     end;
 
     [Test]
-    procedure LateLoad_B1_DeleteGoneInOther_ReturnsFalse()
-    // CLAIM: (B1) if Delete() then on a record of the other company whose row is gone there: false, no error.
+    procedure LateLoad_B1_DeleteGoneInOther_JitLoadError()
+    // CLAIM: (B1) Delete() of a partial record whose row was deleted after the Get: raises the error of a later load, it does not return
+    //   false.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -665,16 +661,17 @@ codeunit 64400 "LT SLC Calls Tests"
         RunGone(Observer, 'Delete', 'Other', false, true);
         Observer.Expect('other company', 'Yes');
         Observer.Expect('result', 'No');
-        Observer.Expect('code', '');
-        Observer.Expect('text', '');
+        Observer.Expect('code', 'JustInTimeFieldLoad');
+        Observer.Expect('text', JitText('Name, Amount'));
         Observer.Expect('own', 'own/10/Yes');
         Observer.Expect('other', 'gone');
-        Dump(Observer);
+        Finish(Observer);
     end;
 
     [Test]
-    procedure LateLoad_B2_DeleteTriggerGoneInOther_ReturnsFalse()
-    // CLAIM: (B2) the same with Delete(true): false, no error.
+    procedure LateLoad_B2_DeleteTriggerGoneInOther_JitLoadError()
+    // CLAIM: (B2) Delete(true) of a partial record whose row was deleted after the Get: raises the error of a later load, it does not
+    //   return false.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -682,16 +679,17 @@ codeunit 64400 "LT SLC Calls Tests"
         RunGone(Observer, 'DeleteTrigger', 'Other', false, true);
         Observer.Expect('other company', 'Yes');
         Observer.Expect('result', 'No');
-        Observer.Expect('code', '');
-        Observer.Expect('text', '');
+        Observer.Expect('code', 'JustInTimeFieldLoad');
+        Observer.Expect('text', JitText('Name, Amount'));
         Observer.Expect('own', 'own/10/Yes');
         Observer.Expect('other', 'gone');
-        Dump(Observer);
+        Finish(Observer);
     end;
 
     [Test]
-    procedure LateLoad_B3_DeleteGoneInBoth_ReturnsFalse()
-    // CLAIM: (B3) as B1 with the row gone in both companies: false, no error.
+    procedure LateLoad_B3_DeleteGoneInBoth_JitLoadError()
+    // CLAIM: (B3) Delete(), the row gone in both companies, of a partial record whose row was deleted after the Get: raises the error of a
+    //   later load, it does not return false.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -699,16 +697,17 @@ codeunit 64400 "LT SLC Calls Tests"
         RunGone(Observer, 'Delete', 'Other', true, true);
         Observer.Expect('other company', 'Yes');
         Observer.Expect('result', 'No');
-        Observer.Expect('code', '');
-        Observer.Expect('text', '');
+        Observer.Expect('code', 'JustInTimeFieldLoad');
+        Observer.Expect('text', JitText('Name, Amount'));
         Observer.Expect('own', 'gone');
         Observer.Expect('other', 'gone');
-        Dump(Observer);
+        Finish(Observer);
     end;
 
     [Test]
-    procedure LateLoad_B4_DeleteGoneInOwn_ReturnsFalse()
-    // CLAIM: (B4) in the session company only, the row gone: false, no error.
+    procedure LateLoad_B4_DeleteGoneInOwn_JitLoadError()
+    // CLAIM: (B4) Delete(), the row gone in the session company only, of a partial record whose row was deleted after the Get: raises the
+    //   error of a later load, it does not return false.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -716,11 +715,11 @@ codeunit 64400 "LT SLC Calls Tests"
         RunGone(Observer, 'Delete', 'Own', false, true);
         Observer.Expect('other company', 'Yes');
         Observer.Expect('result', 'No');
-        Observer.Expect('code', '');
-        Observer.Expect('text', '');
+        Observer.Expect('code', 'JustInTimeFieldLoad');
+        Observer.Expect('text', JitText('Name, Amount'));
         Observer.Expect('own', 'gone');
         Observer.Expect('other', 'other/200/Yes');
-        Dump(Observer);
+        Finish(Observer);
     end;
 
     [Test]
@@ -778,9 +777,9 @@ codeunit 64400 "LT SLC Calls Tests"
     end;
 
     [Test]
-    procedure LateLoad_D1_RenameBlobOnly_OtherGone_JitLoadError()
-    // CLAIM: (D1) Rename with only the Blob left out, the row gone in the other company, not in the session one: the error of a later load
-    //   whose row is gone.
+    procedure LateLoad_D1_RenameBlobOnly_OtherGone_RaisesRecordNotFound()
+    // CLAIM: (D1) Rename with only the Blob left out, the row gone in the other company, not in the session one: raises DB:RecordNotFound,
+    //   not the error of a later load.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -788,16 +787,17 @@ codeunit 64400 "LT SLC Calls Tests"
         RunGone(Observer, 'Rename', 'Other', false, false);
         Observer.Expect('other company', 'Yes');
         Observer.Expect('result', 'No');
-        Observer.Expect('code', 'JustInTimeFieldLoad');
-        Observer.Expect('text', JitText('Data'));
+        Observer.Expect('code', 'DB:RecordNotFound');
+        Observer.Expect('text', GoneText());
         Observer.Expect('own', 'own/10/Yes');
         Observer.Expect('other', 'gone');
-        Dump(Observer);
+        Finish(Observer);
     end;
 
     [Test]
-    procedure LateLoad_D2_RenameBlobOnly_GoneInBoth_JitLoadError()
-    // CLAIM: (D2) the same with the row gone in both companies: the error of a later load whose row is gone.
+    procedure LateLoad_D2_RenameBlobOnly_GoneInBoth_RaisesRecordNotFound()
+    // CLAIM: (D2) Rename with only the Blob left out, the row gone in both companies: raises DB:RecordNotFound, not the error of a later
+    //   load.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -805,16 +805,17 @@ codeunit 64400 "LT SLC Calls Tests"
         RunGone(Observer, 'Rename', 'Other', true, false);
         Observer.Expect('other company', 'Yes');
         Observer.Expect('result', 'No');
-        Observer.Expect('code', 'JustInTimeFieldLoad');
-        Observer.Expect('text', JitText('Data'));
+        Observer.Expect('code', 'DB:RecordNotFound');
+        Observer.Expect('text', GoneText());
         Observer.Expect('own', 'gone');
         Observer.Expect('other', 'gone');
-        Dump(Observer);
+        Finish(Observer);
     end;
 
     [Test]
-    procedure LateLoad_D3_RenameBlobOnly_OwnGone_JitLoadError()
-    // CLAIM: (D3) the same in the session company only: the error of a later load whose row is gone.
+    procedure LateLoad_D3_RenameBlobOnly_OwnGone_RaisesRecordNotFound()
+    // CLAIM: (D3) Rename with only the Blob left out, the row gone in the session company only: raises DB:RecordNotFound, not the error of
+    //   a later load.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -822,11 +823,11 @@ codeunit 64400 "LT SLC Calls Tests"
         RunGone(Observer, 'Rename', 'Own', false, false);
         Observer.Expect('other company', 'Yes');
         Observer.Expect('result', 'No');
-        Observer.Expect('code', 'JustInTimeFieldLoad');
-        Observer.Expect('text', JitText('Data'));
+        Observer.Expect('code', 'DB:RecordNotFound');
+        Observer.Expect('text', GoneText());
         Observer.Expect('own', 'gone');
         Observer.Expect('other', 'other/200/Yes');
-        Dump(Observer);
+        Finish(Observer);
     end;
 
     [Test]
@@ -1013,11 +1014,15 @@ codeunit 64400 "LT SLC Calls Tests"
     end;
 
     // For a cell whose first run differed from its prediction: the failure message carries every value BC produced.
-    local procedure Dump(var Observer: Codeunit "Probe Observer")
+    local procedure NotCurrentText(): Text
     begin
-        Lib.CleanUp(OtherName);
-        Commit();
-        Observer.Finish();
+        exit('The changes to the LT SLC Row record cannot be saved because some information on the page is not up-to-date. ' +
+            'Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
+    end;
+
+    local procedure GoneText(): Text
+    begin
+        exit('The LT SLC Row does not exist. Identification fields and values: Id=''1''');
     end;
 
     local procedure JitText(Fields: Text): Text

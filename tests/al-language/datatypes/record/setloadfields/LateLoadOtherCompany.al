@@ -30,7 +30,7 @@
 //   LTPGJitLoadGone.Codeunit.al measured it, and the list of G4 does not name the Blob). L10, L11, L13 and L14 raise InconsistentRead on the
 //   field named in the test: $systemId where the SystemIds differ, SystemCreatedAt where only that differs between two rows with a Blob,
 //   and Data where the row inserted again has no Blob.
-// PREDICTED, not measured yet: L15, L16 and L17.
+//   L15 raises it on SystemCreatedAt, L16 and L17 on Data.
 // BC versions: 27, 28, 29 by CI
 
 // local object: a per-company table that only these cells write.
@@ -496,9 +496,9 @@ codeunit 64404 "LT SLC Tests"
     end;
 
     [Test]
-    procedure LateLoad_L17_OtherWithoutBlob_InconsistentSystemId()
+    procedure LateLoad_L17_OtherWithoutBlob_InconsistentData()
     // CLAIM: (L17) As L10 with the other company's row 1 holding no Blob, so the SystemIds and the Blob's presence both differ: the later
-    //   read of Name raises InconsistentRead on $systemId.
+    //   read of Name raises InconsistentRead on the Blob field Data, which is named before $systemId.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT SLC Row";
@@ -533,8 +533,8 @@ codeunit 64404 "LT SLC Tests"
         Observer.Expect('other company', 'Yes');
         Observer.Expect('same id', 'No');
         Observer.Expect('has blob', 'Yes|No');
-        Observer.Expect('result', 'No||InconsistentRead|The field ''$systemId'' on table ''LT SLC Row'' has changed in the database between initial and JIT load. The fields causing the JIT load are: ''Name''.\\The error may be transient if multiple users are editing the same record or permanent if the same user edits the record while keeping an old record.\\Identification values: ''Id=''1''''\    ');
-        Observer.Finish();
+        Observer.Expect('result', 'No||InconsistentRead|The field ''Data'' on table ''LT SLC Row'' has changed in the database between initial and JIT load. The fields causing the JIT load are: ''Name''.\\The error may be transient if multiple users are editing the same record or permanent if the same user edits the record while keeping an old record.\\Identification values: ''Id=''1''''\    ');
+        Observer.Verify();
         CleanUp(OtherName);
     end;
 
