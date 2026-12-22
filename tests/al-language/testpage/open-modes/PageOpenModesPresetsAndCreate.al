@@ -962,8 +962,8 @@ codeunit 75000 "PAG OMa PresetsAndCreate"
     end;
 
     [Test]
-    [HandlerFunctions('H_List,H_Doc,H_ListPlus,H_Wksh,HM_Dlg,HM_Nav')]
-    procedure Editable_PresetOnPageVariable_ByRoute_PageType()
+    [HandlerFunctions('H_List,H_Doc,H_ListPlus')]
+    procedure Editable_PresetOnPageVariable_ByRoute_ListDocumentAndListPlus()
     begin
         Row_Pre_List_None_Trap();
         Row_Pre_List_None_Handler();
@@ -983,6 +983,12 @@ codeunit 75000 "PAG OMa PresetsAndCreate"
         Row_Pre_ListPlus_F_Handler();
         Row_Pre_ListPlus_T_Trap();
         Row_Pre_ListPlus_T_Handler();
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Wksh,HM_Dlg,HM_Nav')]
+    procedure Editable_PresetOnPageVariable_ByRoute_WorksheetDialogAndNavigatePage()
+    begin
         Row_Pre_Wksh_None_Trap();
         Row_Pre_Wksh_None_Handler();
         Row_Pre_Wksh_F_Trap();
