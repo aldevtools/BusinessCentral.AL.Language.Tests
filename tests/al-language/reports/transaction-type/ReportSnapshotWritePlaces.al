@@ -17,8 +17,8 @@
 //   H: each trigger writes marker 2; "note" says whether it was entered and whether it got past that write, "trig" lists the trigger table.
 // MEASURED by CI runs of earlier heads, the same on BC 27.5, 28.5 and 29.0: the A to J cells as written here. A Snapshot report refuses a
 //   write from OnPreReport on, not in OnOpenPage of the request page; OnInitReport and the RequestPageHandler raise other errors.
-// PREDICTED, not measured yet: the Plain_ controls (the same report without a TransactionType), the run that writes in OnOpenPage and in the
-//   data item, and the two runs with a write pending in the caller.
+//   The Plain_ controls read the same without a TransactionType. A write made in OnOpenPage stays when the data item of the same run is then
+//   refused. A used Codeunit.Run with a write pending is refused by the caller before a report starts, so there is no cell for it.
 // BC versions: 27, 28, 29 by CI
 
 // local object: a table whose triggers write a second table.
@@ -1142,9 +1142,9 @@ codeunit 67750 "LT RSW Tests"
 
     [Test]
     [HandlerFunctions('BothOkHandler')]
-    procedure Snapshot_OpenPageThenDataItem_DataItemRefused()
+    procedure Snapshot_OpenPageThenDataItem_DataItemRefused_OpenPageRowStays()
     // CLAIM: A Snapshot report that inserts marker 2 in OnOpenPage and marker 3 in OnAfterGetRecord of the same run: the second is refused
-    //   for the transaction type; neither row is left.
+    //   for the transaction type; the OnOpenPage row stays.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1153,34 +1153,19 @@ codeunit 67750 "LT RSW Tests"
         Observer.Expect('ok', 'No');
         Observer.Expect('error|text', 'Write operations in the database (INSERT, DELETE, and MODIFY) are not allowed for the selected transaction type.');
         Observer.Expect('error|code', 'DB:TransActionIsReadOnly');
-        Observer.Expect('markers', '1:seed');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure Snapshot_PendingWrite_CodeunitRun_RaisesTransactionStopped()
-    // CLAIM: A Snapshot report run through a used Codeunit.Run while the caller has an uncommitted Insert: the run fails with the stopped-
-    //   transaction error. "result" is raised if the caller itself raises.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Initialize('J', 'Insert');
-        RunWithPendingWrite(true, Observer);
-        Observer.Expect('result', 'No');
-        Observer.Expect('error|text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
-        Observer.Expect('error|code', 'DB:Ok');
-        Observer.Expect('markers', '1:seed');
+        Observer.Expect('markers', '1:seed,2:written');
         Observer.Verify();
     end;
 
     [Test]
     procedure Snapshot_PendingWrite_ReportRun_RaisesTransactionStopped()
-    // CLAIM: The same run with a statement Report.Run in the test: the stopped-transaction error; the pending row is rolled back with it.
+    // CLAIM: A Snapshot report run with a statement Report.Run while the caller has an uncommitted Insert: the stopped-transaction error; the
+    //   pending row is rolled back with it.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('J', 'Insert');
-        RunWithPendingWrite(false, Observer);
+        RunWithPendingWrite(Observer);
         Observer.Expect('result', 'No');
         Observer.Expect('error|text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
         Observer.Expect('error|code', 'DB:Ok');
@@ -1223,37 +1208,28 @@ codeunit 67750 "LT RSW Tests"
     end;
 
     // Marker 5 is inserted and not committed before the run. The rows of a run that returns are read before the Error that ends the block.
-    local procedure RunWithPendingWrite(ThroughCodeunitRun: Boolean; var Observer: Codeunit "Probe Observer")
+    local procedure RunWithPendingWrite(var Observer: Codeunit "Probe Observer")
     var
         Marker: Record "W3 Marker";
-        Runner: Codeunit "W3 Runner";
         Result: Text;
         ErrorText: Text;
         ErrorCode: Text;
         Listed: Text;
-        Returned: Text;
     begin
         Marker.Id := 5;
         Marker.Tag := 'pending';
         Marker.Insert();
         ClearLastError();
         asserterror begin
-            if ThroughCodeunitRun then
-                Result := Format(Runner.Exec(Report::"LT RSW Report", 0, '', Returned))
-            else begin
-                Report.Run(Report::"LT RSW Report");
-                Result := 'Yes';
-            end;
+            Report.Run(Report::"LT RSW Report");
+            Result := 'Yes';
             ErrorText := GetLastErrorText();
             ErrorCode := GetLastErrorCode();
             Listed := Markers();
             Error('cell done');
         end;
         if GetLastErrorText() <> 'cell done' then begin
-            if ThroughCodeunitRun then
-                Result := 'raised'
-            else
-                Result := 'No';
+            Result := 'No';
             ErrorText := GetLastErrorText();
             ErrorCode := GetLastErrorCode();
             Listed := Markers();
