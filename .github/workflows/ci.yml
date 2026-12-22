@@ -306,7 +306,10 @@ jobs:
       # {bc_version: {test app dir: [{"n": "1 of 3", "range": ...}]}}: the shards each leg runs (.github/scripts/ci-shards.py,
       # boundaries in .github/ci-shards.json). [] for a leg: nothing in its app is affected (any subset run), the leg
       # reports success without starting BC. {} (the step failed): each leg runs its codeunit_range as one shard.
-      shards: ${{ steps.shards.outputs.shards || '{}' }}
+      shards: ${{ steps.skip.outputs.shards || steps.shards.outputs.shards || '{}' }}
+      # 'true' when the push changes only comment text or .md files since an earlier head of this pull request whose BC
+      # checks were green (step skip): every leg then has no shard. The web-service job reads it too.
+      skip_tests: ${{ steps.skip.outputs.skip }}
       # The seed files of the slim al-language app of a pull request (base64 JSON), or '' for the full app (.github/scripts/slim-app.py).
       slim_seeds: ${{ steps.slim.outputs.slim_seeds_b64 }}
       # The job `base` (publish once, CONTRIBUTING.md): its matrix, whether it runs, and the app dirs it publishes (.github/scripts/ci-base.py).
@@ -501,6 +504,28 @@ jobs:
           python3 .github/scripts/ci-shards.py plan --ci-yml .github/workflows/ci.yml --versions "$MATRIX" \
             --file .github/ci-shards.json --event "$EVENT" --selection "$RUNNER_TEMP/selection.json" --github
 
+      # A push that changes only comments (CONTRIBUTING.md, "Push that changes only comments"): when an earlier head of this pull request
+      # has every BC job green and this head differs from it in comment text and .md files only
+      # (.github/scripts/skip-comment-only.py; any doubt, any API error: the tests run), every leg gets no shard, as a leg
+      # with nothing affected, and reports success without starting BC. The cheap checks are other jobs and always run.
+      # The step reads the API with the read-only token, so a pull request from a fork works. The summary says why.
+      - id: skip
+        name: Skip the BC legs when only comments changed since a green head
+        if: ${{ github.event_name == 'pull_request' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHARDS: ${{ steps.shards.outputs.shards }}
+        run: |
+          python3 .github/scripts/skip-comment-only.py decide --repo "$GITHUB_REPOSITORY" --pr ${{ github.event.pull_request.number }} \
+            --head ${{ github.event.pull_request.head.sha }} --checkout-head "$(git rev-parse HEAD^2)" --shards "$SHARDS" --github
+
+      # The mark a later push reads through the jobs API (skip-comment-only.py, SKIP_MARK): this run tested nothing and never counts as the green head.
+      - name: The BC legs were skipped (comment-only push)
+        if: ${{ steps.skip.outputs.skip == 'true' }}
+        run: echo "The BC legs of this run reported success without starting BC (step skip)."
+
       # Publish once: the versions that need the base database (a leg that uses it has a shard to run), and the apps the base
       # publishes. No base in a pull request with a slim app: its legs publish the slim app themselves. A failed step leaves no
       # base, and every leg publishes its own apps, as before this job existed.
@@ -509,7 +534,7 @@ jobs:
         continue-on-error: true
         env:
           MATRIX: ${{ steps.set.outputs.matrix }}
-          SHARDS: ${{ steps.shards.outputs.shards }}
+          SHARDS: ${{ steps.skip.outputs.shards || steps.shards.outputs.shards }}
           SLIM: ${{ steps.slim.outputs.slim_seeds_b64 }}
         run: |
           python3 .github/scripts/ci-base.py plan --ci-yml .github/workflows/ci.yml --versions "$MATRIX" --shards "$SHARDS" --slim-seeds "$SLIM" --github
@@ -1257,8 +1282,10 @@ jobs:
         name: Does the change touch the web-service apps?
         env:
           EVENT: ${{ github.event_name }}
+          SKIP_TESTS: ${{ needs.prepare.outputs.skip_tests }}
         run: |
           if [ "$EVENT" != "pull_request" ]; then echo "run=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$SKIP_TESTS" = "true" ]; then echo "The push changes only comments since a green head (job prepare, step skip): no BC container started." | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
           if git diff --name-only HEAD^1 HEAD | grep -qE '^(tests/al-language-webservice-|tests/al-language-isolation-probe/|\.github/scripts/run-webservice-tests\.sh$|\.github/workflows/ci\.yml$)'; then
             echo "run=1" >> "$GITHUB_OUTPUT"
           else
@@ -1293,6 +1320,15 @@ jobs:
             tests/al-language-webservice-probe 97880..97899
             tests/al-language-webservice-geturl 97410..97419
             tests/al-language-isolation-probe 64404..64499|64504..64598|93111..93159 61300
+            tests/al-language-isolation-probe 55780..55785 61300
+            tests/al-language-isolation-probe 55786 61300
+            tests/al-language-isolation-probe 55787 61300
+            tests/al-language-isolation-probe 55788 61300
+            tests/al-language-isolation-probe 55789 61300
+            tests/al-language-isolation-probe 55790 61300
+            tests/al-language-isolation-probe 55791 61300
+            tests/al-language-isolation-probe 55792 61300
+            tests/al-language-isolation-probe 55793 61300
             tests/al-language-isolation-probe 65557..65561 61300
             tests/al-language-isolation-probe 65562 61300
             tests/al-language-isolation-probe 65588..65599 61300
@@ -1324,7 +1360,7 @@ jobs:
   # WHY A SEPARATE JOB. The main test app must hold no global subscriber that reads a System Application table: then a test of
   # al-language does not depend on the System Application at company open. Moving the probe into an app that only this job
   # publishes keeps that true and keeps the measurement: XApp A and al-language are installed before this app, as XApp A was
-  # installed before al-language when the probe lived there. Its objects live in 75430..75434.
+  # installed before al-language when the probe lived there. Its objects live in 75430..75434 and 79270..79279.
   #
   # Not a required status check yet: its checks are named "BC Install Session <ver> / test".
   test-install-session:
@@ -1367,7 +1403,7 @@ jobs:
         tests/al-language-support
         tests/al-language
       test_app_dirs:        "tests/al-language-install-session"
-      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-install-session'] || '75430..75434' }}
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-install-session'] || '75430..75434|79270..79279' }}
       preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
       al_tool_version:      "30.0.43.45776-beta"
       runtime_version:      ${{ matrix.runtime }}
