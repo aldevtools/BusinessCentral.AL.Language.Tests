@@ -11,8 +11,9 @@
 //   - G1-G6: Range of 1, 2 and 100 numbers, without and with an asserterror (with and without a write).
 //   - I1-I3: Delete and Insert(500, 5): no rollback, Next then write and asserterror, asserterror with no write.
 //   - P1-P5: OnRun takes numbers, then the test takes a Next, Restarts or Deletes (with write and asserterror, or with no rollback).
-//   - N1: OnRun takes 2; Restart, a Record write, then a Next, then asserterror. Runs after "NSQR Z Reader", which does not read it.
-// Measured on BC 28.5; the values are asserted, so every CI leg measures them.
+//   - N1: OnRun takes 2; Restart, a Record write, then a Next, then asserterror. Runs after "NSQR Z Reader", so
+//     "NSQR N1 Reader" is its later codeunit.
+// Measured on BC 28.5 as a standalone app; CI passed the cells up to N1 on 27, 28 and 29, and checks the reader of N1 on all three.
 codeunit 96871 "NSQR Probe"
 {
     procedure State(Name: Text): Text
@@ -1124,6 +1125,34 @@ codeunit 96887 "NSQR N1"
     begin
         Keys.Add(K);
         Values.Add(V);
+    end;
+
+    [MessageHandler]
+    procedure MsgHandler(Msg: Text)
+    begin
+    end;
+}
+
+codeunit 96888 "NSQR N1 Reader"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Probe: Codeunit "NSQR Probe";
+
+    [Test]
+    [HandlerFunctions('MsgHandler')]
+    procedure A_CurrentAndNext()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Message('nsqr');
+        Observer.Observe('cur:N1', Probe.State('NSQR-N1'));
+        Observer.Observe('next:N1', Probe.TakeNext('NSQR-N1'));
+        Observer.Expect('cur:N1', '2');
+        Observer.Expect('next:N1', '3');
+        Observer.Verify();
     end;
 
     [MessageHandler]
