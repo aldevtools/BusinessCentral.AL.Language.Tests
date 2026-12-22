@@ -13,11 +13,13 @@
 //   C_*: the issue's copy form, C := S; C.Insert() into a second temporary record under the same key.
 //   H_*: after FindSet, the copy by Copy(S), by a by-value parameter, into a database record, by Copy(S, true) and with S
 //     Cleared before the Insert.
-//   M_FindSetModify: OBSERVE state (Observer.Finish, red on purpose): after FindSet, a Modify with no stream write, then Get.
+//   M_FindSetModify: after FindSet, a Modify with no stream write, then Get.
 // Readings: own = the inserting record's own Blobs right after the Insert, without CalcFields; before and stored = the row read
 //   again with Get, HasValue before and the Blobs after CalcFields. The RecordRef cells read only the stored row.
-// PREDICTED, not measured: no content is stored and HasValue stays Yes until CalcFields loads it empty (as T12_FindFirst reads),
-//   except the CalcFields control, which keeps the content. Only C_FindSet has a reading, of BC 28.4 in issue 11072.
+// Measured: this pull request's first CI run gave these answers on BC 27.5, 28.5 and 29.0. No content is stored and HasValue stays Yes
+//   until CalcFields loads it empty (as T12_FindFirst reads), except the CalcFields control, which keeps the content, and
+//   M_FindSetModify: the stored row keeps its content after a Modify with no stream write, and the record's own Blob reads empty.
+//   C_FindSet also matches the reading of BC 28.4 in issue 11072.
 // BC versions: 27, 28, 29 by CI
 codeunit 73787 "LT BIU Temp Forms Tests"
 {
@@ -387,7 +389,7 @@ codeunit 73787 "LT BIU Temp Forms Tests"
         Observer.Verify();
     end;
 
-    // The shape of the issue: BC 28.4 stored no content (issue 11072); the other cells are predicted.
+    // The shape of the issue: BC 28.4 stored no content (issue 11072), as on 27.5, 28.5 and 29.0.
     [Test]
     procedure C_FindSet()
     var
@@ -688,7 +690,7 @@ codeunit 73787 "LT BIU Temp Forms Tests"
         Observer.Verify();
     end;
 
-    // OBSERVE: no prediction. A Modify with no stream write, then the row read again with Get: before and after CalcFields.
+    // A Modify with no stream write, then the row read again with Get: the stored content stays, the record's own Blob reads empty.
     [Test]
     procedure M_FindSetModify()
     var
@@ -703,6 +705,13 @@ codeunit 73787 "LT BIU Temp Forms Tests"
         T.Modify();
         Probe.Own(Observer, T);
         Probe.StoredTemp(Observer, T, 'T1');
-        Observer.Finish();
+        Observer.Expect('own_body', 'hasValue=Yes text=[]');
+        Observer.Expect('own_raw', 'hasValue=Yes text=[]');
+        Observer.Expect('own_ext', 'hasValue=Yes text=[]');
+        Observer.Expect('before', 'body=Yes raw=Yes ext=Yes');
+        Observer.Expect('stored_body', 'hasValue=Yes text=[mem]');
+        Observer.Expect('stored_raw', 'hasValue=Yes text=[mem-raw]');
+        Observer.Expect('stored_ext', 'hasValue=Yes text=[mem-ext]');
+        Observer.Verify();
     end;
 }
