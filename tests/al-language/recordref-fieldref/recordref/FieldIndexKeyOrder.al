@@ -41,6 +41,8 @@
 //     ProcedureExtensionTemporary, KeyExtensionTemporary, ProcedureExtensionCRM, ProcedureExtensionNormal (procexttemp, keyexttemp,
 //       procextcrm, procextnormal): tables of three TableTypes with the fields 1 to 3 and the key 3, each with an extension that declares no
 //       field: a procedure, or a key on field 2
+//   GetTableTemporary: RR.GetTable of a temporary variable of "LT FIX TT Crm" and of "LT FIX Table Type Temp"; GetTableNoConnection and
+//     GetTableTestConnection: of a plain variable of the CRM table, without a table connection and with the default CRM test connection.
 // Cells Write_, on "LT FKS Second Row": FieldIndexTwo (write2): the Number of FieldIndex(2), then 1 is written through it in a used TryFunction;
 //     BooleanByNumber (writebool): the same write through RR.Field(1), a Boolean. Readings: _number, _try, _after (Format(FR.Value, 0, 9)), _date (field 2).
 // MEASURED in run 51057980778, the same on 27.5, 28.5 and 29.0: the key fields in the order of the key, then the other fields in the order they are
@@ -56,6 +58,7 @@
 //   A TableType does not change the order: TableTypeTemporary, TableTypeTemporaryFlag and TableTypeTemporaryGetTable give 3, 1, 2, and
 //   TableTypeCRM, TableTypeCDS and TableTypeNormal 2, 3, 1: the key first.
 // PREDICTED, not measured yet: the four Extension cells without a field; the same order as without an extension.
+// PREDICTED, not measured yet: the two GetTableTemporary cells, as RR.Open(id, true). The other two GetTable cells only observe.
 // Not measured: table extensions of two apps or in files of different folders, KeyRef.FieldIndex, disabled and Removed fields, system fields.
 // BC versions: 27, 28, 29 by CI
 table 59266 "LT FIX Key Last"
@@ -951,5 +954,89 @@ codeunit 59266 "LT FIX Field Index Tests"
     begin
         RR.Open(Database::"LT FIX Proc Normal");
         CheckOrder(RR, 'procextnormal', '3', '3,1,2');
+    end;
+
+    [Test]
+    procedure Order_TableTypeCRM_GetTableTemporary_KeyFirst()
+    // CLAIM: RR.GetTable of a temporary variable of the CRM table: the order of RR.Open(id, true).
+    var
+        Row: Record "LT FIX TT Crm" temporary;
+        RR: RecordRef;
+    begin
+        Initialize();
+        RR.GetTable(Row);
+        CheckOrder(RR, 'tt_crm_gettabletemp', '3', '2,3,1');
+    end;
+
+    [Test]
+    procedure Order_TableTypeTemporary_GetTableTemporary_Declared()
+    // CLAIM: RR.GetTable of a temporary variable of the TableType = Temporary table: the order of RR.Open(id, true).
+    var
+        Row: Record "LT FIX Table Type Temp" temporary;
+        RR: RecordRef;
+    begin
+        Initialize();
+        RR.GetTable(Row);
+        CheckOrder(RR, 'tabletypetemp_gettabletemp', '3', '3,1,2');
+    end;
+
+    [Test]
+    procedure Order_TableTypeCRM_GetTableNoConnection_Observed()
+    // CLAIM: RR.GetTable of a plain variable of the CRM table, no table connection registered: the FieldIndex numbers, or the error.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ObserveCrmGetTable(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Order_TableTypeCRM_GetTableTestConnection_Observed()
+    // CLAIM: The same with the CRM test connection ('@@test@@') registered and set as default.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RegisterTableConnection(TableConnectionType::CRM, 'LTFIX', '@@test@@');
+        SetDefaultTableConnection(TableConnectionType::CRM, 'LTFIX');
+        ObserveCrmGetTable(Observer);
+        UnregisterTableConnection(TableConnectionType::CRM, 'LTFIX');
+        Observer.Finish();
+    end;
+
+    // A connection left by an aborted test is dropped.
+    local procedure Initialize()
+    begin
+        if HasTableConnection(TableConnectionType::CRM, 'LTFIX') then
+            UnregisterTableConnection(TableConnectionType::CRM, 'LTFIX');
+        ClearLastError();
+    end;
+
+    local procedure ObserveCrmGetTable(var Observer: Codeunit "Probe Observer")
+    var
+        FieldTotal: Text;
+        Numbers: Text;
+    begin
+        Observer.Observe('ok', Format(TryReadCrmOrder(FieldTotal, Numbers)));
+        Observer.ObserveError('error');
+        Observer.Observe('count', FieldTotal);
+        Observer.Observe('order', Numbers);
+    end;
+
+    [TryFunction]
+    local procedure TryReadCrmOrder(var FieldTotal: Text; var Numbers: Text)
+    var
+        Row: Record "LT FIX TT Crm";
+        RR: RecordRef;
+        I: Integer;
+    begin
+        RR.GetTable(Row);
+        FieldTotal := Format(RR.FieldCount(), 0, 9);
+        for I := 1 to RR.FieldCount() do begin
+            if I > 1 then
+                Numbers += ',';
+            Numbers += Format(RR.FieldIndex(I).Number(), 0, 9);
+        end;
     end;
 }
