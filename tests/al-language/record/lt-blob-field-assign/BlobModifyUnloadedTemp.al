@@ -626,10 +626,10 @@ codeunit 73791 "REC BlobModify Tests"
         B.Modify();
         Observer.Observe('T9', Probe.Stored(A, 'T9'));
         Observer.Observe('T9 before CalcFields', Probe.HasBeforeCalc(A, 'T9'));
-        Observer.Expect('T9', 'note=b hasValue=No text=[]');
-        Observer.Expect('T9 before CalcFields', 'Yes');
         Observer.Expect('T9 first before CalcFields', 'Yes');
         Observer.Expect('T9 first', 'note= hasValue=No text=[]');
+        Observer.Expect('T9', 'note=b hasValue=No text=[]');
+        Observer.Expect('T9 before CalcFields', 'Yes');
         Observer.Verify();
     end;
 
@@ -654,10 +654,10 @@ codeunit 73791 "REC BlobModify Tests"
         A.Modify();
         Observer.Observe('T9', Probe.Stored(A, 'T9'));
         Observer.Observe('T9 before CalcFields', Probe.HasBeforeCalc(A, 'T9'));
-        Observer.Expect('T9', 'note=a hasValue=No text=[]');
-        Observer.Expect('T9 before CalcFields', 'Yes');
         Observer.Expect('T9 first before CalcFields', 'Yes');
         Observer.Expect('T9 first', 'note= hasValue=No text=[]');
+        Observer.Expect('T9', 'note=a hasValue=No text=[]');
+        Observer.Expect('T9 before CalcFields', 'Yes');
         Observer.Verify();
     end;
 
@@ -685,10 +685,10 @@ codeunit 73791 "REC BlobModify Tests"
         B.Modify();
         Observer.Observe('T9', Probe.Stored(A, 'T9'));
         Observer.Observe('T9 before CalcFields', Probe.HasBeforeCalc(A, 'T9'));
-        Observer.Expect('T9', 'note=b hasValue=No text=[]');
-        Observer.Expect('T9 before CalcFields', 'Yes');
         Observer.Expect('T9 first before CalcFields', 'Yes');
         Observer.Expect('T9 first', 'note= hasValue=No text=[]');
+        Observer.Expect('T9', 'note=b hasValue=No text=[]');
+        Observer.Expect('T9 before CalcFields', 'Yes');
         Observer.Verify();
     end;
 
