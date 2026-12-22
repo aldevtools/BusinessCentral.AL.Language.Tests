@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-close-method
 // Scope: in-scope (Cloud). TestPage.
-// Fixtures used: Probe Observer (codeunit 69160); own table 96046, log codeunit 96047, pages 96048, 96050, 96051 and 96052, test codeunit 96049
+// Fixtures used: Probe Observer (codeunit 69160); own table 70782, log codeunit 96047, pages 96048, 96050, 96051 and 96052, test codeunit 96049
 // Probe (found while measuring al-runner PR 10521, review round 5): what a Card opened by OpenEdit runs when the test invokes one of
 //   its actions: whether OnAfterGetRecord runs before the action and after it, for an action that only logs and for one that calls
 //   CurrPage.Close(), right after the open and after a SetValue of a control bound to a page variable. The reading is the log.
@@ -23,20 +23,8 @@
 //   ListPart reads its row before an action as the Card does; al-runner reads the part only later. Every cell now asserts BC.
 // BC versions: 27, 28, 29 (measured by the corpus CI)
 
-// local object: the rows the card shows.
-table 96046 "LT AIR Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Code; Code[10]) { }
-    }
-
-    keys { key(PK; Code) { Clustered = true; } }
-}
-
 // local object: the log the cells read.
+
 codeunit 96047 "LT AIR Log"
 {
     SingleInstance = true;
@@ -74,7 +62,7 @@ codeunit 96047 "LT AIR Log"
 page 96048 "LT AIR Card"
 {
     PageType = Card;
-    SourceTable = "LT AIR Row";
+    SourceTable = "LT P100 Cust";
     UsageCategory = None;
 
     layout
@@ -137,7 +125,7 @@ page 96048 "LT AIR Card"
 page 96050 "LT AIR Plus"
 {
     PageType = ListPlus;
-    SourceTable = "LT AIR Row";
+    SourceTable = "LT P100 Cust";
     UsageCategory = None;
 
     layout
@@ -205,7 +193,7 @@ page 96050 "LT AIR Plus"
 page 96051 "LT AIR Lines"
 {
     PageType = ListPart;
-    SourceTable = "LT AIR Row";
+    SourceTable = "LT P100 Cust";
     UsageCategory = None;
     Editable = false;
 
@@ -239,7 +227,7 @@ page 96051 "LT AIR Lines"
 page 96052 "LT AIR Plus Bare"
 {
     PageType = ListPlus;
-    SourceTable = "LT AIR Row";
+    SourceTable = "LT P100 Cust";
     UsageCategory = None;
 
     layout
@@ -299,7 +287,7 @@ codeunit 96049 "LT AIR Action Reads"
 
     local procedure Initialize()
     var
-        Row: Record "LT AIR Row";
+        Row: Record "LT P100 Cust";
     begin
         Row.DeleteAll();
         Row.Code := 'A';

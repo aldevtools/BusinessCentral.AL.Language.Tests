@@ -2,30 +2,8 @@
 // Scope: in-scope
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 29 (27 and 28 by CI)
-// Fixtures used: tables and helper of P105Fix.al; SingleInstance log 72251 is used only by test codeunit 72253
+// Fixtures used: tables and helper of P105Fix.al; SingleInstance log 72251 is used only by test codeunit 72253; SH Trace (codeunit 53001)
 // Facts: Report.CreateTotals(var Decimal, ...) with one, two and a record field argument inside a report; TotalsCausedBy and the running sums seen in OnAfterGetRecord / OnPostDataItem
-
-codeunit 72251 "LT P105 TotLog"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 report 72252 "LT P105 TotRep"
 {
@@ -78,7 +56,7 @@ report 72252 "LT P105 TotRep"
         Mode: Integer;
         Sum1: Decimal;
         Sum2: Decimal;
-        L: Codeunit "LT P105 TotLog";
+        L: Codeunit "SH Trace";
 }
 
 codeunit 72253 "LT P105 Tot Tests"
@@ -87,7 +65,7 @@ codeunit 72253 "LT P105 Tot Tests"
     TestPermissions = Disabled;
 
     var
-        L: Codeunit "LT P105 TotLog";
+        L: Codeunit "SH Trace";
         Helper: Codeunit "LT P105 Helper";
 
     local procedure RunMode(Mode: Integer): Text
@@ -106,6 +84,7 @@ codeunit 72253 "LT P105 Tot Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Observer.Observe('log', RunMode(0));
         Observer.Expect('log', 'pre mode=0;row 1 sum1=10.5 sum2=1 causedby=0;row 2 sum1=30.5 sum2=2 causedby=0;row 3 sum1=60.75 sum2=3 causedby=0;row 4 sum1=55.75 sum2=4 causedby=0;post sum1=55.75 sum2=4;');
         Observer.Verify();
@@ -116,6 +95,7 @@ codeunit 72253 "LT P105 Tot Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Observer.Observe('log', RunMode(1));
         Observer.Expect('log', 'pre mode=1;row 1 sum1=10.5 sum2=1 causedby=0;row 2 sum1=30.5 sum2=2 causedby=0;row 3 sum1=60.75 sum2=3 causedby=0;row 4 sum1=55.75 sum2=4 causedby=0;post sum1=55.75 sum2=4;');
         Observer.Verify();
@@ -126,6 +106,7 @@ codeunit 72253 "LT P105 Tot Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Observer.Observe('log', RunMode(2));
         Observer.Expect('log', 'pre mode=2;row 1 sum1=10.5 sum2=1 causedby=0;row 2 sum1=30.5 sum2=2 causedby=0;row 3 sum1=60.75 sum2=3 causedby=0;row 4 sum1=55.75 sum2=4 causedby=0;post sum1=55.75 sum2=4;');
         Observer.Verify();
@@ -136,6 +117,7 @@ codeunit 72253 "LT P105 Tot Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Observer.Observe('log', RunMode(3));
         Observer.Expect('log', 'pre mode=3;row 1 sum1=10.5 sum2=1 causedby=0;row 2 sum1=30.5 sum2=2 causedby=0;row 3 sum1=60.75 sum2=3 causedby=0;row 4 sum1=55.75 sum2=4 causedby=0;post sum1=55.75 sum2=4;');
         Observer.Verify();
@@ -146,6 +128,7 @@ codeunit 72253 "LT P105 Tot Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Observer.Observe('log', RunMode(4));
         Observer.Expect('log', 'pre mode=4;row 1 sum1=10.5 sum2=1 causedby=0;row 2 sum1=30.5 sum2=2 causedby=0;row 3 sum1=60.75 sum2=3 causedby=0;row 4 sum1=55.75 sum2=4 causedby=0;post sum1=55.75 sum2=4;');
         Observer.Verify();

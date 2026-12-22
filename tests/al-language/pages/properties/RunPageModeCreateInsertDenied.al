@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-runpagemode-property
 // Scope: in-scope (Cloud). Page actions, TestPage.
-// Fixtures used: Probe Observer (69160); own table 81460, pages 81461 to 81476 and 81480, page extension 81479, codeunits
+// Fixtures used: Probe Observer (69160); own table 92810, pages 81461 to 81476 and 81480, page extension 81479, codeunits; SH Trace (codeunit 53001)
 //   81477 (a SingleInstance trigger log) and 81478
 // local object: the pages under test (their page types, properties, triggers and extensions are what the cells measure), the
 //   launcher pages whose actions run them, the table they show and the log their triggers write to.
@@ -18,7 +18,7 @@
 //   - the route: a PageHandler instead of TestPage.Trap;
 //   - the calls after the open: SetValue then Close (with and without the trigger log), New(), Caption;
 //   - controls beside them: a Worksheet without the property, OpenEdit of the same Card (New(), Caption, an empty table).
-//   Table 81460 "LT RCI Row" holds R2, then R1 (the first row by key is not the first one inserted). Each test opens the
+//   Table 92810 "LT Y41 GK Row" holds R2, then R1 (the first row by key is not the first one inserted). Each test opens the
 //   launcher with OpenEdit, invokes the action, reads what its steps name ("No.", Name, Editable() of "No." and of the page,
 //   Next() and "No." after it), closes the page and the launcher and counts the table's rows; every call that may raise goes
 //   through a TryFunction, so an error is recorded and the test goes on. The action that opens the temporary Card and the
@@ -58,26 +58,10 @@
 //   the target, a Worksheet with triggers or other properties, Page.Run and Page.RunModal.
 // BC versions: 27-29
 
-table 81460 "LT RCI Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 page 81461 "LT RCI InsOff Card"
 {
     PageType = Card;
-    SourceTable = "LT RCI Row";
+    SourceTable = "LT Y41 GK Row";
     InsertAllowed = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -98,7 +82,7 @@ page 81461 "LT RCI InsOff Card"
 page 81462 "LT RCI InsOff Doc"
 {
     PageType = Document;
-    SourceTable = "LT RCI Row";
+    SourceTable = "LT Y41 GK Row";
     InsertAllowed = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -119,7 +103,7 @@ page 81462 "LT RCI InsOff Doc"
 page 81463 "LT RCI InsOff List"
 {
     PageType = List;
-    SourceTable = "LT RCI Row";
+    SourceTable = "LT Y41 GK Row";
     InsertAllowed = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -140,7 +124,7 @@ page 81463 "LT RCI InsOff List"
 page 81464 "LT RCI InsOff ListPlus"
 {
     PageType = ListPlus;
-    SourceTable = "LT RCI Row";
+    SourceTable = "LT Y41 GK Row";
     InsertAllowed = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -161,7 +145,7 @@ page 81464 "LT RCI InsOff ListPlus"
 page 81465 "LT RCI InsOff Worksheet"
 {
     PageType = Worksheet;
-    SourceTable = "LT RCI Row";
+    SourceTable = "LT Y41 GK Row";
     InsertAllowed = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -182,7 +166,7 @@ page 81465 "LT RCI InsOff Worksheet"
 page 81466 "LT RCI Ext InsOff Card"
 {
     PageType = Card;
-    SourceTable = "LT RCI Row";
+    SourceTable = "LT Y41 GK Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -202,7 +186,7 @@ page 81466 "LT RCI Ext InsOff Card"
 page 81467 "LT RCI RO InsOff Card"
 {
     PageType = Card;
-    SourceTable = "LT RCI Row";
+    SourceTable = "LT Y41 GK Row";
     Editable = false;
     InsertAllowed = false;
     ApplicationArea = All;
@@ -224,7 +208,7 @@ page 81467 "LT RCI RO InsOff Card"
 page 81468 "LT RCI ModOff InsOff Card"
 {
     PageType = Card;
-    SourceTable = "LT RCI Row";
+    SourceTable = "LT Y41 GK Row";
     InsertAllowed = false;
     ModifyAllowed = false;
     ApplicationArea = All;
@@ -246,7 +230,7 @@ page 81468 "LT RCI ModOff InsOff Card"
 page 81469 "LT RCI ModOff Card"
 {
     PageType = Card;
-    SourceTable = "LT RCI Row";
+    SourceTable = "LT Y41 GK Row";
     ModifyAllowed = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -267,7 +251,7 @@ page 81469 "LT RCI ModOff Card"
 page 81470 "LT RCI InsOff Trig Card"
 {
     PageType = Card;
-    SourceTable = "LT RCI Row";
+    SourceTable = "LT Y41 GK Row";
     InsertAllowed = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -333,13 +317,13 @@ page 81470 "LT RCI InsOff Trig Card"
     end;
 
     var
-        Log: Codeunit "LT RCI Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 81471 "LT RCI InsOff View Desc Card"
 {
     PageType = Card;
-    SourceTable = "LT RCI Row";
+    SourceTable = "LT Y41 GK Row";
     InsertAllowed = false;
     SourceTableView = sorting("No.") order(descending);
     ApplicationArea = All;
@@ -361,7 +345,7 @@ page 81471 "LT RCI InsOff View Desc Card"
 page 81472 "LT RCI InsOff Temp Card"
 {
     PageType = Card;
-    SourceTable = "LT RCI Row";
+    SourceTable = "LT Y41 GK Row";
     InsertAllowed = false;
     SourceTableTemporary = true;
     ApplicationArea = All;
@@ -393,7 +377,7 @@ page 81472 "LT RCI InsOff Temp Card"
 page 81473 "LT RCI InsOff Dialog"
 {
     PageType = StandardDialog;
-    SourceTable = "LT RCI Row";
+    SourceTable = "LT Y41 GK Row";
     InsertAllowed = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -414,7 +398,7 @@ page 81473 "LT RCI InsOff Dialog"
 page 81475 "LT RCI Plain Card"
 {
     PageType = Card;
-    SourceTable = "LT RCI Row";
+    SourceTable = "LT Y41 GK Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -434,7 +418,7 @@ page 81475 "LT RCI Plain Card"
 page 81480 "LT RCI Plain Worksheet"
 {
     PageType = Worksheet;
-    SourceTable = "LT RCI Row";
+    SourceTable = "LT Y41 GK Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -454,7 +438,7 @@ page 81480 "LT RCI Plain Worksheet"
 page 81474 "LT RCI Launch Card"
 {
     PageType = Card;
-    SourceTable = "LT RCI Row";
+    SourceTable = "LT Y41 GK Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -567,7 +551,7 @@ page 81474 "LT RCI Launch Card"
 page 81476 "LT RCI Launch List"
 {
     PageType = List;
-    SourceTable = "LT RCI Row";
+    SourceTable = "LT Y41 GK Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -600,31 +584,6 @@ pageextension 81479 "LT RCI Ext InsOff" extends "LT RCI Ext InsOff Card"
     InsertAllowed = false;
 }
 
-codeunit 81477 "LT RCI Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        if Entries <> '' then
-            Entries += ';';
-        Entries += Entry;
-    end;
-
-    procedure Get(): Text
-    begin
-        exit(Entries);
-    end;
-
-    procedure Reset()
-    begin
-        Entries := '';
-    end;
-}
-
 codeunit 81478 "LT RCI Tests"
 {
     Subtype = Test;
@@ -639,7 +598,7 @@ codeunit 81478 "LT RCI Tests"
         P: TestPage "LT RCI InsOff Card";
         Launch: TestPage "LT RCI Launch Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RCI Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -686,7 +645,7 @@ codeunit 81478 "LT RCI Tests"
         P: TestPage "LT RCI InsOff Card";
         Launch: TestPage "LT RCI Launch Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RCI Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -733,7 +692,7 @@ codeunit 81478 "LT RCI Tests"
         P: TestPage "LT RCI InsOff Doc";
         Launch: TestPage "LT RCI Launch Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RCI Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -780,7 +739,7 @@ codeunit 81478 "LT RCI Tests"
         P: TestPage "LT RCI InsOff List";
         Launch: TestPage "LT RCI Launch Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RCI Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -827,7 +786,7 @@ codeunit 81478 "LT RCI Tests"
         P: TestPage "LT RCI InsOff ListPlus";
         Launch: TestPage "LT RCI Launch Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RCI Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -874,7 +833,7 @@ codeunit 81478 "LT RCI Tests"
         P: TestPage "LT RCI InsOff Worksheet";
         Launch: TestPage "LT RCI Launch Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RCI Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -929,7 +888,7 @@ codeunit 81478 "LT RCI Tests"
         P: TestPage "LT RCI Ext InsOff Card";
         Launch: TestPage "LT RCI Launch Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RCI Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -976,7 +935,7 @@ codeunit 81478 "LT RCI Tests"
         P: TestPage "LT RCI RO InsOff Card";
         Launch: TestPage "LT RCI Launch Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RCI Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1023,7 +982,7 @@ codeunit 81478 "LT RCI Tests"
         P: TestPage "LT RCI ModOff InsOff Card";
         Launch: TestPage "LT RCI Launch Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RCI Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1070,7 +1029,7 @@ codeunit 81478 "LT RCI Tests"
         P: TestPage "LT RCI ModOff Card";
         Launch: TestPage "LT RCI Launch Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RCI Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1117,7 +1076,7 @@ codeunit 81478 "LT RCI Tests"
         P: TestPage "LT RCI Plain Card";
         Launch: TestPage "LT RCI Launch Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RCI Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1164,11 +1123,13 @@ codeunit 81478 "LT RCI Tests"
         P: TestPage "LT RCI InsOff Trig Card";
         Launch: TestPage "LT RCI Launch Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RCI Row";
-        Log: Codeunit "LT RCI Log";
+        Row: Record "LT Y41 GK Row";
+        Log: Codeunit "SH Trace";
         Result: Text;
         Read: Boolean;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Initialize(2);
         Read := TryLaunchCard(Launch, 'open:OpenEdit', Result);
         ObserveRead(Observer, 'launch', Read, Result);
@@ -1213,11 +1174,13 @@ codeunit 81478 "LT RCI Tests"
     var
         P: TestPage "LT RCI InsOff Trig Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RCI Row";
-        Log: Codeunit "LT RCI Log";
+        Row: Record "LT Y41 GK Row";
+        Log: Codeunit "SH Trace";
         Result: Text;
         Read: Boolean;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Initialize(2);
         Read := TryInsOffTrigCard(P, 'open:OpenEdit', Result);
         ObserveRead(Observer, 'open', Read, Result);
@@ -1256,7 +1219,7 @@ codeunit 81478 "LT RCI Tests"
         P: TestPage "LT RCI InsOff View Desc Card";
         Launch: TestPage "LT RCI Launch Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RCI Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1303,7 +1266,7 @@ codeunit 81478 "LT RCI Tests"
         P: TestPage "LT RCI InsOff Temp Card";
         Launch: TestPage "LT RCI Launch Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RCI Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1350,7 +1313,7 @@ codeunit 81478 "LT RCI Tests"
         P: TestPage "LT RCI InsOff Card";
         Launch: TestPage "LT RCI Launch Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RCI Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1400,7 +1363,7 @@ codeunit 81478 "LT RCI Tests"
         P: TestPage "LT RCI InsOff Card";
         Launch: TestPage "LT RCI Launch Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RCI Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1450,7 +1413,7 @@ codeunit 81478 "LT RCI Tests"
         P: TestPage "LT RCI InsOff Card";
         Launch: TestPage "LT RCI Launch List";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RCI Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1497,7 +1460,7 @@ codeunit 81478 "LT RCI Tests"
         P: TestPage "LT RCI InsOff Card";
         Launch: TestPage "LT RCI Launch Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RCI Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1538,11 +1501,13 @@ codeunit 81478 "LT RCI Tests"
         P: TestPage "LT RCI InsOff Trig Card";
         Launch: TestPage "LT RCI Launch Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RCI Row";
-        Log: Codeunit "LT RCI Log";
+        Row: Record "LT Y41 GK Row";
+        Log: Codeunit "SH Trace";
         Result: Text;
         Read: Boolean;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Initialize(2);
         Read := TryLaunchCard(Launch, 'open:OpenEdit', Result);
         ObserveRead(Observer, 'launch', Read, Result);
@@ -1582,7 +1547,7 @@ codeunit 81478 "LT RCI Tests"
         P: TestPage "LT RCI InsOff Card";
         Launch: TestPage "LT RCI Launch Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RCI Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1625,7 +1590,7 @@ codeunit 81478 "LT RCI Tests"
         P: TestPage "LT RCI InsOff Card";
         Launch: TestPage "LT RCI Launch Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RCI Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1653,7 +1618,7 @@ codeunit 81478 "LT RCI Tests"
         P: TestPage "LT RCI InsOff Dialog";
         Launch: TestPage "LT RCI Launch Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RCI Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1680,7 +1645,7 @@ codeunit 81478 "LT RCI Tests"
         P: TestPage "LT RCI InsOff Card";
         Launch: TestPage "LT RCI Launch Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RCI Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1718,7 +1683,7 @@ codeunit 81478 "LT RCI Tests"
         P: TestPage "LT RCI InsOff List";
         Launch: TestPage "LT RCI Launch Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RCI Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1750,7 +1715,7 @@ codeunit 81478 "LT RCI Tests"
         P: TestPage "LT RCI Plain Card";
         Launch: TestPage "LT RCI Launch Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RCI Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1781,7 +1746,7 @@ codeunit 81478 "LT RCI Tests"
     var
         P: TestPage "LT RCI InsOff Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RCI Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1805,7 +1770,7 @@ codeunit 81478 "LT RCI Tests"
     var
         P: TestPage "LT RCI InsOff Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RCI Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1837,7 +1802,7 @@ codeunit 81478 "LT RCI Tests"
         P: TestPage "LT RCI InsOff List";
         Launch: TestPage "LT RCI Launch Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RCI Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1876,7 +1841,7 @@ codeunit 81478 "LT RCI Tests"
         P: TestPage "LT RCI Plain Worksheet";
         Launch: TestPage "LT RCI Launch Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RCI Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1930,7 +1895,7 @@ codeunit 81478 "LT RCI Tests"
     var
         P: TestPage "LT RCI InsOff Card";
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT RCI Row";
+        Row: Record "LT Y41 GK Row";
         Result: Text;
         Read: Boolean;
     begin
@@ -1966,11 +1931,12 @@ codeunit 81478 "LT RCI Tests"
 
     local procedure Initialize(RowCount: Integer)
     var
-        Row: Record "LT RCI Row";
-        Log: Codeunit "LT RCI Log";
+        Row: Record "LT Y41 GK Row";
+        Log: Codeunit "SH Trace";
     begin
         Row.DeleteAll();
         Log.Reset();
+        Log.SetSeparator(';', true);
         HandlerReads := '';
         // Inserted in reverse, so the first row by key (R1) is not the first one inserted.
         if RowCount >= 2 then begin
