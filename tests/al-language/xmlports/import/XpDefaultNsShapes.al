@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-xmlport-object
 // Scope: in-scope
-// Fixtures used: self-contained table 62840, SingleInstance log 62841, runner 62842, helper 62843, test codeunits 62982 to 62851, xmlports 62870 to 62882; Probe Observer 69160; Temp Blob of the System Application
+// Fixtures used: self-contained table 62840, SingleInstance log 62841, runner 62842, helper 62843, test codeunits 62846 to 62849, 62851, 62982 and 62983, xmlports 62870 to 62882; Probe Observer 69160; Temp Blob of the System Application
 // Probe: written against a local BC service tier; every literal asserted below is what that tier produced. The corpus CI matrix checks the BC versions.
 // Facts: XmlPort import of a document whose root is prefixed (p:Items, p = 'urn:xp') and whose table element or one field element carries a default namespace (xmlns="...") instead of a prefix (follow-up of
 // XpPrefixedImportWhole.al, runner pull request 10805). The ports have 1, 2, 3 and 4 field elements; UseLax; MinOccurs = Zero on the table element or on the first, second or third field element; XmlName on every node;
@@ -34,6 +34,7 @@ table 62840 "LT XpD Item"
     end;
 }
 
+// singleinstance-shared-on-purpose: one trace log for every import; each import calls Reset and Setup before it runs.
 codeunit 62841 "LT XpD Log"
 {
     SingleInstance = true;
