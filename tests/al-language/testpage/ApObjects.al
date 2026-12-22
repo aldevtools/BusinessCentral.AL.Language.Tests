@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-pages
 // Scope: in-scope
-// Fixtures for the probes of corpus issue 642 (TestPage behavior, part 3): table 79600, log codeunit 79601 (used by test codeunit 79650 only),
+// Fixtures for the probes of corpus issue 642 (TestPage behavior, part 3): table 79600, log codeunit 53001 (used by test codeunit 79650 only),
 // pages 79610-79620. The tests are in ApTestPageTests.al (79650).
 // Log tokens: O OnOpenPage, R<code> OnAfterGetRecord, C<code> OnAfterGetCurrRecord, W OnNewRecord, I<code>/<name> OnInsertRecord,
 // M<code> OnModifyRecord, Q OnQueryClosePage, X OnClosePage.
@@ -39,28 +39,6 @@ table 79600 "LT AP Row"
     }
 }
 
-codeunit 79601 "LT AP Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 page 79610 "LT AP Part Grp"
 {
     PageType = CardPart;
@@ -81,7 +59,7 @@ page 79610 "LT AP Part Grp"
 
     procedure Proc()
     var
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('PG' + Rec."Code");
     end;
@@ -108,7 +86,7 @@ page 79611 "LT AP Part Fld"
 
     procedure Proc()
     var
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('PF' + Rec."Code");
     end;
@@ -202,7 +180,7 @@ page 79613 "LT AP List"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT AP Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Rec.Init();
                     Rec."Code" := 'NEW1';
@@ -218,7 +196,7 @@ page 79613 "LT AP List"
                 trigger OnAction()
                 var
                     Sel: Record "LT AP Row";
-                    Log: Codeunit "LT AP Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     CurrPage.SetSelectionFilter(Sel);
                     Log.Add('S n=' + Format(Sel.Count()) + ' f=[' + Sel.GetFilters() + '] cf=[' + Sel.GetFilter("Code") + ']');
@@ -260,7 +238,7 @@ page 79613 "LT AP List"
     local procedure SelWithMarks(OnlyMarked: Boolean)
     var
         Sel: Record "LT AP Row";
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
         Shown: Text;
     begin
         Sel.Get('A');
@@ -286,35 +264,35 @@ page 79613 "LT AP List"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('O');
     end;
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('R' + Rec."Code");
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('C' + Rec."Code");
     end;
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('W');
     end;
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('I' + Rec."Code" + '/' + Rec.Name);
         exit(true);
@@ -322,7 +300,7 @@ page 79613 "LT AP List"
 
     trigger OnModifyRecord(): Boolean
     var
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('M' + Rec."Code");
         exit(true);
@@ -330,7 +308,7 @@ page 79613 "LT AP List"
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     var
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Q');
         exit(true);
@@ -399,7 +377,7 @@ page 79614 "LT AP Card"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT AP Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     CurrPage.SaveRecord();
                     Log.Add('saved');
@@ -413,7 +391,7 @@ page 79614 "LT AP Card"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT AP Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     CurrPage.SaveRecord();
                     Log.Add('saved');
@@ -430,14 +408,14 @@ page 79614 "LT AP Card"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('O');
     end;
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('R' + Rec."Code");
     end;
@@ -485,14 +463,14 @@ page 79616 "LT AP Cancel Card"
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('C' + Rec."Code");
     end;
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     var
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Q' + Format(CloseAction));
         exit(true);
@@ -500,7 +478,7 @@ page 79616 "LT AP Cancel Card"
 
     trigger OnClosePage()
     var
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('X');
     end;
@@ -527,14 +505,14 @@ page 79617 "LT AP Cancel List"
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('C' + Rec."Code");
     end;
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     var
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Q' + Format(CloseAction));
         exit(true);
@@ -542,7 +520,7 @@ page 79617 "LT AP Cancel List"
 
     trigger OnClosePage()
     var
-        Log: Codeunit "LT AP Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('X');
     end;

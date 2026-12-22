@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpart/testpart-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); LT PnG Doc Parts (70138), LT PnG Doc (70137), LT PnG Part (70136), LT PnG Head (70131), LT PnG Line (70132), LT PnG Log (70133)
+// Fixtures used: Probe Observer (codeunit 69160); LT PnG Doc Parts (70138), LT PnG Doc (70137), LT PnG Part (70136), TRL Pageless (70131), LT PnG Line (70132), LT PnG Log (70133)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed.md rows 72 (Parts: New()/Next() onto the blank line of a part whose control says Editable = false), 74 (Parts: link to a host with no row, a part moves back to its first row when the host lands on a row), 75 (Parts: a part's pending row is saved before the part is pointed at another host row; a refused save raises) and 76 (Parts: a SubPageView where-filter on the field the SubPageLink also filters)
 // Facts: New / Next / SetValue / First on an editable and a read-only part control, stored rows after a host move, part position after host moves, rows of parts with SubPageView
@@ -13,7 +13,7 @@ codeunit 70181 "LT PnG Part Rows"
 
     local procedure Seed()
     var
-        Head: Record "LT PnG Head";
+        Head: Record "TRL Pageless";
         Line: Record "LT PnG Line";
         i: Integer;
     begin
@@ -220,7 +220,7 @@ codeunit 70181 "LT PnG Part Rows"
     procedure PartLinkWithHostWithoutRow()
     var
         Observer: Codeunit "Probe Observer";
-        Head: Record "LT PnG Head";
+        Head: Record "TRL Pageless";
         Line: Record "LT PnG Line";
         Doc: TestPage "LT PnG Doc";
     begin

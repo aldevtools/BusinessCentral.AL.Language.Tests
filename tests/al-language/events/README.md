@@ -7,6 +7,7 @@ Event publishers and subscribers, BindSubscription, platform trigger events, sub
 - (area folder itself): 18 AL files that are about the area as a whole or were not given a topic yet.
 - `binding-senders/`: binding, senders and parameters of subscribers (10 AL files).
 - `extension-events/`: events of extension objects (3 AL files).
+- `isolated-events/`: isolated events (IntegrationEvent with Isolated = true): what a subscriber that commits and then raises leaves, with several and nested subscribers, and which platform operations commit (3 AL files).
 - `page-events/`: page events (5 AL files).
 - `platform-triggers/`: platform trigger events (26 AL files).
 - `subscriber-by-id/`: subscribers that name their publisher by object id instead of by name (2 AL files).

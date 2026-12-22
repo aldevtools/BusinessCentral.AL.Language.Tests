@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods/devenv-passing-parameters
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/recordref/recordref-copy-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 82030..82035 (BTS Line, BTS Head, BTS Poster, BTS Subscriber, BTS Log,
+// Fixtures used: Probe Observer (codeunit 69160); own objects 82030..82035 (BTS Line, LT SPNB Header, BTS Poster, BTS Subscriber, BTS Log,
 //   BTS Temp Hop Event Tests)
 // local object: the poster codeunit's own local procedure that takes a temporary record by value into a parameter that is not
 //   temporary, the events it raises with that parameter and the subscriber's RecordRef copy are what is under test.
@@ -48,21 +48,6 @@ table 82030 "BTS Line"
     }
 }
 
-table 82031 "BTS Head"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 codeunit 82032 "BTS Poster"
 {
     procedure Run(Shape: Text; AdHoc: Boolean)
@@ -96,13 +81,13 @@ codeunit 82032 "BTS Poster"
 
     local procedure PostLine(var Line: Record "BTS Line"; Shape: Text)
     var
-        Head: Record "BTS Head";
+        Head: Record "LT SPNB Header";
     begin
         Head."No." := 'H1';
         PostTracking(Head, Line, Shape);
     end;
 
-    local procedure PostTracking(Head: Record "BTS Head"; Line: Record "BTS Line"; Shape: Text)
+    local procedure PostTracking(Head: Record "LT SPNB Header"; Line: Record "BTS Line"; Shape: Text)
     var
         TempOther: Record "BTS Line" temporary;
         Log: Codeunit "BTS Log";
@@ -133,7 +118,7 @@ codeunit 82032 "BTS Poster"
     end;
 
     [IntegrationEvent(true, false)]
-    local procedure OnTen(Head: Record "BTS Head"; Line: Record "BTS Line"; var TempOther: Record "BTS Line" temporary; Flag: Boolean; var Flag2: Boolean; var Cnt: Integer; var Amt1: Decimal; var Amt2: Decimal; Head2: Record "BTS Head"; Head3: Record "BTS Head")
+    local procedure OnTen(Head: Record "LT SPNB Header"; Line: Record "BTS Line"; var TempOther: Record "BTS Line" temporary; Flag: Boolean; var Flag2: Boolean; var Cnt: Integer; var Amt1: Decimal; var Amt2: Decimal; Head2: Record "LT SPNB Header"; Head3: Record "LT SPNB Header")
     begin
     end;
 }
@@ -157,7 +142,7 @@ codeunit 82033 "BTS Subscriber"
     end;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"BTS Poster", 'OnTen', '', true, true)]
-    local procedure HandleTen(var Sender: Codeunit "BTS Poster"; Head: Record "BTS Head"; Line: Record "BTS Line"; var TempOther: Record "BTS Line" temporary; Flag: Boolean; var Flag2: Boolean; var Cnt: Integer; var Amt1: Decimal; var Amt2: Decimal; Head2: Record "BTS Head"; Head3: Record "BTS Head")
+    local procedure HandleTen(var Sender: Codeunit "BTS Poster"; Head: Record "LT SPNB Header"; Line: Record "BTS Line"; var TempOther: Record "BTS Line" temporary; Flag: Boolean; var Flag2: Boolean; var Cnt: Integer; var Amt1: Decimal; var Amt2: Decimal; Head2: Record "LT SPNB Header"; Head3: Record "LT SPNB Header")
     var
         Log: Codeunit "BTS Log";
     begin
