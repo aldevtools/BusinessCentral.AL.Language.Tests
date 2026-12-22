@@ -2,7 +2,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-gotokey-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-next-method
 // Scope: in-scope (Cloud). TestPage; ModalPageHandler with a TestPage.
-// Fixtures used: Probe Observer (codeunit 69160); own table 64850, log codeunit 64851, pages 64852 and 64853, test codeunit 64859; SH Trace (codeunit 53001)
+// Fixtures used: Probe Observer (codeunit 69160); own table 75360, log codeunit 64851, pages 64852 and 64853, test codeunit 64859; SH Trace (codeunit 53001)
 // Probe (values from the CI runs on BC 27.5, 28.5 and 29.0, the same on all three). Area: TestPage moves on lists whose page has OnAfterGetRecord and OnAfterGetCurrRecord (al-runner issues
 //   7475, 7757 and 7799). Cells: Last() on a list of 61 rows opened with OpenView and run modally in lookup mode from a Page variable
 //   (the Item List shape of 7475); GoToKey with a lowercase Code key and with an Integer for a Code key on a list of 5 rows, from its
@@ -20,23 +20,10 @@
 // local object: the row triggers of the pages and the row counts are what the test checks
 // BC versions: 27, 28, 29
 
-table 64850 "PGP4 Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "Code"; Code[10]) { DataClassification = SystemMetadata; }
-        field(2; Name; Text[30]) { DataClassification = SystemMetadata; }
-    }
-
-    keys { key(PK; "Code") { Clustered = true; } }
-}
-
 page 64852 "PGP4 List"
 {
     PageType = List;
-    SourceTable = "PGP4 Row";
+    SourceTable = "PG6 XT Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -69,7 +56,7 @@ page 64852 "PGP4 List"
 page 64853 "PGP4 Worksheet"
 {
     PageType = Worksheet;
-    SourceTable = "PGP4 Row";
+    SourceTable = "PG6 XT Row";
     InsertAllowed = false;
     ApplicationArea = All;
     UsageCategory = None;
@@ -117,7 +104,7 @@ codeunit 64859 "PGP4 Read Trigger Cells"
 
     local procedure Initialize(Count: Integer)
     var
-        Row: Record "PGP4 Row";
+        Row: Record "PG6 XT Row";
         i: Integer;
     begin
         Row.DeleteAll();
@@ -180,7 +167,7 @@ codeunit 64859 "PGP4 Read Trigger Cells"
     [HandlerFunctions('LastThenOkHandler')]
     procedure WithCurrRecord_61Rows_LookupVariable_Last_GetRecord()
     var
-        Row: Record "PGP4 Row";
+        Row: Record "PG6 XT Row";
         List: Page "PGP4 List";
     begin
         Log.Reset();

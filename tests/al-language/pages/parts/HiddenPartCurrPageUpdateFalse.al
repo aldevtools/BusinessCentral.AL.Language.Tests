@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-class
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); shared table 50000 "ALT Shape 00", log codeunit 71355, self-contained pages and test codeunit 71359
+// Fixtures used: Probe Observer (codeunit 69160); shared table 50000 "ALT Shape 00", log codeunit 71355, self-contained pages and test codeunit 71359; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 29 (27 and 28 by CI)
 // Facts: CurrPage.Update(false) run by a procedure of a part page (Visible = false literal, and Visible = a Boolean variable that is false at open) that the host card calls from OnAfterGetCurrRecord: error text and code, and which part triggers run.
@@ -26,7 +26,7 @@ page 71356 "LT HP UpdateFalse Part"
 
     procedure RunUpdateFalse()
     var
-        Log: Codeunit "LT HiddenPart Log 5";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('proc-start');
         CurrPage.Update(false);
@@ -35,14 +35,14 @@ page 71356 "LT HP UpdateFalse Part"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT HiddenPart Log 5";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('part-OnOpenPage');
     end;
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT HiddenPart Log 5";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('part-OnAfterGetRecord:' + Format(Rec.Id));
     end;
@@ -70,7 +70,7 @@ page 71357 "LT HP UpdateFalse Literal"
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT HiddenPart Log 5";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('host-start');
         CurrPage.PartCtl.Page.RunUpdateFalse();
@@ -103,7 +103,7 @@ page 71358 "LT HP UpdateFalse Expr"
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT HiddenPart Log 5";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('host-start');
         CurrPage.PartCtl.Page.RunUpdateFalse();
@@ -119,7 +119,7 @@ codeunit 71359 "LT HP UpdateFalse Tests"
     local procedure Seed()
     var
         Row: Record "ALT Shape 00";
-        Log: Codeunit "LT HiddenPart Log 5";
+        Log: Codeunit "SH Trace";
     begin
         Row.DeleteAll();
         Row.Id := 1;
@@ -127,6 +127,7 @@ codeunit 71359 "LT HP UpdateFalse Tests"
         Row.Id := 2;
         Row.Insert();
         Log.Reset();
+        Log.SetSeparator(' | ', true);
     end;
 
     [TryFunction]
@@ -145,20 +146,23 @@ codeunit 71359 "LT HP UpdateFalse Tests"
     procedure UpdateFalse_LiteralInvisible_OpenEdit()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT HiddenPart Log 5";
+        Log: Codeunit "SH Trace";
         Host: TestPage "LT HP UpdateFalse Literal";
         Opened: Boolean;
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Opened := TryOpenLiteral(Host);
         Observer.Observe('opened', Format(Opened));
         Observer.Observe('error text', GetLastErrorText());
         Observer.Observe('error code', GetLastErrorCode());
-        Observer.Observe('log', Log.Dump());
+        Observer.Observe('log', '[' + Log.Dump() + ']');
         if Opened then begin
             Log.Reset();
+            Log.SetSeparator(' | ', true);
             Observer.Observe('next', Format(Host.Next()));
-            Observer.Observe('log after next', Log.Dump());
+            Observer.Observe('log after next', '[' + Log.Dump() + ']');
             Host.Close();
         end;
         Observer.Expect('opened', 'Yes');
@@ -174,20 +178,23 @@ codeunit 71359 "LT HP UpdateFalse Tests"
     procedure UpdateFalse_ExprInvisible_OpenEdit()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT HiddenPart Log 5";
+        Log: Codeunit "SH Trace";
         Host: TestPage "LT HP UpdateFalse Expr";
         Opened: Boolean;
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Opened := TryOpenExpr(Host);
         Observer.Observe('opened', Format(Opened));
         Observer.Observe('error text', GetLastErrorText());
         Observer.Observe('error code', GetLastErrorCode());
-        Observer.Observe('log', Log.Dump());
+        Observer.Observe('log', '[' + Log.Dump() + ']');
         if Opened then begin
             Log.Reset();
+            Log.SetSeparator(' | ', true);
             Observer.Observe('next', Format(Host.Next()));
-            Observer.Observe('log after next', Log.Dump());
+            Observer.Observe('log after next', '[' + Log.Dump() + ']');
             Host.Close();
         end;
         Observer.Expect('opened', 'Yes');
@@ -197,36 +204,5 @@ codeunit 71359 "LT HP UpdateFalse Tests"
         Observer.Expect('next', 'Yes');
         Observer.Expect('log after next', '[host-start | proc-start | proc-end | host-end | part-OnAfterGetRecord:1 | part-OnAfterGetRecord:2 | part-OnAfterGetRecord:1]');
         Observer.Verify();
-    end;
-}
-
-codeunit 70016 "LT HiddenPart Log 5"
-{
-    SingleInstance = true;
-
-    var
-        Lines: List of [Text];
-
-    procedure Reset()
-    begin
-        Clear(Lines);
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        Lines.Add(Line);
-    end;
-
-    procedure Dump(): Text
-    var
-        Line: Text;
-        Result: Text;
-    begin
-        foreach Line in Lines do begin
-            if Result <> '' then
-                Result += ' | ';
-            Result += Line;
-        end;
-        exit('[' + Result + ']');
     end;
 }

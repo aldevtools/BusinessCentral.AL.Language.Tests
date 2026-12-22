@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-caption-method
 // Scope: in-scope (Cloud-compatible)
-// Fixtures used: Probe Observer (codeunit 69160); table 75410, page 75419, codeunit 75413 (tests)
+// Fixtures used: Probe Observer (codeunit 69160); table 71248, page 75419, codeunit 75413 (tests)
 // Probe: the page of al-runner issue 8193 (a List that declares its own public Caption(): Text, reads CurrPage.Caption in OnOpenPage and assigns CurrPage.Caption := Caption() + the stored text in OnAfterGetCurrRecord), the shape of Base Application page 5911.
 // Read: CaptionRead (CurrPage.Caption) and CaptionReadParens (CurrPage.Caption()) are stored in OnOpenPage; the test reads TestPage.Caption after
 // the open and after First.
@@ -8,26 +8,12 @@
 // Caption() in OnAfterGetCurrRecord calls the own procedure, so TestPage.Caption is 'X Static' after the open and after First.
 // BC versions: 29.0 measured locally (Windows); 27.5, 28.5 and 29.0 through corpus CI
 
-table 75410 "CPC Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "Code"; Code[10]) { }
-    }
-
-    keys
-    {
-        key(PK; "Code") { Clustered = true; }
-    }
-}
-
 // local object: the page of al-runner issue 8193 with its caption observed.
+
 page 75419 "CPC Own Caption List"
 {
     PageType = List;
-    SourceTable = "CPC Row";
+    SourceTable = "LT PLK Group";
     Caption = 'Static';
     ApplicationArea = All;
 
@@ -74,7 +60,7 @@ codeunit 75413 "CPC Own Caption List Tests"
     procedure OwnCaptionList_ReadThenAssignInAfterGetCurrRecord_Observed()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "CPC Row";
+        Row: Record "LT PLK Group";
         P: TestPage "CPC Own Caption List";
     begin
         Row.DeleteAll();
