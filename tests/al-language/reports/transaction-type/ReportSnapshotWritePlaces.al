@@ -3,7 +3,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); table 67700 "W3 Marker" and codeunit 67702 "W3 Runner" (_fixtures/W3Fixtures.al); own table 67750,
 //   codeunits 67750 (tests), 67751 (which place and statement, and the trigger note), 67752 (publisher), 67753 (subscriber), 67754 (the
-//   procedure of place I), 67757 (seeding), reports 67755 (no request page), 67756 (request page) and 67761 to 67763 (controls)
+//   procedure of place I), 67757 (seeding), reports 67755 (no request page), 67756 (request page) and 67761 to 67763 (controls) and 67768 (page triggers); page 67768 and codeunit 67769
 // reports/W3ReportTransactions.al pins the refusal for a Snapshot report that inserts in OnAfterGetRecord. These cells move the statement.
 // Every cell starts with one marker row 1 'seed' and one "LT RSW Trig" row 1, committed. The report runs through "W3 Runner" (a used
 //   Codeunit.Run), J through a statement Report.Run inside asserterror. The statement is Insert of marker 2, Modify of marker 1 or Delete of
@@ -19,6 +19,9 @@
 //   write from OnPreReport on, not in OnOpenPage of the request page; OnInitReport and the RequestPageHandler raise other errors.
 //   The Plain_ controls read the same without a TransactionType. A write made in OnOpenPage stays when the data item of the same run is then
 //   refused. A used Codeunit.Run with a write pending is refused by the caller before a report starts, so there is no cell for it.
+//   H: while the request page handler runs; "note" lists the handler steps reached ("handler", "called", "closed"). W: other run forms and
+//     other things pending in the caller; "note" as in H. A _Observed cell expects nothing yet (Observer.Finish()).
+// PREDICTED, not measured yet: nothing of H and W.
 // BC versions: 27, 28, 29 by CI
 
 // local object: a table whose triggers write a second table.
@@ -508,6 +511,121 @@ report 67763 "LT RSW Both Report"
         Marker: Record "W3 Marker";
     begin
         Marker.Id := Id;
+        Marker.Tag := 'written';
+        Marker.Insert();
+    end;
+}
+
+// local object: the card the handler edits on a TestPage.
+page 67768 "LT RSW Marker Card"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTable = "W3 Marker";
+
+    layout
+    {
+        area(Content)
+        {
+            field(Id; Rec.Id) { ApplicationArea = All; }
+            field(Tag; Rec.Tag) { ApplicationArea = All; }
+        }
+    }
+}
+
+// local object: the Insert of marker 2 in a codeunit of its own.
+codeunit 67769 "LT RSW Inserter"
+{
+    trigger OnRun()
+    var
+        Marker: Record "W3 Marker";
+    begin
+        Marker.Id := 2;
+        Marker.Tag := 'written';
+        Marker.Insert();
+    end;
+}
+
+// local object: the Snapshot report whose request page triggers write, and whose data item writes at place J.
+report 67768 "LT RSW Handler Report"
+{
+    ProcessingOnly = true;
+    TransactionType = Snapshot;
+
+    dataset
+    {
+        dataitem(Loop; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = const(1));
+
+            trigger OnAfterGetRecord()
+            begin
+                if Ctl.IsPlace('J') then
+                    WriteRow();
+            end;
+        }
+    }
+
+    requestpage
+    {
+        layout
+        {
+            area(Content)
+            {
+                field(Entry; EntryValue)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        if Ctl.IsPlace('OnValidate') then
+                            WriteRow();
+                    end;
+                }
+            }
+        }
+
+        actions
+        {
+            area(Processing)
+            {
+                action(DoWrite)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnAction()
+                    begin
+                        if Ctl.IsPlace('Action') then
+                            WriteRow();
+                    end;
+                }
+            }
+        }
+
+        trigger OnQueryClosePage(CloseAction: Action): Boolean
+        begin
+            if Ctl.IsPlace('QueryClose') then
+                WriteRow();
+            exit(true);
+        end;
+
+        trigger OnClosePage()
+        begin
+            if Ctl.IsPlace('ClosePage') then
+                WriteRow();
+        end;
+    }
+
+    var
+        Ctl: Codeunit "LT RSW Ctl";
+        EntryValue: Text;
+
+    local procedure WriteRow()
+    var
+        Marker: Record "W3 Marker";
+    begin
+        Marker.Id := 2;
         Marker.Tag := 'written';
         Marker.Insert();
     end;
@@ -1173,6 +1291,332 @@ codeunit 67750 "LT RSW Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    [HandlerFunctions('CellHandler')]
+    procedure Snapshot_Handler_OnValidate_Observed()
+    // CLAIM: (H) While the request page handler of a Snapshot report runs, no transaction open: an Insert in a request page control's
+    //   OnValidate, run by SetValue.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('OnValidate', 'OnValidate');
+        RunAndObserve(Report::"LT RSW Handler Report", Observer);
+        Observer.Observe('note', Ctl.Reached());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('CellHandler')]
+    procedure Snapshot_Handler_Action_Observed()
+    // CLAIM: (H) While the request page handler of a Snapshot report runs, no transaction open: an Insert in a request page action.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('Action', 'Action');
+        RunAndObserve(Report::"LT RSW Handler Report", Observer);
+        Observer.Observe('note', Ctl.Reached());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('CellHandler')]
+    procedure Snapshot_Handler_QueryClose_Observed()
+    // CLAIM: (H) While the request page handler of a Snapshot report runs, no transaction open: an Insert in the request page's
+    //   OnQueryClosePage.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('QueryClose', 'QueryClose');
+        RunAndObserve(Report::"LT RSW Handler Report", Observer);
+        Observer.Observe('note', Ctl.Reached());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('CellHandler')]
+    procedure Snapshot_Handler_ClosePage_Observed()
+    // CLAIM: (H) While the request page handler of a Snapshot report runs, no transaction open: an Insert in the request page's
+    //   OnClosePage.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('ClosePage', 'ClosePage');
+        RunAndObserve(Report::"LT RSW Handler Report", Observer);
+        Observer.Observe('note', Ctl.Reached());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('CellHandler')]
+    procedure Snapshot_Handler_CodeunitRun_Observed()
+    // CLAIM: (H) While the request page handler of a Snapshot report runs, no transaction open: an Insert in a codeunit the handler runs
+    //   with a statement Codeunit.Run.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('CodeunitRun', 'CodeunitRun');
+        RunAndObserve(Report::"LT RSW Handler Report", Observer);
+        Observer.Observe('note', Ctl.Reached());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('CellHandler')]
+    procedure Snapshot_Handler_CodeunitRunUsed_Observed()
+    // CLAIM: (H) While the request page handler of a Snapshot report runs, no transaction open: the same with the result of Codeunit.Run
+    //   used.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('CodeunitRunUsed', 'CodeunitRunUsed');
+        RunAndObserve(Report::"LT RSW Handler Report", Observer);
+        Observer.Observe('note', Ctl.Reached());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('CellHandler')]
+    procedure Snapshot_Handler_TryFunction_Observed()
+    // CLAIM: (H) While the request page handler of a Snapshot report runs, no transaction open: an Insert in a [TryFunction] the handler
+    //   calls.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('TryFunction', 'TryFunction');
+        RunAndObserve(Report::"LT RSW Handler Report", Observer);
+        Observer.Observe('note', Ctl.Reached());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('CellHandler')]
+    procedure Snapshot_Handler_TestPage_Observed()
+    // CLAIM: (H) While the request page handler of a Snapshot report runs, no transaction open: a field of row 1 edited on a TestPage the
+    //   handler opens.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('TestPage', 'TestPage');
+        RunAndObserve(Report::"LT RSW Handler Report", Observer);
+        Observer.Observe('note', Ctl.Reached());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('CellHandler')]
+    procedure Snapshot_Handler_DeleteAll_Observed()
+    // CLAIM: (H) While the request page handler of a Snapshot report runs, no transaction open: DeleteAll in the handler.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('DeleteAll', 'DeleteAll');
+        RunAndObserve(Report::"LT RSW Handler Report", Observer);
+        Observer.Observe('note', Ctl.Reached());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('CellHandler')]
+    procedure Snapshot_Handler_ModifyAll_Observed()
+    // CLAIM: (H) While the request page handler of a Snapshot report runs, no transaction open: ModifyAll in the handler.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('ModifyAll', 'ModifyAll');
+        RunAndObserve(Report::"LT RSW Handler Report", Observer);
+        Observer.Observe('note', Ctl.Reached());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('CellHandler')]
+    procedure Snapshot_Handler_Rename_Observed()
+    // CLAIM: (H) While the request page handler of a Snapshot report runs, no transaction open: Rename of row 1 in the handler.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('Rename', 'Rename');
+        RunAndObserve(Report::"LT RSW Handler Report", Observer);
+        Observer.Observe('note', Ctl.Reached());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('CellHandler')]
+    procedure Snapshot_Handler_CommitThenInsert_Observed()
+    // CLAIM: (H) While the request page handler of a Snapshot report runs, no transaction open: Commit and then an Insert in the handler.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('CommitThenInsert', 'CommitThenInsert');
+        RunAndObserve(Report::"LT RSW Handler Report", Observer);
+        Observer.Observe('note', Ctl.Reached());
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('CellHandler')]
+    procedure Snapshot_Handler_CodeunitRunThenInsert_Observed()
+    // CLAIM: (H) While the request page handler of a Snapshot report runs, no transaction open: a Codeunit.Run that inserts, then an Insert
+    //   of the handler.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('CodeunitRunThenInsert', 'CodeunitRunThenInsert');
+        RunAndObserve(Report::"LT RSW Handler Report", Observer);
+        Observer.Observe('note', Ctl.Reached());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Snapshot_PendingWrite_StaticRunModal_Observed()
+    // CLAIM: (W) Report.RunModal of a Snapshot report while the test has an uncommitted Insert.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('J', 'Insert');
+        RunPendingForm('Insert', 'StaticRunModal', Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Snapshot_PendingWrite_VarRun_Observed()
+    // CLAIM: (W) Run of a report variable of a Snapshot report while the test has an uncommitted Insert.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('J', 'Insert');
+        RunPendingForm('Insert', 'VarRun', Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Snapshot_PendingWrite_VarRunModal_Observed()
+    // CLAIM: (W) RunModal of a report variable of a Snapshot report while the test has an uncommitted Insert.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('J', 'Insert');
+        RunPendingForm('Insert', 'VarRunModal', Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('OkHandler')]
+    procedure Snapshot_PendingWrite_StaticRunRequestPage_Observed()
+    // CLAIM: (W) Report.RunRequestPage of a Snapshot report while the test has an uncommitted Insert.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('J', 'Insert');
+        RunPendingForm('Insert', 'StaticRunRequestPage', Observer);
+        UseTheHandler();
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('OkHandler')]
+    procedure Snapshot_PendingWrite_VarRunRequestPage_Observed()
+    // CLAIM: (W) RunRequestPage of a report variable of a Snapshot report while the test has an uncommitted Insert.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('J', 'Insert');
+        RunPendingForm('Insert', 'VarRunRequestPage', Observer);
+        UseTheHandler();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Snapshot_PendingWrite_Execute_Observed()
+    // CLAIM: (W) Report.Execute of a Snapshot report while the test has an uncommitted Insert.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('J', 'Insert');
+        RunPendingForm('Insert', 'Execute', Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Snapshot_PendingWrite_Print_Observed()
+    // CLAIM: (W) Report.Print of a Snapshot report while the test has an uncommitted Insert.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('J', 'Insert');
+        RunPendingForm('Insert', 'Print', Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Snapshot_PendingWrite_SaveAs_Observed()
+    // CLAIM: (W) Report.SaveAs of a Snapshot report while the test has an uncommitted Insert.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('J', 'Insert');
+        RunPendingForm('Insert', 'SaveAs', Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('CellHandler')]
+    procedure Snapshot_PendingWrite_RequestPageRun_Observed()
+    // CLAIM: (W) Report.Run of the report with a request page of a Snapshot report while the test has an uncommitted Insert.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('J', 'Insert');
+        RunPendingForm('Insert', 'RequestPageRun', Observer);
+        UseCellHandler();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Snapshot_PendingWrite_NoRequestPageRun_Observed()
+    // CLAIM: (W) Report.Run(Id, false) of the report with a request page of a Snapshot report while the test has an uncommitted Insert.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('J', 'Insert');
+        RunPendingForm('Insert', 'NoRequestPageRun', Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Snapshot_PendingLockTable_ReportRun_Observed()
+    // CLAIM: (W) Report.Run of a Snapshot report after the test has called LockTable, nothing committed since.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('J', 'Insert');
+        RunPendingForm('LockTable', 'StaticRun', Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Snapshot_PendingDeleteAllNone_ReportRun_Observed()
+    // CLAIM: (W) Report.Run of a Snapshot report after the test has run DeleteAll over no row, nothing committed since.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('J', 'Insert');
+        RunPendingForm('DeleteAllNone', 'StaticRun', Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Snapshot_PendingModifyAllNone_ReportRun_Observed()
+    // CLAIM: (W) Report.Run of a Snapshot report after the test has run ModifyAll over no row, nothing committed since.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('J', 'Insert');
+        RunPendingForm('ModifyAllNone', 'StaticRun', Observer);
+        Observer.Finish();
+    end;
+
     var
         Ctl: Codeunit "LT RSW Ctl";
 
@@ -1238,6 +1682,168 @@ codeunit 67750 "LT RSW Tests"
         Observer.Observe('error|text', ErrorText);
         Observer.Observe('error|code', ErrorCode);
         Observer.Observe('markers', Listed);
+    end;
+
+    // The handler of the report with page triggers was not called: a run with nothing to write calls it.
+    local procedure UseCellHandler()
+    begin
+        if Ctl.Reached() <> '' then
+            exit;
+        Ctl.Set('', '');
+        Report.Run(Report::"LT RSW Handler Report");
+    end;
+
+    // "Before" is what the test does, uncommitted, ahead of the run; marker 5 is its Insert. "result" is returned or raised.
+    local procedure RunPendingForm(Before: Text; Form: Text; var Observer: Codeunit "Probe Observer")
+    var
+        Marker: Record "W3 Marker";
+        Result: Text;
+        ErrorText: Text;
+        ErrorCode: Text;
+        Listed: Text;
+    begin
+        case Before of
+            'Insert':
+                InsertMarker(5);
+            'LockTable':
+                Marker.LockTable();
+            'DeleteAllNone':
+                begin
+                    Marker.SetRange(Id, 99);
+                    Marker.DeleteAll();
+                end;
+            'ModifyAllNone':
+                begin
+                    Marker.SetRange(Id, 99);
+                    Marker.ModifyAll(Tag, 'none');
+                end;
+        end;
+        ClearLastError();
+        asserterror begin
+            RunForm(Form);
+            ErrorText := GetLastErrorText();
+            ErrorCode := GetLastErrorCode();
+            Listed := Markers();
+            Error('cell done');
+        end;
+        if GetLastErrorText() = 'cell done' then
+            Result := 'returned'
+        else begin
+            Result := 'raised';
+            ErrorText := GetLastErrorText();
+            ErrorCode := GetLastErrorCode();
+            Listed := Markers();
+        end;
+        Observer.Observe('result', Result);
+        Observer.Observe('error|text', ErrorText);
+        Observer.Observe('error|code', ErrorCode);
+        Observer.Observe('markers', Listed);
+        Observer.Observe('note', Ctl.Reached());
+    end;
+
+    local procedure RunForm(Form: Text)
+    var
+        TempBlob: Codeunit "Temp Blob";
+        Plain: Report "LT RSW Report";
+        WithPage: Report "LT RSW Request Report";
+        OutStr: OutStream;
+        Parameters: Text;
+    begin
+        case Form of
+            'StaticRun':
+                Report.Run(Report::"LT RSW Report");
+            'StaticRunModal':
+                Report.RunModal(Report::"LT RSW Report");
+            'VarRun':
+                Plain.Run();
+            'VarRunModal':
+                Plain.RunModal();
+            'StaticRunRequestPage':
+                Parameters := Report.RunRequestPage(Report::"LT RSW Request Report");
+            'VarRunRequestPage':
+                Parameters := WithPage.RunRequestPage();
+            'Execute':
+                Report.Execute(Report::"LT RSW Report", '');
+            'Print':
+                Report.Print(Report::"LT RSW Report", '', '');
+            'SaveAs':
+                begin
+                    TempBlob.CreateOutStream(OutStr);
+                    Report.SaveAs(Report::"LT RSW Report", '', ReportFormat::Xml, OutStr);
+                end;
+            'RequestPageRun':
+                Report.Run(Report::"LT RSW Handler Report");
+            'NoRequestPageRun':
+                Report.Run(Report::"LT RSW Handler Report", false);
+        end;
+    end;
+
+    local procedure InsertMarker(Id: Integer)
+    var
+        Marker: Record "W3 Marker";
+    begin
+        Marker.Id := Id;
+        if Id = 5 then
+            Marker.Tag := 'pending'
+        else
+            Marker.Tag := 'written';
+        Marker.Insert();
+    end;
+
+    [TryFunction]
+    local procedure TryInsertMarker()
+    begin
+        InsertMarker(2);
+    end;
+
+    [RequestPageHandler]
+    procedure CellHandler(var RequestPage: TestRequestPage "LT RSW Handler Report")
+    var
+        Marker: Record "W3 Marker";
+        MarkerCard: TestPage "LT RSW Marker Card";
+    begin
+        Ctl.Note('handler');
+        case Ctl.Statement() of
+            'OnValidate':
+                RequestPage.Entry.SetValue('x');
+            'Action':
+                RequestPage.DoWrite.Invoke();
+            'CodeunitRun':
+                Codeunit.Run(Codeunit::"LT RSW Inserter");
+            'CodeunitRunUsed':
+                Ctl.Note('run ' + Format(Codeunit.Run(Codeunit::"LT RSW Inserter")));
+            'TryFunction':
+                Ctl.Note('try ' + Format(TryInsertMarker()));
+            'TestPage':
+                begin
+                    MarkerCard.OpenEdit();
+                    MarkerCard.GoToKey(1);
+                    MarkerCard.Tag.SetValue('edited');
+                    MarkerCard.Close();
+                end;
+            'DeleteAll':
+                Marker.DeleteAll();
+            'ModifyAll':
+                Marker.ModifyAll(Tag, 'written');
+            'Rename':
+                begin
+                    Marker.Get(1);
+                    Marker.Rename(7);
+                end;
+            'CommitThenInsert':
+                begin
+                    Commit();
+                    InsertMarker(2);
+                end;
+            'CodeunitRunThenInsert':
+                begin
+                    Codeunit.Run(Codeunit::"LT RSW Inserter");
+                    InsertMarker(3);
+                end;
+        end;
+        Ctl.Note('called');
+        RequestPage.OK().Invoke();
+        Ctl.Note('closed');
     end;
 
     // The statement form: the rows of a run that returns are read inside the block, which then ends in an Error.
