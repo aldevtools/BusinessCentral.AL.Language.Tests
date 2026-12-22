@@ -14,6 +14,7 @@
 // Observed: a.open (log up to the end of A_), a.end (what ran after it), rows (the stored rows), op (the part op after that).
 // local object: the page triggers, the page extension and the SingleInstance holder are what the probe checks
 // BC versions: 27, 28, 29
+// singleinstance-shared-on-purpose: "R2 Subs" holds the pages of the cells; one test codeunit clears what an earlier one held, and Z_Forgot reads that
 
 table 64915 "R2 Doc"
 {
