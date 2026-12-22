@@ -2,7 +2,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-saveas-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160), table RPT ColErr Row (82740) and codeunit RPT ColErr Meth2 (64070) of ColumnSourceErrors.al and ColumnSourceErrorsMore.al,
-//   reports RPT ColErr NoLayout (82751), RPT ColErr Cu Var (64069), RPT ColErr Layout (64072), RPT ColErr Direct (82742), RPT ColErr Via Table (82743)
+//   reports RPT ColErr NoLayout (82775), RPT ColErr Cu Var (64069), RPT ColErr Layout (64072), RPT ColErr Direct (82742), RPT ColErr Via Table (82743)
 // local object: the reports 92691-92697, the report extensions 64031-64041 and the test codeunit 64090 of this file
 //   (the report layouts RceColErrF*.rdlc are written by the AL compiler when missing).
 // Probe (al-runtime issues 6924 and 10990, a partner suite): follow-up of ColumnSourceErrors.al and ColumnSourceErrorsMore.al, which
@@ -362,11 +362,11 @@ codeunit 64090 "RPT ColErr Fmt Tests"
     begin
         Both(Report::"RPT ColErr NoLayout", ReportFormat::Pdf);
         Observer.Expect('stmt|try', 'No');
-        Observer.Expect('stmt|text', 'Report 82751 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('stmt|text', 'Report 82775 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('stmt|code', 'ReportNoLayout');
         Observer.Expect('stmt|output', 'No');
         Observer.Expect('bool|try', 'Yes');
-        Observer.Expect('bool|text', 'Report 82751 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('bool|text', 'Report 82775 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('bool|code', 'ReportNoLayout');
         Observer.Expect('bool|output', 'No');
         Observer.Expect('bool|ok', 'No');
@@ -379,11 +379,11 @@ codeunit 64090 "RPT ColErr Fmt Tests"
     begin
         Both(Report::"RPT ColErr NoLayout", ReportFormat::Excel);
         Observer.Expect('stmt|try', 'No');
-        Observer.Expect('stmt|text', 'Report 82751 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('stmt|text', 'Report 82775 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('stmt|code', 'ReportNoLayout');
         Observer.Expect('stmt|output', 'No');
         Observer.Expect('bool|try', 'Yes');
-        Observer.Expect('bool|text', 'Report 82751 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('bool|text', 'Report 82775 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('bool|code', 'ReportNoLayout');
         Observer.Expect('bool|output', 'No');
         Observer.Expect('bool|ok', 'No');
@@ -396,11 +396,11 @@ codeunit 64090 "RPT ColErr Fmt Tests"
     begin
         Both(Report::"RPT ColErr NoLayout", ReportFormat::Word);
         Observer.Expect('stmt|try', 'No');
-        Observer.Expect('stmt|text', 'Report 82751 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('stmt|text', 'Report 82775 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('stmt|code', 'ReportNoLayout');
         Observer.Expect('stmt|output', 'No');
         Observer.Expect('bool|try', 'Yes');
-        Observer.Expect('bool|text', 'Report 82751 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('bool|text', 'Report 82775 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('bool|code', 'ReportNoLayout');
         Observer.Expect('bool|output', 'No');
         Observer.Expect('bool|ok', 'No');
@@ -413,11 +413,11 @@ codeunit 64090 "RPT ColErr Fmt Tests"
     begin
         Both(Report::"RPT ColErr NoLayout", ReportFormat::Html);
         Observer.Expect('stmt|try', 'No');
-        Observer.Expect('stmt|text', 'Report 82751 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('stmt|text', 'Report 82775 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('stmt|code', 'ReportNoLayout');
         Observer.Expect('stmt|output', 'No');
         Observer.Expect('bool|try', 'Yes');
-        Observer.Expect('bool|text', 'Report 82751 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('bool|text', 'Report 82775 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('bool|code', 'ReportNoLayout');
         Observer.Expect('bool|output', 'No');
         Observer.Expect('bool|ok', 'No');
@@ -1195,7 +1195,7 @@ codeunit 64090 "RPT ColErr Fmt Tests"
     begin
         One(Report::"RPT ColErr NoLayout", ReportFormat::Pdf, 'noref');
         Observer.Expect('noref|try', 'Yes');
-        Observer.Expect('noref|text', 'Report 82751 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('noref|text', 'Report 82775 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('noref|code', 'ReportNoLayout');
         Observer.Expect('noref|output', 'No');
         Observer.Expect('noref|ok', 'No');
@@ -1273,7 +1273,7 @@ codeunit 64090 "RPT ColErr Fmt Tests"
     begin
         One(Report::"RPT ColErr NoLayout", ReportFormat::Pdf, 'ref');
         Observer.Expect('ref|try', 'Yes');
-        Observer.Expect('ref|text', 'Report 82751 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('ref|text', 'Report 82775 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('ref|code', 'ReportNoLayout');
         Observer.Expect('ref|output', 'No');
         Observer.Expect('ref|ok', 'No');
@@ -1356,7 +1356,7 @@ codeunit 64090 "RPT ColErr Fmt Tests"
         Tail(TempBlob, 'var', TryVarStmt_NoLayout(ReportFormat::Pdf, Ok, TempBlob));
         Observer.Observe('var|ok', Format(Ok));
         Observer.Expect('var|try', 'No');
-        Observer.Expect('var|text', 'Report 82751 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('var|text', 'Report 82775 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('var|code', 'ReportNoLayout');
         Observer.Expect('var|output', 'No');
         Observer.Expect('var|ok', 'No');
@@ -1375,7 +1375,7 @@ codeunit 64090 "RPT ColErr Fmt Tests"
         Tail(TempBlob, 'var', TryVarBool_NoLayout(ReportFormat::Pdf, Ok, TempBlob));
         Observer.Observe('var|ok', Format(Ok));
         Observer.Expect('var|try', 'Yes');
-        Observer.Expect('var|text', 'Report 82751 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('var|text', 'Report 82775 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('var|code', 'ReportNoLayout');
         Observer.Expect('var|output', 'No');
         Observer.Expect('var|ok', 'No');
@@ -1637,7 +1637,7 @@ codeunit 64090 "RPT ColErr Fmt Tests"
         if not Done then
             Observer.ObserveError('call');
         Observer.Expect('try', 'No');
-        Observer.Expect('call|text', 'Report 82751 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('call|text', 'Report 82775 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('call|code', 'ReportNoLayout');
         Observer.Verify();
     end;
@@ -1655,7 +1655,7 @@ codeunit 64090 "RPT ColErr Fmt Tests"
         if not Done then
             Observer.ObserveError('call');
         Observer.Expect('try', 'No');
-        Observer.Expect('call|text', 'Report 82751 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('call|text', 'Report 82775 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('call|code', 'ReportNoLayout');
         Observer.Verify();
     end;
@@ -1673,7 +1673,7 @@ codeunit 64090 "RPT ColErr Fmt Tests"
         if not Done then
             Observer.ObserveError('call');
         Observer.Expect('try', 'No');
-        Observer.Expect('call|text', 'Report 82751 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('call|text', 'Report 82775 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('call|code', 'ReportNoLayout');
         Observer.Verify();
     end;
@@ -1691,7 +1691,7 @@ codeunit 64090 "RPT ColErr Fmt Tests"
         if not Done then
             Observer.ObserveError('call');
         Observer.Expect('try', 'No');
-        Observer.Expect('call|text', 'Report 82751 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
+        Observer.Expect('call|text', 'Report 82775 does not have a valid layout. Valid layout types are: Word, RDLC, Excel, and Custom.');
         Observer.Expect('call|code', 'ReportNoLayout');
         Observer.Verify();
     end;

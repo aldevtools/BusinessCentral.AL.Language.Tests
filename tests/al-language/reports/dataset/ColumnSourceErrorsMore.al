@@ -2,8 +2,8 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-saveas-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160), table RPT ColErr Row (82740) of ColumnSourceErrors.al
-// local object: the codeunit 64070 and test codeunit 64071, table 64070, reports 64069-64072 and 82749-82751, report extensions 64069
-//   and 82745 (the report layouts RceColErr.rdlc and RceColErrBase.rdlc are written by the AL compiler when missing).
+// local object: the codeunit 64070 and test codeunit 64071, table 64070, reports 64069-64072 and 82773-82775, report extensions 64069
+//   and 82772 (the report layouts RceColErr.rdlc and RceColErrBase.rdlc are written by the AL compiler when missing).
 // Probe (al-runner issues 6924 and 10990, a partner suite): follow-up of ColumnSourceErrors.al (pull request 2404), which measured
 //   six error kinds raised by a procedure of the report or of a table, in a report with RDLC and no layout file, saved as Xml in
 //   one TryFunction. This file measures what that left open: where the call or the report differs.
@@ -143,7 +143,7 @@ report 64072 "RPT ColErr Layout"
         Meth: Codeunit "RPT ColErr Meth2";
 }
 
-report 82749 "RPT ColErr Word"
+report 82773 "RPT ColErr Word"
 {
     WordLayout = './reports/LtSrsWord.docx';
     UseRequestPage = false;
@@ -161,7 +161,7 @@ report 82749 "RPT ColErr Word"
         Meth: Codeunit "RPT ColErr Meth2";
 }
 
-report 82751 "RPT ColErr NoLayout"
+report 82775 "RPT ColErr NoLayout"
 {
     UseRequestPage = false;
 
@@ -178,7 +178,7 @@ report 82751 "RPT ColErr NoLayout"
         Meth: Codeunit "RPT ColErr Meth2";
 }
 
-report 82750 "RPT ColErr Layout Base"
+report 82774 "RPT ColErr Layout Base"
 {
     RDLCLayout = './_fixtures/layouts/RceColErrBase.rdlc';
     UseRequestPage = false;
@@ -206,7 +206,7 @@ reportextension 64069 "RPT ColErr Plain Ext" extends "RPT ColErr Plain"
         Meth: Codeunit "RPT ColErr Meth2";
 }
 
-reportextension 82745 "RPT ColErr Layout Ext" extends "RPT ColErr Layout Base"
+reportextension 82772 "RPT ColErr Layout Ext" extends "RPT ColErr Layout Base"
 {
     dataset
     {
