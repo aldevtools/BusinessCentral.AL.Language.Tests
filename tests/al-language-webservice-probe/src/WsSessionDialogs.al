@@ -298,9 +298,18 @@ codeunit 97883 "LT WS Session Dialogs"
         Observer: Codeunit "LT WS Observer";
         S: Record Session;
     begin
-        asserterror if S.IsEmpty() then;
+        // The Error is reached only when the read finds a row; the failure then shows the row (corpus issue 2312).
+        asserterror
+        begin
+            if S.IsEmpty() then;
+            Error(SessionRowFacts());
+        end;
         Observer.ObserveError('is empty');
-        asserterror S.FindFirst();
+        asserterror
+        begin
+            S.FindFirst();
+            Error(SessionRowFacts());
+        end;
         Observer.ObserveError('find first');
         Observer.Expect('is empty|text', 'The Active Session does not exist. Identification fields and values: Server Instance ID=''n'',Session ID=''n''');
         Observer.Expect('is empty|code', 'DB:RecordNotFound');
@@ -316,9 +325,31 @@ codeunit 97883 "LT WS Session Dialogs"
         A: Record "Active Session";
     begin
         A.SetRange("Session ID", SessionId());
-        Observer.Observe('own row', Format(not A.IsEmpty()));
+        if A.IsEmpty() then
+            Observer.Observe('own row', 'No')
+        else
+            Observer.Observe('own row', 'Yes; ' + SessionRowFacts());
         Observer.Expect('own row', 'No');
         Observer.Verify();
+    end;
+
+    // The Active Session rows of this session id, for a failure message: when the row was written and by which server instance.
+    local procedure SessionRowFacts() Facts: Text
+    var
+        Row: Record "Active Session";
+        Age: Duration;
+        AgeMs: BigInteger;
+    begin
+        Row.SetRange("Session ID", SessionId());
+        if not Row.FindSet() then
+            exit('no Active Session row for this session id');
+        repeat
+            Age := CurrentDateTime() - Row."Login Datetime";
+            AgeMs := Age;
+            Facts += StrSubstNo('[login %1, client type %2, server instance %3, current instance %4, ms since login %5]',
+                Format(Row."Login Datetime", 0, 9), Row."Client Type", Format(Row."Server Instance ID", 0, 9), Format(ServiceInstanceId(), 0, 9),
+                Format(AgeMs, 0, 9));
+        until Row.Next() = 0;
     end;
 
     [ConfirmHandler]
