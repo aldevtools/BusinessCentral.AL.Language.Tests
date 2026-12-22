@@ -5,7 +5,9 @@
 // local object: the source fields, their TableRelation and the type of the condition fields are what the tests measure.
 // Probe (AL Runner issue 10396): Field.RelationTableNo and Field.RelationFieldNo of a TableRelation of one if branch without an else whose
 //   condition is a const() of a kind that FieldRelationFieldNoMoreShapes.al and FieldRelationFieldNoTypePairs.al do not have, and of one with
-//   three conditions. A companion of the FieldRelationFieldNo*.al files in this folder.
+//   three conditions. A companion of the FieldRelationFieldNo*.al files in this folder. One kind is there already: a const() on a Text field,
+//   in the TypePairs file (field 59253 of a table extension of "Item Category", cell extensionfilter_baseapp_oneconst: 0/0). Here it is on a
+//   plain table (field 18), and with a named field (field 19).
 // Each cell reads one field with Record.Get on the Field table and gives RelationTableNo/RelationFieldNo; "no row": Get found none.
 // MEASURED in run 50650682884, the same on BC 27.5, 28.5 and 29.0: the 14 conditional cells gave 0/0, as every other conditional
 //   relation does, and the controls (fields 30 and 31) gave 57141/0 for the relation onto the table without a field and 57141/2 for the
@@ -21,7 +23,7 @@
 //                const-kind field is one of them with an if branch around it (the Named fields onto Aisle), so the two controls are also the
 //                unconditional twins of every kind: each pair differs only in the if branch.
 // Ground: one and two conditions, a filter and a const on an Option member, a blank Option member that is not the first, and a DateTime
-//   (corpus pull requests 2287 and 2324): 0/0 on BC 27.5, 28.5 and 29.0, as the 14 cells here.
+//   and a const on a Text field of a table extension (corpus pull requests 2287 and 2324): 0/0 on BC 27.5, 28.5 and 29.0, as the 14 cells here.
 // Nothing is written and no row is read but those of the Field table.
 // BC versions: 27, 28, 29 by CI
 
