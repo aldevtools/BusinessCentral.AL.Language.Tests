@@ -4,22 +4,23 @@
 // Scope: in-scope
 // Fixtures used: ALT Blob (60008); table 69622 "TxB Row" (events/isolated-events/IsolatedCommitBoundaries.al); own codeunits 69661 (tests),
 //   69662 (publisher), 69663 (subscriber), 69664 (the codeunit the subscriber runs), 69665 (seeding under TransactionModel::None), xmlport
-//   69660, page 69660, reports 69660 to 69664; Probe Observer (69160)
+//   69660, page 69660, reports 69660 to 69666; Probe Observer (69160)
 // Companion of codeunits/IsolatedSubscriberWriteKinds.al and of the cells of AL Commit(), used Codeunit.Run, static import, Update report and
 //   StartSession.
-// Every cell starts with rows 1, 2 and 3 committed (Source 'caller') and no pending write at the raise. The subscriber does the kind, which
-//   writes row 30, inserts row 20 and raises; the K cell of a kind does the same without the Error. "rows" lists the rows the cell can leave
-//   (1, 2, 3, 20, 30) that exist, each with its Source.
+// Every cell starts with rows 1, 2 and 3 committed (Source 'caller') and no pending write at the raise. The subscriber does the kind (where it
+//   writes, row 30), inserts row 20 and raises; the K cell of a kind does the same without the Error. "rows" lists the rows the cell can leave
+//   (1, 2, 3, 20, 21, 30) that exist, each with its Source.
 //   I1 a used instance import (XmlPortVar.SetSource; if XmlPortVar.Import() then;). I2 the statement form.
 //   Q1 a report with TransactionType = Snapshot. Q2 with Browse. Q3 a report with a request page, answered by a RequestPageHandler, no
-//     TransactionType. Q4 the same with Update.
-//   N1 to N4 are tests with TransactionModel::None, the rows seeded as in every test by a used Codeunit.Run: N1 a statement Codeunit.Run, N2 a
-//     statement Xmlport.Import, N3 a page action invoked on a TestPage, N4 a report.
-// An error of BC's own is observed as the last error, not trapped away.
+//     TransactionType. Q4 the same with Update. Q5 a Snapshot report that modifies row 1. Q6 a Snapshot report that deletes row 1.
+//   N1 to N7 are tests with TransactionModel::None, the rows seeded as in every test by a used Codeunit.Run: N1 a statement Codeunit.Run, N2 a
+//     statement Xmlport.Import, N3 a page action invoked on a TestPage, N4 a report, N5 no platform operation, N6 a used Codeunit.Run,
+//     N7 no platform operation, but Commit() after row 20, then row 21 before the Error.
+// An error of BC's own is observed as the last error, not trapped away. reports/W3ReportTransactions.al pins the refusal text for an Insert.
 // MEASURED by a CI run of an earlier head, the same on BC 27.5, 28.5 and 29.0: I1, I2, Q3 and Q4 and their controls as written (I1, Q3 and Q4
-//   leave row 30, I2 does not); Q1, Q2 and their controls raise the refusal of a write for the transaction type; N1 to N4 leave neither row 20
-//   nor row 30 after the Error, and both without it.
-// PREDICTED, not measured yet: the rows of Q1, Q2 and their controls (that run stopped at the last error).
+//   leave row 30, I2 does not); Q1 and Q2 raise the refusal of a write for the transaction type (their rows were not compared in that run);
+//   N1 to N4 leave neither row 20 nor row 30 after the Error, and both without it.
+// PREDICTED, not measured yet: the rows of Q1 and Q2, and Q5, Q6, N5, N6, N7 and their controls.
 // BC versions: 27.5, 28.5, 29.0
 
 // local object: the isolated event.
@@ -68,10 +69,22 @@ codeunit 69663 "TxB Ic Subscriber"
                 InvokeAction();
             'N4':
                 Report.Run(Report::"TxB Ic Plain Report");
+            'Q5':
+                Report.Run(Report::"TxB Ic Snapshot Modify");
+            'Q6':
+                Report.Run(Report::"TxB Ic Snapshot Delete");
+            'N5', 'N7':
+                ; // no platform operation before row 20
+            'N6':
+                if Codeunit.Run(Codeunit::"TxB Ic X30") then;
             else
                 Error('unknown scenario %1', Scenario);
         end;
         Ins(20);
+        if Kind = 'N7' then begin
+            Commit();
+            Ins(21);
+        end;
         if CopyStr(Scenario, 1, 1) <> 'K' then
             Error('txb ic subscriber fails');
     end;
@@ -326,6 +339,55 @@ report 69664 "TxB Ic Plain Report"
     }
 }
 
+// local object: a Snapshot report that modifies row 1.
+report 69665 "TxB Ic Snapshot Modify"
+{
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    TransactionType = Snapshot;
+
+    dataset
+    {
+        dataitem(Loop; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = const(1));
+
+            trigger OnAfterGetRecord()
+            var
+                Row: Record "TxB Row";
+            begin
+                Row.Get(1);
+                Row.Source := 'report';
+                Row.Modify();
+            end;
+        }
+    }
+}
+
+// local object: a Snapshot report that deletes row 1.
+report 69666 "TxB Ic Snapshot Delete"
+{
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    TransactionType = Snapshot;
+
+    dataset
+    {
+        dataitem(Loop; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = const(1));
+
+            trigger OnAfterGetRecord()
+            var
+                Row: Record "TxB Row";
+            begin
+                Row.Get(1);
+                Row.Delete();
+            end;
+        }
+    }
+}
+
 codeunit 69661 "TxB Ic Tests"
 {
     Subtype = Test;
@@ -402,19 +464,6 @@ codeunit 69661 "TxB Ic Tests"
     end;
 
     [Test]
-    procedure IsolatedSubscriber_SnapshotReport_Control()
-    // CLAIM: (KQ1) The control of Q1 without the Error: the Snapshot report is refused the insert the same way, and no row is left.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Initialize();
-        RaiseAndObserve('KQ1', Observer);
-        Observer.Expect('last error', 'Write operations in the database (INSERT, DELETE, and MODIFY) are not allowed for the selected transaction type.');
-        Observer.Expect('rows', '1=caller,2=caller,3=caller');
-        Observer.Verify();
-    end;
-
-    [Test]
     procedure IsolatedSubscriber_BrowseReport()
     // CLAIM: (Q2) In the failing isolated subscriber, a Browse report that inserts row 30: the insert is refused for the transaction type,
     //   and no row is left.
@@ -423,19 +472,6 @@ codeunit 69661 "TxB Ic Tests"
     begin
         Initialize();
         RaiseAndObserve('Q2', Observer);
-        Observer.Expect('last error', 'Write operations in the database (INSERT, DELETE, and MODIFY) are not allowed for the selected transaction type.');
-        Observer.Expect('rows', '1=caller,2=caller,3=caller');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure IsolatedSubscriber_BrowseReport_Control()
-    // CLAIM: (KQ2) The control of Q2 without the Error: the Browse report is refused the insert the same way, and no row is left.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Initialize();
-        RaiseAndObserve('KQ2', Observer);
         Observer.Expect('last error', 'Write operations in the database (INSERT, DELETE, and MODIFY) are not allowed for the selected transaction type.');
         Observer.Expect('rows', '1=caller,2=caller,3=caller');
         Observer.Verify();
@@ -621,6 +657,105 @@ codeunit 69661 "TxB Ic Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure IsolatedSubscriber_SnapshotReport_Modify()
+    // CLAIM: (Q5) In the failing isolated subscriber, a Snapshot report that modifies row 1: refused for the transaction type, the rows
+    //   unchanged.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RaiseAndObserve('Q5', Observer);
+        Observer.Expect('last error', 'Write operations in the database (INSERT, DELETE, and MODIFY) are not allowed for the selected transaction type.');
+        Observer.Expect('rows', '1=caller,2=caller,3=caller');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure IsolatedSubscriber_SnapshotReport_Delete()
+    // CLAIM: (Q6) In the failing isolated subscriber, a Snapshot report that deletes row 1: refused for the transaction type, the rows
+    //   unchanged.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RaiseAndObserve('Q6', Observer);
+        Observer.Expect('last error', 'Write operations in the database (INSERT, DELETE, and MODIFY) are not allowed for the selected transaction type.');
+        Observer.Expect('rows', '1=caller,2=caller,3=caller');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::None)]
+    procedure IsolatedSubscriber_None_PlainInsert()
+    // CLAIM: (N5) Under TransactionModel::None, insert row 20 with no platform operation before it, Error: row 20 is rolled back.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RaiseAndObserve('N5', Observer);
+        Observer.Expect('last error', 'txb ic subscriber fails');
+        Observer.Expect('rows', '1=caller,2=caller,3=caller');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::None)]
+    procedure IsolatedSubscriber_None_PlainInsert_Control()
+    // CLAIM: (KN5) The control of N5 without the Error: row 20 stays.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RaiseAndObserve('KN5', Observer);
+        Observer.Expect('last error', '');
+        Observer.Expect('rows', '1=caller,2=caller,3=caller,20=subscriber');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::None)]
+    procedure IsolatedSubscriber_None_UsedRun()
+    // CLAIM: (N6) Under TransactionModel::None, a used Codeunit.Run that inserts row 30, insert 20, Error: row 30 stays and row 20 is
+    //   rolled back.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RaiseAndObserve('N6', Observer);
+        Observer.Expect('last error', 'txb ic subscriber fails');
+        Observer.Expect('rows', '1=caller,2=caller,3=caller,30=run');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::None)]
+    procedure IsolatedSubscriber_None_UsedRun_Control()
+    // CLAIM: (KN6) The control of N6 without the Error: rows 20 and 30 stay.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RaiseAndObserve('KN6', Observer);
+        Observer.Expect('last error', '');
+        Observer.Expect('rows', '1=caller,2=caller,3=caller,20=subscriber,30=run');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::None)]
+    procedure IsolatedSubscriber_None_Commit()
+    // CLAIM: (N7) Under TransactionModel::None, insert row 20, Commit, insert row 21, Error: row 20 stays and row 21 is rolled back.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RaiseAndObserve('N7', Observer);
+        Observer.Expect('last error', 'txb ic subscriber fails');
+        Observer.Expect('rows', '1=caller,2=caller,3=caller,20=subscriber');
+        Observer.Verify();
+    end;
+
     local procedure RaiseAndObserve(Scenario: Code[10]; var Observer: Codeunit "Probe Observer")
     var
         Publisher: Codeunit "TxB Ic Publisher";
@@ -647,6 +782,7 @@ codeunit 69661 "TxB Ic Tests"
         AddRow(Listed, 2);
         AddRow(Listed, 3);
         AddRow(Listed, 20);
+        AddRow(Listed, 21);
         AddRow(Listed, 30);
         exit(Listed);
     end;
