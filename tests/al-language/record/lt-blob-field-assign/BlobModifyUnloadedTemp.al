@@ -19,12 +19,11 @@
 //   D1, D2: a database row 'hello-1', read without CalcFields, assigned to a temporary table's own row 'own', Note changed, Modify; D2 after
 //     C.Get. E1 to E4: a row T9 inserted or renamed from a record that never loaded the Blob, then modified; E4 with the Blob loaded.
 //   "T9 before CalcFields" is HasValue of the row read through another variable, before any CalcFields.
-// MEASURED by a CI run of an earlier head, before the tests were named by their outcome, the same on BC 27.5, 28.5 and 29.0: all 16 cells as
-//   written here. No content travels from a variable that never loaded it, so a Modify leaves the stored Blob as it was, under its own key
-//   and under another row's (P6); the Note is the writer's. In X1 to X4 the inserted record holds no content; the record OnPostXmlPort sees
-//   is the second row with two rows and the first with one.
-// PREDICTED, not measured yet: D1, D2 and E1 to E4. D1 and D2 keep the own content, E1 to E3 stay without content, E4 stores. HasValue
-//   before CalcFields is predicted Yes in each of them; it is compared last.
+// MEASURED in run 51107656230, the same on BC 27.5, 28.5 and 29.0: all 22 cells as written here. No content travels from a variable that
+//   never loaded it, so a Modify leaves the stored Blob as it was, under its own key, under another row's (P6) and from a database record
+//   (D1, D2); the Note is the writer's. A row inserted or renamed from such a variable stays without content after another Modify (E1 to
+//   E3), answers HasValue Yes until CalcFields, and takes content once the writer loaded it (E4). In X1 to X4 the inserted record holds no
+//   content; the record OnPostXmlPort sees is the second row with two rows and the first with one.
 // BC versions: 27, 28, 29 by CI
 
 // local object: the rows, temporary everywhere except as the source of D1 and D2.
