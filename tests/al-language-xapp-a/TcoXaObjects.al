@@ -152,7 +152,7 @@ table 99159 "LT TCO TO3"
     }
 }
 
-table 99160 "LT TCO TO4"
+table 99189 "LT TCO TO4"
 {
     fields
     {
@@ -166,7 +166,7 @@ table 99160 "LT TCO TO4"
     }
 }
 
-table 99161 "LT TCO TO5"
+table 99190 "LT TCO TO5"
 {
     fields
     {
@@ -180,7 +180,7 @@ table 99161 "LT TCO TO5"
     }
 }
 
-table 99162 "LT TCO TO6"
+table 99191 "LT TCO TO6"
 {
     fields
     {
@@ -208,7 +208,7 @@ table 99163 "LT TCO TO7"
     }
 }
 
-tableextension 99160 "LT TCO A Ext M1" extends "LT TCO TM1"
+tableextension 99189 "LT TCO A Ext M1" extends "LT TCO TM1"
 {
     var
         Log: Codeunit "LT TCO Log";
@@ -263,7 +263,7 @@ tableextension 99160 "LT TCO A Ext M1" extends "LT TCO TM1"
     end;
 }
 
-tableextension 99162 "LT TCO A Ext M3" extends "LT TCO TM3"
+tableextension 99191 "LT TCO A Ext M3" extends "LT TCO TM3"
 {
     var
         Log: Codeunit "LT TCO Log";
