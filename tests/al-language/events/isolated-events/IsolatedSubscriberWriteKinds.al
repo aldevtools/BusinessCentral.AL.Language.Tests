@@ -13,9 +13,10 @@
 // The control (K0) does a ModifyAll and a Commit and raises nothing.
 // Every cell starts with rows 1, 2 and 3 committed by the caller (Source 'caller') and no pending write at the raise. "rows" lists the
 // rows the cell can leave (1, 2, 3, 10, 20, 22, 30) that exist, each with its Source.
-// MEASURED in run 51040050314, the same on BC 27.5, 28.5 and 29.0: all 11 cells as written here, and the rule holds: an error undoes the
+// MEASURED by the CI run of corpus PR 2450, the same on BC 27.5, 28.5 and 29.0: all 11 cells as written here, and the rule holds: an error undoes the
 // writes since the failing transaction's last Commit(). So in the a cells the kind's effect stays and row 20 is gone; in the b cells row 10
-// stays and the kind's effect is undone.
+// stays and the kind's effect is undone. The run measured the file before it moved here from codeunits/ and before its setup was named
+// Initialize; nothing observed changed.
 // BC versions: 27.5, 28.5, 29.0
 
 // local object: the isolated event.
@@ -187,6 +188,7 @@ codeunit 69639 "TxB Write Kind Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         RaiseAndObserve('MA-A', Observer);
         Observer.Expect('last error', 'txb kind subscriber fails');
         Observer.Expect('rows', '1=modified,2=modified,3=modified');
@@ -199,6 +201,7 @@ codeunit 69639 "TxB Write Kind Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         RaiseAndObserve('MA-B', Observer);
         Observer.Expect('last error', 'txb kind subscriber fails');
         Observer.Expect('rows', '1=caller,2=caller,3=caller,10=subscriber');
@@ -211,6 +214,7 @@ codeunit 69639 "TxB Write Kind Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         RaiseAndObserve('DA-A', Observer);
         Observer.Expect('last error', 'txb kind subscriber fails');
         Observer.Expect('rows', '3=caller');
@@ -223,6 +227,7 @@ codeunit 69639 "TxB Write Kind Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         RaiseAndObserve('DA-B', Observer);
         Observer.Expect('last error', 'txb kind subscriber fails');
         Observer.Expect('rows', '1=caller,2=caller,3=caller,10=subscriber');
@@ -235,6 +240,7 @@ codeunit 69639 "TxB Write Kind Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         RaiseAndObserve('RN-A', Observer);
         Observer.Expect('last error', 'txb kind subscriber fails');
         Observer.Expect('rows', '1=caller,3=caller,22=caller');
@@ -247,6 +253,7 @@ codeunit 69639 "TxB Write Kind Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         RaiseAndObserve('RN-B', Observer);
         Observer.Expect('last error', 'txb kind subscriber fails');
         Observer.Expect('rows', '1=caller,2=caller,3=caller,10=subscriber');
@@ -259,6 +266,7 @@ codeunit 69639 "TxB Write Kind Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         RaiseAndObserve('RI-A', Observer);
         Observer.Expect('last error', 'txb kind subscriber fails');
         Observer.Expect('rows', '1=caller,2=caller,3=caller,30=recref');
@@ -271,6 +279,7 @@ codeunit 69639 "TxB Write Kind Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         RaiseAndObserve('RI-B', Observer);
         Observer.Expect('last error', 'txb kind subscriber fails');
         Observer.Expect('rows', '1=caller,2=caller,3=caller,10=subscriber');
@@ -283,6 +292,7 @@ codeunit 69639 "TxB Write Kind Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         RaiseAndObserve('RM-A', Observer);
         Observer.Expect('last error', 'txb kind subscriber fails');
         Observer.Expect('rows', '1=caller,2=recref,3=caller');
@@ -295,6 +305,7 @@ codeunit 69639 "TxB Write Kind Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         RaiseAndObserve('RM-B', Observer);
         Observer.Expect('last error', 'txb kind subscriber fails');
         Observer.Expect('rows', '1=caller,2=caller,3=caller,10=subscriber');
@@ -307,24 +318,25 @@ codeunit 69639 "TxB Write Kind Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Initialize();
         RaiseAndObserve('K0', Observer);
         Observer.Expect('last error', '');
         Observer.Expect('rows', '1=modified,2=modified,3=modified');
         Observer.Verify();
     end;
 
-    // Rows 1, 2 and 3 committed, then the raise; observes the last error and the rows.
+    // The raise; observes the last error and the rows.
     local procedure RaiseAndObserve(Scenario: Code[10]; var Observer: Codeunit "Probe Observer")
     var
         Publisher: Codeunit "TxB Kind Publisher";
     begin
-        Seed();
         Publisher.Raise(Scenario);
         Observer.Observe('last error', GetLastErrorText());
         Observer.Observe('rows', Rows());
     end;
 
-    local procedure Seed()
+    // Every test starts here: rows 1, 2 and 3, committed, and no last error.
+    local procedure Initialize()
     var
         Row: Record "TxB Row";
         i: Integer;
