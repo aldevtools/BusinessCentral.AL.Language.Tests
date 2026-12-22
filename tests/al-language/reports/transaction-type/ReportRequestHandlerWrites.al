@@ -2,7 +2,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-creating-handler-methods
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); own table 67764, report 67767, test codeunit 67764, codeunits 67765 (log),
-//   67766 (seeding) and 67770 (the Insert)
+//   67766 (seeding), 67770 (the Insert), 67791 to 67793 (helper, publisher, subscriber), table 67790, report 67794 and page 67795
 // Corpus pull request 2472 measured one cell of this: Insert, no open transaction, OK, raises DB:BWTMissing.
 // Every cell starts with row 1 'stored'. The handler logs "start", makes the call, closes the page and logs "end".
 //   Call: Insert (row 2 'handler'), Modify (row 1 to 'modified'), Delete (row 1), InsertCommit, Commit, Read (the control), AssertedInsert
@@ -15,13 +15,16 @@
 //   AutoRollback and NoTransaction are the TransactionModel of the test; under AutoRollback nothing is committed before the run.
 // Observations: "raised" whether the run raised, "text" and "code" of the error, "rows" (Id:Tag of every row, read inside the block for a run
 //   that returns, after the rollback for one that raises), and "order" of the triggers and handler steps.
-// MEASURED by an earlier CI run of this pull request, the same on BC 27.5, 28.5 and 29.0: all 40 cells as written here.
+// MEASURED by an earlier CI run of this pull request, the same on BC 27.5, 28.5 and 29.0: the first 40 cells as written here.
 //   With a write of the test pending, the run raises DB:Ok before the request page opens, whatever the handler would do, also for Read and
 //   Commit. With nothing pending (also under TransactionModel::None), only a write the handler itself makes raises DB:BWTMissing; a write in a
 //   page trigger (OnValidate, OnQueryClosePage, OnClosePage) or through Codeunit.Run is kept; a TryFunction write raises TryFunctionWrite;
 //   under AutoRollback the write is kept. After the raise the page closes with Cancel.
 //   The cells with a pending write then run the report a second time, with a handler that only reads, so that the handler is called; the
 //   second run is not measured yet.
+// PREDICTED, not measured yet: the _RaisesNoTransaction, _NoError and _RowKept cells after the first 40 (other ways to the write from the
+//   handler). The _Observed cells only observe (Observer.Finish()): LockTable, a nested report, and Report.RunRequestPage in place of
+//   Report.Run.
 // BC versions: 27, 28, 29 by CI
 
 // local object: the rows the cells write.
@@ -195,6 +198,110 @@ codeunit 67770 "LT RHW Inserter"
         Row.Tag := 'handler';
         Row.Insert();
     end;
+}
+
+// local object: an Insert of row 2 in a procedure, for a call without Codeunit.Run.
+codeunit 67791 "LT RHW Helper"
+{
+    procedure InsertHandlerRow()
+    var
+        Row: Record "LT RHW Row";
+    begin
+        Row.Id := 2;
+        Row.Tag := 'handler';
+        Row.Insert();
+    end;
+}
+
+// local object: the integration event the handler raises.
+codeunit 67792 "LT RHW Publisher"
+{
+    procedure Raise()
+    begin
+        OnRaised();
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnRaised()
+    begin
+    end;
+}
+
+// local object: the subscriber that inserts row 2.
+codeunit 67793 "LT RHW Subscriber"
+{
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"LT RHW Publisher", 'OnRaised', '', false, false)]
+    local procedure OnRaised()
+    var
+        Helper: Codeunit "LT RHW Helper";
+    begin
+        Helper.InsertHandlerRow();
+    end;
+}
+
+// local object: a field whose OnValidate inserts row 2 while its own record is not written.
+table 67790 "LT RHW Trigger"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Value; Integer)
+        {
+            trigger OnValidate()
+            var
+                Helper: Codeunit "LT RHW Helper";
+            begin
+                Helper.InsertHandlerRow();
+            end;
+        }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
+
+// local object: the report without a request page that the handler runs.
+report 67794 "LT RHW Inner"
+{
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Loop; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = const(1));
+        }
+    }
+
+    trigger OnPreReport()
+    var
+        Helper: Codeunit "LT RHW Helper";
+    begin
+        Helper.InsertHandlerRow();
+    end;
+}
+
+// local object: the card the handler edits on a TestPage.
+page 67795 "LT RHW Row Card"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTable = "LT RHW Row";
+
+    layout
+    {
+        area(Content)
+        {
+            field(Id; Rec.Id) { ApplicationArea = All; }
+            field(Tag; Rec.Tag) { ApplicationArea = All; }
+        }
+    }
 }
 
 codeunit 67764 "LT RHW Tests"
@@ -910,6 +1017,184 @@ codeunit 67764 "LT RHW Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    [HandlerFunctions('WriteInHandler')]
+    procedure Handler_HelperCodeunit_None_Ok_RaisesNoTransaction()
+    // CLAIM: No open transaction, an Insert in a procedure of another codeunit that the handler calls: raises that no transaction is
+    //   started, nothing written.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('HelperCodeunit', 'Ok');
+        Run('None', Observer);
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'A transaction must be started before changes can be made to the database.');
+        Observer.Expect('code', 'DB:BWTMissing');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', 'open,start,query Cancel Yes,close');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('WriteInHandler')]
+    procedure Handler_Subscriber_None_Ok_RaisesNoTransaction()
+    // CLAIM: No open transaction, an Insert in a subscriber of an integration event that the handler raises: raises that no transaction is
+    //   started, nothing written.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('Subscriber', 'Ok');
+        Run('None', Observer);
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'A transaction must be started before changes can be made to the database.');
+        Observer.Expect('code', 'DB:BWTMissing');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', 'open,start,query Cancel Yes,close');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('WriteInHandler')]
+    procedure Handler_ValidateTrigger_None_Ok_RaisesNoTransaction()
+    // CLAIM: No open transaction, an Insert in a field's OnValidate that Validate in the handler runs: raises that no transaction is
+    //   started, nothing written.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('ValidateTrigger', 'Ok');
+        Run('None', Observer);
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'A transaction must be started before changes can be made to the database.');
+        Observer.Expect('code', 'DB:BWTMissing');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', 'open,start,query Cancel Yes,close');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('WriteInHandler')]
+    procedure Handler_RecRefInsert_None_Ok_RaisesNoTransaction()
+    // CLAIM: No open transaction, an Insert through a RecordRef in the handler: raises that no transaction is started, nothing written.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('RecRefInsert', 'Ok');
+        Run('None', Observer);
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'A transaction must be started before changes can be made to the database.');
+        Observer.Expect('code', 'DB:BWTMissing');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', 'open,start,query Cancel Yes,close');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('WriteInHandler')]
+    procedure Handler_TempInsert_None_Ok_NoError()
+    // CLAIM: No open transaction, an Insert into a temporary record in the handler: the run returns, nothing stored.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('TempInsert', 'Ok');
+        Run('None', Observer);
+        Observer.Expect('raised', 'No');
+        Observer.Expect('text', '');
+        Observer.Expect('code', '');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', 'open,start,query OK Yes,close,end,pre,post');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('WriteInHandler')]
+    procedure Handler_TestPageEdit_None_Ok_RowKept()
+    // CLAIM: No open transaction, a field edited on a TestPage the handler opens: the edit is kept.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('TestPageEdit', 'Ok');
+        Run('None', Observer);
+        Observer.Expect('raised', 'No');
+        Observer.Expect('text', '');
+        Observer.Expect('code', '');
+        Observer.Expect('rows', '1:modified');
+        Observer.Expect('order', 'open,start,query OK Yes,close,end,pre,post');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('WriteInHandler')]
+    procedure Handler_LockTable_None_Ok_Observed()
+    // CLAIM: No open transaction, LockTable and a read in the handler: what the run raises, leaves and triggers.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('LockTable', 'Ok');
+        Run('None', Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('WriteInHandler')]
+    procedure Handler_NestedReport_None_Ok_Observed()
+    // CLAIM: No open transaction, the handler runs a report without request page whose OnPreReport inserts: what happens.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('NestedReport', 'Ok');
+        Run('None', Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('WriteInHandler')]
+    procedure Handler_OnValidate_RequestPage_Ok_Observed()
+    // CLAIM: Report.RunRequestPage, an Insert in a request page control's OnValidate: what happens.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('OnValidate', 'Ok');
+        Run('RequestPage', Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('WriteInHandler')]
+    procedure Handler_CodeunitRun_RequestPage_Ok_Observed()
+    // CLAIM: Report.RunRequestPage, an Insert in a codeunit the handler runs with Codeunit.Run: what happens.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('CodeunitRun', 'Ok');
+        Run('RequestPage', Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('WriteInHandler')]
+    procedure Handler_TryFunction_RequestPage_Ok_Observed()
+    // CLAIM: Report.RunRequestPage, an Insert in a [TryFunction] the handler calls: what happens.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('TryFunction', 'Ok');
+        Run('RequestPage', Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('WriteInHandler')]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure Handler_Insert_RequestPage_AutoRollback_Ok_Observed()
+    // CLAIM: Report.RunRequestPage, an Insert in the handler of a test with TransactionModel::AutoRollback: what happens.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeUncommitted('Insert', 'Ok');
+        Run('RequestPage', Observer);
+        Observer.Finish();
+    end;
+
     var
         Log: Codeunit "LT RHW Log";
 
@@ -941,18 +1226,23 @@ codeunit 67764 "LT RHW Tests"
         ErrorText: Text;
         ErrorCode: Text;
         Listed: Text;
+        Parameters: Text;
     begin
-        if Mode <> 'None' then begin
+        if Mode in ['OpenRun', 'OpenRunModal'] then begin
             Row.Id := 5;
             Row.Tag := 'test';
             Row.Insert();
         end;
         ClearLastError();
         asserterror begin
-            if Mode = 'OpenRunModal' then
-                Report.RunModal(Report::"LT RHW Report")
-            else
-                Report.Run(Report::"LT RHW Report");
+            case Mode of
+                'OpenRunModal':
+                    Report.RunModal(Report::"LT RHW Report");
+                'RequestPage':
+                    Parameters := Report.RunRequestPage(Report::"LT RHW Report");
+                else
+                    Report.Run(Report::"LT RHW Report");
+            end;
             Listed := Rows();
             Error('cell done');
         end;
@@ -969,7 +1259,7 @@ codeunit 67764 "LT RHW Tests"
         Observer.Observe('code', ErrorCode);
         Observer.Observe('rows', Listed);
         Observer.Observe('order', Log.Reached());
-        if Mode <> 'None' then begin
+        if Mode in ['OpenRun', 'OpenRunModal'] then begin
             // The run above never reached the handler, and a test whose handler is not called fails; its pending write is rolled back.
             Log.Set('Read', 'Ok');
             Report.Run(Report::"LT RHW Report");
@@ -1009,6 +1299,12 @@ codeunit 67764 "LT RHW Tests"
     procedure WriteInHandler(var RequestPage: TestRequestPage "LT RHW Report")
     var
         Row: Record "LT RHW Row";
+        TempRow: Record "LT RHW Row" temporary;
+        TriggerRow: Record "LT RHW Trigger";
+        Helper: Codeunit "LT RHW Helper";
+        Publisher: Codeunit "LT RHW Publisher";
+        RecRef: RecordRef;
+        RowCard: TestPage "LT RHW Row Card";
     begin
         Log.Add('start');
         case Log.Call() of
@@ -1044,6 +1340,41 @@ codeunit 67764 "LT RHW Tests"
                 Log.Add('try ' + Format(TryInsertRow()));
             'ModifyAll':
                 Row.ModifyAll(Tag, 'modified');
+            'HelperCodeunit':
+                Helper.InsertHandlerRow();
+            'Subscriber':
+                Publisher.Raise();
+            'ValidateTrigger':
+                TriggerRow.Validate(Value, 1);
+            'TempInsert':
+                begin
+                    TempRow.Id := 2;
+                    TempRow.Tag := 'handler';
+                    TempRow.Insert();
+                end;
+            'RecRefInsert':
+                begin
+                    RecRef.Open(Database::"LT RHW Row");
+                    RecRef.Field(1).Value := 2;
+                    RecRef.Field(2).Value := 'handler';
+                    RecRef.Insert();
+                end;
+            'LockTable':
+                begin
+                    Row.LockTable();
+                    Row.Get(1);
+                end;
+            'NestedReport':
+                begin
+                    Report.Run(Report::"LT RHW Inner", false);
+                end;
+            'TestPageEdit':
+                begin
+                    RowCard.OpenEdit();
+                    RowCard.GoToKey(1);
+                    RowCard.Tag.SetValue('modified');
+                    RowCard.Close();
+                end;
             'AssertedInsert':
                 begin
                     asserterror InsertRow();
