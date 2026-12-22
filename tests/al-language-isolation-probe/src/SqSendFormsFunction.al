@@ -22,13 +22,17 @@
 //   B2C: As B1F, after three times Commit(), Next.
 //   B2BF: As B2C, with a guarded run that ends well first inside the same asserterror.
 //   B3C: Twice Commit(), Next, a guarded run that ends well, then as B1F.
+//   D1C: Commit(), Next, then asserterror Mail.Send: a guarded outer run traps the failure of a guarded inner run and ends well; then Send raises.
+//   E1F: An earlier test under TransactionModel::AutoRollback that draws nothing; then a test draws Commit(), Next; two tests read.
+// In E1F the tests are named A (the AutoRollback test), B (the draw), C and D (the reads); the log calls the draw a and the reads b and c.
 // The report of the R cells has a dataset on a table row, a Word layout and no request page. It is saved with Report.SaveAs(Id, '',
 //   ReportFormat::Pdf, OutStream, RecordRef), after the row is written and committed in the same procedure, and its OnPostReport takes a Next of a
 //   second sequence. saved = what SaveAs returned; content = the stream is not empty; sidenext and sidecur are relative to that second
 //   sequence's first number T.
 // Values: S = the first number drawn in this run of the cell; every later number is relative to it.
 // PREDICTED, not measured yet: no draw is undone; a trapped error undoes the rows since the last Commit(); the end of a test undoes all rows.
-// Object ids 64801 (table), 64805 (report), 64830-64833 (helpers) and 64834-64844 (the cells, in the order above).
+// Object ids 64801 (table), 64805 (report), 64830-64833 and 64845-64846 (helpers) and 64834-64844, 64847-64848 (the cells, in the
+//   order above).
 // BC versions: 27.5, 28.5 and 29.0 by CI
 table 64801 "LT SQSF Row"
 {
@@ -266,6 +270,62 @@ codeunit 64833 "LT SQSF Ends Well"
 {
     trigger OnRun()
     begin
+    end;
+}
+
+// A guarded run of its own that traps the failure of a guarded run in it, and ends well.
+codeunit 64845 "LT SQSF Dispatcher"
+{
+    var
+        CellName: Text;
+        Success: Boolean;
+
+    trigger OnRun()
+    var
+        Row: Record "LT SQAE Row";
+        FailingRun: Codeunit "LT SQAE Failing Run";
+    begin
+        Row.Cell := CopyStr(CellName, 1, MaxStrLen(Row.Cell));
+        Row.Id := 1000;
+        FailingRun.Prepare(CellName, false);
+        Commit();
+        Success := FailingRun.Run(Row);
+        Commit();
+    end;
+
+    procedure Prepare(NewCellName: Text)
+    begin
+        CellName := NewCellName;
+    end;
+
+    procedure GetSuccess(): Boolean
+    begin
+        exit(Success);
+    end;
+}
+
+// An ordinary procedure: it commits, runs the dispatcher guarded, and raises an error of its own when the inner run failed.
+codeunit 64846 "LT SQSF Mail"
+{
+    var
+        MailLbl: Label 'LT SQSF the mail was not sent, on purpose', Locked = true;
+
+    procedure Send(CellName: Text)
+    var
+        Dispatcher: Codeunit "LT SQSF Dispatcher";
+    begin
+        Dispatcher.Prepare(CellName);
+        Commit();
+        if not Dispatcher.Run() then
+            Error('%1: the outer run failed: %2', CellName, GetLastErrorText());
+        if not Dispatcher.GetSuccess() then
+            Error(MailLbl);
+    end;
+
+    procedure CheckSend(CellName: Text)
+    begin
+        if GetLastErrorText() <> MailLbl then
+            Error('%1: another error: %2', CellName, GetLastErrorText());
     end;
 }
 
@@ -819,5 +879,98 @@ codeunit 64844 "LT SQSF B3 C"
     procedure Z_Report()
     begin
         Cell.VerifyCell('B3C', 'a:next=S+0;next=S+1;cur=S+1; | b:cur=S+1;next=S+2; | c:cur=S+2;next=S+3; | z:cur=S+3; # a=0 b=0 c=0 z=0');
+    end;
+}
+
+// Commit(), Next, then asserterror Mail.Send: a guarded outer run traps the failure of a guarded inner run and ends well; then Send raises.
+codeunit 64847 "LT SQSF D1 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQAE Cell";
+        Mail: Codeunit "LT SQSF Mail";
+
+    trigger OnRun()
+    begin
+        Cell.Make('D1C');
+    end;
+
+    [Test]
+    procedure A_Draw()
+    begin
+        Cell.Open('D1C', 'a');
+        Commit();
+        Cell.TakeNext();
+        asserterror Mail.Send('D1C');
+        Mail.CheckSend('D1C');
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure B_ReadAndNext()
+    begin
+        Cell.ReadThenNext('D1C', 'b');
+    end;
+
+    [Test]
+    procedure C_ReadAndNext()
+    begin
+        Cell.ReadThenNext('D1C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('D1C', 'a:next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=0 b=0 c=0 z=0');
+    end;
+}
+
+// An earlier test under TransactionModel::AutoRollback that draws nothing; then a test draws Commit(), Next; two tests read.
+codeunit 64848 "LT SQSF E1 F"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQAE Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('E1F');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure A_AutoRollbackDrawsNothing()
+    begin
+    end;
+
+    [Test]
+    procedure B_Draw()
+    begin
+        Cell.Open('E1F', 'a');
+        Commit();
+        Cell.TakeNext();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure C_ReadAndNext()
+    begin
+        Cell.ReadThenNext('E1F', 'b');
+    end;
+
+    [Test]
+    procedure D_ReadAndNext()
+    begin
+        Cell.ReadThenNext('E1F', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('E1F', 'a:next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=0 b=0 c=0 z=0');
     end;
 }
