@@ -1,7 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-table-ext-object
 // Scope: in-scope
-// Fixtures used: own objects 72630..72635
-// Fixtures of XRecViewTests.al: a table and a table extension of its own, a card, a log and event subscribers.
+// Fixtures used: own objects 72630..72639
+
+// Fixtures of XRecViewTests.al: two tables with a table extension and a card each, a log, a codeunit that acts and reads,
+//   and event subscribers.
 
 table 72630 "XOV Row"
 {
@@ -364,5 +366,370 @@ codeunit 72635 "XOV Subscribers"
             'codeunit':
                 Reader.Read(Rec, 'SA');
         end;
+    end;
+}
+
+table 72636 "XOV Op"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; K; Code[20]) { }
+        field(2; V; Text[30]) { }
+        field(3; Other; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; K) { Clustered = true; }
+        key(VKey; V) { }
+    }
+
+    trigger OnInsert()
+    var
+        Acts: Codeunit "XOV Acts";
+    begin
+        Acts.Both('TI', xRec, Rec);
+    end;
+
+    trigger OnModify()
+    var
+        Acts: Codeunit "XOV Acts";
+    begin
+        Acts.Both('TM', xRec, Rec);
+    end;
+
+    trigger OnDelete()
+    var
+        Acts: Codeunit "XOV Acts";
+    begin
+        Acts.Both('TD', xRec, Rec);
+    end;
+
+    trigger OnRename()
+    var
+        Acts: Codeunit "XOV Acts";
+    begin
+        Acts.Both('TR', xRec, Rec);
+    end;
+
+    procedure ProcDump()
+    var
+        Acts: Codeunit "XOV Acts";
+    begin
+        Acts.Both('TP', xRec, Rec);
+    end;
+}
+
+tableextension 72637 "XOV Op Ext" extends "XOV Op"
+{
+    trigger OnBeforeInsert()
+    var
+        Acts: Codeunit "XOV Acts";
+    begin
+        Acts.Both('XBI', xRec, Rec);
+    end;
+
+    trigger OnInsert()
+    var
+        Acts: Codeunit "XOV Acts";
+    begin
+        Acts.Both('XI', xRec, Rec);
+    end;
+
+    trigger OnAfterInsert()
+    var
+        Acts: Codeunit "XOV Acts";
+    begin
+        Acts.Both('XAI', xRec, Rec);
+    end;
+
+    trigger OnBeforeModify()
+    var
+        Acts: Codeunit "XOV Acts";
+    begin
+        Acts.Both('XBM', xRec, Rec);
+    end;
+
+    trigger OnModify()
+    var
+        Acts: Codeunit "XOV Acts";
+    begin
+        Acts.Both('XM', xRec, Rec);
+    end;
+
+    trigger OnAfterModify()
+    var
+        Acts: Codeunit "XOV Acts";
+    begin
+        Acts.Both('XAM', xRec, Rec);
+    end;
+
+    trigger OnBeforeDelete()
+    var
+        Acts: Codeunit "XOV Acts";
+    begin
+        Acts.Both('XBD', xRec, Rec);
+    end;
+
+    trigger OnDelete()
+    var
+        Acts: Codeunit "XOV Acts";
+    begin
+        Acts.Both('XD', xRec, Rec);
+    end;
+
+    trigger OnAfterDelete()
+    var
+        Acts: Codeunit "XOV Acts";
+    begin
+        Acts.Both('XAD', xRec, Rec);
+    end;
+
+    trigger OnBeforeRename()
+    var
+        Acts: Codeunit "XOV Acts";
+    begin
+        Acts.Both('XBR', xRec, Rec);
+    end;
+
+    trigger OnRename()
+    var
+        Acts: Codeunit "XOV Acts";
+    begin
+        Acts.Both('XR', xRec, Rec);
+    end;
+
+    trigger OnAfterRename()
+    var
+        Acts: Codeunit "XOV Acts";
+    begin
+        Acts.Both('XAR', xRec, Rec);
+    end;
+
+    procedure ProcDumpExt()
+    var
+        Acts: Codeunit "XOV Acts";
+    begin
+        Acts.Both('XP', xRec, Rec);
+    end;
+}
+
+codeunit 72636 "XOV Acts"
+{
+    // the act armed for a point, then one snapshot of both records
+    procedure Both(Point: Text; var X: Record "XOV Op"; var R: Record "XOV Op")
+    var
+        Log: Codeunit "XOV Log";
+        XCopy: Record "XOV Op";
+        RCopy: Record "XOV Op";
+    begin
+        if Log.ActAt('on') = '' then
+            exit;
+        case Log.ActAt(Point) of
+            'Rec filter':
+                R.SetRange(V, 'R');
+            'Rec group 2':
+                begin
+                    R.FilterGroup(2);
+                    R.SetRange(V, 'R');
+                end;
+            'Rec key':
+                R.SetCurrentKey(V);
+            'Rec descending':
+                R.Ascending(false);
+            'Rec marked only':
+                begin
+                    R.Mark(true);
+                    R.MarkedOnly(true);
+                end;
+            'Rec Reset':
+                R.Reset();
+            'xRec filter':
+                X.SetRange(V, 'Q');
+            'xRec group 2':
+                begin
+                    X.FilterGroup(2);
+                    X.SetRange(V, 'Q');
+                end;
+            'xRec key':
+                X.SetCurrentKey(V);
+            'xRec descending':
+                X.Ascending(false);
+            'xRec mark':
+                X.Mark(true);
+            'xRec Reset':
+                X.Reset();
+            'by value':
+                ByValue(X, R);
+        end;
+        XCopy.Copy(X);
+        RCopy.Copy(R);
+        Log.Snap(Point, X.K + '/' + X.V + ' mark=' + Format(X.Mark()), View(X, XCopy), R.K + '/' + R.V + ' mark=' + Format(R.Mark()), View(R, RCopy));
+    end;
+
+    // one record, for a subscriber that has no xRec parameter
+    procedure One(Point: Text; var R: Record "XOV Op")
+    var
+        Log: Codeunit "XOV Log";
+        RCopy: Record "XOV Op";
+    begin
+        if Log.ActAt('on') = '' then
+            exit;
+        case Log.ActAt(Point) of
+            'Rec filter':
+                R.SetRange(V, 'R');
+            'Rec key':
+                R.SetCurrentKey(V);
+        end;
+        RCopy.Copy(R);
+        Log.Snap(Point, 'none', View(R, RCopy), R.K + '/' + R.V + ' mark=' + Format(R.Mark()), View(R, RCopy));
+    end;
+
+    // view = filters | group 2 filters | row count | key | ascending | filter group | MarkedOnly
+    procedure View(var Row: Record "XOV Op"; var CopyOfRow: Record "XOV Op"): Text
+    var
+        Rows: Integer;
+        Group2: Text;
+    begin
+        Rows := CopyOfRow.Count();
+        CopyOfRow.FilterGroup(2);
+        Group2 := CopyOfRow.GetFilters();
+        exit(Row.GetFilters() + '|' + Group2 + '|' + Format(Rows) + '|' + Row.CurrentKey() + '|' + Format(Row.Ascending()) + '|' + Format(Row.FilterGroup()) + '|' + Format(Row.MarkedOnly()));
+    end;
+
+    // both parameters by value
+    local procedure ByValue(X: Record "XOV Op"; R: Record "XOV Op")
+    var
+        Log: Codeunit "XOV Log";
+        XCopy: Record "XOV Op";
+        RCopy: Record "XOV Op";
+    begin
+        XCopy.Copy(X);
+        RCopy.Copy(R);
+        Log.Line('copies x=' + X.K + '/' + X.V + ' [' + View(X, XCopy) + '] r=' + R.K + '/' + R.V + ' [' + View(R, RCopy) + ']');
+        X.SetRange(V, 'Q');
+        X.SetCurrentKey(V);
+        R.SetRange(V, 'R');
+    end;
+}
+
+codeunit 72637 "XOV Op Subscribers"
+{
+    [EventSubscriber(ObjectType::Table, Database::"XOV Op", 'OnBeforeInsertEvent', '', false, false)]
+    local procedure SBISub(var Rec: Record "XOV Op")
+    var
+        Acts: Codeunit "XOV Acts";
+    begin
+        Acts.One('SBI', Rec);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"XOV Op", 'OnAfterInsertEvent', '', false, false)]
+    local procedure SAISub(var Rec: Record "XOV Op")
+    var
+        Acts: Codeunit "XOV Acts";
+    begin
+        Acts.One('SAI', Rec);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"XOV Op", 'OnBeforeModifyEvent', '', false, false)]
+    local procedure SBMSub(var Rec: Record "XOV Op"; var xRec: Record "XOV Op")
+    var
+        Acts: Codeunit "XOV Acts";
+    begin
+        Acts.Both('SBM', xRec, Rec);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"XOV Op", 'OnAfterModifyEvent', '', false, false)]
+    local procedure SAMSub(var Rec: Record "XOV Op"; var xRec: Record "XOV Op")
+    var
+        Acts: Codeunit "XOV Acts";
+    begin
+        Acts.Both('SAM', xRec, Rec);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"XOV Op", 'OnBeforeDeleteEvent', '', false, false)]
+    local procedure SBDSub(var Rec: Record "XOV Op")
+    var
+        Acts: Codeunit "XOV Acts";
+    begin
+        Acts.One('SBD', Rec);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"XOV Op", 'OnAfterDeleteEvent', '', false, false)]
+    local procedure SADSub(var Rec: Record "XOV Op")
+    var
+        Acts: Codeunit "XOV Acts";
+    begin
+        Acts.One('SAD', Rec);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"XOV Op", 'OnBeforeRenameEvent', '', false, false)]
+    local procedure SBRSub(var Rec: Record "XOV Op"; var xRec: Record "XOV Op")
+    var
+        Acts: Codeunit "XOV Acts";
+    begin
+        Acts.Both('SBR', xRec, Rec);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"XOV Op", 'OnAfterRenameEvent', '', false, false)]
+    local procedure SARSub(var Rec: Record "XOV Op"; var xRec: Record "XOV Op")
+    var
+        Acts: Codeunit "XOV Acts";
+    begin
+        Acts.Both('SAR', xRec, Rec);
+    end;
+}
+
+page 72636 "XOV Op Card"
+{
+    PageType = Card;
+    SourceTable = "XOV Op";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(K; Rec.K) { ApplicationArea = All; }
+            field(V; Rec.V) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Acts: Codeunit "XOV Acts";
+    begin
+        Acts.Both('PO', xRec, Rec);
+    end;
+
+    trigger OnNewRecord(BelowxRec: Boolean)
+    var
+        Acts: Codeunit "XOV Acts";
+    begin
+        Acts.Both('PN', xRec, Rec);
+    end;
+
+    trigger OnInsertRecord(BelowxRec: Boolean): Boolean
+    var
+        Acts: Codeunit "XOV Acts";
+    begin
+        Acts.Both('PI', xRec, Rec);
+    end;
+
+    trigger OnModifyRecord(): Boolean
+    var
+        Acts: Codeunit "XOV Acts";
+    begin
+        Acts.Both('PM', xRec, Rec);
+    end;
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Acts: Codeunit "XOV Acts";
+    begin
+        Acts.Both('PG', xRec, Rec);
     end;
 }
