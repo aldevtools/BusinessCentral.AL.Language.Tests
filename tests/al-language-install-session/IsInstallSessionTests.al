@@ -166,7 +166,7 @@ codeunit 75433 "LT IS9 Install Session Tests"
         Observer.Observe('calls noted in the test session', State.AsText());
         // The System Application's login subscriber leaves a row alone that was written less than one minute before, on the same
         // day (codeunit "User Login Time Tracker Impl.", CreateOrUpdateLoginInfo). The test session of a normal run finds no such
-        // row; one that the test runner opened again after a lost connection can (run 49695456071).
+        // row; one that the test runner opened again after a lost connection can.
         Recent := (Snap = 'row') and (SnapLast <> 0DT);
         if Recent then
             Recent := (State.SnapshotAt() < SnapLast + 60000) and (DT2Date(State.SnapshotAt()) = DT2Date(SnapLast));
