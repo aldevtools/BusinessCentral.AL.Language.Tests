@@ -10,13 +10,13 @@
 //   other company. Each load cell loads only Id.
 // Cells. "other" is the company the record or RecordRef reads.
 //   L1 ChangeCompany, SetLoadFields(Id), Get(1), read Name. L2 SetLoadFields before ChangeCompany. L3 FindFirst. L4 FindSet over two rows.
-//   L6 LoadFields(Name) after Get. L7 AreFieldsLoaded(Name) before and after the read. L8 Modify after setting Amount, Name never read.
+//   L5 GetBySystemId. L6 LoadFields(Name) after Get. L7 AreFieldsLoaded(Name) before and after the read. L8 Modify after setting Amount, Name never read.
 //   L9 a row that is only in the other company.
 //   G1 the row deleted in the other company after the Get, still in the own one: read Name. G2 deleted in the own company, still in the
 //   other: read Name. G3 as G1 with Validate(Name). G4 as G1 with Rename.
 //   B1 the Blob, not loaded: CalcFields and its text. RF1 RecordRef.Open in the other company, SetLoadFields, FindFirst, read Name. RF2
 //   RecordRef.GetTable of a partial record of the other company. C1 SetLoadFields(Name), read Name. C2 L1 in the session company.
-// GetBySystemId with SetLoadFields is in record/system-fields/GetBySystemIdOtherCompanyEffects.al (F2) and is not repeated here.
+// record/system-fields/GetBySystemIdOtherCompanyEffects.al (F2) loads Name itself with GetBySystemId; the late load after it is L5 here.
 // PREDICTED, not measured yet: every later load reads the record's company. G1, G3 and G4 raise the error of a later load whose row is
 //   gone, as LTPGJitLoadGone.Codeunit.al measured it; whether the list of G4 names the Blob is not known, the prediction leaves it out.
 // BC versions: 27, 28, 29 by CI
@@ -121,6 +121,29 @@ codeunit 64404 "LT SLC Tests"
         Observer.Observe('names', Names);
         Observer.Expect('other company', 'Yes');
         Observer.Expect('names', 'other;other2;');
+        Observer.Verify();
+        CleanUp(OtherName);
+    end;
+
+    [Test]
+    procedure LateLoad_L5_GetBySystemId()
+    // CLAIM: (L5) After GetBySystemId in the other company, a field left out by SetLoadFields and read later comes from the other company.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT SLC Row";
+        Second: Record "LT SLC Row";
+        OtherName: Text;
+    begin
+        OtherName := Setup(Observer);
+        Second.ChangeCompany(OtherName);
+        Second.Get(1);
+        Row.ChangeCompany(OtherName);
+        Row.SetLoadFields(Id);
+        Observer.Observe('found', Format(Row.GetBySystemId(Second.SystemId)));
+        Observer.Observe('name', Row.Name);
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('found', 'Yes');
+        Observer.Expect('name', 'other');
         Observer.Verify();
         CleanUp(OtherName);
     end;
