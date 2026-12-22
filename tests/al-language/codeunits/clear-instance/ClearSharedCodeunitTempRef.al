@@ -29,20 +29,7 @@
 //     inserted into B is not in A, B.Find('=') does not find A's row). Clear(A) and A.Reset() keep A's rows.
 // BC versions: 27, 28, 29
 
-table 75586 "CLB Row"
-{
-    DataClassification = SystemMetadata;
 
-    fields
-    {
-        field(1; "No."; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
 
 interface "CLB IStore"
 {

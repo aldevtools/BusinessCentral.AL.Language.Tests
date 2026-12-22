@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-modify-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 95960-95965 (PG R7114 *)
+// Fixtures used: Probe Observer (codeunit 69160); own objects 95960-95965 (PG R7114 *); SH Trace (codeunit 53001)
 // local object: the page's Editable/ModifyAllowed shape and the table's Blob field are what the test checks, and the action's code commits
 // Probe: from al-runner issue 7114 (follow-up of testpage/RmReadOnlyBlob.al): an editable List and an editable Card (Editable and ModifyAllowed
 //   left true) over a table with a Blob field that no stream writes. An action calls a codeunit that Gets the row into its own record
@@ -32,7 +32,7 @@ table 95960 "PG R7114 File"
 
     trigger OnModify()
     var
-        Log: Codeunit "PG R7114 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('T.MOD(' + Format(Status) + '/' + "Doc No." + ')');
     end;
@@ -101,7 +101,7 @@ page 95961 "PG R7114 List"
 
     trigger OnModifyRecord(): Boolean
     var
-        Log: Codeunit "PG R7114 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('P.MODR(' + Format(Rec.Status) + '/' + Rec."Doc No." + ')');
         exit(true);
@@ -168,7 +168,7 @@ page 95962 "PG R7114 Card"
 
     trigger OnModifyRecord(): Boolean
     var
-        Log: Codeunit "PG R7114 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('P.MODR(' + Format(Rec.Status) + '/' + Rec."Doc No." + ')');
         exit(true);
@@ -198,7 +198,7 @@ codeunit 95964 "PG R7114 Probe"
     local procedure Initialize()
     var
         F: Record "PG R7114 File";
-        Log: Codeunit "PG R7114 Log";
+        Log: Codeunit "SH Trace";
     begin
         F.DeleteAll();
         F."Code" := 'F1';
@@ -206,6 +206,7 @@ codeunit 95964 "PG R7114 Probe"
         F."Code" := 'F2';
         F.Insert();
         Log.Reset();
+        Log.SetSeparator(';', true);
     end;
 
     local procedure Stored(): Text
@@ -221,11 +222,12 @@ codeunit 95964 "PG R7114 Probe"
     local procedure RunList(var Observer: Codeunit "Probe Observer"; Act: Integer)
     var
         P: TestPage "PG R7114 List";
-        Log: Codeunit "PG R7114 Log";
+        Log: Codeunit "SH Trace";
     begin
         P.OpenEdit();
         P.GoToKey('F1');
         Log.Reset();
+        Log.SetSeparator(';', true);
         case Act of
             1:
                 P.ImportNoCommit.Invoke();
@@ -238,6 +240,7 @@ codeunit 95964 "PG R7114 Probe"
         Observer.Observe('log action', Log.Get());
         Observer.Observe('shown after action', P.Status.Value() + '/' + P."Doc No.".Value());
         Log.Reset();
+        Log.SetSeparator(';', true);
         P.Close();
         Observer.Observe('stored after close', Stored());
         Observer.Observe('log close', Log.Get());
@@ -246,11 +249,12 @@ codeunit 95964 "PG R7114 Probe"
     local procedure RunCard(var Observer: Codeunit "Probe Observer"; Act: Integer)
     var
         P: TestPage "PG R7114 Card";
-        Log: Codeunit "PG R7114 Log";
+        Log: Codeunit "SH Trace";
     begin
         P.OpenEdit();
         P.GoToKey('F1');
         Log.Reset();
+        Log.SetSeparator(';', true);
         case Act of
             1:
                 P.ImportNoCommit.Invoke();
@@ -263,6 +267,7 @@ codeunit 95964 "PG R7114 Probe"
         Observer.Observe('log action', Log.Get());
         Observer.Observe('shown after action', P.Status.Value() + '/' + P."Doc No.".Value());
         Log.Reset();
+        Log.SetSeparator(';', true);
         P.Close();
         Observer.Observe('stored after close', Stored());
         Observer.Observe('log close', Log.Get());
@@ -356,30 +361,5 @@ codeunit 95964 "PG R7114 Probe"
         Observer.Expect('stored after close', 'Open//blob=Yes');
         Observer.Expect('log close', '');
         Observer.Verify();
-    end;
-}
-
-codeunit 95965 "PG R7114 Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Reset()
-    begin
-        Entries := '';
-    end;
-
-    procedure Add(Entry: Text)
-    begin
-        if Entries <> '' then
-            Entries += ';';
-        Entries += Entry;
-    end;
-
-    procedure Get(): Text
-    begin
-        exit(Entries);
     end;
 }

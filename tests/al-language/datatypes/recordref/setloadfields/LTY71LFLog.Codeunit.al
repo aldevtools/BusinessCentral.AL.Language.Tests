@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/recordref/recordref-setloadfields-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 93800, test codeunit 93801, card page 93802, log 93803, page test codeunit 93804 (writer Y71, gap cycle 7 spec G7-01)
+// Fixtures used: Probe Observer (codeunit 69160); own table 93800, test codeunit 93801, card page 93802, log 93803, page test codeunit 93804 (writer Y71, gap cycle 7 spec G7-01); SH Trace (codeunit 53001)
 // Probe: RecordRef.SetLoadFields, AddLoadFields, SetAutoCalcFields and AreFieldsLoaded with the field number 0, with an unknown number among known
 //        ones, and the call shape a partner app makes (a few real numbers followed by many zeros, every argument a function result).
 //        Per call: ok and which fields AreFieldsLoaded reports after FindFirst, the formatted value of each field, or the error text and code.
@@ -49,7 +49,7 @@ page 93802 "LT Y71 LF Card"
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     var
-        Log: Codeunit "LT Y71 LF Log";
+        Log: Codeunit "SH Trace";
         RR: RecordRef;
         Numbers: List of [Integer];
     begin
@@ -70,31 +70,6 @@ page 93802 "LT Y71 LF Card"
         if Position > Numbers.Count() then
             exit(0);
         exit(Numbers.Get(Position));
-    end;
-}
-
-codeunit 93803 "LT Y71 LF Log"
-{
-    SingleInstance = true;
-
-    var
-        Lines: Text;
-
-    procedure Add(Line: Text)
-    begin
-        if Lines <> '' then
-            Lines += ';';
-        Lines += Line;
-    end;
-
-    procedure Reset()
-    begin
-        Lines := '';
-    end;
-
-    procedure Text(): Text
-    begin
-        exit(Lines);
     end;
 }
 
@@ -515,7 +490,7 @@ codeunit 93804 "LT Y71 RecRef LoadFields Pg"
 
     var
         Obs: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y71 LF Log";
+        Log: Codeunit "SH Trace";
 
     [TryFunction]
     local procedure TryOk(var Card: TestPage "LT Y71 LF Card")
@@ -529,11 +504,14 @@ codeunit 93804 "LT Y71 RecRef LoadFields Pg"
         Row: Record "LT Y71 LF Tab";
         Card: TestPage "LT Y71 LF Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Row.DeleteAll();
         Row.Id := 1;
         Row.Name := 'one';
         Row.Insert();
         Log.Reset();
+        Log.SetSeparator(';', true);
         Card.OpenView();
         Card.First();
         if TryOk(Card) then

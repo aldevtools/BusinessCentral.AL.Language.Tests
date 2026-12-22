@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-testfield-method
 // Scope: in-scope
-// Fixtures used: TestFieldTypedFixture.al (table 70955 "LT TFT Rec", enum 70954 "LT TFT Kind")
+// Fixtures used: TestFieldTypedFixture.al (table 70955 "LT TFT Rec", enum 72002 "LT RcB TF Kind")
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
-// Facts: Record.TestField with a variable of type Enum "LT TFT Kind" against a field of another type (Int): does it compile, the result and the error text and code, with and without ErrorInfo.
+// Facts: Record.TestField with a variable of type Enum "LT RcB TF Kind" against a field of another type (Int): does it compile, the result and the error text and code, with and without ErrorInfo.
 // Risky: the type mismatch may not compile; own file so only this file drops.
 // BC versions: 29 (27 and 28 by CI)
 
@@ -12,13 +12,13 @@ codeunit 70967 "LT TFT Wrong Enum on Int"
     TestPermissions = Disabled;
 
     [TryFunction]
-    local procedure TryValueTf(var Rec: Record "LT TFT Rec"; V: Enum "LT TFT Kind")
+    local procedure TryValueTf(var Rec: Record "LT TFT Rec"; V: Enum "LT RcB TF Kind")
     begin
         Rec.TestField(Int, V);
     end;
 
     [TryFunction]
-    local procedure TryInfoTf(var Rec: Record "LT TFT Rec"; V: Enum "LT TFT Kind"; Info: ErrorInfo)
+    local procedure TryInfoTf(var Rec: Record "LT TFT Rec"; V: Enum "LT RcB TF Kind"; Info: ErrorInfo)
     begin
         Rec.TestField(Int, V, Info);
     end;
@@ -27,8 +27,8 @@ codeunit 70967 "LT TFT Wrong Enum on Int"
     procedure P189_RecWrongType_EnumOnInteger()
     var
         Rec: Record "LT TFT Rec";
-        V: Enum "LT TFT Kind";
-        D: Enum "LT TFT Kind";
+        V: Enum "LT RcB TF Kind";
+        D: Enum "LT RcB TF Kind";
         Info: ErrorInfo;
         Observer: Codeunit "Probe Observer";
     begin

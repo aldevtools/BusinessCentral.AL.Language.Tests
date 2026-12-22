@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpart/testpart-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 95167 and 95168, pages 95169-95172, test codeunit 95173
+// Fixtures used: Probe Observer (69160); own tables 62630 and 95168, pages 95169-95172, test codeunit 95173
 // Probe: (al-runner issue 6926) a Card host opened for edit on a header with two lines, and four ListPart controls (DelayedInsert)
 // linked to it: one whose part control says Editable = false, one whose page says Editable = false, one whose page says
 // InsertAllowed = false, and one with none of these. On each part: First, then Next until it answers No (at most four times), Last,
@@ -11,21 +11,6 @@
 // last row answers Yes onto the blank new-row line, the next Next answers No, and Previous from that line goes back to the last row.
 // GoToRecord of a shown row answers Yes; of a row of another header No, and the part stays where it was. Nothing is stored.
 // BC versions: 27+
-
-table 95167 "LT R6926 Head"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
 
 table 95168 "LT R6926 Line"
 {
@@ -108,7 +93,7 @@ page 95171 "LT R6926 Lines NoIns"
 page 95172 "LT R6926 Card"
 {
     PageType = Card;
-    SourceTable = "LT R6926 Head";
+    SourceTable = "PG NV Head";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -149,7 +134,7 @@ codeunit 95173 "LT R6926 Tests"
 
     local procedure Seed()
     var
-        Head: Record "LT R6926 Head";
+        Head: Record "PG NV Head";
         Line: Record "LT R6926 Line";
     begin
         Line.DeleteAll();
@@ -174,7 +159,7 @@ codeunit 95173 "LT R6926 Tests"
 
     local procedure Open(var Card: TestPage "LT R6926 Card")
     var
-        Head: Record "LT R6926 Head";
+        Head: Record "PG NV Head";
     begin
         Head.Get('H1');
         Card.OpenEdit();

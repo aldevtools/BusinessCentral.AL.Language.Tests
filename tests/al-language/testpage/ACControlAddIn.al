@@ -124,7 +124,7 @@ codeunit 77540 "LT AC ControlAddIn"
 
     local procedure TzSeed(Mode: Text)
     var
-        Row: Record "LT TZ Addin Row";
+        Row: Record "LT P128 PE Row";
         Log: Codeunit "LT TZ Addin Log";
     begin
         Row.DeleteAll();

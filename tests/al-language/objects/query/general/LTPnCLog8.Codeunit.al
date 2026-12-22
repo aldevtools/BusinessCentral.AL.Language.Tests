@@ -1,45 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-query-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), LT PnC Rec (71080), LT PnC Log (71071)
+// Fixtures used: Probe Observer (69160), LT PnC Rec (71080), LT PnC Log (71071); SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed row: Query "REFUSED: query variables (persistence across calls), an OnBeforeOpen with statements (when it runs relative to the filters), several groups of an aggregated query with no OrderBy"
 // BC versions: 29 (27 and 28 by CI)
-
-codeunit 71147 "LT PnC Log 8"
-{
-    SingleInstance = true;
-
-    var
-        Items: List of [Text];
-
-    procedure Add(Value: Text)
-    begin
-        Items.Add(Value);
-    end;
-
-    procedure Reset()
-    begin
-        Clear(Items);
-    end;
-
-    procedure Joined(): Text
-    var
-        Result: Text;
-        Item: Text;
-    begin
-        foreach Item in Items do begin
-            if Result <> '' then
-                Result += '|';
-            Result += Item;
-        end;
-        exit(Result);
-    end;
-
-    procedure Count(): Integer
-    begin
-        exit(Items.Count());
-    end;
-}
 
 query 71093 "LT PnC Qry"
 {
@@ -58,7 +22,7 @@ query 71093 "LT PnC Qry"
     var
         Counter: Integer;
         Mode: Integer;
-        Log: Codeunit "LT PnC Log 8";
+        Log: Codeunit "SH Trace";
 
     trigger OnBeforeOpen()
     begin
@@ -135,11 +99,12 @@ codeunit 71132 "LT PnC Query Vars"
     procedure Variables_Persist_AcrossOpens()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT PnC Log 8";
+        Log: Codeunit "SH Trace";
         Q: Query "LT PnC Qry";
     begin
         Seed();
         Log.Reset();
+        Log.SetSeparator('|', true);
         Observer.Observe('counter.initial', Format(Q.GetCounter()));
         Q.Open();
         Observer.Observe('counter.afterOpen', Format(Q.GetCounter()));

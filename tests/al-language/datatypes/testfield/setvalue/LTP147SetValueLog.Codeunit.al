@@ -1,32 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-setvalue-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); shared table 50016 "ALT Shape 16", page 70256, test codeunit 70257 (log is a SingleInstance codeunit 70258 declared above its single user)
+// Fixtures used: Probe Observer (69160); shared table 50016 "ALT Shape 16", page 70256, test codeunit 70257 (log is a SingleInstance codeunit 53001 declared above its single user); SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // If it compiles, observe whether the value is set and whether the field's OnValidate ran. The method-call form is in P147SetValueCall.al for comparison.
 // BC versions: 29 (27 and 28 by CI)
-
-codeunit 70258 "LT P147 SetValue Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Clear()
-    begin
-        Entries := '';
-    end;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Get(): Text
-    begin
-        exit(Entries);
-    end;
-}
 
 page 70256 "LT P147 SetValue Card"
 {
@@ -45,7 +22,7 @@ page 70256 "LT P147 SetValue Card"
 
                 trigger OnValidate()
                 var
-                    Log: Codeunit "LT P147 SetValue Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('OnValidate ' + Format(Rec.Amount));
                 end;
@@ -63,10 +40,11 @@ codeunit 70257 "LT P147 SetValue Assign"
     procedure P147_SetValue_AssignmentForm()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P147 SetValue Log";
+        Log: Codeunit "SH Trace";
         Row: Record "ALT Shape 16";
         Card: TestPage "LT P147 SetValue Card";
     begin
+        Log.Reset();
         Row.DeleteAll();
         Row.Id := 1;
         Row.Insert();
