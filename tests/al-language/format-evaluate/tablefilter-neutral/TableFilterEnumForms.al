@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-evaluate-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own enums 95450 and 95451, tables 95452, 95453 and 95456, test codeunit 95454, page 95455,
+// Fixtures used: Probe Observer (69160); own enums 95450 and 69003, tables 95452, 95453 and 95456, test codeunit 95454, page 95455,
 // log codeunit 95457; Base Application
 // page "Table Filter" and table "Table Filter"
 // Probe: (al-runner issue 6951) Evaluate of a text into a TableFilter field whose condition is on an Enum field (names, captions,
@@ -31,15 +31,6 @@ enum 95450 "LT R6951 Cost Kind"
     value(5; Travel) { Caption = 'Travel Cap'; }
 }
 
-enum 95451 "LT R6951 Config Kind"
-{
-    Extensible = false;
-
-    value(0; Item) { }
-    value(1; Variant) { }
-    value(2; Service) { }
-}
-
 table 95452 "LT R6951 Target"
 {
     Caption = 'LT R6951 Target';
@@ -49,7 +40,7 @@ table 95452 "LT R6951 Target"
     {
         field(1; "Code"; Code[20]) { DataClassification = SystemMetadata; }
         field(2; "Cost Type"; Enum "LT R6951 Cost Kind") { Caption = 'Cost Type Cap'; DataClassification = SystemMetadata; }
-        field(3; "Config Type"; Enum "LT R6951 Config Kind") { DataClassification = SystemMetadata; }
+        field(3; "Config Type"; Enum "FMT Config Kind") { DataClassification = SystemMetadata; }
         field(4; "Employee No."; Code[20]) { DataClassification = SystemMetadata; }
         field(5; Status; Option)
         {
@@ -100,40 +91,16 @@ table 95456 "LT R6951 Line"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT R6951 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('T.OnInsert:' + Format("Line No.") + '/' + Format("Field Number"));
     end;
 
     trigger OnModify()
     var
-        Log: Codeunit "LT R6951 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('T.OnModify:' + Format("Line No.") + '/' + Format("Field Number"));
-    end;
-}
-
-codeunit 95457 "LT R6951 Log"
-{
-    SingleInstance = true;
-
-    var
-        Lines: Text;
-
-    procedure Add(Line: Text)
-    begin
-        if Lines <> '' then
-            Lines += ' | ';
-        Lines += Line;
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := '[' + Lines + ']';
-        Lines := '';
-        exit(Result);
     end;
 }
 
@@ -161,21 +128,21 @@ page 95455 "LT R6951 Lines"
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "LT R6951 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('P.OnNewRecord');
     end;
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
-        Log: Codeunit "LT R6951 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('P.OnInsertRecord:' + Format(Rec."Line No.") + '/' + Format(Rec."Field Number") + ' below=' + Format(BelowxRec));
     end;
 
     trigger OnModifyRecord(): Boolean
     var
-        Log: Codeunit "LT R6951 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('P.OnModifyRecord:' + Format(Rec."Line No.") + '/' + Format(Rec."Field Number"));
     end;
@@ -402,15 +369,16 @@ codeunit 95454 "LT R6951 Tests"
 
     local procedure UpdateNeverRun(Mode: Text; Lines: Integer; var Observer: Codeunit "Probe Observer")
     var
-        Log: Codeunit "LT R6951 Log";
+        Log: Codeunit "SH Trace";
         P: Page "LT R6951 Lines";
     begin
-        Log.Take();
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         P.AddLine(1, 'A..B', Mode);
-        Observer.Observe(Mode + '_first_log', Log.Take());
+        Observer.Observe(Mode + '_first_log', '[' + Log.Take() + ']');
         if Lines > 1 then begin
             P.AddLine(4, '<>XYZ', Mode);
-            Observer.Observe(Mode + '_second_log', Log.Take());
+            Observer.Observe(Mode + '_second_log', '[' + Log.Take() + ']');
         end;
         Observer.Observe(Mode + '_rows', P.RowsText());
     end;

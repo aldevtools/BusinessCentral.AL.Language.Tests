@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-subpagelink-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own enum 74135, tables 74136 and 74137, pages 74138 to 74140, test codeunit 74141
+// Fixtures used: Probe Observer (69160); own enum 86271, tables 74136 and 74137, pages 74138 to 74140, test codeunit 74141
 // Probe: written against BC on CI (no local container); every literal asserted below is what the CI tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: a list part with SourceTableView where(Type = const(B)) and SubPageLink "Document No." = field("No."). The link field is declared before Type,
 //   its TableRelation filters the header on Type (where(Type = field(Type))), and its OnValidate stores the Type it sees in Seen.
@@ -31,14 +31,6 @@
 //   with or without New(). With the relation, a header of Type B validates; a header of Type A aborts the page (see the note there).
 // BC versions: 27, 28, 29 by CI
 
-enum 74135 "LT NL Type"
-{
-    Extensible = false;
-
-    value(0; A) { }
-    value(1; B) { }
-}
-
 table 74136 "LT NL Header"
 {
     DataClassification = SystemMetadata;
@@ -46,7 +38,7 @@ table 74136 "LT NL Header"
     fields
     {
         field(1; "No."; Code[10]) { }
-        field(2; Type; Enum "LT NL Type") { }
+        field(2; Type; Enum "CKK Color") { }
     }
 
     keys { key(PK; "No.") { Clustered = true; } }
@@ -68,7 +60,7 @@ table 74137 "LT NL Line"
             end;
         }
         field(2; "Line No."; Integer) { }
-        field(3; Type; Enum "LT NL Type") { }
+        field(3; Type; Enum "CKK Color") { }
         field(4; Seen; Text[20]) { }
         field(5; Descr; Text[30]) { }
     }
@@ -156,7 +148,7 @@ codeunit 74141 "LT New Line Stamps Filters"
     var
         Obs: Codeunit "Probe Observer";
 
-    local procedure Seed(HeaderNo: Code[10]; HeaderType: Enum "LT NL Type")
+    local procedure Seed(HeaderNo: Code[10]; HeaderType: Enum "CKK Color")
     var
         H: Record "LT NL Header";
         L: Record "LT NL Line";
@@ -237,7 +229,7 @@ codeunit 74141 "LT New Line Stamps Filters"
         Host: TestPage "LT NL Host";
         Result: Text;
     begin
-        Seed('HA', "LT NL Type"::A);
+        Seed('HA', "CKK Color"::A);
         Host.OpenEdit();
         Step('new', TryNewB(Host));
         if TryReadB(Host, Result) then
@@ -262,7 +254,7 @@ codeunit 74141 "LT New Line Stamps Filters"
         Host: TestPage "LT NL Host";
         Result: Text;
     begin
-        Seed('HA', "LT NL Type"::A);
+        Seed('HA', "CKK Color"::A);
         Host.OpenEdit();
         Step('new', TryNewPlain(Host));
         if TryReadPlain(Host, Result) then
@@ -287,7 +279,7 @@ codeunit 74141 "LT New Line Stamps Filters"
         Host: TestPage "LT NL Host";
         Result: Text;
     begin
-        Seed('', "LT NL Type"::A);
+        Seed('', "CKK Color"::A);
         Host.OpenNew();
         Host.Type.SetValue('B');
         Host."No.".SetValue('HN');
@@ -312,7 +304,7 @@ codeunit 74141 "LT New Line Stamps Filters"
         Host: TestPage "LT NL Host";
         Result: Text;
     begin
-        Seed('', "LT NL Type"::A);
+        Seed('', "CKK Color"::A);
         Host.OpenNew();
         Host."No.".SetValue('HN');
         Host.Type.SetValue('B');
@@ -373,7 +365,7 @@ codeunit 74141 "LT New Line Stamps Filters"
     var
         Host: TestPage "LT NL Host";
     begin
-        Seed('', "LT NL Type"::A);
+        Seed('', "CKK Color"::A);
         Host.OpenNew();
         Snapshot('open', Host);
         Step('set_type', TryHostType(Host, 'B'));
@@ -413,7 +405,7 @@ codeunit 74141 "LT New Line Stamps Filters"
     var
         Host: TestPage "LT NL Host";
     begin
-        Seed('', "LT NL Type"::A);
+        Seed('', "CKK Color"::A);
         Host.OpenNew();
         Step('set_no', TryHostNo(Host, 'HN'));
         Snapshot('after_no', Host);
@@ -448,7 +440,7 @@ codeunit 74141 "LT New Line Stamps Filters"
     var
         Host: TestPage "LT NL Host";
     begin
-        Seed('', "LT NL Type"::A);
+        Seed('', "CKK Color"::A);
         Host.OpenNew();
         Step('set_type', TryHostType(Host, 'A'));
         Snapshot('after_type', Host);
@@ -476,7 +468,7 @@ codeunit 74141 "LT New Line Stamps Filters"
     var
         Host: TestPage "LT NL Host";
     begin
-        Seed('', "LT NL Type"::A);
+        Seed('', "CKK Color"::A);
         Host.OpenNew();
         Step('set_type', TryHostType(Host, 'B'));
         Step('set_no', TryHostNo(Host, 'HN'));
@@ -541,7 +533,7 @@ codeunit 74141 "LT New Line Stamps Filters"
     var
         Host: TestPage "LT QO NL Host B";
     begin
-        Seed('', "LT NL Type"::A);
+        Seed('', "CKK Color"::A);
         Host.OpenNew();
         Obs.Observe('card', '[' + Host."No.".Value() + '|' + Host.Type.Value() + ']');
         QoDraft('blank', Host, true);
@@ -572,7 +564,7 @@ codeunit 74141 "LT New Line Stamps Filters"
     var
         Host: TestPage "LT QO NL Host B";
     begin
-        Seed('', "LT NL Type"::A);
+        Seed('', "CKK Color"::A);
         Host.OpenNew();
         Obs.Observe('card', '[' + Host."No.".Value() + '|' + Host.Type.Value() + ']');
         QoDraft('blank', Host, false);
@@ -764,7 +756,7 @@ codeunit 74141 "LT New Line Stamps Filters"
     //      the part's view is where(Type = const(B)) and its SubPageLink "Document No." = field("No."), so the blank line takes two key
     //      values. Each key field's OnValidate notes the other one in Seen (T:<Document No.> for Type, D:<Type> for Document No.). ----
 
-    local procedure SfSeed(HeaderNo: Code[10]; HeaderType: Enum "LT NL Type")
+    local procedure SfSeed(HeaderNo: Code[10]; HeaderType: Enum "CKK Color")
     var
         H: Record "LT SF NL Header";
         L: Record "LT SF NL Line";
@@ -820,7 +812,7 @@ codeunit 74141 "LT New Line Stamps Filters"
         Host.Close();
     end;
 
-    local procedure SfRun(HeaderType: Enum "LT NL Type"; WithNew: Boolean)
+    local procedure SfRun(HeaderType: Enum "CKK Color"; WithNew: Boolean)
     var
         Host: TestPage "LT SF NL Host";
         Result: Text;
@@ -845,7 +837,7 @@ codeunit 74141 "LT New Line Stamps Filters"
     [Test]
     procedure SF_TwoKeyValues_HeaderTypeB_NewLine()
     begin
-        SfRun("LT NL Type"::B, true);
+        SfRun("CKK Color"::B, true);
         Obs.Expect('new', 'ok');
         Obs.Expect('draft', 'B|H1|T:H1;D:B;');
         Obs.Expect('type', 'ok');
@@ -859,7 +851,7 @@ codeunit 74141 "LT New Line Stamps Filters"
     [Test]
     procedure SF_TwoKeyValues_HeaderTypeA_NewLine()
     begin
-        SfRun("LT NL Type"::A, true);
+        SfRun("CKK Color"::A, true);
         Obs.Expect('new', 'ok');
         Obs.Expect('draft', 'B|H1|T:H1;D:B;');
         Obs.Expect('type', 'ok');
@@ -873,7 +865,7 @@ codeunit 74141 "LT New Line Stamps Filters"
     [Test]
     procedure SF_TwoKeyValues_HeaderTypeB_BlankLine()
     begin
-        SfRun("LT NL Type"::B, false);
+        SfRun("CKK Color"::B, false);
         Obs.Expect('draft', 'B|H1|T:H1;D:B;');
         Obs.Expect('type', 'ok');
         Obs.Expect('typed', 'B|H1|T:H1;D:B;');
@@ -909,7 +901,7 @@ codeunit 74141 "LT New Line Stamps Filters"
         Host.Close();
     end;
 
-    local procedure SfRunRel(HeaderType: Enum "LT NL Type")
+    local procedure SfRunRel(HeaderType: Enum "CKK Color")
     var
         Host: TestPage "LT SF NL Rel Host";
         Result: Text;
@@ -929,7 +921,7 @@ codeunit 74141 "LT New Line Stamps Filters"
     [Test]
     procedure SF_TwoKeyValues_Relation_HeaderTypeB_NewLine()
     begin
-        SfRunRel("LT NL Type"::B);
+        SfRunRel("CKK Color"::B);
         Obs.Expect('new', 'ok');
         Obs.Expect('draft', 'B|H1|T:H1;D:B;');
         Obs.Expect('type', 'ok');
@@ -1180,7 +1172,7 @@ table 89068 "LT SF NL Header"
     fields
     {
         field(1; "No."; Code[10]) { }
-        field(2; Type; Enum "LT NL Type") { }
+        field(2; Type; Enum "CKK Color") { }
     }
 
     keys { key(PK; "No.") { Clustered = true; } }
@@ -1192,7 +1184,7 @@ table 89069 "LT SF NL Line"
 
     fields
     {
-        field(1; Type; Enum "LT NL Type")
+        field(1; Type; Enum "CKK Color")
         {
             trigger OnValidate()
             begin
@@ -1220,7 +1212,7 @@ table 89070 "LT SF NL Rel Line"
 
     fields
     {
-        field(1; Type; Enum "LT NL Type")
+        field(1; Type; Enum "CKK Color")
         {
             trigger OnValidate()
             begin
