@@ -17,10 +17,10 @@
 //     statement Xmlport.Import, N3 a page action invoked on a TestPage, N4 a report, N5 no platform operation, N6 a used Codeunit.Run,
 //     N7 no platform operation, but Commit() after row 20, then row 21 before the Error.
 // An error of BC's own is observed as the last error, not trapped away. reports/W3ReportTransactions.al pins the refusal text for an Insert.
-// MEASURED by a CI run of an earlier head, the same on BC 27.5, 28.5 and 29.0: I1, I2, Q3 and Q4 and their controls as written (I1, Q3 and Q4
-//   leave row 30, I2 does not); Q1 and Q2 raise the refusal of a write for the transaction type (their rows were not compared in that run);
-//   N1 to N4 leave neither row 20 nor row 30 after the Error, and both without it.
-// PREDICTED, not measured yet: the rows of Q1 and Q2, and Q5, Q6, N5, N6, N7 and their controls.
+// MEASURED by a CI run of an earlier head, before the tests were named by their outcome, the same on BC 27.5, 28.5 and 29.0: all 25 cells as
+//   written here. I1, Q3 and Q4 leave row 30 and I2 does not; Q1, Q2, Q5 and Q6 raise the refusal of a write for the transaction type and
+//   leave the rows unchanged; under TransactionModel::None N1 to N5 leave neither row 20 nor row 30 after the Error (N5: row 20), N6 leaves
+//   the row of its used Codeunit.Run, N7 the row committed by Commit().
 // BC versions: 27.5, 28.5, 29.0
 
 // local object: the isolated event.
@@ -394,7 +394,7 @@ codeunit 69661 "TxB Ic Tests"
     TestPermissions = Disabled;
 
     [Test]
-    procedure IsolatedSubscriber_UsedInstanceImport()
+    procedure IsolatedSubscriber_UsedInstanceImport_ImportRowStays()
     // CLAIM: (I1) In the failing isolated subscriber, a used instance import of row 30, insert 20, Error: row 30 stays and row 20 is rolled
     //   back.
     var
@@ -408,7 +408,7 @@ codeunit 69661 "TxB Ic Tests"
     end;
 
     [Test]
-    procedure IsolatedSubscriber_UsedInstanceImport_Control()
+    procedure IsolatedSubscriber_UsedInstanceImport_Control_AllRowsStay()
     // CLAIM: (KI1) The control of I1 without the Error: a used instance import of row 30, insert 20: rows 20 and 30 stay and there is no
     //   last error.
     var
@@ -422,7 +422,7 @@ codeunit 69661 "TxB Ic Tests"
     end;
 
     [Test]
-    procedure IsolatedSubscriber_StatementInstanceImport()
+    procedure IsolatedSubscriber_StatementInstanceImport_ImportRowRolledBack()
     // CLAIM: (I2) In the failing isolated subscriber, an instance import of row 30 as a statement, insert 20, Error: rows 20 and 30 are
     //   rolled back.
     var
@@ -436,7 +436,7 @@ codeunit 69661 "TxB Ic Tests"
     end;
 
     [Test]
-    procedure IsolatedSubscriber_StatementInstanceImport_Control()
+    procedure IsolatedSubscriber_StatementInstanceImport_Control_AllRowsStay()
     // CLAIM: (KI2) The control of I2 without the Error: an instance import of row 30 as a statement, insert 20: rows 20 and 30 stay and
     //   there is no last error.
     var
@@ -450,7 +450,7 @@ codeunit 69661 "TxB Ic Tests"
     end;
 
     [Test]
-    procedure IsolatedSubscriber_SnapshotReport()
+    procedure IsolatedSubscriber_SnapshotReport_WriteRefused()
     // CLAIM: (Q1) In the failing isolated subscriber, a Snapshot report that inserts row 30: the insert is refused for the transaction
     //   type, and no row is left.
     var
@@ -464,7 +464,7 @@ codeunit 69661 "TxB Ic Tests"
     end;
 
     [Test]
-    procedure IsolatedSubscriber_BrowseReport()
+    procedure IsolatedSubscriber_BrowseReport_WriteRefused()
     // CLAIM: (Q2) In the failing isolated subscriber, a Browse report that inserts row 30: the insert is refused for the transaction type,
     //   and no row is left.
     var
@@ -479,7 +479,7 @@ codeunit 69661 "TxB Ic Tests"
 
     [Test]
     [HandlerFunctions('ReqPageHandler')]
-    procedure IsolatedSubscriber_RequestPageReport()
+    procedure IsolatedSubscriber_RequestPageReport_ReportRowStays()
     // CLAIM: (Q3) In the failing isolated subscriber, a report with a request page that inserts row 30, insert 20, Error: row 30 stays and
     //   row 20 is rolled back.
     var
@@ -494,7 +494,7 @@ codeunit 69661 "TxB Ic Tests"
 
     [Test]
     [HandlerFunctions('ReqPageHandler')]
-    procedure IsolatedSubscriber_RequestPageReport_Control()
+    procedure IsolatedSubscriber_RequestPageReport_Control_AllRowsStay()
     // CLAIM: (KQ3) The control of Q3 without the Error: a report with a request page that inserts row 30, insert 20: rows 20 and 30 stay
     //   and there is no last error.
     var
@@ -509,7 +509,7 @@ codeunit 69661 "TxB Ic Tests"
 
     [Test]
     [HandlerFunctions('ReqUpdatePageHandler')]
-    procedure IsolatedSubscriber_RequestPageUpdateReport()
+    procedure IsolatedSubscriber_RequestPageUpdateReport_ReportRowStays()
     // CLAIM: (Q4) In the failing isolated subscriber, an Update report with a request page that inserts row 30, insert 20, Error: row 30
     //   stays and row 20 is rolled back.
     var
@@ -524,7 +524,7 @@ codeunit 69661 "TxB Ic Tests"
 
     [Test]
     [HandlerFunctions('ReqUpdatePageHandler')]
-    procedure IsolatedSubscriber_RequestPageUpdateReport_Control()
+    procedure IsolatedSubscriber_RequestPageUpdateReport_Control_AllRowsStay()
     // CLAIM: (KQ4) The control of Q4 without the Error: an Update report with a request page that inserts row 30, insert 20: rows 20 and 30
     //   stay and there is no last error.
     var
@@ -539,7 +539,7 @@ codeunit 69661 "TxB Ic Tests"
 
     [Test]
     [TransactionModel(TransactionModel::None)]
-    procedure IsolatedSubscriber_None_StatementRun()
+    procedure IsolatedSubscriber_None_StatementRun_NoRowStays()
     // CLAIM: (N1) In the failing isolated subscriber under TransactionModel::None, a statement Codeunit.Run that inserts row 30, insert 20,
     //   Error: rows 20 and 30 are both rolled back.
     var
@@ -554,7 +554,7 @@ codeunit 69661 "TxB Ic Tests"
 
     [Test]
     [TransactionModel(TransactionModel::None)]
-    procedure IsolatedSubscriber_None_StatementRun_Control()
+    procedure IsolatedSubscriber_None_StatementRun_Control_AllRowsStay()
     // CLAIM: (KN1) The control of N1 without the Error: under TransactionModel::None, a statement Codeunit.Run that inserts row 30, insert
     //   20: rows 20 and 30 stay and there is no last error.
     var
@@ -569,7 +569,7 @@ codeunit 69661 "TxB Ic Tests"
 
     [Test]
     [TransactionModel(TransactionModel::None)]
-    procedure IsolatedSubscriber_None_StatementImport()
+    procedure IsolatedSubscriber_None_StatementImport_NoRowStays()
     // CLAIM: (N2) In the failing isolated subscriber under TransactionModel::None, a statement Xmlport.Import of row 30, insert 20, Error:
     //   rows 20 and 30 are both rolled back.
     var
@@ -584,7 +584,7 @@ codeunit 69661 "TxB Ic Tests"
 
     [Test]
     [TransactionModel(TransactionModel::None)]
-    procedure IsolatedSubscriber_None_StatementImport_Control()
+    procedure IsolatedSubscriber_None_StatementImport_Control_AllRowsStay()
     // CLAIM: (KN2) The control of N2 without the Error: under TransactionModel::None, a statement Xmlport.Import of row 30, insert 20: rows
     //   20 and 30 stay and there is no last error.
     var
@@ -599,7 +599,7 @@ codeunit 69661 "TxB Ic Tests"
 
     [Test]
     [TransactionModel(TransactionModel::None)]
-    procedure IsolatedSubscriber_None_PageAction()
+    procedure IsolatedSubscriber_None_PageAction_NoRowStays()
     // CLAIM: (N3) In the failing isolated subscriber under TransactionModel::None, a page action that inserts row 30, insert 20, Error:
     //   rows 20 and 30 are both rolled back.
     var
@@ -614,7 +614,7 @@ codeunit 69661 "TxB Ic Tests"
 
     [Test]
     [TransactionModel(TransactionModel::None)]
-    procedure IsolatedSubscriber_None_PageAction_Control()
+    procedure IsolatedSubscriber_None_PageAction_Control_AllRowsStay()
     // CLAIM: (KN3) The control of N3 without the Error: under TransactionModel::None, a page action that inserts row 30, insert 20: rows 20
     //   and 30 stay and there is no last error.
     var
@@ -629,7 +629,7 @@ codeunit 69661 "TxB Ic Tests"
 
     [Test]
     [TransactionModel(TransactionModel::None)]
-    procedure IsolatedSubscriber_None_Report()
+    procedure IsolatedSubscriber_None_Report_NoRowStays()
     // CLAIM: (N4) In the failing isolated subscriber under TransactionModel::None, a report that inserts row 30, insert 20, Error: rows 20
     //   and 30 are both rolled back.
     var
@@ -644,7 +644,7 @@ codeunit 69661 "TxB Ic Tests"
 
     [Test]
     [TransactionModel(TransactionModel::None)]
-    procedure IsolatedSubscriber_None_Report_Control()
+    procedure IsolatedSubscriber_None_Report_Control_AllRowsStay()
     // CLAIM: (KN4) The control of N4 without the Error: under TransactionModel::None, a report that inserts row 30, insert 20: rows 20 and
     //   30 stay and there is no last error.
     var
@@ -658,7 +658,7 @@ codeunit 69661 "TxB Ic Tests"
     end;
 
     [Test]
-    procedure IsolatedSubscriber_SnapshotReport_Modify()
+    procedure IsolatedSubscriber_SnapshotReport_Modify_WriteRefused()
     // CLAIM: (Q5) In the failing isolated subscriber, a Snapshot report that modifies row 1: refused for the transaction type, the rows
     //   unchanged.
     var
@@ -672,7 +672,7 @@ codeunit 69661 "TxB Ic Tests"
     end;
 
     [Test]
-    procedure IsolatedSubscriber_SnapshotReport_Delete()
+    procedure IsolatedSubscriber_SnapshotReport_Delete_WriteRefused()
     // CLAIM: (Q6) In the failing isolated subscriber, a Snapshot report that deletes row 1: refused for the transaction type, the rows
     //   unchanged.
     var
@@ -687,7 +687,7 @@ codeunit 69661 "TxB Ic Tests"
 
     [Test]
     [TransactionModel(TransactionModel::None)]
-    procedure IsolatedSubscriber_None_PlainInsert()
+    procedure IsolatedSubscriber_None_PlainInsert_InsertRolledBack()
     // CLAIM: (N5) Under TransactionModel::None, insert row 20 with no platform operation before it, Error: row 20 is rolled back.
     var
         Observer: Codeunit "Probe Observer";
@@ -701,7 +701,7 @@ codeunit 69661 "TxB Ic Tests"
 
     [Test]
     [TransactionModel(TransactionModel::None)]
-    procedure IsolatedSubscriber_None_PlainInsert_Control()
+    procedure IsolatedSubscriber_None_PlainInsert_Control_AllRowsStay()
     // CLAIM: (KN5) The control of N5 without the Error: row 20 stays.
     var
         Observer: Codeunit "Probe Observer";
@@ -715,7 +715,7 @@ codeunit 69661 "TxB Ic Tests"
 
     [Test]
     [TransactionModel(TransactionModel::None)]
-    procedure IsolatedSubscriber_None_UsedRun()
+    procedure IsolatedSubscriber_None_UsedRun_RunRowStays()
     // CLAIM: (N6) Under TransactionModel::None, a used Codeunit.Run that inserts row 30, insert 20, Error: row 30 stays and row 20 is
     //   rolled back.
     var
@@ -730,7 +730,7 @@ codeunit 69661 "TxB Ic Tests"
 
     [Test]
     [TransactionModel(TransactionModel::None)]
-    procedure IsolatedSubscriber_None_UsedRun_Control()
+    procedure IsolatedSubscriber_None_UsedRun_Control_AllRowsStay()
     // CLAIM: (KN6) The control of N6 without the Error: rows 20 and 30 stay.
     var
         Observer: Codeunit "Probe Observer";
@@ -744,7 +744,7 @@ codeunit 69661 "TxB Ic Tests"
 
     [Test]
     [TransactionModel(TransactionModel::None)]
-    procedure IsolatedSubscriber_None_Commit()
+    procedure IsolatedSubscriber_None_Commit_CommittedRowStays()
     // CLAIM: (N7) Under TransactionModel::None, insert row 20, Commit, insert row 21, Error: row 20 stays and row 21 is rolled back.
     var
         Observer: Codeunit "Probe Observer";
