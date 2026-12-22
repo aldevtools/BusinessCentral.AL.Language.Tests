@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-getlasterrortext-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own tables 76145, 76146 and codeunit 76147
-// Probe: al-runner issue 10599. Measured on BC 28.5 (Linux container); BC 27 and 29 by the corpus CI matrix.
+// Probe: al-runner issue 10599. Measured on BC 27.5, 28.5 and 29.0 (Linux container).
 // Facts: GetLastErrorText(true), GetLastErrorText(false) and GetLastErrorCode after runtime errors, caught by asserterror and
 // by a TryFunction. The flag leaves the text as it is for NotInitialized (OutStream, InStream, FieldRef, KeyRef), Conversion
 // (JsonToken.As*, JsonValue.As*), IndexOutOfBounds (JsonArray, AL array, FieldIndex, KeyIndex), FieldNotFound and
@@ -9,7 +9,7 @@
 // <redacted> for OutsidePermittedRange, StringLengthExceeded and Evaluate:Format. RecordRef.Rename is a write, so a
 // TryFunction cannot hold it (no TryFunction form of the Rename cells). Field(0), FieldIndex(0) and AsBoolean of the number 5
 // raise nothing.
-// BC versions: 28 (27 and 29 by CI)
+// BC versions: 27, 28, 29 (RecRefRename_text_for_integer differs on 27)
 
 // local object: the raising calls need their own normal, FlowField and composite-key fields
 table 76145 "LT EXS Row"
@@ -1259,9 +1259,16 @@ codeunit 76147 "LT EXS Raise Sites"
         Seed();
         asserterror RaiseRecRefRename('text_for_integer');
         Forms('text_for_integer');
+#if BC28PLUS
         Observer.Expect('text_for_integer_true', 'The value "<redacted>" can''t be evaluated into type Integer.');
         Observer.Expect('text_for_integer_false', 'The value "x" can''t be evaluated into type Integer.');
         Observer.Expect('text_for_integer_code', 'Evaluate:Format');
+#else
+        // BC 27 cannot convert a text into an Integer key field at all
+        Observer.Expect('text_for_integer_true', 'The type NavInteger is unknown.');
+        Observer.Expect('text_for_integer_false', 'The type NavInteger is unknown.');
+        Observer.Expect('text_for_integer_code', 'NotSupportedType');
+#endif
         Observer.Verify();
     end;
 }

@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-fielderror-joker-errorinfo-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own tables 76140, 76141 and codeunits 76142, 76143
-// Probe: al-runner issue 10599. Measured on BC 28.5 (Linux container); BC 27 and 29 by the corpus CI matrix.
+// Probe: al-runner issue 10599. Measured on BC 27.5, 28.5 and 29.0 (Linux container).
 // Facts: GetLastErrorText(true) after Record.FieldError(Field, ErrorInfo) and FieldRef.FieldError(ErrorInfo) with a message is
 // "FieldError on field <table caption>.<field caption>": the message is never shown, whatever form it has (literal, variable,
 // label, TextConst, computed, set through the Message property), whatever Collectible, DataClassification, Title,
@@ -9,7 +9,7 @@
 // text as no message ("FieldError for incorrect value of ..." / "... for unspecified value of ..."). Collected in an
 // ErrorBehavior(Collect) procedure, the error raised at the end of the scope has the code Dialog and the flag answers the
 // not-classified text.
-// BC versions: 28 (27 and 29 by CI)
+// BC versions: 27, 28, 29
 
 // local object: the probed captions, key and field types are these tables' own
 table 76140 "LT EXI Row"
