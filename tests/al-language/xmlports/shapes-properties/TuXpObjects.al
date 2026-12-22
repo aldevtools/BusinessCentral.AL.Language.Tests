@@ -94,21 +94,6 @@ table 90123 "LT TU XP Slot"
     }
 }
 
-table 90124 "LT TU XP KParent"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 table 90125 "LT TU XP KChild"
 {
     DataClassification = SystemMetadata;
@@ -141,7 +126,7 @@ xmlport 90126 "LT TU XP Key Once"
         textelement(root)
         {
             MaxOccurs = Once;
-            tableelement(par; "LT TU XP KParent")
+            tableelement(par; "LT UJ Bg Row")
             {
                 XmlName = 'p';
                 UseTemporary = true;
@@ -252,7 +237,7 @@ xmlport 90127 "LT TU XP Key Unbounded"
         textelement(root)
         {
             MaxOccurs = Once;
-            tableelement(par; "LT TU XP KParent")
+            tableelement(par; "LT UJ Bg Row")
             {
                 XmlName = 'p';
                 UseTemporary = true;

@@ -5,23 +5,10 @@
 // Facts: a host card whose procedures reach its part through CurrPage.Lines.Page; the part has procedures that read Rec, call CurrPage.Update, SetRecord, GetRecord and read CurrPage.Editable.
 // BC versions: 29 (27 and 28 by CI)
 
-table 71480 "LT NeverRan Line"
-{
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-    }
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 page 71481 "LT NeverRan Part"
 {
     PageType = ListPart;
-    SourceTable = "LT NeverRan Line";
+    SourceTable = "LT ListRows ActionEdit Row";
     ApplicationArea = All;
 
     layout
@@ -58,7 +45,7 @@ page 71481 "LT NeverRan Part"
 
     procedure DoSetRecord(LineId: Integer)
     var
-        Line: Record "LT NeverRan Line";
+        Line: Record "LT ListRows ActionEdit Row";
     begin
         Line.Get(LineId);
         CurrPage.SetRecord(Line);
@@ -66,7 +53,7 @@ page 71481 "LT NeverRan Part"
 
     procedure DoGetRecord(): Text
     var
-        Line: Record "LT NeverRan Line";
+        Line: Record "LT ListRows ActionEdit Row";
     begin
         CurrPage.GetRecord(Line);
         exit('id=' + Format(Line.Id) + ' name=' + Line.Name);
@@ -81,7 +68,7 @@ page 71481 "LT NeverRan Part"
 page 71482 "LT NeverRan Host"
 {
     PageType = Card;
-    SourceTable = "LT NeverRan Line";
+    SourceTable = "LT ListRows ActionEdit Row";
     ApplicationArea = All;
     UsageCategory = None;
 

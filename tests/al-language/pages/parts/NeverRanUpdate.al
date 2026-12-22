@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-part-control
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); LT NeverRan Host (71482), LT NeverRan Part (71481), LT NeverRan Line (71480) from NeverRanFixtures.al
+// Fixtures used: Probe Observer (codeunit 69160); LT NeverRan Host (71482), LT NeverRan Part (71481), LT ListRows ActionEdit Row (71480) from NeverRanFixtures.al
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: CurrPage.Update(false) and Update(true) inside a part procedure called through CurrPage.Lines.Page of a Page variable that never ran; ok or the error text and code.
 // BC versions: 29 (27 and 28 by CI)

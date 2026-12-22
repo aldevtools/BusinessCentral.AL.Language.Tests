@@ -1,45 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-this-keyword
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), LT PnC Log (71071)
+// Fixtures used: Probe Observer (69160), LT PnC Log (71071); SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed row: `this` "BindSubscription(this) and any this passed by reference ... a manual-subscriber codeunit that binds itself with BindSubscription(this), then raises its event" (probe batch 4)
 // BC versions: 29 (27 and 28 by CI)
-
-codeunit 71145 "LT PnC Log 6"
-{
-    SingleInstance = true;
-
-    var
-        Items: List of [Text];
-
-    procedure Add(Value: Text)
-    begin
-        Items.Add(Value);
-    end;
-
-    procedure Reset()
-    begin
-        Clear(Items);
-    end;
-
-    procedure Joined(): Text
-    var
-        Result: Text;
-        Item: Text;
-    begin
-        foreach Item in Items do begin
-            if Result <> '' then
-                Result += '|';
-            Result += Item;
-        end;
-        exit(Result);
-    end;
-
-    procedure Count(): Integer
-    begin
-        exit(Items.Count());
-    end;
-}
 
 codeunit 71122 "LT PnC This Pub"
 {
@@ -59,7 +23,7 @@ codeunit 71125 "LT PnC This Sub"
     EventSubscriberInstance = Manual;
 
     var
-        Log: Codeunit "LT PnC Log 6";
+        Log: Codeunit "SH Trace";
         Hits: Integer;
 
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"LT PnC This Pub", 'OnThing', '', false, false)]
@@ -119,11 +83,12 @@ codeunit 71123 "LT PnC This Test"
     procedure BindSubscription_This()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT PnC Log 6";
+        Log: Codeunit "SH Trace";
         Pub: Codeunit "LT PnC This Pub";
         Sub: Codeunit "LT PnC This Sub";
     begin
         Log.Reset();
+        Log.SetSeparator('|', true);
         Pub.Raise();
         Observer.Observe('beforeBind', Format(Sub.GetHits()));
         Sub.BindSelf();
