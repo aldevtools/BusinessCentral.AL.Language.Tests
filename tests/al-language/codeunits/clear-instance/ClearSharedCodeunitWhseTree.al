@@ -18,14 +18,6 @@
 // SingleInstance (P3, P4) keeps all its state, FieldRef and KeyRef included. Writes made directly on S1 and S2 before or after the
 // ClearAll are seen through the owner. ClearAll inside the register does the same as in the owner. ClearAll inside P1 resets P1
 // and P2 only: the register keeps its state and S2 and S4 keep theirs.
-enum 86740 "CWT Kind"
-{
-    Extensible = false;
-
-    value(0; A) { }
-    value(1; B) { }
-}
-
 codeunit 86741 "CWT S4"
 {
     SingleInstance = true;
@@ -42,7 +34,7 @@ codeunit 86741 "CWT S4"
         D: Date;
         Dt: DateTime;
         Op: Option A,B,C;
-        En: Enum "CWT Kind";
+        En: Enum "CKK Color";
         L: List of [Integer];
         Dict: Dictionary of [Integer, Text];
         Tb: TextBuilder;
@@ -163,7 +155,7 @@ codeunit 86742 "CWT P4"
         D: Date;
         Dt: DateTime;
         Op: Option A,B,C;
-        En: Enum "CWT Kind";
+        En: Enum "CKK Color";
         L: List of [Integer];
         Dict: Dictionary of [Integer, Text];
         Tb: TextBuilder;
@@ -286,7 +278,7 @@ codeunit 86743 "CWT S3"
         D: Date;
         Dt: DateTime;
         Op: Option A,B,C;
-        En: Enum "CWT Kind";
+        En: Enum "CKK Color";
         L: List of [Integer];
         Dict: Dictionary of [Integer, Text];
         Tb: TextBuilder;
@@ -407,7 +399,7 @@ codeunit 86744 "CWT P3"
         D: Date;
         Dt: DateTime;
         Op: Option A,B,C;
-        En: Enum "CWT Kind";
+        En: Enum "CKK Color";
         L: List of [Integer];
         Dict: Dictionary of [Integer, Text];
         Tb: TextBuilder;
@@ -533,7 +525,7 @@ codeunit 86745 "CWT S2"
         D: Date;
         Dt: DateTime;
         Op: Option A,B,C;
-        En: Enum "CWT Kind";
+        En: Enum "CKK Color";
         L: List of [Integer];
         Dict: Dictionary of [Integer, Text];
         Tb: TextBuilder;
@@ -657,7 +649,7 @@ codeunit 86746 "CWT P2"
         D: Date;
         Dt: DateTime;
         Op: Option A,B,C;
-        En: Enum "CWT Kind";
+        En: Enum "CKK Color";
         L: List of [Integer];
         Dict: Dictionary of [Integer, Text];
         Tb: TextBuilder;
@@ -778,7 +770,7 @@ codeunit 86747 "CWT P1"
         D: Date;
         Dt: DateTime;
         Op: Option A,B,C;
-        En: Enum "CWT Kind";
+        En: Enum "CKK Color";
         L: List of [Integer];
         Dict: Dictionary of [Integer, Text];
         Tb: TextBuilder;
@@ -907,7 +899,7 @@ codeunit 86748 "CWT S1"
         D: Date;
         Dt: DateTime;
         Op: Option A,B,C;
-        En: Enum "CWT Kind";
+        En: Enum "CKK Color";
         L: List of [Integer];
         Dict: Dictionary of [Integer, Text];
         Tb: TextBuilder;
@@ -1040,7 +1032,7 @@ codeunit 86749 "CWT Reg"
         D: Date;
         Dt: DateTime;
         Op: Option A,B,C;
-        En: Enum "CWT Kind";
+        En: Enum "CKK Color";
         L: List of [Integer];
         Dict: Dictionary of [Integer, Text];
         Tb: TextBuilder;
