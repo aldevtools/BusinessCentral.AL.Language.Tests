@@ -15,6 +15,7 @@
 //   S/10000           inserts the row with Grp S, Line No. 10000 and Body 'S/10000', as the statement Insert(). S rows are the source
 //                     rows, T/10000 is the target row. All these steps use one record variable
 //   S/10000?          the same with the result of the Insert used
+//   S/10000!          the same as Insert(true)
 //   side              inserts a row of another table
 //   getside, modside  gets that row; gets it and modifies it
 //   mod:X, del:X      another variable gets row X and modifies it (Body 'mod X') or deletes it
@@ -23,14 +24,20 @@
 //   findall           FindSet() and Next() to the end of the table by another variable
 //   locktable         LockTable() by another variable, a new one at each step
 //   locksource        LockTable() by the variable that reads the source row; lockbuffer: by the variable that is inserted and modified
-//   commit            Commit()
+//   commit            Commit(); deleteall: DeleteAll() of the table by another variable
+//   run               `if Codeunit.Run` of a codeunit that inserts S/10000, T/10000 and T/20000; the Commit at its end ends their transaction
 //   findset, get      reads S/10000 into Row (SetRange on Grp and FindSet, or Get), then NewRow := Row and NewRow.Grp := 'T'
+//   getown            reads S/10000 into NewRow itself by Get, then NewRow.Grp := 'T'; no transfer follows
+//   findfirst         as findset, with FindFirst; findset(true): with FindSet(true)
+//   findnext          reads S/10000 into Row as the second row of Find('-') and Next, after a row with Grp R; then as findset
+//   loadfields        Row.SetLoadFields(Body), before the read; updlock: Row.ReadIsolation := IsolationLevel::UpdLock, before the read
 //   fresh             clears NewRow and sets Grp 'T', Line No. 10000 and Body 'fresh': a buffer that was never read. It takes the place of
 //                     findset and transfer
 //   insert(true)      NewRow.Insert(true), its result used; insert(false) is Insert(false)
 //   find              NewRow.Find()
-//   transfer          NewRow.TransferFields(Row, false)
-//   modify(true)      NewRow.Modify(true); modify(false) is Modify(false)
+//   transfer          NewRow.TransferFields(Row, false); assign: NewRow.Body := Row.Body
+//   modify(true)      NewRow.Modify(true); modify(false) is Modify(false); modify? is Modify(true) with its result used, and the error
+//                     'Modify returned false.' when it returns false
 //
 // Readings of a cell:
 //   insert            'failed' or 'done'
@@ -44,9 +51,10 @@
 //   asserterror, before its rollback, so they show what the Modify wrote. When it raises, the rollback takes all rows that were not
 //   committed, and they are read after it: 'no row' and 0 rows, and in the cells with a Commit the committed rows.
 // The two versions are not read before that Modify, because a read of the target row could change the answer. After the rollback the
-//   same steps run a second time, up to the transfer, and the versions are read in place of the Modify.
+//   same steps run a second time, up to the transfer, and the versions are read in place of the Modify. A cell with loadfields has
+//   no such run.
 // One test: each test codeunit has one test, so each cell starts in a transaction of its own under every test isolation. No cell
-//   writes before its first step. Every test empties its tables after each of the two runs (the cells with a Commit with one more
+//   writes before its first step. Every test empties its tables after each of the two runs (the cells with a Commit or run with one more
 //   Commit) and before it compares, so a test that passes leaves no row. A step that raises outside the asserterror can leave
 //   committed rows in a cell with a Commit. The codeunit isolation of the test runner rolls them back. Without it the next cell fails
 //   at its own Inserts and does not give a wrong reading.
@@ -157,12 +165,13 @@
 //   written), P7 (the target was modified since: raised, long) and S8 (the target was deleted and inserted again, alone in its batch:
 //   written).
 //
-// Not measured: a Rename, ModifyAll, DeleteAll or Truncate between the inserts; more than seven rows; rows inserted through a RecordRef
-//   or with Insert(true); for a target sent with a later row: a lock by ReadIsolation or FindSet(true), a LockTable through a
-//   RecordRef, a LockTable of another table; the copy by Record.Copy, a by-value parameter or RecordRef.GetTable; a
-//   version from the buffer's own Insert, Modify or Rename; the key kept instead of moved; a second failed Insert; a Modify whose
-//   result is used; tables with triggers, subscribers, Blob or AutoIncrement fields or more keys; rows of another company; a target row
-//   that was committed before the test; temporary tables.
+// Not measured in this file (FailedInsertTargetNotLastLock.al and FailedInsertTargetNotLastShapes.al have some of it): a Rename,
+//   ModifyAll, DeleteAll or Truncate between the inserts; more than seven rows; rows inserted through a RecordRef or with Insert(true);
+//   for a target sent with a later row: a lock by ReadIsolation or FindSet(true), a LockTable through a RecordRef, a
+//   LockTable of another table; the copy by Record.Copy, a by-value parameter or RecordRef.GetTable; a version from the buffer's own
+//   Insert, Modify or Rename; the key kept instead of moved; a second failed Insert; a Modify whose result is used; tables with triggers,
+//   subscribers, Blob or AutoIncrement fields or more keys; rows of another company; a target row that was committed before the test;
+//   temporary tables.
 // BC versions: 27, 28, 29 by CI
 
 table 85724 "REC FailIns Row"
@@ -240,10 +249,13 @@ codeunit 85726 "REC FailIns Cells"
         end;
         Observer.Observe('stored', Stored);
         Observer.Observe('rows', Rows);
-        EmptyTables(Steps.Contains('commit'));
+        EmptyTables(Steps.Contains('commit') or Steps.Contains('run'));
 
+        // A read of SystemRowVersion from a buffer that did not load it reads the row again, which raises for a moved key.
+        if Steps.Contains('loadfields') then
+            exit;
         ObserveVersions(Observer, Steps);
-        EmptyTables(Steps.Contains('commit'));
+        EmptyTables(Steps.Contains('commit') or Steps.Contains('run'));
     end;
 
     // The second run of the steps, with new variables: the versions at the point where the first run called Modify.
@@ -300,12 +312,19 @@ codeunit 85726 "REC FailIns Cells"
                     end;
                 Step = 'commit':
                     Commit();
-                Step in ['isempty', 'count', 'findall', 'locktable']:
+                Step = 'run':
+                    if not Codeunit.Run(Codeunit::"REC FailIns Run") then
+                        Error('The codeunit of step run failed: %1', GetLastErrorText());
+                Step in ['isempty', 'count', 'findall', 'locktable', 'deleteall']:
                     RunTableStep(Step);
                 Step = 'locksource':
                     Row.LockTable();
                 Step = 'lockbuffer':
                     NewRow.LockTable();
+                Step = 'loadfields':
+                    Row.SetLoadFields(Body);
+                Step = 'updlock':
+                    Row.ReadIsolation := IsolationLevel::UpdLock;
                 Step = 'findset':
                     begin
                         Row.SetRange(Grp, 'S');
@@ -313,10 +332,37 @@ codeunit 85726 "REC FailIns Cells"
                         NewRow := Row;
                         NewRow.Grp := 'T';
                     end;
+                Step = 'findset(true)':
+                    begin
+                        Row.SetRange(Grp, 'S');
+                        Row.FindSet(true);
+                        NewRow := Row;
+                        NewRow.Grp := 'T';
+                    end;
+                Step = 'findfirst':
+                    begin
+                        Row.SetRange(Grp, 'S');
+                        Row.FindFirst();
+                        NewRow := Row;
+                        NewRow.Grp := 'T';
+                    end;
+                Step = 'findnext':
+                    begin
+                        Row.SetFilter(Grp, 'R|S');
+                        Row.Find('-');
+                        Row.Next();
+                        NewRow := Row;
+                        NewRow.Grp := 'T';
+                    end;
                 Step = 'get':
                     begin
                         Row.Get('S', 10000);
                         NewRow := Row;
+                        NewRow.Grp := 'T';
+                    end;
+                Step = 'getown':
+                    begin
+                        NewRow.Get('S', 10000);
                         NewRow.Grp := 'T';
                     end;
                 Step = 'fresh':
@@ -339,6 +385,8 @@ codeunit 85726 "REC FailIns Cells"
                     NewRow.Find();
                 Step = 'transfer':
                     NewRow.TransferFields(Row, false);
+                Step = 'assign':
+                    NewRow.Body := Row.Body;
                 Step.StartsWith('mod:'), Step.StartsWith('del:'), Step.StartsWith('get:'):
                     RunOtherVariable(CopyStr(Step, 1, 3), CopyStr(Step, 5));
                 Step.EndsWith('?'):
@@ -346,6 +394,11 @@ codeunit 85726 "REC FailIns Cells"
                         SetRow(Inserted, CopyStr(Step, 1, StrLen(Step) - 1));
                         if not Inserted.Insert() then
                             Error('The row of step %1 exists.', Step);
+                    end;
+                Step.EndsWith('!'):
+                    begin
+                        SetRow(Inserted, CopyStr(Step, 1, StrLen(Step) - 1));
+                        Inserted.Insert(true);
                     end;
                 else begin
                     SetRow(Inserted, Step);
@@ -361,6 +414,9 @@ codeunit 85726 "REC FailIns Cells"
                 NewRow.Modify(true);
             'modify(false)':
                 NewRow.Modify(false);
+            'modify?':
+                if not NewRow.Modify(true) then
+                    Error('Modify returned false.');
             else
                 Error('The last step of a cell is a Modify, not %1.', ModifyStep);
         end;
@@ -402,6 +458,8 @@ codeunit 85726 "REC FailIns Cells"
                 end;
             'locktable':
                 Other.LockTable();
+            'deleteall':
+                Other.DeleteAll();
         end;
     end;
 
