@@ -16,10 +16,10 @@
 //   X1 to X4: an export whose root element is a temporary table element with MinOccurs = Zero and MaxOccurs = Once, and OnPostXmlPort
 //     copying the record: X1 two rows, C := Rec, a new key, Insert; X2 two rows, a new key on Rec itself, Insert; X3 and X4 the same
 //     with one row. The shape of the root element follows XpRootTableOnceZeroRows.al.
-// PREDICTED, not measured yet. No content travels from a variable that never loaded it, so a Modify leaves the stored Blob as it was, as the
-//   SharedTable cells of BlobReadByPlatform.al measured for a Modify under the same key; the Note is the writer's. For P6 (another row's key)
-//   nothing speaks: predicted the same. In X1 to X4 the inserted record holds no content; the record OnPostXmlPort sees is the second
-//   row with two rows and the first with one.
+// MEASURED by a CI run of an earlier head, before the tests were named by their outcome, the same on BC 27.5, 28.5 and 29.0: all 16 cells as
+//   written here. No content travels from a variable that never loaded it, so a Modify leaves the stored Blob as it was, under its own key
+//   and under another row's (P6); the Note is the writer's. In X1 to X4 the inserted record holds no content; the record OnPostXmlPort sees
+//   is the second row with two rows and the first with one.
 // BC versions: 27, 28, 29 by CI
 
 // local object: the temporary rows.
@@ -172,7 +172,7 @@ codeunit 73791 "LT PCM Tests"
     TestPermissions = Disabled;
 
     [Test]
-    procedure Other_Assign_NeverRead()
+    procedure Other_Assign_NeverRead_KeepsOwnContent()
     // CLAIM: (C1) C := A after A.Get, C.Modify, C never read: C's row keeps its own content and takes A's Note.
     var
         Observer: Codeunit "Probe Observer";
@@ -180,6 +180,7 @@ codeunit 73791 "LT PCM Tests"
         A: Record "LT PCM Row" temporary;
         C: Record "LT PCM Row" temporary;
     begin
+        Initialize();
         Probe.Seed(A, 'T1', 'a', 'hello-1');
         Probe.Seed(C, 'T1', 'c', 'own');
         A.Get('T1');
@@ -191,7 +192,7 @@ codeunit 73791 "LT PCM Tests"
     end;
 
     [Test]
-    procedure Other_Assign_AfterGet()
+    procedure Other_Assign_AfterGet_KeepsOwnContent()
     // CLAIM: (C2) As C1 after C.Get: the same.
     var
         Observer: Codeunit "Probe Observer";
@@ -199,6 +200,7 @@ codeunit 73791 "LT PCM Tests"
         A: Record "LT PCM Row" temporary;
         C: Record "LT PCM Row" temporary;
     begin
+        Initialize();
         Probe.Seed(A, 'T1', 'a', 'hello-1');
         Probe.Seed(C, 'T1', 'c', 'own');
         C.Get('T1');
@@ -211,7 +213,7 @@ codeunit 73791 "LT PCM Tests"
     end;
 
     [Test]
-    procedure Other_Copy_NeverRead()
+    procedure Other_Copy_NeverRead_KeepsOwnContent()
     // CLAIM: (C3) C.Copy(A) without sharing after A.Get, C.Modify: C's row keeps its own content.
     var
         Observer: Codeunit "Probe Observer";
@@ -219,6 +221,7 @@ codeunit 73791 "LT PCM Tests"
         A: Record "LT PCM Row" temporary;
         C: Record "LT PCM Row" temporary;
     begin
+        Initialize();
         Probe.Seed(A, 'T1', 'a', 'hello-1');
         Probe.Seed(C, 'T1', 'c', 'own');
         A.Get('T1');
@@ -230,7 +233,7 @@ codeunit 73791 "LT PCM Tests"
     end;
 
     [Test]
-    procedure Other_Copy_AfterGet()
+    procedure Other_Copy_AfterGet_KeepsOwnContent()
     // CLAIM: (C4) As C3 after C.Get: the same.
     var
         Observer: Codeunit "Probe Observer";
@@ -238,6 +241,7 @@ codeunit 73791 "LT PCM Tests"
         A: Record "LT PCM Row" temporary;
         C: Record "LT PCM Row" temporary;
     begin
+        Initialize();
         Probe.Seed(A, 'T1', 'a', 'hello-1');
         Probe.Seed(C, 'T1', 'c', 'own');
         C.Get('T1');
@@ -250,7 +254,7 @@ codeunit 73791 "LT PCM Tests"
     end;
 
     [Test]
-    procedure Shared_Assign_NeverRead()
+    procedure Shared_Assign_NeverRead_KeepsNewerContent()
     // CLAIM: (C5) On a shared table, the row changed after A.Get: C := A and C.Modify leave the newer content and write A's Note.
     var
         Observer: Codeunit "Probe Observer";
@@ -258,6 +262,7 @@ codeunit 73791 "LT PCM Tests"
         A: Record "LT PCM Row" temporary;
         C: Record "LT PCM Row" temporary;
     begin
+        Initialize();
         Probe.Seed(A, 'T1', 'a', 'hello-1');
         C.Copy(A, true);
         A.Get('T1');
@@ -270,7 +275,7 @@ codeunit 73791 "LT PCM Tests"
     end;
 
     [Test]
-    procedure Shared_Assign_AfterGet()
+    procedure Shared_Assign_AfterGet_KeepsNewerContent()
     // CLAIM: (C6) As C5 with C.Get before the change: the same.
     var
         Observer: Codeunit "Probe Observer";
@@ -278,6 +283,7 @@ codeunit 73791 "LT PCM Tests"
         A: Record "LT PCM Row" temporary;
         C: Record "LT PCM Row" temporary;
     begin
+        Initialize();
         Probe.Seed(A, 'T1', 'a', 'hello-1');
         C.Copy(A, true);
         C.Get('T1');
@@ -291,13 +297,14 @@ codeunit 73791 "LT PCM Tests"
     end;
 
     [Test]
-    procedure Stale_FilterAfterGet()
+    procedure Stale_FilterAfterGet_KeepsNewerContent()
     // CLAIM: (P1) A stale Modify after a SetRange set behind the Get leaves the newer content.
     var
         Observer: Codeunit "Probe Observer";
         Probe: Codeunit "LT PCM Probe";
         A: Record "LT PCM Row" temporary;
     begin
+        Initialize();
         Probe.Seed(A, 'T1', '', 'hello-1');
         A.Get('T1');
         Probe.Change(A, 'T1', 'w', 'changed');
@@ -310,13 +317,14 @@ codeunit 73791 "LT PCM Tests"
     end;
 
     [Test]
-    procedure Stale_RowOutsideFilter()
+    procedure Stale_RowOutsideFilter_KeepsNewerContent()
     // CLAIM: (P2) A stale Modify of a row that A.Get read outside A's filter leaves the newer content.
     var
         Observer: Codeunit "Probe Observer";
         Probe: Codeunit "LT PCM Probe";
         A: Record "LT PCM Row" temporary;
     begin
+        Initialize();
         Probe.Seed(A, 'T1', '', 'hello-1');
         A.SetRange(Note, 'x');
         A.Get('T1');
@@ -329,13 +337,14 @@ codeunit 73791 "LT PCM Tests"
     end;
 
     [Test]
-    procedure Stale_Reset()
+    procedure Stale_Reset_KeepsNewerContent()
     // CLAIM: (P3) A stale Modify after A.Reset leaves the newer content.
     var
         Observer: Codeunit "Probe Observer";
         Probe: Codeunit "LT PCM Probe";
         A: Record "LT PCM Row" temporary;
     begin
+        Initialize();
         Probe.Seed(A, 'T1', '', 'hello-1');
         A.Get('T1');
         Probe.Change(A, 'T1', 'w', 'changed');
@@ -348,13 +357,14 @@ codeunit 73791 "LT PCM Tests"
     end;
 
     [Test]
-    procedure Stale_SetView()
+    procedure Stale_SetView_KeepsNewerContent()
     // CLAIM: (P4) A stale Modify after A.SetView of another view leaves the newer content.
     var
         Observer: Codeunit "Probe Observer";
         Probe: Codeunit "LT PCM Probe";
         A: Record "LT PCM Row" temporary;
     begin
+        Initialize();
         Probe.Seed(A, 'T1', '', 'hello-1');
         A.Get('T1');
         Probe.Change(A, 'T1', 'w', 'changed');
@@ -367,13 +377,14 @@ codeunit 73791 "LT PCM Tests"
     end;
 
     [Test]
-    procedure Stale_KeyChangedAndBack()
+    procedure Stale_KeyChangedAndBack_KeepsNewerContent()
     // CLAIM: (P5) A stale Modify after the key was changed and set back leaves the newer content.
     var
         Observer: Codeunit "Probe Observer";
         Probe: Codeunit "LT PCM Probe";
         A: Record "LT PCM Row" temporary;
     begin
+        Initialize();
         Probe.Seed(A, 'T1', '', 'hello-1');
         A.Get('T1');
         Probe.Change(A, 'T1', 'w', 'changed');
@@ -387,13 +398,14 @@ codeunit 73791 "LT PCM Tests"
     end;
 
     [Test]
-    procedure Stale_OtherRowsKey()
+    procedure Stale_OtherRowsKey_KeepsTargetContent()
     // CLAIM: (P6) A.Get of T1, the key set to T2, Modify: T2 keeps its content and takes the Note; T1 is as before.
     var
         Observer: Codeunit "Probe Observer";
         Probe: Codeunit "LT PCM Probe";
         A: Record "LT PCM Row" temporary;
     begin
+        Initialize();
         Probe.Seed(A, 'T1', '', 'hello-1');
         Probe.Seed(A, 'T2', '', 'hello-2');
         A.Get('T1');
@@ -408,7 +420,7 @@ codeunit 73791 "LT PCM Tests"
     end;
 
     [Test]
-    procedure XmlPortRoot_TwoRows_Copy()
+    procedure XmlPortRoot_TwoRows_Copy_NoContent()
     // CLAIM: (X1) OnPostXmlPort of an export with a temporary root element over 2 row(s): C := Rec with a new key and Insert; the inserted
     //   record holds no content.
     var
@@ -420,6 +432,7 @@ codeunit 73791 "LT PCM Tests"
         ReadKey: Text;
         Content: Text;
     begin
+        Initialize();
         Sink.Body.CreateOutStream(OutS);
         Export.Setup(2, 'copy');
         Export.SetDestination(OutS);
@@ -433,7 +446,7 @@ codeunit 73791 "LT PCM Tests"
     end;
 
     [Test]
-    procedure XmlPortRoot_TwoRows_Rekey()
+    procedure XmlPortRoot_TwoRows_Rekey_NoContent()
     // CLAIM: (X2) OnPostXmlPort of an export with a temporary root element over 2 row(s): a new key on Rec and Insert; the inserted record
     //   holds no content.
     var
@@ -445,6 +458,7 @@ codeunit 73791 "LT PCM Tests"
         ReadKey: Text;
         Content: Text;
     begin
+        Initialize();
         Sink.Body.CreateOutStream(OutS);
         Export.Setup(2, 'rekey');
         Export.SetDestination(OutS);
@@ -458,7 +472,7 @@ codeunit 73791 "LT PCM Tests"
     end;
 
     [Test]
-    procedure XmlPortRoot_OneRows_Copy()
+    procedure XmlPortRoot_OneRows_Copy_NoContent()
     // CLAIM: (X3) OnPostXmlPort of an export with a temporary root element over 1 row(s): C := Rec with a new key and Insert; the inserted
     //   record holds no content.
     var
@@ -470,6 +484,7 @@ codeunit 73791 "LT PCM Tests"
         ReadKey: Text;
         Content: Text;
     begin
+        Initialize();
         Sink.Body.CreateOutStream(OutS);
         Export.Setup(1, 'copy');
         Export.SetDestination(OutS);
@@ -483,7 +498,7 @@ codeunit 73791 "LT PCM Tests"
     end;
 
     [Test]
-    procedure XmlPortRoot_OneRows_Rekey()
+    procedure XmlPortRoot_OneRows_Rekey_NoContent()
     // CLAIM: (X4) OnPostXmlPort of an export with a temporary root element over 1 row(s): a new key on Rec and Insert; the inserted record
     //   holds no content.
     var
@@ -495,6 +510,7 @@ codeunit 73791 "LT PCM Tests"
         ReadKey: Text;
         Content: Text;
     begin
+        Initialize();
         Sink.Body.CreateOutStream(OutS);
         Export.Setup(1, 'rekey');
         Export.SetDestination(OutS);
@@ -505,5 +521,11 @@ codeunit 73791 "LT PCM Tests"
         Observer.Expect('read', 'T1');
         Observer.Expect('copy', 'hasValue=No text=[]');
         Observer.Verify();
+    end;
+
+    // Every test starts here: no last error. The rows are temporary, so nothing else is left over from an earlier test.
+    local procedure Initialize()
+    begin
+        ClearLastError();
     end;
 }
