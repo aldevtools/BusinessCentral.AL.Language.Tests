@@ -5,7 +5,7 @@
 //   error, and when the trapped error is of another kind, under a test runner codeunit with TestIsolation = Function ("Isol Probe Runner Function",
 //   61300).
 // Fixtures used: the helpers "LT SQPR ..." of SqCodeunitRunFunction.al and "LT SQTE Errors" of SqTrappedErrorFunction.al; the helpers below
-//   (table 55778, codeunits 55794, 55795 and 55869, page 55781).
+//   (table 55778, codeunits 55794, 55795 and 62970, page 55781).
 // Probe (AL Runner issue 10628). The route, the form of a cell and the names of the values are those of SqCodeunitRunFunction.al. A trapped Error is an
 //   asserterror around a literal Error, where the cell says nothing else.
 // The last letter: C = company-specific, the overloads without CompanySpecific; F = CompanySpecific = false.
@@ -44,16 +44,17 @@
 //   System.NotSupportedException (the same on 27.5, 28.5 and 29.0), so the B test of each is named ..._FailsOnPurpose. The cells measure a test
 //   that fails at OpenView: the page does not open. What follows a page that did open is not measured here. The draws around the failing test
 //   are asserted as before.
-//   PREDICTED, not measured yet: Reader_TestPageDidNotOpen, the last test of each of the three, reads what the test runner recorded for test B.
+//   Reader_TestPageDidNotOpen, the last test of each of the three, reads what the test runner recorded for test B (measured by an earlier CI
+//   run in a web-service session; a session with a client is not measured).
 // E3 C: its A test does the Insert of the row's key again and then reads the table in one local procedure, under one asserterror, and notes
-//   'inserted' between the two. PREDICTED, not measured yet, in this form: the log holds 'inserted' (a variable of the test codeunit, which the
-//   rollback of the asserterror does not undo), and the trapped code is DB:RecordExists. Measured by an earlier CI run: that Insert returns
-//   without an error (the table has no OnInsert, no BLOB and no AutoIncrement, and the return value is not used), and the next read of the
-//   table raises DB:RecordExists; an asserterror around Row.Insert() alone trapped nothing: the asserterror itself failed with 'an error was
-//   expected inside an ASSERTERROR statement'.
+//   'inserted' between the two. Measured by an earlier CI run: that Insert returns without an error (the table has no OnInsert, no BLOB and no
+//   AutoIncrement, and the return value is not used), the log holds 'inserted' (a variable of the test codeunit, which the rollback of the
+//   asserterror does not undo), and the next read of the table raises DB:RecordExists. An asserterror around Row.Insert() alone trapped
+//   nothing: the asserterror itself failed with 'an error was expected inside an ASSERTERROR statement'.
 // Not measured: a report or an XMLport in between; a run that fails inside a run; another isolation than Function.
-// Object ids: table 55778, page 55781, codeunits 55794-55805 and 55856-55869 (the free ids of the app's ranges): the helpers first, then the
-//   cells in the order of the RunTests calls.
+// Object ids: table 55778, page 55781, codeunits 55794-55799 and 62951-62970: the helpers first, then the cells in the order of the RunTests
+//   calls, then the helper that reads the test runner's line. The nightly runs the range 55800..55899 under three runners for SqPlainRow.al, so
+//   no codeunit of this file is in it.
 // BC versions: 27.5, 28.5 and 29.0 by CI
 
 // A table whose OnInsert trigger fails (cell E1).
@@ -134,7 +135,7 @@ page 55781 "LT SQBS Row Card"
 // What the test runner recorded for a test in table "Test Method Line" (Result and the first line of the error), as WsSessionTestPages.al of
 // the web-service probe reads it. "Test Runner - Mgt".PlatformAfterTestRun writes the line and commits, so a later test can read it. The
 // Windows nightly runs this app in a session with a client, where the TestPage opens: GuiAllowed() tells the two apart.
-codeunit 55869 "LT SQBS Runner Record"
+codeunit 62970 "LT SQBS Runner Record"
 {
     procedure CheckTestPageTest(CodeunitId: Integer; Method: Text)
     var
@@ -351,7 +352,7 @@ codeunit 55799 "LT SQBS M4 F"
 }
 
 // A: Range(3), Range(3), Next, a row, a trapped Error.
-codeunit 55800 "LT SQBS L1 C"
+codeunit 62951 "LT SQBS L1 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -400,7 +401,7 @@ codeunit 55800 "LT SQBS L1 C"
 }
 
 // A: Next, Range(3), a row, a trapped Error.
-codeunit 55801 "LT SQBS L2 F"
+codeunit 62952 "LT SQBS L2 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -448,7 +449,7 @@ codeunit 55801 "LT SQBS L2 F"
 }
 
 // A: Range(3), Next, Next, a row, a trapped Error.
-codeunit 55802 "LT SQBS L3 C"
+codeunit 62953 "LT SQBS L3 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -497,7 +498,7 @@ codeunit 55802 "LT SQBS L3 C"
 }
 
 // A: Range(2), Next, a row, a trapped Error.
-codeunit 55803 "LT SQBS L4 F"
+codeunit 62954 "LT SQBS L4 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -545,7 +546,7 @@ codeunit 55803 "LT SQBS L4 F"
 }
 
 // A: Range(3), Next, a row, a trapped Error in the OnInsert trigger of a table.
-codeunit 55804 "LT SQBS E1 C"
+codeunit 62955 "LT SQBS E1 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -597,7 +598,7 @@ codeunit 55804 "LT SQBS E1 C"
 }
 
 // A: Range(3), Next, a row, a trapped Error in an event subscriber.
-codeunit 55805 "LT SQBS E2 F"
+codeunit 62956 "LT SQBS E2 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -648,7 +649,7 @@ codeunit 55805 "LT SQBS E2 F"
 }
 
 // A: Range(3), Next, a row, a trapped Insert of a row whose key exists.
-codeunit 55856 "LT SQBS E3 C"
+codeunit 62957 "LT SQBS E3 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -711,7 +712,7 @@ codeunit 55856 "LT SQBS E3 C"
 }
 
 // A: Range(3), Next, a row, a trapped Evaluate that fails.
-codeunit 55857 "LT SQBS E4 F"
+codeunit 62958 "LT SQBS E4 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -761,7 +762,7 @@ codeunit 55857 "LT SQBS E4 F"
 }
 
 // A: Range(3), Next, a row, a trapped NumberSequence.Current of a sequence that does not exist.
-codeunit 55858 "LT SQBS E5 C"
+codeunit 62959 "LT SQBS E5 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -811,7 +812,7 @@ codeunit 55858 "LT SQBS E5 C"
 }
 
 // A: Range(3), Next. B: reads, then fails at a TestPage OpenView.
-codeunit 55859 "LT SQBS M2 C"
+codeunit 62960 "LT SQBS M2 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -870,7 +871,7 @@ codeunit 55859 "LT SQBS M2 C"
 }
 
 // A: Range(3), Next. B: reads, then fails at a TestPage OpenView.
-codeunit 55860 "LT SQBS M2 F"
+codeunit 62961 "LT SQBS M2 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -929,7 +930,7 @@ codeunit 55860 "LT SQBS M2 F"
 }
 
 // A: Range(3), Next, a row, a trapped Error. B: reads, then fails at a TestPage OpenView.
-codeunit 55861 "LT SQBS M5 C"
+codeunit 62962 "LT SQBS M5 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -991,7 +992,7 @@ codeunit 55861 "LT SQBS M5 C"
 }
 
 // A: Range(3), Next, a row, a trapped Error. B: only reads (the control of the cells with a trap).
-codeunit 55862 "LT SQBS M6 C"
+codeunit 62963 "LT SQBS M6 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1040,7 +1041,7 @@ codeunit 55862 "LT SQBS M6 C"
 }
 
 // A: Range(3), Next. B: reads, then a trapped Error.
-codeunit 55863 "LT SQBS M7 C"
+codeunit 62964 "LT SQBS M7 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1088,7 +1089,7 @@ codeunit 55863 "LT SQBS M7 C"
 }
 
 // A: Range(3), Next, a row, a trapped Error. B: reads, then a trapped Error.
-codeunit 55864 "LT SQBS M8 F"
+codeunit 62965 "LT SQBS M8 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1139,7 +1140,7 @@ codeunit 55864 "LT SQBS M8 F"
 }
 
 // A: Range(3), Next. B: reads, then a guarded Codeunit.Run that fails, its error caught.
-codeunit 55865 "LT SQBS M9 C"
+codeunit 62966 "LT SQBS M9 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1186,7 +1187,7 @@ codeunit 55865 "LT SQBS M9 C"
 }
 
 // A: Range(3), Next, a row, a trapped Error. B: reads, then a guarded Codeunit.Run that fails, its error caught.
-codeunit 55866 "LT SQBS M10 F"
+codeunit 62967 "LT SQBS M10 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1236,7 +1237,7 @@ codeunit 55866 "LT SQBS M10 F"
 }
 
 // A: Range(3), Next. B: reads, then a guarded Codeunit.Run that ends well.
-codeunit 55867 "LT SQBS M11 C"
+codeunit 62968 "LT SQBS M11 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1283,7 +1284,7 @@ codeunit 55867 "LT SQBS M11 C"
 }
 
 // A: Range(3), Next, a row, a trapped Error. B: reads, then a guarded Codeunit.Run that ends well.
-codeunit 55868 "LT SQBS M12 F"
+codeunit 62969 "LT SQBS M12 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
