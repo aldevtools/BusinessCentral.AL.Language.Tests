@@ -30,11 +30,10 @@
 //   another row (K4 to K6) it raises InconsistentRead all the same.
 //   M a field assigned before the call (SetLoadFields(Id)). N LoadFields of the Blob, and Delete and Rename with only the Blob left out.
 //   P a Blob that only one of the two rows holds; P5 and P6 with two Blob fields.
-// MEASURED in the same runs: every M, N and P cell but N1 to N6. An assigned field does not count as loaded for
+// MEASURED in the same runs: every M, N and P cell. An assigned field does not count as loaded for
 //   Delete() and Rename: they name it too, and raise even with every field assigned, as LoadFields of it does; a read shows the assigned value,
-//   also after a caught load error. LoadFields(Name, Data) names Name alone. N1 to N6 only observe (Observer.Finish()), now also before the
-//   call; in the earlier runs LoadFields(Data) alone raised nothing, also for a gone row. The error texts carry the table name
-//   "REC LateLoad Row"; the earlier runs read them with the table's former name.
+//   also after a caught load error. LoadFields(Name, Data) names Name alone. LoadFields(Data) alone raises nothing, also for a gone row; the
+//   Blob counts as loaded before the call already (AreFieldsLoaded), and the record holds no Blob text.
 //   Delete(), Rename and Modify with only the Blob left out, on another row, raise DB:RecordChanged; Delete() of a gone one returns false.
 // BC versions: 27, 28, 29 by CI
 
@@ -1704,72 +1703,129 @@ codeunit 64400 "REC LateLoad Calls Tests"
     end;
 
     [Test]
-    procedure LateLoad_N1_LoadData_OtherId_Observed()
-    // CLAIM: (N1) The statement LoadFields(Data), OtherId: what the call returns, and whether AreFieldsLoaded(Data) is true before and
-    //   after it.
+    procedure LateLoad_N1_LoadData_OtherId_AlreadyCountsAsLoaded()
+    // CLAIM: (N1) The statement LoadFields(Data), OtherId: returns without an error; AreFieldsLoaded(Data) is already true before the call
+    //   and stays true; the record holds no Blob text.
     var
         Observer: Codeunit "Probe Observer";
     begin
         OtherName := Lib.Initialize(Observer);
         RunBlob(Observer, 'LoadData', 'OtherId');
-        FinishObserved(Observer);
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('loaded before', 'Yes');
+        Observer.Expect('result', 'Yes');
+        Observer.Expect('code', '');
+        Observer.Expect('text', '');
+        Observer.Expect('own', 'own/10/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('loaded', 'Yes');
+        Observer.Expect('blob', '');
+        Finish(Observer);
     end;
 
     [Test]
-    procedure LateLoad_N4_LoadDataUsed_OtherId_Observed()
-    // CLAIM: (N4) Ok := LoadFields(Data), OtherId: what the call returns, and whether AreFieldsLoaded(Data) is true before and after it.
+    procedure LateLoad_N4_LoadDataUsed_OtherId_AlreadyCountsAsLoaded()
+    // CLAIM: (N4) Ok := LoadFields(Data), OtherId: returns without an error; AreFieldsLoaded(Data) is already true before the call and
+    //   stays true; the record holds no Blob text.
     var
         Observer: Codeunit "Probe Observer";
     begin
         OtherName := Lib.Initialize(Observer);
         RunBlob(Observer, 'LoadDataUsed', 'OtherId');
-        FinishObserved(Observer);
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('loaded before', 'Yes');
+        Observer.Expect('result', 'Yes');
+        Observer.Expect('code', '');
+        Observer.Expect('text', '');
+        Observer.Expect('own', 'own/10/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('loaded', 'Yes');
+        Observer.Expect('blob', '');
+        Finish(Observer);
     end;
 
     [Test]
-    procedure LateLoad_N2_LoadData_SameId_Observed()
-    // CLAIM: (N2) The statement LoadFields(Data), SameId: what the call returns, and whether AreFieldsLoaded(Data) is true before and after
-    //   it.
+    procedure LateLoad_N2_LoadData_SameId_AlreadyCountsAsLoaded()
+    // CLAIM: (N2) The statement LoadFields(Data), SameId: returns without an error; AreFieldsLoaded(Data) is already true before the call
+    //   and stays true; the record holds no Blob text.
     var
         Observer: Codeunit "Probe Observer";
     begin
         OtherName := Lib.Initialize(Observer);
         RunBlob(Observer, 'LoadData', 'SameId');
-        FinishObserved(Observer);
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('loaded before', 'Yes');
+        Observer.Expect('result', 'Yes');
+        Observer.Expect('code', '');
+        Observer.Expect('text', '');
+        Observer.Expect('own', 'own/10/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('loaded', 'Yes');
+        Observer.Expect('blob', '');
+        Finish(Observer);
     end;
 
     [Test]
-    procedure LateLoad_N5_LoadDataUsed_SameId_Observed()
-    // CLAIM: (N5) Ok := LoadFields(Data), SameId: what the call returns, and whether AreFieldsLoaded(Data) is true before and after it.
+    procedure LateLoad_N5_LoadDataUsed_SameId_AlreadyCountsAsLoaded()
+    // CLAIM: (N5) Ok := LoadFields(Data), SameId: returns without an error; AreFieldsLoaded(Data) is already true before the call and stays
+    //   true; the record holds no Blob text.
     var
         Observer: Codeunit "Probe Observer";
     begin
         OtherName := Lib.Initialize(Observer);
         RunBlob(Observer, 'LoadDataUsed', 'SameId');
-        FinishObserved(Observer);
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('loaded before', 'Yes');
+        Observer.Expect('result', 'Yes');
+        Observer.Expect('code', '');
+        Observer.Expect('text', '');
+        Observer.Expect('own', 'own/10/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('loaded', 'Yes');
+        Observer.Expect('blob', '');
+        Finish(Observer);
     end;
 
     [Test]
-    procedure LateLoad_N3_LoadData_Gone_Observed()
-    // CLAIM: (N3) The statement LoadFields(Data), Gone: what the call returns, and whether AreFieldsLoaded(Data) is true before and after
-    //   it.
+    procedure LateLoad_N3_LoadData_Gone_AlreadyCountsAsLoaded()
+    // CLAIM: (N3) The statement LoadFields(Data), Gone: returns without an error; AreFieldsLoaded(Data) is already true before the call and
+    //   stays true; the record holds no Blob text.
     var
         Observer: Codeunit "Probe Observer";
     begin
         OtherName := Lib.Initialize(Observer);
         RunBlob(Observer, 'LoadData', 'Gone');
-        FinishObserved(Observer);
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('loaded before', 'Yes');
+        Observer.Expect('result', 'Yes');
+        Observer.Expect('code', '');
+        Observer.Expect('text', '');
+        Observer.Expect('own', 'gone');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('loaded', 'Yes');
+        Observer.Expect('blob', '');
+        Finish(Observer);
     end;
 
     [Test]
-    procedure LateLoad_N6_LoadDataUsed_Gone_Observed()
-    // CLAIM: (N6) Ok := LoadFields(Data), Gone: what the call returns, and whether AreFieldsLoaded(Data) is true before and after it.
+    procedure LateLoad_N6_LoadDataUsed_Gone_AlreadyCountsAsLoaded()
+    // CLAIM: (N6) Ok := LoadFields(Data), Gone: returns without an error; AreFieldsLoaded(Data) is already true before the call and stays
+    //   true; the record holds no Blob text.
     var
         Observer: Codeunit "Probe Observer";
     begin
         OtherName := Lib.Initialize(Observer);
         RunBlob(Observer, 'LoadDataUsed', 'Gone');
-        FinishObserved(Observer);
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('loaded before', 'Yes');
+        Observer.Expect('result', 'Yes');
+        Observer.Expect('code', '');
+        Observer.Expect('text', '');
+        Observer.Expect('own', 'gone');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('loaded', 'Yes');
+        Observer.Expect('blob', '');
+        Finish(Observer);
     end;
 
     [Test]
@@ -2548,13 +2604,6 @@ codeunit 64400 "REC LateLoad Calls Tests"
     local procedure TryReadRowName(var Row: Record "REC LateLoad Row"; var Value: Text)
     begin
         Value := Row.Name;
-    end;
-
-    local procedure FinishObserved(var Observer: Codeunit "Probe Observer")
-    begin
-        Lib.CleanUp(OtherName);
-        Commit();
-        Observer.Finish();
     end;
 
     local procedure NotCurrentText(): Text
