@@ -326,6 +326,9 @@ jobs:
           $major = [int]($env:BC_VERSION -split '\.')[0]
           $symbols = @()
           foreach ($v in 27, 28, 29) { if ($v -le $major) { $symbols += "BC${v}PLUS" } }
+          # Only this Windows run defines LT_WINDOWS_HOST: a few BC 27/28 values (fr-FR group separator, Primary CodePage of the Windows Language rows)
+          # are asserted as the Windows containers give them, while the Linux CI legs assert what the bc-linux image gives (issues 250 and 254).
+          $symbols += 'LT_WINDOWS_HOST'
           # A sandbox tier asks the outbound HttpClient approval prompt; an onprem tier does not. The HTTP tests that send a real
           # request bind an Allow Once StrMenuHandler under this symbol (bc-linux #268). ci.yml defines it too once its bc-linux pin
           # is past the change that stopped the Linux image answering the prompt by itself.
