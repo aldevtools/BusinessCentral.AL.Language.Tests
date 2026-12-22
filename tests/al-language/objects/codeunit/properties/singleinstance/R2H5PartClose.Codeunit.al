@@ -212,6 +212,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Card_end_none');
     end;
 
+    // CLAIM: a Card host with close triggers and a CardPart, "Seed('none'); Host.OpenView();": BC gives open=T:open;T:end; | end=p.qc;p.sub.qclose;h.qc;h.sub.qclose;p.close;p.sub.close;h.close;h.sub.close; | name=one.
     [Test]
     procedure B_Card_end_none()
     begin
@@ -229,6 +230,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Card_end_p_qc');
     end;
 
+    // CLAIM: a Card host with close triggers and a CardPart, "Seed('p.qc'); Host.OpenView();": BC gives open=T:open;T:end; | end=p.qc; | name=one.
     [Test]
     procedure B_Card_end_p_qc()
     begin
@@ -246,6 +248,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Card_end_p_qc_false');
     end;
 
+    // CLAIM: a Card host with close triggers and a CardPart, "Seed('p.qc.false'); Host.OpenView();": BC gives open=T:open;T:end; | end=p.qc;p.sub.qclose; | name=one.
     [Test]
     procedure B_Card_end_p_qc_false()
     begin
@@ -263,6 +266,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Card_end_p_sub_qclose');
     end;
 
+    // CLAIM: a Card host with close triggers and a CardPart, "Seed('p.sub.qclose'); Host.OpenView();": BC gives open=T:open;T:end; | end=p.qc;p.sub.qclose; | name=one.
     [Test]
     procedure B_Card_end_p_sub_qclose()
     begin
@@ -280,6 +284,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Card_end_p_close');
     end;
 
+    // CLAIM: a Card host with close triggers and a CardPart, "Seed('p.close'); Host.OpenView();": BC gives open=T:open;T:end; | end=p.qc;p.sub.qclose;h.qc;h.sub.qclose;p.close;h.close;h.sub.close; | name=one.
     [Test]
     procedure B_Card_end_p_close()
     begin
@@ -297,6 +302,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Card_end_p_sub_close');
     end;
 
+    // CLAIM: a Card host with close triggers and a CardPart, "Seed('p.sub.close'); Host.OpenView();": BC gives open=T:open;T:end; | end=p.qc;p.sub.qclose;h.qc;h.sub.qclose;p.close;p.sub.close;h.close;h.sub.close; | name=one.
     [Test]
     procedure B_Card_end_p_sub_close()
     begin
@@ -314,6 +320,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Card_end_p_sub_false');
     end;
 
+    // CLAIM: a Card host with close triggers and a CardPart, "Seed('p.sub.false'); Host.OpenView();": BC gives open=T:open;T:end; | end=p.qc;p.sub.qclose; | name=one.
     [Test]
     procedure B_Card_end_p_sub_false()
     begin
@@ -332,6 +339,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Card_end_value');
     end;
 
+    // CLAIM: a Card host with close triggers and a CardPart, "Seed('value'); Host.OpenEdit(); Host.Sub.Name.SetValue('two');": BC gives open=T:open;T:end; | end=p.mod;p.qc;p.sub.qclose;h.qc;h.sub.qclose;p.close;p.sub.close;h.close;h.sub.close; | name=two.
     [Test]
     procedure B_Card_end_value()
     begin
@@ -350,6 +358,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Card_end_value_p_mod');
     end;
 
+    // CLAIM: a Card host with close triggers and a CardPart, "Seed('p.mod'); Host.OpenEdit(); Host.Sub.Name.SetValue('two');": BC gives open=T:open;T:end; | end=p.mod; | name=one.
     [Test]
     procedure B_Card_end_value_p_mod()
     begin
@@ -372,6 +381,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Card_tpclose_none');
     end;
 
+    // CLAIM: a Card host with close triggers and a CardPart, "Seed('none'); Host.OpenView(); if TryCloseCard(Host) then Log.Add('T:close.ok') else Log.Add('T:close.err=' + GetLastErrorText());": BC gives open=T:open;p.qc;p.sub.qclose;h.qc;h.sub.qclose;p.close;p.sub.close;h.close;h.sub.close;T:close.ok;T:end; | end= | name=one.
     [Test]
     procedure B_Card_tpclose_none()
     begin
@@ -394,6 +404,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Card_tpclose_p_qc');
     end;
 
+    // CLAIM: a Card host with close triggers and a CardPart, "Seed('p.qc'); Host.OpenView(); if TryCloseCard(Host) then Log.Add('T:close.ok') else Log.Add('T:close.err=' + GetLastErrorText());": BC gives open=T:open;p.qc;T:close.err=Unhandled UI: Message raise p.qc;T:end; | end= | name=one.
     [Test]
     procedure B_Card_tpclose_p_qc()
     begin
@@ -416,6 +427,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Card_tpclose_p_qc_false');
     end;
 
+    // CLAIM: a Card host with close triggers and a CardPart, "Seed('p.qc.false'); Host.OpenView(); if TryCloseCard(Host) then Log.Add('T:close.ok') else Log.Add('T:close.err=' + GetLastErrorText());": BC gives open=T:open;p.qc;p.sub.qclose;T:close.ok;T:end; | end= | name=one.
     [Test]
     procedure B_Card_tpclose_p_qc_false()
     begin
@@ -438,6 +450,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Card_tpclose_p_sub_qclose');
     end;
 
+    // CLAIM: a Card host with close triggers and a CardPart, "Seed('p.sub.qclose'); Host.OpenView(); if TryCloseCard(Host) then Log.Add('T:close.ok') else Log.Add('T:close.err=' + GetLastErrorText());": BC gives open=T:open;p.qc;p.sub.qclose;T:close.err=Unhandled UI: Message raise p.sub.qclose;T:end; | end= | name=one.
     [Test]
     procedure B_Card_tpclose_p_sub_qclose()
     begin
@@ -460,6 +473,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Card_tpclose_p_close');
     end;
 
+    // CLAIM: a Card host with close triggers and a CardPart, "Seed('p.close'); Host.OpenView(); if TryCloseCard(Host) then Log.Add('T:close.ok') else Log.Add('T:close.err=' + GetLastErrorText());": BC gives open=T:open;p.qc;p.sub.qclose;h.qc;h.sub.qclose;p.close;h.close;h.sub.close;T:close.err=One or more errors occurred while closing the page.\\raise p.close;T:end; | end= | name=one.
     [Test]
     procedure B_Card_tpclose_p_close()
     begin
@@ -482,6 +496,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Card_tpclose_p_sub_close');
     end;
 
+    // CLAIM: a Card host with close triggers and a CardPart, "Seed('p.sub.close'); Host.OpenView(); if TryCloseCard(Host) then Log.Add('T:close.ok') else Log.Add('T:close.err=' + GetLastErrorText());": BC gives open=T:open;p.qc;p.sub.qclose;h.qc;h.sub.qclose;p.close;p.sub.close;h.close;h.sub.close;T:close.err=One or more errors occurred while closing the page.\\raise p.sub.close;T:end; | end= | name=one.
     [Test]
     procedure B_Card_tpclose_p_sub_close()
     begin
@@ -504,6 +519,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Card_tpclose_p_sub_false');
     end;
 
+    // CLAIM: a Card host with close triggers and a CardPart, "Seed('p.sub.false'); Host.OpenView(); if TryCloseCard(Host) then Log.Add('T:close.ok') else Log.Add('T:close.err=' + GetLastErrorText());": BC gives open=T:open;p.qc;p.sub.qclose;T:close.ok;T:end; | end= | name=one.
     [Test]
     procedure B_Card_tpclose_p_sub_false()
     begin
@@ -527,6 +543,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Card_tpclose_value');
     end;
 
+    // CLAIM: a Card host with close triggers and a CardPart, "Seed('value'); Host.OpenEdit(); Host.Sub.Name.SetValue('two'); if TryCloseCard(Host) then Log.Add('T:close.ok') else Log.Add('T:close.err=' + GetLastErrorText());": BC gives open=T:open;p.mod;p.qc;p.sub.qclose;h.qc;h.sub.qclose;p.close;p.sub.close;h.close;h.sub.close;T:close.ok;T:end; | end= | name=two.
     [Test]
     procedure B_Card_tpclose_value()
     begin
@@ -550,6 +567,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Card_tpclose_value_p_mod');
     end;
 
+    // CLAIM: a Card host with close triggers and a CardPart, "Seed('p.mod'); Host.OpenEdit(); Host.Sub.Name.SetValue('two'); if TryCloseCard(Host) then Log.Add('T:close.ok') else Log.Add('T:close.err=' + GetLastErrorText());": BC gives open=T:open;p.mod;T:close.err=raise p.mod;T:end; | end= | name=one.
     [Test]
     procedure B_Card_tpclose_value_p_mod()
     begin
@@ -567,6 +585,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Doc_end_none');
     end;
 
+    // CLAIM: a Document host without close triggers and with a CardPart, "Seed('none'); Host.OpenView();": BC gives open=T:open;T:end; | end=p.qc;p.sub.qclose;p.close;p.sub.close;h.sub.close; | name=one.
     [Test]
     procedure B_Doc_end_none()
     begin
@@ -584,6 +603,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Doc_end_p_qc');
     end;
 
+    // CLAIM: a Document host without close triggers and with a CardPart, "Seed('p.qc'); Host.OpenView();": BC gives open=T:open;T:end; | end=p.qc; | name=one.
     [Test]
     procedure B_Doc_end_p_qc()
     begin
@@ -601,6 +621,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Doc_end_p_qc_false');
     end;
 
+    // CLAIM: a Document host without close triggers and with a CardPart, "Seed('p.qc.false'); Host.OpenView();": BC gives open=T:open;T:end; | end=p.qc;p.sub.qclose; | name=one.
     [Test]
     procedure B_Doc_end_p_qc_false()
     begin
@@ -618,6 +639,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Doc_end_p_sub_qclose');
     end;
 
+    // CLAIM: a Document host without close triggers and with a CardPart, "Seed('p.sub.qclose'); Host.OpenView();": BC gives open=T:open;T:end; | end=p.qc;p.sub.qclose; | name=one.
     [Test]
     procedure B_Doc_end_p_sub_qclose()
     begin
@@ -635,6 +657,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Doc_end_p_close');
     end;
 
+    // CLAIM: a Document host without close triggers and with a CardPart, "Seed('p.close'); Host.OpenView();": BC gives open=T:open;T:end; | end=p.qc;p.sub.qclose;p.close;h.sub.close; | name=one.
     [Test]
     procedure B_Doc_end_p_close()
     begin
@@ -652,6 +675,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Doc_end_p_sub_close');
     end;
 
+    // CLAIM: a Document host without close triggers and with a CardPart, "Seed('p.sub.close'); Host.OpenView();": BC gives open=T:open;T:end; | end=p.qc;p.sub.qclose;p.close;p.sub.close;h.sub.close; | name=one.
     [Test]
     procedure B_Doc_end_p_sub_close()
     begin
@@ -669,6 +693,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Doc_end_p_sub_false');
     end;
 
+    // CLAIM: a Document host without close triggers and with a CardPart, "Seed('p.sub.false'); Host.OpenView();": BC gives open=T:open;T:end; | end=p.qc;p.sub.qclose; | name=one.
     [Test]
     procedure B_Doc_end_p_sub_false()
     begin
@@ -687,6 +712,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Doc_end_value');
     end;
 
+    // CLAIM: a Document host without close triggers and with a CardPart, "Seed('value'); Host.OpenEdit(); Host.Sub.Name.SetValue('two');": BC gives open=T:open;T:end; | end=p.mod;p.qc;p.sub.qclose;p.close;p.sub.close;h.sub.close; | name=two.
     [Test]
     procedure B_Doc_end_value()
     begin
@@ -705,6 +731,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Doc_end_value_p_mod');
     end;
 
+    // CLAIM: a Document host without close triggers and with a CardPart, "Seed('p.mod'); Host.OpenEdit(); Host.Sub.Name.SetValue('two');": BC gives open=T:open;T:end; | end=p.mod; | name=one.
     [Test]
     procedure B_Doc_end_value_p_mod()
     begin
@@ -727,6 +754,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Doc_tpclose_none');
     end;
 
+    // CLAIM: a Document host without close triggers and with a CardPart, "Seed('none'); Host.OpenView(); if TryCloseDoc(Host) then Log.Add('T:close.ok') else Log.Add('T:close.err=' + GetLastErrorText());": BC gives open=T:open;p.qc;p.sub.qclose;p.close;p.sub.close;h.sub.close;T:close.ok;T:end; | end= | name=one.
     [Test]
     procedure B_Doc_tpclose_none()
     begin
@@ -749,6 +777,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Doc_tpclose_p_qc');
     end;
 
+    // CLAIM: a Document host without close triggers and with a CardPart, "Seed('p.qc'); Host.OpenView(); if TryCloseDoc(Host) then Log.Add('T:close.ok') else Log.Add('T:close.err=' + GetLastErrorText());": BC gives open=T:open;p.qc;T:close.err=Unhandled UI: Message raise p.qc;T:end; | end= | name=one.
     [Test]
     procedure B_Doc_tpclose_p_qc()
     begin
@@ -771,6 +800,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Doc_tpclose_p_qc_false');
     end;
 
+    // CLAIM: a Document host without close triggers and with a CardPart, "Seed('p.qc.false'); Host.OpenView(); if TryCloseDoc(Host) then Log.Add('T:close.ok') else Log.Add('T:close.err=' + GetLastErrorText());": BC gives open=T:open;p.qc;p.sub.qclose;T:close.ok;T:end; | end= | name=one.
     [Test]
     procedure B_Doc_tpclose_p_qc_false()
     begin
@@ -793,6 +823,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Doc_tpclose_p_sub_qclose');
     end;
 
+    // CLAIM: a Document host without close triggers and with a CardPart, "Seed('p.sub.qclose'); Host.OpenView(); if TryCloseDoc(Host) then Log.Add('T:close.ok') else Log.Add('T:close.err=' + GetLastErrorText());": BC gives open=T:open;p.qc;p.sub.qclose;T:close.err=Unhandled UI: Message raise p.sub.qclose;T:end; | end= | name=one.
     [Test]
     procedure B_Doc_tpclose_p_sub_qclose()
     begin
@@ -815,6 +846,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Doc_tpclose_p_close');
     end;
 
+    // CLAIM: a Document host without close triggers and with a CardPart, "Seed('p.close'); Host.OpenView(); if TryCloseDoc(Host) then Log.Add('T:close.ok') else Log.Add('T:close.err=' + GetLastErrorText());": BC gives open=T:open;p.qc;p.sub.qclose;p.close;h.sub.close;T:close.err=One or more errors occurred while closing the page.\\raise p.close;T:end; | end= | name=one.
     [Test]
     procedure B_Doc_tpclose_p_close()
     begin
@@ -837,6 +869,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Doc_tpclose_p_sub_close');
     end;
 
+    // CLAIM: a Document host without close triggers and with a CardPart, "Seed('p.sub.close'); Host.OpenView(); if TryCloseDoc(Host) then Log.Add('T:close.ok') else Log.Add('T:close.err=' + GetLastErrorText());": BC gives open=T:open;p.qc;p.sub.qclose;p.close;p.sub.close;h.sub.close;T:close.err=One or more errors occurred while closing the page.\\raise p.sub.close;T:end; | end= | name=one.
     [Test]
     procedure B_Doc_tpclose_p_sub_close()
     begin
@@ -859,6 +892,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Doc_tpclose_p_sub_false');
     end;
 
+    // CLAIM: a Document host without close triggers and with a CardPart, "Seed('p.sub.false'); Host.OpenView(); if TryCloseDoc(Host) then Log.Add('T:close.ok') else Log.Add('T:close.err=' + GetLastErrorText());": BC gives open=T:open;p.qc;p.sub.qclose;T:close.ok;T:end; | end= | name=one.
     [Test]
     procedure B_Doc_tpclose_p_sub_false()
     begin
@@ -882,6 +916,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Doc_tpclose_value');
     end;
 
+    // CLAIM: a Document host without close triggers and with a CardPart, "Seed('value'); Host.OpenEdit(); Host.Sub.Name.SetValue('two'); if TryCloseDoc(Host) then Log.Add('T:close.ok') else Log.Add('T:close.err=' + GetLastErrorText());": BC gives open=T:open;p.mod;p.qc;p.sub.qclose;p.close;p.sub.close;h.sub.close;T:close.ok;T:end; | end= | name=two.
     [Test]
     procedure B_Doc_tpclose_value()
     begin
@@ -905,6 +940,7 @@ codeunit 64081 "R2 H5 Parts"
         Log.Save('Doc_tpclose_value_p_mod');
     end;
 
+    // CLAIM: a Document host without close triggers and with a CardPart, "Seed('p.mod'); Host.OpenEdit(); Host.Sub.Name.SetValue('two'); if TryCloseDoc(Host) then Log.Add('T:close.ok') else Log.Add('T:close.err=' + GetLastErrorText());": BC gives open=T:open;p.mod;T:close.err=raise p.mod;T:end; | end= | name=one.
     [Test]
     procedure B_Doc_tpclose_value_p_mod()
     begin
