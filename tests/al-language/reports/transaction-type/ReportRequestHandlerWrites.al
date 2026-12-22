@@ -1,8 +1,9 @@
 // Probe: table writes in the [RequestPageHandler] of a report without a TransactionType that a test runs (AL Runner issue 11124)
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-creating-handler-methods
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own table 67764, report 67767, test codeunit 67764, codeunits 67765 (log), 67766 (seeding) and 67770 (the Insert)
-// ReportSnapshotWritePlaces.al measured one cell of this: Insert, no open transaction, OK, raises DB:BWTMissing.
+// Fixtures used: Probe Observer (69160); own table 67764, report 67767, test codeunit 67764, codeunits 67765 (log),
+//   67766 (seeding) and 67770 (the Insert)
+// Corpus pull request 2472 measured one cell of this: Insert, no open transaction, OK, raises DB:BWTMissing.
 // Every cell starts with row 1 'stored'. The handler logs "start", makes the call, closes the page and logs "end".
 //   Call: Insert (row 2 'handler'), Modify (row 1 to 'modified'), Delete (row 1), InsertCommit, Commit, Read (the control), AssertedInsert
 //     (the Insert inside asserterror in the handler; the log gets "caught" and the error code). With no open transaction only, also: OnValidate
@@ -14,7 +15,11 @@
 //   AutoRollback and NoTransaction are the TransactionModel of the test; under AutoRollback nothing is committed before the run.
 // Observations: "raised" whether the run raised, "text" and "code" of the error, "rows" (Id:Tag of every row, read inside the block for a run
 //   that returns, after the rollback for one that raises), and "order" of the triggers and handler steps.
-// PREDICTED, not measured yet: the None cells that write. The others only observe (Observer.Finish()); nothing is expected of them.
+// MEASURED by an earlier CI run of this pull request, the same on BC 27.5, 28.5 and 29.0: all 40 cells as written here.
+//   With a write of the test pending, the run raises DB:Ok before the request page opens, whatever the handler would do, also for Read and
+//   Commit. With nothing pending (also under TransactionModel::None), only a write the handler itself makes raises DB:BWTMissing; a write in a
+//   page trigger (OnValidate, OnQueryClosePage, OnClosePage) or through Codeunit.Run is kept; a TryFunction write raises TryFunctionWrite;
+//   under AutoRollback the write is kept. After the raise the page closes with Cancel.
 // BC versions: 27, 28, 29 by CI
 
 // local object: the rows the cells write.
@@ -198,7 +203,7 @@ codeunit 67764 "LT RHW Tests"
     [Test]
     [HandlerFunctions('WriteInHandler')]
     procedure Handler_Insert_None_Ok_RaisesNoTransaction()
-    // CLAIM: Insert in the handler, no open transaction, OK: raises that no transaction is started, nothing written.
+    // CLAIM: Insert in the handler, no open transaction, OK: the run raises that no transaction is started; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -208,38 +213,50 @@ codeunit 67764 "LT RHW Tests"
         Observer.Expect('text', 'A transaction must be started before changes can be made to the database.');
         Observer.Expect('code', 'DB:BWTMissing');
         Observer.Expect('rows', '1:stored');
-        Observer.Expect('order', 'open,start');
+        Observer.Expect('order', 'open,start,query Cancel Yes,close');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_Insert_OpenRun_Ok_Observed()
-    // CLAIM: Insert in the handler, a write of the test pending, Report.Run, OK: what the run raises, leaves and triggers.
+    procedure Handler_Insert_OpenRun_Ok_RaisesStopped()
+    // CLAIM: Insert in the handler, a write of the test pending, Report.Run, OK: the run raises that the transaction is stopped, before the
+    //   request page opens; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Insert', 'Ok');
         Run('OpenRun', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('code', 'DB:Ok');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', '');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_Insert_OpenRunModal_Ok_Observed()
-    // CLAIM: Insert in the handler, a write of the test pending, Report.RunModal, OK: what the run raises, leaves and triggers.
+    procedure Handler_Insert_OpenRunModal_Ok_RaisesStopped()
+    // CLAIM: Insert in the handler, a write of the test pending, Report.RunModal, OK: the run raises that the transaction is stopped,
+    //   before the request page opens; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Insert', 'Ok');
         Run('OpenRunModal', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('code', 'DB:Ok');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', '');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
     procedure Handler_Modify_None_Ok_RaisesNoTransaction()
-    // CLAIM: Modify in the handler, no open transaction, OK: raises that no transaction is started, nothing written.
+    // CLAIM: Modify in the handler, no open transaction, OK: the run raises that no transaction is started; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -249,38 +266,50 @@ codeunit 67764 "LT RHW Tests"
         Observer.Expect('text', 'A transaction must be started before changes can be made to the database.');
         Observer.Expect('code', 'DB:BWTMissing');
         Observer.Expect('rows', '1:stored');
-        Observer.Expect('order', 'open,start');
+        Observer.Expect('order', 'open,start,query Cancel Yes,close');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_Modify_OpenRun_Ok_Observed()
-    // CLAIM: Modify in the handler, a write of the test pending, Report.Run, OK: what the run raises, leaves and triggers.
+    procedure Handler_Modify_OpenRun_Ok_RaisesStopped()
+    // CLAIM: Modify in the handler, a write of the test pending, Report.Run, OK: the run raises that the transaction is stopped, before the
+    //   request page opens; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Modify', 'Ok');
         Run('OpenRun', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('code', 'DB:Ok');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', '');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_Modify_OpenRunModal_Ok_Observed()
-    // CLAIM: Modify in the handler, a write of the test pending, Report.RunModal, OK: what the run raises, leaves and triggers.
+    procedure Handler_Modify_OpenRunModal_Ok_RaisesStopped()
+    // CLAIM: Modify in the handler, a write of the test pending, Report.RunModal, OK: the run raises that the transaction is stopped,
+    //   before the request page opens; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Modify', 'Ok');
         Run('OpenRunModal', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('code', 'DB:Ok');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', '');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
     procedure Handler_Delete_None_Ok_RaisesNoTransaction()
-    // CLAIM: Delete in the handler, no open transaction, OK: raises that no transaction is started, nothing written.
+    // CLAIM: Delete in the handler, no open transaction, OK: the run raises that no transaction is started; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -290,38 +319,50 @@ codeunit 67764 "LT RHW Tests"
         Observer.Expect('text', 'A transaction must be started before changes can be made to the database.');
         Observer.Expect('code', 'DB:BWTMissing');
         Observer.Expect('rows', '1:stored');
-        Observer.Expect('order', 'open,start');
+        Observer.Expect('order', 'open,start,query Cancel Yes,close');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_Delete_OpenRun_Ok_Observed()
-    // CLAIM: Delete in the handler, a write of the test pending, Report.Run, OK: what the run raises, leaves and triggers.
+    procedure Handler_Delete_OpenRun_Ok_RaisesStopped()
+    // CLAIM: Delete in the handler, a write of the test pending, Report.Run, OK: the run raises that the transaction is stopped, before the
+    //   request page opens; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Delete', 'Ok');
         Run('OpenRun', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('code', 'DB:Ok');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', '');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_Delete_OpenRunModal_Ok_Observed()
-    // CLAIM: Delete in the handler, a write of the test pending, Report.RunModal, OK: what the run raises, leaves and triggers.
+    procedure Handler_Delete_OpenRunModal_Ok_RaisesStopped()
+    // CLAIM: Delete in the handler, a write of the test pending, Report.RunModal, OK: the run raises that the transaction is stopped,
+    //   before the request page opens; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Delete', 'Ok');
         Run('OpenRunModal', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('code', 'DB:Ok');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', '');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
     procedure Handler_InsertCommit_None_Ok_RaisesNoTransaction()
-    // CLAIM: InsertCommit in the handler, no open transaction, OK: raises that no transaction is started, nothing written.
+    // CLAIM: InsertCommit in the handler, no open transaction, OK: the run raises that no transaction is started; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -331,110 +372,156 @@ codeunit 67764 "LT RHW Tests"
         Observer.Expect('text', 'A transaction must be started before changes can be made to the database.');
         Observer.Expect('code', 'DB:BWTMissing');
         Observer.Expect('rows', '1:stored');
-        Observer.Expect('order', 'open,start');
+        Observer.Expect('order', 'open,start,query Cancel Yes,close');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_InsertCommit_OpenRun_Ok_Observed()
-    // CLAIM: InsertCommit in the handler, a write of the test pending, Report.Run, OK: what the run raises, leaves and triggers.
+    procedure Handler_InsertCommit_OpenRun_Ok_RaisesStopped()
+    // CLAIM: InsertCommit in the handler, a write of the test pending, Report.Run, OK: the run raises that the transaction is stopped,
+    //   before the request page opens; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('InsertCommit', 'Ok');
         Run('OpenRun', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('code', 'DB:Ok');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', '');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_InsertCommit_OpenRunModal_Ok_Observed()
-    // CLAIM: InsertCommit in the handler, a write of the test pending, Report.RunModal, OK: what the run raises, leaves and triggers.
+    procedure Handler_InsertCommit_OpenRunModal_Ok_RaisesStopped()
+    // CLAIM: InsertCommit in the handler, a write of the test pending, Report.RunModal, OK: the run raises that the transaction is stopped,
+    //   before the request page opens; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('InsertCommit', 'Ok');
         Run('OpenRunModal', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('code', 'DB:Ok');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', '');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_Commit_None_Ok_Observed()
-    // CLAIM: Commit in the handler, no open transaction, OK: what the run raises, leaves and triggers.
+    procedure Handler_Commit_None_Ok_NoError()
+    // CLAIM: Commit in the handler, no open transaction, OK: the run returns through OnPostReport and nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Commit', 'Ok');
         Run('None', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'No');
+        Observer.Expect('text', '');
+        Observer.Expect('code', '');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', 'open,start,query OK Yes,close,end,pre,post');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_Commit_OpenRun_Ok_Observed()
-    // CLAIM: Commit in the handler, a write of the test pending, Report.Run, OK: what the run raises, leaves and triggers.
+    procedure Handler_Commit_OpenRun_Ok_RaisesStopped()
+    // CLAIM: Commit in the handler, a write of the test pending, Report.Run, OK: the run raises that the transaction is stopped, before the
+    //   request page opens; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Commit', 'Ok');
         Run('OpenRun', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('code', 'DB:Ok');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', '');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_Commit_OpenRunModal_Ok_Observed()
-    // CLAIM: Commit in the handler, a write of the test pending, Report.RunModal, OK: what the run raises, leaves and triggers.
+    procedure Handler_Commit_OpenRunModal_Ok_RaisesStopped()
+    // CLAIM: Commit in the handler, a write of the test pending, Report.RunModal, OK: the run raises that the transaction is stopped,
+    //   before the request page opens; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Commit', 'Ok');
         Run('OpenRunModal', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('code', 'DB:Ok');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', '');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_Read_None_Ok_Observed()
-    // CLAIM: Read in the handler, no open transaction, OK: what the run raises, leaves and triggers.
+    procedure Handler_Read_None_Ok_NoError()
+    // CLAIM: Read in the handler, no open transaction, OK: the run returns through OnPostReport and nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Read', 'Ok');
         Run('None', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'No');
+        Observer.Expect('text', '');
+        Observer.Expect('code', '');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', 'open,start,query OK Yes,close,end,pre,post');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_Read_OpenRun_Ok_Observed()
-    // CLAIM: Read in the handler, a write of the test pending, Report.Run, OK: what the run raises, leaves and triggers.
+    procedure Handler_Read_OpenRun_Ok_RaisesStopped()
+    // CLAIM: Read in the handler, a write of the test pending, Report.Run, OK: the run raises that the transaction is stopped, before the
+    //   request page opens; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Read', 'Ok');
         Run('OpenRun', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('code', 'DB:Ok');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', '');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_Read_OpenRunModal_Ok_Observed()
-    // CLAIM: Read in the handler, a write of the test pending, Report.RunModal, OK: what the run raises, leaves and triggers.
+    procedure Handler_Read_OpenRunModal_Ok_RaisesStopped()
+    // CLAIM: Read in the handler, a write of the test pending, Report.RunModal, OK: the run raises that the transaction is stopped, before
+    //   the request page opens; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Read', 'Ok');
         Run('OpenRunModal', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('code', 'DB:Ok');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', '');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
     procedure Handler_Insert_None_Cancel_RaisesNoTransaction()
-    // CLAIM: Insert in the handler, no open transaction, Cancel: raises that no transaction is started, nothing written.
+    // CLAIM: Insert in the handler, no open transaction, Cancel: the run raises that no transaction is started; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -444,27 +531,33 @@ codeunit 67764 "LT RHW Tests"
         Observer.Expect('text', 'A transaction must be started before changes can be made to the database.');
         Observer.Expect('code', 'DB:BWTMissing');
         Observer.Expect('rows', '1:stored');
-        Observer.Expect('order', 'open,start');
+        Observer.Expect('order', 'open,start,query Cancel Yes,close');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_Insert_OpenRun_Cancel_Observed()
-    // CLAIM: Insert in the handler, a write of the test pending, Report.Run, Cancel: what the run raises, leaves and triggers.
+    procedure Handler_Insert_OpenRun_Cancel_RaisesStopped()
+    // CLAIM: Insert in the handler, a write of the test pending, Report.Run, Cancel: the run raises that the transaction is stopped, before
+    //   the request page opens; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Insert', 'Cancel');
         Run('OpenRun', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('code', 'DB:Ok');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', '');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
     procedure Handler_Insert_None_HandlerError_RaisesNoTransaction()
-    // CLAIM: Insert in the handler, no open transaction, an Error() in the handler after it: raises that no transaction is started, nothing
-    //   written.
+    // CLAIM: Insert in the handler, no open transaction, an Error() in the handler after it: the run raises that no transaction is started;
+    //   nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -474,28 +567,33 @@ codeunit 67764 "LT RHW Tests"
         Observer.Expect('text', 'A transaction must be started before changes can be made to the database.');
         Observer.Expect('code', 'DB:BWTMissing');
         Observer.Expect('rows', '1:stored');
-        Observer.Expect('order', 'open,start');
+        Observer.Expect('order', 'open,start,query Cancel Yes,close');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_Insert_OpenRun_HandlerError_Observed()
-    // CLAIM: Insert in the handler, a write of the test pending, Report.Run, an Error() in the handler after it: what the run raises,
-    //   leaves and triggers.
+    procedure Handler_Insert_OpenRun_HandlerError_RaisesStopped()
+    // CLAIM: Insert in the handler, a write of the test pending, Report.Run, an Error() in the handler after it: the run raises that the
+    //   transaction is stopped, before the request page opens; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Insert', 'HandlerError');
         Run('OpenRun', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('code', 'DB:Ok');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', '');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
     procedure Handler_Insert_None_VetoOnce_RaisesNoTransaction()
-    // CLAIM: Insert in the handler, no open transaction, OK with OnQueryClosePage answering false once: raises that no transaction is
-    //   started, nothing written.
+    // CLAIM: Insert in the handler, no open transaction, OK with OnQueryClosePage answering false once: the run raises that no transaction
+    //   is started; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -505,27 +603,32 @@ codeunit 67764 "LT RHW Tests"
         Observer.Expect('text', 'A transaction must be started before changes can be made to the database.');
         Observer.Expect('code', 'DB:BWTMissing');
         Observer.Expect('rows', '1:stored');
-        Observer.Expect('order', 'open,start');
+        Observer.Expect('order', 'open,start,query Cancel No');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_Insert_OpenRun_VetoOnce_Observed()
-    // CLAIM: Insert in the handler, a write of the test pending, Report.Run, OK with OnQueryClosePage answering false once: what the run
-    //   raises, leaves and triggers.
+    procedure Handler_Insert_OpenRun_VetoOnce_RaisesStopped()
+    // CLAIM: Insert in the handler, a write of the test pending, Report.Run, OK with OnQueryClosePage answering false once: the run raises
+    //   that the transaction is stopped, before the request page opens; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Insert', 'VetoOnce');
         Run('OpenRun', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('code', 'DB:Ok');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', '');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
     procedure Handler_InsertCommit_None_Cancel_RaisesNoTransaction()
-    // CLAIM: InsertCommit in the handler, no open transaction, Cancel: raises that no transaction is started, nothing written.
+    // CLAIM: InsertCommit in the handler, no open transaction, Cancel: the run raises that no transaction is started; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -535,27 +638,33 @@ codeunit 67764 "LT RHW Tests"
         Observer.Expect('text', 'A transaction must be started before changes can be made to the database.');
         Observer.Expect('code', 'DB:BWTMissing');
         Observer.Expect('rows', '1:stored');
-        Observer.Expect('order', 'open,start');
+        Observer.Expect('order', 'open,start,query Cancel Yes,close');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_InsertCommit_OpenRun_Cancel_Observed()
-    // CLAIM: InsertCommit in the handler, a write of the test pending, Report.Run, Cancel: what the run raises, leaves and triggers.
+    procedure Handler_InsertCommit_OpenRun_Cancel_RaisesStopped()
+    // CLAIM: InsertCommit in the handler, a write of the test pending, Report.Run, Cancel: the run raises that the transaction is stopped,
+    //   before the request page opens; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('InsertCommit', 'Cancel');
         Run('OpenRun', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('code', 'DB:Ok');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', '');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
     procedure Handler_InsertCommit_None_HandlerError_RaisesNoTransaction()
-    // CLAIM: InsertCommit in the handler, no open transaction, an Error() in the handler after it: raises that no transaction is started,
-    //   nothing written.
+    // CLAIM: InsertCommit in the handler, no open transaction, an Error() in the handler after it: the run raises that no transaction is
+    //   started; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -565,28 +674,33 @@ codeunit 67764 "LT RHW Tests"
         Observer.Expect('text', 'A transaction must be started before changes can be made to the database.');
         Observer.Expect('code', 'DB:BWTMissing');
         Observer.Expect('rows', '1:stored');
-        Observer.Expect('order', 'open,start');
+        Observer.Expect('order', 'open,start,query Cancel Yes,close');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_InsertCommit_OpenRun_HandlerError_Observed()
-    // CLAIM: InsertCommit in the handler, a write of the test pending, Report.Run, an Error() in the handler after it: what the run raises,
-    //   leaves and triggers.
+    procedure Handler_InsertCommit_OpenRun_HandlerError_RaisesStopped()
+    // CLAIM: InsertCommit in the handler, a write of the test pending, Report.Run, an Error() in the handler after it: the run raises that
+    //   the transaction is stopped, before the request page opens; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('InsertCommit', 'HandlerError');
         Run('OpenRun', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('code', 'DB:Ok');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', '');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
     procedure Handler_InsertCommit_None_VetoOnce_RaisesNoTransaction()
-    // CLAIM: InsertCommit in the handler, no open transaction, OK with OnQueryClosePage answering false once: raises that no transaction is
-    //   started, nothing written.
+    // CLAIM: InsertCommit in the handler, no open transaction, OK with OnQueryClosePage answering false once: the run raises that no
+    //   transaction is started; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -596,143 +710,202 @@ codeunit 67764 "LT RHW Tests"
         Observer.Expect('text', 'A transaction must be started before changes can be made to the database.');
         Observer.Expect('code', 'DB:BWTMissing');
         Observer.Expect('rows', '1:stored');
-        Observer.Expect('order', 'open,start');
+        Observer.Expect('order', 'open,start,query Cancel No');
         Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_InsertCommit_OpenRun_VetoOnce_Observed()
-    // CLAIM: InsertCommit in the handler, a write of the test pending, Report.Run, OK with OnQueryClosePage answering false once: what the
-    //   run raises, leaves and triggers.
+    procedure Handler_InsertCommit_OpenRun_VetoOnce_RaisesStopped()
+    // CLAIM: InsertCommit in the handler, a write of the test pending, Report.Run, OK with OnQueryClosePage answering false once: the run
+    //   raises that the transaction is stopped, before the request page opens; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('InsertCommit', 'VetoOnce');
         Run('OpenRun', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('code', 'DB:Ok');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', '');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_AssertedInsert_None_Ok_Observed()
-    // CLAIM: The Insert inside asserterror in the handler, no open transaction: whether it is caught and how the run ends.
+    procedure Handler_AssertedInsert_None_Ok_NoError()
+    // CLAIM: The Insert inside asserterror in the handler, no open transaction: asserterror catches DB:BWTMissing, and the run returns
+    //   through OnPostReport with nothing written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('AssertedInsert', 'Ok');
         Run('None', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'No');
+        Observer.Expect('text', '');
+        Observer.Expect('code', '');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', 'open,start,caught DB:BWTMissing,query OK Yes,close,end,pre,post');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
     [TransactionModel(TransactionModel::AutoRollback)]
-    procedure Handler_Insert_AutoRollback_Ok_Observed()
-    // CLAIM: Insert in the handler of a test with TransactionModel::AutoRollback.
+    procedure Handler_Insert_AutoRollback_Ok_RowKept()
+    // CLAIM: Insert in the handler of a test with TransactionModel::AutoRollback: the run returns and the row is kept.
     var
         Observer: Codeunit "Probe Observer";
     begin
         InitializeUncommitted('Insert', 'Ok');
         Run('None', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'No');
+        Observer.Expect('text', '');
+        Observer.Expect('code', '');
+        Observer.Expect('rows', '1:stored,2:handler');
+        Observer.Expect('order', 'open,start,query OK Yes,close,end,pre,post');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
     [TransactionModel(TransactionModel::None)]
-    procedure Handler_Insert_NoTransaction_Ok_Observed()
-    // CLAIM: Insert in the handler of a test with TransactionModel::None.
+    procedure Handler_Insert_NoTransaction_Ok_RaisesNoTransaction()
+    // CLAIM: Insert in the handler of a test with TransactionModel::None: the run raises that no transaction is started; nothing is
+    //   written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Insert', 'Ok');
         Run('None', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'A transaction must be started before changes can be made to the database.');
+        Observer.Expect('code', 'DB:BWTMissing');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', 'open,start,query Cancel Yes,close');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_OnValidate_None_Ok_Observed()
-    // CLAIM: No open transaction: an Insert in a request page control's OnValidate, run by SetValue.
+    procedure Handler_OnValidate_None_Ok_RowKept()
+    // CLAIM: No open transaction: an Insert in a request page control's OnValidate, run by SetValue: the run returns and the row is kept.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('OnValidate', 'Ok');
         Run('None', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'No');
+        Observer.Expect('text', '');
+        Observer.Expect('code', '');
+        Observer.Expect('rows', '1:stored,2:handler');
+        Observer.Expect('order', 'open,start,wrote,query OK Yes,close,end,pre,post');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_QueryClose_None_Ok_Observed()
-    // CLAIM: No open transaction: an Insert in the request page's OnQueryClosePage.
+    procedure Handler_QueryClose_None_Ok_RowKept()
+    // CLAIM: No open transaction: an Insert in the request page's OnQueryClosePage: the run returns and the row is kept.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('QueryClose', 'Ok');
         Run('None', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'No');
+        Observer.Expect('text', '');
+        Observer.Expect('code', '');
+        Observer.Expect('rows', '1:stored,2:handler');
+        Observer.Expect('order', 'open,start,query OK Yes,wrote,close,end,pre,post');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_ClosePage_None_Ok_Observed()
-    // CLAIM: No open transaction: an Insert in the request page's OnClosePage.
+    procedure Handler_ClosePage_None_Ok_RowKept()
+    // CLAIM: No open transaction: an Insert in the request page's OnClosePage: the run returns and the row is kept.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('ClosePage', 'Ok');
         Run('None', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'No');
+        Observer.Expect('text', '');
+        Observer.Expect('code', '');
+        Observer.Expect('rows', '1:stored,2:handler');
+        Observer.Expect('order', 'open,start,query OK Yes,close,wrote,end,pre,post');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_CodeunitRun_None_Ok_Observed()
-    // CLAIM: No open transaction: an Insert in a codeunit the handler runs with a statement Codeunit.Run.
+    procedure Handler_CodeunitRun_None_Ok_RowKept()
+    // CLAIM: No open transaction: an Insert in a codeunit the handler runs with a statement Codeunit.Run: the run returns and the row is
+    //   kept.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('CodeunitRun', 'Ok');
         Run('None', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'No');
+        Observer.Expect('text', '');
+        Observer.Expect('code', '');
+        Observer.Expect('rows', '1:stored,2:handler');
+        Observer.Expect('order', 'open,start,query OK Yes,close,end,pre,post');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_CodeunitRunUsed_None_Ok_Observed()
-    // CLAIM: No open transaction: the same with the result of Codeunit.Run used.
+    procedure Handler_CodeunitRunUsed_None_Ok_RowKept()
+    // CLAIM: No open transaction: the same with the result of Codeunit.Run used: the run returns and the row is kept.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('CodeunitRunUsed', 'Ok');
         Run('None', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'No');
+        Observer.Expect('text', '');
+        Observer.Expect('code', '');
+        Observer.Expect('rows', '1:stored,2:handler');
+        Observer.Expect('order', 'open,start,run Yes,query OK Yes,close,end,pre,post');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_TryFunction_None_Ok_Observed()
-    // CLAIM: No open transaction: an Insert in a [TryFunction] the handler calls.
+    procedure Handler_TryFunction_None_Ok_RaisesTryFunctionWrite()
+    // CLAIM: No open transaction: an Insert in a [TryFunction] the handler calls: the run raises that INSERT is not allowed in a
+    //   TryFunction; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('TryFunction', 'Ok');
         Run('None', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'Call to the function ''INSERT'' is not allowed inside the call to ''Report 67767 - LT RHW Report'' when it is used as a TryFunction.');
+        Observer.Expect('code', 'TryFunctionWrite');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', 'open,start,query Cancel Yes,close');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_ModifyAll_None_Ok_Observed()
-    // CLAIM: No open transaction: ModifyAll in the handler.
+    procedure Handler_ModifyAll_None_Ok_RaisesNoTransaction()
+    // CLAIM: No open transaction: ModifyAll in the handler: the run raises that no transaction is started; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('ModifyAll', 'Ok');
         Run('None', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'A transaction must be started before changes can be made to the database.');
+        Observer.Expect('code', 'DB:BWTMissing');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', 'open,start,query Cancel Yes,close');
+        Observer.Verify();
     end;
 
     var
