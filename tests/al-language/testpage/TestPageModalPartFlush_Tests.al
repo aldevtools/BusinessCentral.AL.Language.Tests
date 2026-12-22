@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-subpages-overview
 // Scope: in-scope
-// Fixtures used: TPMF Line (60415), TPMF Head (60416), TPMF Part (60417), TPMF Card (60418),
+// Fixtures used: TPRL Line (60463), TPMF Head (60416), TPMF Part (60417), TPMF Card (60418),
 //                Assert (60021)
 //
 // WHAT THIS SUITE MEASURES, AND WHY IT EXISTS
@@ -57,7 +57,7 @@ codeunit 60420 "TPMF Tests"
 
     local procedure Initialize()
     var
-        Line: Record "TPMF Line";
+        Line: Record "TPRL Line";
         Head: Record "ALT Shape 02";
     begin
         Line.DeleteAll();
@@ -84,7 +84,7 @@ codeunit 60420 "TPMF Tests"
     [Test]
     procedure ModalPartFlush_TestPageClose_PersistsThePartRow()
     var
-        Line: Record "TPMF Line";
+        Line: Record "TPRL Line";
         Card: TestPage "TPMF Card";
     begin
         Initialize();
@@ -115,7 +115,7 @@ codeunit 60420 "TPMF Tests"
     [HandlerFunctions('WritePartThenOkHandler')]
     procedure ModalPartFlush_RunModalHandlerOk_PersistsThePartRow()
     var
-        Line: Record "TPMF Line";
+        Line: Record "TPRL Line";
         Card: Page "TPMF Card";
         Result: Action;
     begin
@@ -144,7 +144,7 @@ codeunit 60420 "TPMF Tests"
     [HandlerFunctions('WritePartThenOkHandler')]
     procedure ModalPartFlush_BothCloseRoutes_AgreeAboutTheUncommittedPartRow()
     var
-        Line: Record "TPMF Line";
+        Line: Record "TPRL Line";
         CardPage: Page "TPMF Card";
         CardTest: TestPage "TPMF Card";
         ClosedByTestPersisted: Boolean;
@@ -177,7 +177,7 @@ codeunit 60420 "TPMF Tests"
     [HandlerFunctions('WriteNothingThenOkHandler')]
     procedure ModalPartFlush_HandlerWritesNothing_LeavesThePartTableEmpty()
     var
-        Line: Record "TPMF Line";
+        Line: Record "TPRL Line";
         Card: Page "TPMF Card";
     begin
         Initialize();
@@ -225,7 +225,7 @@ codeunit 60420 "TPMF Tests"
     [HandlerFunctions('WritePartNoInvokeHandler')]
     procedure ModalPartFlush_HandlerWritesPartAndInvokesNothing_PersistsThePartRow()
     var
-        Line: Record "TPMF Line";
+        Line: Record "TPRL Line";
         Card: Page "TPMF Card";
     begin
         Initialize();
@@ -250,7 +250,7 @@ codeunit 60420 "TPMF Tests"
     [Test]
     procedure ModalPartFlush_TestPageCloseWithoutInvoke_PersistsThePartRow()
     var
-        Line: Record "TPMF Line";
+        Line: Record "TPRL Line";
         Card: TestPage "TPMF Card";
     begin
         Initialize();
@@ -281,7 +281,7 @@ codeunit 60420 "TPMF Tests"
     [HandlerFunctions('WritePartNoInvokeHandler')]
     procedure ModalPartFlush_NeitherRouteInvokesAnAction_BothRoutesAgree()
     var
-        Line: Record "TPMF Line";
+        Line: Record "TPRL Line";
         CardPage: Page "TPMF Card";
         CardTest: TestPage "TPMF Card";
         ClosedByTestPersisted: Boolean;
