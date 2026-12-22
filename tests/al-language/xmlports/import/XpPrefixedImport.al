@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-xmlport-object
 // Scope: in-scope
-// Fixtures used: self-contained table 71777 and 71792, xmlports 71778 to 71784, test codeunits 71785 to 71790, helper 71791, Probe Observer 69160; Temp Blob of the System Application
+// Fixtures used: self-contained table 71777 and 93805, xmlports 71778 to 71784, test codeunits 71785 to 71790, helper 71791, Probe Observer 69160; Temp Blob of the System Application
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: XmlPort import of a document whose elements carry the namespace prefix the port declares (Namespaces = p = 'urn:xp', NamespacePrefix = 'p'), corpus issue 10045.
 // Five ports differ in which elements carry NamespacePrefix (all, root only, table element only, field elements only, root and table element); each imports the same
@@ -178,22 +178,6 @@ xmlport 71784 "LT XpP Attribute"
     }
 }
 
-table 71792 "LT XpP Blob"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Data; Blob) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 codeunit 71791 "LT XpP Helper"
 {
     procedure Wipe()
@@ -246,7 +230,7 @@ codeunit 71791 "LT XpP Helper"
     procedure ExportText(PortId: Integer): Text
     var
         Item: Record "LT XpP Item";
-        TB: Record "LT XpP Blob" temporary;
+        TB: Record "LT Y71 Blob Row" temporary;
         OS: OutStream;
         InS: InStream;
         Line: Text;

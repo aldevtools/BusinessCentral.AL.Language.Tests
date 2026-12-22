@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/option/option-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 79040..79049 and 79065..79069 (OVHP Row, OVHP Card, OVHP Subscribers,
+// Fixtures used: Probe Observer (codeunit 69160); own objects 79040..79049 and 79065..79069 (LT UJ Bg Row, OVHP Card, OVHP Subscribers,
 //   OVHP Page Publisher Tests, OVHP Manual Subscribers, OVHP Load, OVHP Amount Type, OVHP Load Subscribers,
 //   OVHP Manual Card, OVHP Manual Card Subscribers, OVHP Page Route Tests, OVHP Action Card, OVHP Action Card Subscribers,
 //   OVHP More Card, OVHP More Card Subscribers)
@@ -43,26 +43,12 @@
 //   triggers than OnOpenPage, other page types than Card and ListPlus, and the other event contracts (BusinessEvent,
 //   IncludeSender, GlobalVarAccess, Isolated), which OptionVarMemberlessHeard.al keeps for a codeunit.
 // BC versions: measured on 29.0 (local Windows BC tier, OnPrem w1). The corpus CI run of the pull request measures 27.5, 28.5 and 29.0.
-table 79040 "OVHP Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 // Raises its own publishers from its triggers and procedures, and shows what each caller saw.
+
 page 79041 "OVHP Card"
 {
     PageType = Card;
-    SourceTable = "OVHP Row";
+    SourceTable = "LT UJ Bg Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -339,7 +325,7 @@ codeunit 79043 "OVHP Page Publisher Tests"
 
     local procedure Initialize()
     var
-        Row: Record "OVHP Row";
+        Row: Record "LT UJ Bg Row";
     begin
         Row.DeleteAll();
         Row.Id := 1;
@@ -455,7 +441,7 @@ codeunit 79043 "OVHP Page Publisher Tests"
 page 79048 "OVHP Manual Card"
 {
     PageType = Card;
-    SourceTable = "OVHP Row";
+    SourceTable = "LT UJ Bg Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -654,7 +640,7 @@ enum 79046 "OVHP Amount Type"
 page 79045 "OVHP Load"
 {
     PageType = ListPlus;
-    SourceTable = "OVHP Row";
+    SourceTable = "LT UJ Bg Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -708,11 +694,11 @@ codeunit 79065 "OVHP Page Route Tests"
 
     var
         Got: Dictionary of [Text, Text];
-        RunRow: Record "OVHP Row";
+        RunRow: Record "LT UJ Bg Row";
 
     local procedure Initialize()
     var
-        Row: Record "OVHP Row";
+        Row: Record "LT UJ Bg Row";
     begin
         Clear(Got);
         Row.DeleteAll();
@@ -1320,7 +1306,7 @@ codeunit 79065 "OVHP Page Route Tests"
     procedure Card_OpenView_Next_Heard()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "OVHP Row";
+        Row: Record "LT UJ Bg Row";
         Card: TestPage "OVHP Card";
     begin
         Initialize();
@@ -1344,7 +1330,7 @@ codeunit 79065 "OVHP Page Route Tests"
     var
         Observer: Codeunit "Probe Observer";
         Subscribers: Codeunit "OVHP Manual Card Subscribers";
-        Row: Record "OVHP Row";
+        Row: Record "LT UJ Bg Row";
         MCard: TestPage "OVHP Manual Card";
     begin
         Initialize();
@@ -1427,7 +1413,7 @@ codeunit 79065 "OVHP Page Route Tests"
 page 79066 "OVHP Action Card"
 {
     PageType = Card;
-    SourceTable = "OVHP Row";
+    SourceTable = "LT UJ Bg Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -1536,7 +1522,7 @@ codeunit 79067 "OVHP Action Card Subscribers"
 page 79068 "OVHP More Card"
 {
     PageType = Card;
-    SourceTable = "OVHP Row";
+    SourceTable = "LT UJ Bg Row";
     ApplicationArea = All;
     UsageCategory = None;
 

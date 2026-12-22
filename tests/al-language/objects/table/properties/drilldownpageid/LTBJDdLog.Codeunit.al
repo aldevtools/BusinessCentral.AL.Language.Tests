@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-drilldownpageid-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained tables 81660 and 81661, pages 81662 and 81663, report 81664, log codeunit 81665, test codeunit 81666
+// Fixtures used: Probe Observer (codeunit 69160); self-contained tables 81660 and 81661, pages 81662 and 81663, report 81664, log codeunit 81665, test codeunit 81666; SH Trace (codeunit 53001)
 // Probe: corpus issue 601 item 8. DrillDownPageID on a request page field: which page a TestRequestPage drill-down opens for a FlowField control
 //   with DrillDownPageId (page property) and without it (the DrillDownPageID of the FlowField's source table), the rows that page shows,
 //   and a drill-down on a request page control over a plain variable that has DrillDownPageId.
@@ -149,30 +149,8 @@ report 81664 "LT BJ Dd Report"
 
     var
         Head: Record "LT BJ Dd Head";
-        DdLog: Codeunit "LT BJ Dd Log";
+        DdLog: Codeunit "SH Trace";
         PlainValue: Integer;
-}
-
-codeunit 81665 "LT BJ Dd Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Log += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
-    end;
 }
 
 codeunit 81666 "LT BJ Dd Tests"
@@ -182,7 +160,7 @@ codeunit 81666 "LT BJ Dd Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        DdLog: Codeunit "LT BJ Dd Log";
+        DdLog: Codeunit "SH Trace";
         Which: Text;
 
     local procedure Seed()
@@ -215,6 +193,7 @@ codeunit 81666 "LT BJ Dd Tests"
     [HandlerFunctions('DrillRequestHandler')]
     procedure RequestPage_DrillDownPageId()
     begin
+        DdLog.Reset();
         Seed();
         Report.Run(Report::"LT BJ Dd Report", true, false);
         Observer.Observe('log after run', DdLog.Take());
@@ -312,6 +291,7 @@ codeunit 81666 "LT BJ Dd Tests"
     [HandlerFunctions('PxDdOffHandler')]
     procedure PX_RequestPage_DrillDownFalse()
     begin
+        DdLog.Reset();
         Seed();
         Report.Run(Report::"LT PX Dd Off Report", true, false);
         Observer.Observe('log after run', DdLog.Take());

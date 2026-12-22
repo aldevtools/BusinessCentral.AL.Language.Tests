@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-sourcetabletemporary-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 93504, pages 93502 and 93503, codeunits 93509 (log, used by 93510 only) and 93510
+// Fixtures used: Probe Observer (codeunit 69160); own table 74880, pages 93502 and 93503, codeunits 93509 (log, used by 93510 only) and 93510
 // Probe (al-runner issue 6664, follow-up of 6180, writer Y66): a List with Editable = false over a temporary source (SourceTableView
 // descending, the reporter's shape, and ascending) that OnOpenPage fills with one row (or two), then an action that deletes every row and
 // inserts none (MyFilter0, also with CurrPage.Update(false)), one (MyFilter1) or two (MyFilter2). Opened with Page.RunModal (ModalPageHandler),
@@ -10,18 +10,6 @@
 // Pinned elsewhere: Worksheets and InsertAllowed = false lists over stored or temporary rows (pages/lt-outside-worksheet/RmWorksheetGoneRow.al,
 // RmTempRefill.al TD_RefillFewer_*To0).
 // BC versions: 27, 28, 29
-
-table 93504 "LT Y66 GR Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[20]) { }
-    }
-    keys { key(PK; Id) { Clustered = true; } }
-}
 
 codeunit 93509 "LT Y66 GR Log"
 {
@@ -58,7 +46,7 @@ page 93502 "LT Y66 GR List Desc"
 {
     PageType = List;
     Editable = false;
-    SourceTable = "LT Y66 GR Row";
+    SourceTable = "LT THR Row";
     SourceTableTemporary = true;
     SourceTableView = sorting(Id) order(descending);
     UsageCategory = None;
@@ -141,7 +129,7 @@ page 93503 "LT Y66 GR List Asc"
 {
     PageType = List;
     Editable = false;
-    SourceTable = "LT Y66 GR Row";
+    SourceTable = "LT THR Row";
     SourceTableTemporary = true;
     SourceTableView = sorting(Id) order(ascending);
     UsageCategory = None;

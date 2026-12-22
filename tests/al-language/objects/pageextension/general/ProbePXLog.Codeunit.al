@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-ext-object
 // Scope: in-scope
-// Fixtures used: shared Assert (60021); self-contained table 68900, codeunit 68901 (log), page 68902, page
+// Fixtures used: shared Assert (60021); self-contained table 68900, codeunit 68901 (log), page 68902, page; SH Trace (codeunit 53001)
 //                extensions 68903, 68904, 68905, codeunit 68906 (tests)
 // Probe: written against a real BC 27.5 service tier; every literal below is what that tier
 // produced. Other BC versions were not measured.
@@ -31,28 +31,6 @@ table 68900 "Probe PX Table"
     {
         key(PK; Id) { Clustered = true; }
     }
-}
-
-codeunit 68901 "Probe PX Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Log += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
-    end;
 }
 
 page 68902 "Probe PX Page"
@@ -94,7 +72,7 @@ page 68902 "Probe PX Page"
 
     var
         Hidden: Integer;
-        PxLog: Codeunit "Probe PX Log";
+        PxLog: Codeunit "SH Trace";
 
     trigger OnOpenPage()
     begin
@@ -137,7 +115,7 @@ pageextension 68903 "Probe PX Ext" extends "Probe PX Page"
     }
 
     var
-        PxLog: Codeunit "Probe PX Log";
+        PxLog: Codeunit "SH Trace";
 
     trigger OnOpenPage()
     begin
@@ -154,7 +132,7 @@ pageextension 68903 "Probe PX Ext" extends "Probe PX Page"
 pageextension 68904 "Probe PX Zeta" extends "Probe PX Page"
 {
     var
-        PxLog: Codeunit "Probe PX Log";
+        PxLog: Codeunit "SH Trace";
 
     trigger OnOpenPage()
     begin
@@ -171,7 +149,7 @@ pageextension 68904 "Probe PX Zeta" extends "Probe PX Page"
 pageextension 68905 "Probe PX Alpha" extends "Probe PX Page"
 {
     var
-        PxLog: Codeunit "Probe PX Log";
+        PxLog: Codeunit "SH Trace";
 
     trigger OnOpenPage()
     begin
@@ -197,9 +175,10 @@ codeunit 68906 "Probe Page Ext Base Members"
     procedure Extensions_ShareTheBasePagesInstance_AndRunInObjectIdOrder()
     var
         PxRec: Record "Probe PX Table";
-        PxLog: Codeunit "Probe PX Log";
+        PxLog: Codeunit "SH Trace";
         PxPage: TestPage "Probe PX Page";
     begin
+        PxLog.Reset();
         PxRec.DeleteAll();
         PxRec.Id := 1;
         PxRec.Insert();
