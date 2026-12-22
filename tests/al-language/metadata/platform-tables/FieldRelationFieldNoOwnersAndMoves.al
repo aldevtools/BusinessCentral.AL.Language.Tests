@@ -1,6 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-tablerelation-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160, support app); "LT LM XA Setup" and "LT BW XA Base" (XApp A). Own objects 57150..57154, 57156..57159 and 57211.
+// Fixtures used: Probe Observer (codeunit 69160, support app); "LT LM XA Setup" and "LT BW XA Base" (XApp A).
+//   Own objects 57150..57154, 57156..57159 and 57211.
 // local object: the source fields, their TableRelation, the app that declares them, and the Access and ObsoleteState of the tables are what the
 //   tests measure.
 // Probe (AL Runner issue 10396): Field.RelationTableNo and Field.RelationFieldNo of TableRelation shapes that corpus pull requests 2274, 2287,
@@ -10,9 +11,9 @@
 //     <cell>_reltable    Field.RelationTableNo
 //     <cell>_relfield    Field.RelationFieldNo
 //     <cell>_database    Database::<related table>
-// MEASURED by the CI run of head 4cd92e93, the same on BC 27.5, 28.5 and 29.0: the nine cells that read a Field row pass as predicted;
-//   a table with ObsoleteState = Moved has no Field row (FieldTable_Move_MovedSource_HasNoFieldRow). FieldTable_Move_MovedSource_FieldRows
-//   observes the Field rows of that table and the code of the error; it is not measured yet.
+// MEASURED, the same on BC 27.5, 28.5 and 29.0: the nine cells that read a Field row pass as predicted; a table with ObsoleteState =
+//   Moved has no Field row (FieldTable_Move_MovedSource_HasNoFieldRow): the Field table filtered on it counts 0 rows and the Get raises
+//   the error code DB:RecordNotFound (FieldTable_Move_MovedSource_FieldRows).
 // Cells, by the name of the test FieldTable_<Group>_<Cell>:
 //   Owner     a table extension of this app adds the field to a table of XApp A, onto an Internal table of this app; the controls are onto a
 //             Public table of this app and onto a table of XApp A. Predicted: the related table and 0. Ground: FieldRelationFieldNoAppCombinations.al
@@ -353,7 +354,8 @@ codeunit 57211 "MD RelOwn Tests"
     //   4cd92e93 of this pull request, BC 27.5, 28.5 and 29.0).
     [Test]
     procedure FieldTable_Move_MovedSource_HasNoFieldRow()
-    // CLAIM: Get of the Field row of table 57157, field 10 raises "The Field does not exist. Identification fields and values: TableNo='57157',No.='10'"
+    // CLAIM: Get of the Field row of table 57157, field 10 raises
+    //   "The Field does not exist. Identification fields and values: TableNo='57157',No.='10'"
     //   (measured on BC 27.5, 28.5 and 29.0).
     var
         Observer: Codeunit "Probe Observer";
@@ -365,7 +367,8 @@ codeunit 57211 "MD RelOwn Tests"
         Observer.Verify();
     end;
 
-    // The Field rows of the Moved table 57157, and the code of the error of the Get above: not measured yet.
+    // The Field rows of the Moved table 57157, and the code of the error of the Get above.
+    // CLAIM: the Moved table has no Field row: the filtered count is 0, and the Get raises DB:RecordNotFound.
     [Test]
     procedure FieldTable_Move_MovedSource_FieldRows()
     var
@@ -376,6 +379,8 @@ codeunit 57211 "MD RelOwn Tests"
         Observer.Observe('move_movedsource_rows', Format(FieldRec.Count()));
         asserterror FieldRec.Get(57157, 10);
         Observer.Observe('move_movedsource_get_code', GetLastErrorCode());
-        Observer.Finish();
+        Observer.Expect('move_movedsource_rows', '0');
+        Observer.Expect('move_movedsource_get_code', 'DB:RecordNotFound');
+        Observer.Verify();
     end;
 }
