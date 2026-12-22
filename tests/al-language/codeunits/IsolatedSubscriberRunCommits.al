@@ -24,12 +24,12 @@
 //   S cells: the subscriber starts a session that runs X30, waits until it ended, and goes on. As in
 //   session-system/background-session/BgSessionBoundaries.al: StartSession needs TestIsolation = Disabled, and BC 27 refuses it in this
 //   harness (TestStartSessionNotAllowed).
-// MEASURED by a CI run of an earlier head, the same on BC 27.5, 28.5 and 29.0: the R, K, XI, XK, RP and RK cells as written here. Every
-//   commit is durable, the one of a used Codeunit.Run, a used import and an Update report too, and an error undoes only the writes since the
-//   last one. In R10, R11, XI3, XI4 and RP3 nothing has committed, so everything the subscriber did is undone. In RP4 BC refuses the report
-//   with its own error.
-// The S cells are still to be confirmed: that run read their rows as written (row 30 stays on BC 28.5 and 29.0; BC 27.5 has no row 30), but
-//   their tests expected the observations in another order than they observe them.
+// MEASURED in run 51073105398, the same on BC 27.5, 28.5 and 29.0 for the R, K, XI, XK, RP and RK cells, as written here: every commit is
+//   durable, the one of a used Codeunit.Run, a used import and an Update report too, and an error undoes only the writes since the last one.
+//   In R10, R11, XI3, XI4 and RP3 nothing has committed, so everything the subscriber did is undone. In RP4 BC refuses the report with its
+//   own error.
+// MEASURED in the same run for the S cells: on BC 28.5 and 29.0 the session starts and ends and row 30 stays; BC 27.5 refuses the
+//   StartSession with TestStartSessionNotAllowed, so there is no row 30.
 // Not here: a used Codeunit.Run with a write pending before it, which raises an error of its own.
 // BC versions: 27.5, 28.5, 29.0
 
