@@ -6,7 +6,9 @@
 //   that file does not pin: a name without a folder for a file one, two and three folders down, a name with folders from the
 //   middle of the path, names with blanks, backslashes and a leading slash, and wildcards before and after a folder. The list is read
 //   sorted (the order is not stable), as 'count=N [name]...'. Every cell is the same on BC 27.5, 28.5 and 29.0.
-//   Facts: a filter without a wildcard matches a resource whose name ends in the filter at a folder boundary: d.yaml finds nrs/sub/d.yaml,
+//   Facts: a filter without a wildcard matches a resource whose name CONTAINS the filter, not only one whose name ends in it at a folder
+//   boundary. The cells here do not separate the two; NavAppResourceMatrix.al does (`top.lr` finds top.lrd, `chr` finds the names in
+//   lrd/chr). Cells here: d.yaml finds nrs/sub/d.yaml,
 //   f.yaml finds nrs/sub/deep/f.yaml (three folders down), sub/d.yaml, deep/f.yaml and sub/deep/f.yaml find them, nested.txt finds
 //   sub/nested.txt, a file in the root is found by its name, and a name that exists in three folders (dup.lrb) finds all three, while
 //   m/dup.lrb finds the one below m. nrs/greeting.txt finds nothing (the file is in the root). A leading slash is accepted (/a.yaml finds

@@ -8,6 +8,8 @@
 //   the record came from ('equals the database row', 'other nonzero' or 'zero').
 //   FvcTimestampField.al pins one shape: a new row inserted through RecordRef.Insert reads 0. This file measures the shapes
 //   around it. Every cell is the same on BC 27.5, 28.5 and 29.0.
+//   record/temporary/TempRowVersionCopies.al covers copies of temporary rows too: it reads SystemRowVersion, this file reads
+//   FieldRef(0).Value.
 //   - A NEW row (key set by hand, never transferred) reads 0 in every cell: before Insert; after Record.Insert and RecordRef.GetTable; after
 //     RecordRef.Insert; after FindFirst, FindLast, FindSet and Next, Find('-'), Find('+'), Next(-1) and Get; for one row and for three rows;
 //     after Modify (also a second Modify) and after Rename, through Record and through RecordRef; passed to another procedure by var, by
