@@ -8,6 +8,7 @@
 // Each cell asserts one string: page and control Editable(), whether the SetValue failed, its error text, the value the control reads
 //   after it, the OnValidate log (t = table field, p = page control) and either how Close ended (temporary) or the rows before and after
 //   Close (stored).
+// Not measured: a SetValue on a control of the part.
 
 table 69913 "TVM Row"
 {
@@ -1667,6 +1668,7 @@ codeunit 69308 "TVM Tests"
         P.OpenView();
         P.Close();
         Log.Clear();
+        Row.DeleteAll();
         P.OpenView();
         Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
         ClearLastError();
@@ -1690,6 +1692,7 @@ codeunit 69308 "TVM Tests"
         P.OpenView();
         P.Close();
         Log.Clear();
+        Row.DeleteAll();
         P.OpenView();
         Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.NameCtl.Editable());
         ClearLastError();
@@ -1713,6 +1716,7 @@ codeunit 69308 "TVM Tests"
         P.OpenView();
         P.Close();
         Log.Clear();
+        Row.DeleteAll();
         P.OpenView();
         Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
         ClearLastError();
