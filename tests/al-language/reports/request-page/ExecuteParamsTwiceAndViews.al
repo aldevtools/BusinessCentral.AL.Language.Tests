@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-execute-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained table 91367, report 91368, SingleInstance log 91369 (used only by test codeunit 91370)
+// Fixtures used: Probe Observer (codeunit 69160); self-contained table 91367, report 91368, SingleInstance log 91369 (used only by test codeunit 91370); SH Trace (codeunit 53001)
 // Probe: observe probe (writer Y7, 2026-10-30, asked by an al-runtime-rs runtime agent); every literal asserted below is what the BC service tier produced
 //   (SaaS sandbox BC 29 first, then the corpus CI legs).
 // Facts: (1) a second Execute on one report variable when the first or the second call carries request page parameters (Options XML): the second call's error
@@ -62,30 +62,8 @@ report 91368 "LT Y7 Exec Params"
     }
 
     var
-        L: Codeunit "LT Y7 Exec Log";
+        L: Codeunit "SH Trace";
         NoteVal: Text[30];
-}
-
-codeunit 91369 "LT Y7 Exec Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 codeunit 91370 "LT Y7 Exec Params Twice Views"
@@ -94,7 +72,7 @@ codeunit 91370 "LT Y7 Exec Params Twice Views"
     TestPermissions = Disabled;
 
     var
-        L: Codeunit "LT Y7 Exec Log";
+        L: Codeunit "SH Trace";
 
     local procedure Seed()
     var
@@ -148,6 +126,7 @@ codeunit 91370 "LT Y7 Exec Params Twice Views"
         Observer: Codeunit "Probe Observer";
         R: Report "LT Y7 Exec Params";
     begin
+        L.Reset();
         Seed();
         Exec(Observer, 'first', R, Params(Note('one'), ''));
         Exec(Observer, 'second', R, Params(Note('two'), ''));
@@ -165,6 +144,7 @@ codeunit 91370 "LT Y7 Exec Params Twice Views"
         Observer: Codeunit "Probe Observer";
         R: Report "LT Y7 Exec Params";
     begin
+        L.Reset();
         Seed();
         Exec(Observer, 'first', R, '');
         Exec(Observer, 'second', R, Params(Note('two'), ''));
@@ -179,6 +159,7 @@ codeunit 91370 "LT Y7 Exec Params Twice Views"
         Observer: Codeunit "Probe Observer";
         R: Report "LT Y7 Exec Params";
     begin
+        L.Reset();
         Seed();
         Exec(Observer, 'first', R, Params(Note('one'), ''));
         Exec(Observer, 'second', R, '');
@@ -194,6 +175,7 @@ codeunit 91370 "LT Y7 Exec Params Twice Views"
         R: Report "LT Y7 Exec Params";
         R2: Report "LT Y7 Exec Params";
     begin
+        L.Reset();
         Seed();
         Exec(Observer, 'view grp 2', R, Params(Note('v'), '<DataItem name="Row">VERSION(1) SORTING(Field1) WHERE(Field2=1(2))</DataItem>'));
         Report.Execute(Report::"LT Y7 Exec Params", '');
@@ -214,6 +196,7 @@ codeunit 91370 "LT Y7 Exec Params Twice Views"
         R3: Report "LT Y7 Exec Params";
         R4: Report "LT Y7 Exec Params";
     begin
+        L.Reset();
         Seed();
         Exec(Observer, 'sorting grp descending, id range', R1, Params(Note('d'), '<DataItem name="Row">VERSION(1) SORTING(Field2,Field1) ORDER(Descending) WHERE(Field1=1(2..4))</DataItem>'));
         Exec(Observer, 'two field filters', R2, Params('', '<DataItem name="Row">VERSION(1) SORTING(Field1) WHERE(Field1=1(&lt;&gt;3),Field2=1(1|2))</DataItem>'));
@@ -233,6 +216,7 @@ codeunit 91370 "LT Y7 Exec Params Twice Views"
         R: Report "LT Y7 Exec Params";
         Row: Record "LT Y7 Exec Row";
     begin
+        L.Reset();
         Seed();
         Row.SetRange(Id, 1, 3);
         R.SetTableView(Row);

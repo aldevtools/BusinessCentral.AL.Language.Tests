@@ -278,6 +278,29 @@ def main():
         check('manifest: a leg without a codeunit is an error', any('no codeunit of this run' in e for e in errors),
               errors)
 
+    # A side app (ci.yml: slim_seeds_b64 reads slim_side) runs against a slim al-language on every event, also on a full master
+    # run (CONTRIBUTING.md, "Side apps"): its stamp is `partial` by design. Only a side app may be partial; a main leg never.
+    side_jobs = [{'test_app_dirs': ['tests/al-language']}, {'test_app_dirs': ['tests/al-language-onprem'], 'slim_side': True}]
+    with tempfile.TemporaryDirectory() as d:
+        tree(d)
+        side = os.path.join(d, '27.5', '2026-11-18T01:00:01Z-2', 'junit-al-language-onprem.xml')
+        junit(side, [61200])
+        pv.stamp(side, '300', '1', 'sha', U('27.5.10.0'), 'partial')
+        _, errors = pv.manifest(versions, side_jobs, '300', '1', 'sha', 'push', d)
+        check('manifest: a side app stamped partial is no error', errors == [], errors)
+        _, errors = pv.manifest(versions, jobs, '300', '1', 'sha', 'push', d)
+        check('manifest: a leg without slim_side stamped partial is an error', any('app full' in e for e in errors), errors)
+        main = os.path.join(d, '27.5', '2026-11-18T01:00:00Z-1', 'junit-al-language.xml')
+        junit(main, [50001])
+        pv.stamp(main, '300', '1', 'sha', U('27.5.10.0'), 'partial')
+        _, errors = pv.manifest(versions, side_jobs, '300', '1', 'sha', 'push', d)
+        check('manifest: the main leg stamped partial is an error', any('Codeunit 50001' in e for e in errors), errors)
+
+    real_side = sorted(j['test_app_dirs'][0] for j in cs.parse_ci(open(HERE.parent / 'workflows' / 'ci.yml').read()) if j.get('slim_side'))
+    check('real ci.yml: the jobs that read slim_side are the side apps', real_side == [
+        'tests/al-language-implied-app', 'tests/al-language-install-session', 'tests/al-language-login-session',
+        'tests/al-language-onprem', 'tests/al-language-onprem-dotnet', 'tests/al-language-testlibraries'], real_side)
+
     # ---- check-manifest ----
     man = {'schema': 1, 'run_id': 300, 'run_attempt': 1, 'commit': 'sha'}
     run = {'id': 300, 'run_attempt': 1, 'head_sha': 'sha', 'status': 'completed', 'conclusion': 'success'}
@@ -309,7 +332,8 @@ def main():
     # ---- the real workflows ----
     ci = (HERE.parent / 'workflows' / 'ci.yml').read_text()
     leg = (HERE.parent / 'workflows' / 'bc-leg.yml').read_text()
-    calls = ci.count('uses: ./.github/workflows/bc-leg.yml')
+    # every job that starts a BC run: the legs (bc-leg.yml) and the job base (bc-test-from-source.yml directly)
+    calls = ci.count('uses: ./.github/workflows/bc-leg.yml') + len(re.findall(r'^    uses: .*/bc-test-from-source\.yml@', ci, re.M))
     check('real ci.yml: no artifact URL is written in the test jobs', 'bcartifacts' not in ci and 'bcinsider' not in ci)
     check('real ci.yml: every leg takes the resolved URL',
           len(re.findall(r'^\s+bc_artifact_url:\s+\$\{\{ matrix\.bc_artifact_url \}\}$', ci, re.M)) == calls, calls)

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/taskscheduler/taskscheduler-createtask-integer-integer-boolean-string-datetime-recordid-duration-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); codeunit 84889 (CnIsolatedStorageLeads.al); "LT P Upgrade Empty" (67282, PUpgradeTriggers.al); codeunit 10 "Type Helper" (Base Application)
+// Fixtures used: Probe Observer (codeunit 69160); codeunit 67568 (CnIsolatedStorageLeads.al); "LT P Upgrade Empty" (67282, PUpgradeTriggers.al); codeunit 10 "Type Helper" (Base Application)
 // Probe: corpus issue #669 (writer CN).
 //   58: the user a TaskScheduler task is created for: the "Scheduled Task" row's User ID and User Name next to UserSecurityId() and UserId().
 //       The task itself does not run while the test runs (W6TaskScheduler.al), so what UserId() returns inside it is not observable here.
@@ -26,13 +26,13 @@ codeunit 84894 "LT CN Task User"
         Task: Record "Scheduled Task";
         TaskId: Guid;
     begin
-        TaskId := TaskScheduler.CreateTask(Codeunit::"LT CN Noop", 0, false);
+        TaskId := TaskScheduler.CreateTask(Codeunit::"NTC Plain Codeunit", 0, false);
         Observer.Observe('row', Format(Task.Get(TaskId)));
         Observer.Observe('user id is session user', Format(Task."User ID" = UserSecurityId()));
         Observer.Observe('user name is UserId', Format(Task."User Name" = UserId()));
         Observer.Observe('user name empty', Format(Task."User Name" = ''));
         Observer.Observe('company is current', Format(Task.Company = CompanyName()));
-        Observer.Observe('run codeunit', Format(Task."Run Codeunit" = Codeunit::"LT CN Noop"));
+        Observer.Observe('run codeunit', Format(Task."Run Codeunit" = Codeunit::"NTC Plain Codeunit"));
         Observer.Observe('is ready', Format(Task."Is Ready"));
         TaskScheduler.CancelTask(TaskId);
         Observer.Expect('row', 'Yes');

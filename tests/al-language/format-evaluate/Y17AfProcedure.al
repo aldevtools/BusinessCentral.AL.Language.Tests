@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-autoformatexpression-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own fixtures declared in this file (LT Y17 AF *); System tables Currency and General Ledger Setup
+// Fixtures used: Probe Observer (codeunit 69160); own fixtures declared in this file (LT Y17 AF *); System tables Currency and General Ledger Setup; SH Trace (codeunit 53001)
 // Probe (gap cycle 1, G5): Format in code of a table field with AutoFormatType 1 or 2 whose AutoFormatExpression is a PROCEDURE of the table that
 //   returns a currency code (the Reminder Line GetCurrencyCodeFromHeader, G/L Entry GetAdditionalReportingCurrencyCode and Bank Acc.
 //   Reconciliation GetCurrencyCode shapes): whether, how often and on which record the procedure runs, the text, StrSubstNo and Format(x, 0, n),
@@ -69,7 +69,7 @@ table 91791 "LT Y17 AF Line"
 
     procedure GetCurrencyCodeFromHeader(): Code[10]
     var
-        Log: Codeunit "LT Y17 AF Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('hdr(' + Rec."Doc No." + ')');
         if Rec."Doc No." = Hdr."No." then
@@ -82,7 +82,7 @@ table 91791 "LT Y17 AF Line"
     local procedure LocalCurrency(): Code[10]
     var
         LocalHdr: Record "LT Y17 AF Header";
-        Log: Codeunit "LT Y17 AF Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('local(' + Rec."Doc No." + ')');
         if LocalHdr.Get(Rec."Doc No.") then
@@ -92,7 +92,7 @@ table 91791 "LT Y17 AF Line"
 
     procedure GetSetupCurrency(): Code[10]
     var
-        Log: Codeunit "LT Y17 AF Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('setup(' + Rec."Doc No." + ')');
         if not SetupRead then begin
@@ -105,39 +105,12 @@ table 91791 "LT Y17 AF Line"
 
     procedure FailingCurrency(): Code[10]
     var
-        Log: Codeunit "LT Y17 AF Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('fail(' + Rec."Doc No." + ')');
         if Rec."Doc No." = 'HE' then
             Error('AF failed');
         exit('');
-    end;
-}
-
-codeunit 91793 "LT Y17 AF Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Reset()
-    begin
-        Entries := '';
-    end;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
     end;
 }
 
@@ -165,7 +138,7 @@ codeunit 91795 "LT Y17 AF Procedure"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT Y17 AF Log";
+        Log: Codeunit "SH Trace";
         SavedAmountPlaces: Text;
         SavedUnitPlaces: Text;
         SavedShowCurrency: Enum "Show Currency";
@@ -277,6 +250,7 @@ codeunit 91795 "LT Y17 AF Procedure"
         Observer: Codeunit "Probe Observer";
         Line: Record "LT Y17 AF Line";
     begin
+        Log.Reset();
         Seed();
         Line.SetFilter("Doc No.", '<>HE');
         Line.FindSet();
@@ -302,6 +276,7 @@ codeunit 91795 "LT Y17 AF Procedure"
         Observer: Codeunit "Probe Observer";
         Line: Record "LT Y17 AF Line";
     begin
+        Log.Reset();
         Seed();
         Line.SetFilter("Doc No.", '<>HE');
         Line.FindSet();
@@ -327,6 +302,7 @@ codeunit 91795 "LT Y17 AF Procedure"
         Observer: Codeunit "Probe Observer";
         Line: Record "LT Y17 AF Line";
     begin
+        Log.Reset();
         Seed();
         Line.SetFilter("Doc No.", '<>HE');
         Line.FindSet();
@@ -353,6 +329,7 @@ codeunit 91795 "LT Y17 AF Procedure"
         Line: Record "LT Y17 AF Line";
         Line2: Record "LT Y17 AF Line";
     begin
+        Log.Reset();
         Seed();
         Line.Get('H1', 1);
         Line2.Get('H2', 1);
@@ -379,6 +356,7 @@ codeunit 91795 "LT Y17 AF Procedure"
         Observer: Codeunit "Probe Observer";
         Line: Record "LT Y17 AF Line";
     begin
+        Log.Reset();
         Seed();
         Line.Get('H1', 1);
         Log.Reset();
@@ -407,6 +385,7 @@ codeunit 91795 "LT Y17 AF Procedure"
         Observer: Codeunit "Probe Observer";
         Line: Record "LT Y17 AF Line";
     begin
+        Log.Reset();
         Seed();
         Line.Get('H1', 1);
         Obs(Observer, 'cur Y17C', Format(Line.A1Dp));
@@ -447,6 +426,7 @@ codeunit 91795 "LT Y17 AF Procedure"
         Observer: Codeunit "Probe Observer";
         Line: Record "LT Y17 AF Line";
     begin
+        Log.Reset();
         Seed();
         Line.Get('H1', 1);
         Log.Reset();
@@ -472,6 +452,7 @@ codeunit 91795 "LT Y17 AF Procedure"
         Line: Record "LT Y17 AF Line";
         Card: TestPage "LT Y17 AF Line Card";
     begin
+        Log.Reset();
         Seed();
         Line.SetFilter("Doc No.", 'H1|H2');
         Log.Reset();
@@ -515,6 +496,7 @@ codeunit 91795 "LT Y17 AF Procedure"
         Other: Record "LT Y17 AF Line";
         Txt: Text;
     begin
+        Log.Reset();
         Seed();
         Other.Get('H1', 1);
         Line.Get('HE', 1);

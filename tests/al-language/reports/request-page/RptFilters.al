@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-dataitem-properties
 // Scope: in-scope
-// Fixtures used: tables and helper of RptFixtures.al; SingleInstance log 73830 is used only by test codeunit 73838; reports 84654-84655 (writer CJ, corpus issue 667 item 154)
+// Fixtures used: tables and helper of RptFixtures.al; SingleInstance log 73830 is used only by test codeunit 73838; reports 84654-84655 (writer CJ, corpus issue 667 item 154); SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Data item filters: DataItemTableView (where, sorting), SetTableView, RequestFilterFields on the request page, DataItemLink,
 // ReqFilterFields observed through GetFilter and the parameters text, PrintOnlyIfDetail seen in the dataset of SaveAs Xml.
@@ -9,28 +9,6 @@
 //   a single value, a range and an or-filter (set through SetTableView); the log shows the child's filter in OnPreDataItem and the child rows
 //   read in OnAfterGetRecord. QP_ tests in codeunit 73838.
 // BC versions: 29 (27 and 28 by CI)
-
-codeunit 73830 "LT RpT Filter Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 report 73831 "LT RpT TableView"
 {
@@ -56,7 +34,7 @@ report 73831 "LT RpT TableView"
     }
 
     var
-        L: Codeunit "LT RpT Filter Log";
+        L: Codeunit "SH Trace";
 }
 
 report 73832 "LT RpT ReqFilters"
@@ -99,7 +77,7 @@ report 73832 "LT RpT ReqFilters"
 
     var
         NoteVal: Text[30];
-        L: Codeunit "LT RpT Filter Log";
+        L: Codeunit "SH Trace";
 }
 
 report 73833 "LT RpT PrintOnlyIfDetail"
@@ -174,7 +152,7 @@ report 73835 "LT RpT Link"
     }
 
     var
-        L: Codeunit "LT RpT Filter Log";
+        L: Codeunit "SH Trace";
 }
 
 report 73836 "LT RpT Bare"
@@ -287,7 +265,7 @@ report 87147 "LT QP RpT FF Link"
     }
 
     var
-        L: Codeunit "LT RpT Filter Log";
+        L: Codeunit "SH Trace";
 }
 
 codeunit 73838 "LT RpT Filters"
@@ -296,7 +274,7 @@ codeunit 73838 "LT RpT Filters"
     TestPermissions = Disabled;
 
     var
-        L: Codeunit "LT RpT Filter Log";
+        L: Codeunit "SH Trace";
         Helper: Codeunit "LT RpT Helper";
 
     local procedure Seed()
@@ -331,6 +309,7 @@ codeunit 73838 "LT RpT Filters"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"LT RpT TableView");
         Observer.Observe('log', L.Take());
@@ -345,6 +324,7 @@ codeunit 73838 "LT RpT Filters"
         Rpt: Report "LT RpT TableView";
         Row: Record "LT RpT Row";
     begin
+        L.Reset();
         Seed();
         Row.SetRange(Id, 2, 4);
         Rpt.SetTableView(Row);
@@ -361,6 +341,7 @@ codeunit 73838 "LT RpT Filters"
         Rpt: Report "LT RpT TableView";
         Row: Record "LT RpT Row";
     begin
+        L.Reset();
         Seed();
         Row.SetRange(Grp, 2);
         Rpt.SetTableView(Row);
@@ -377,6 +358,7 @@ codeunit 73838 "LT RpT Filters"
         Rpt: Report "LT RpT TableView";
         Row: Record "LT RpT Row";
     begin
+        L.Reset();
         Seed();
         Row.SetCurrentKey(Name);
         Row.SetRange(Id, 1, 3);
@@ -394,6 +376,7 @@ codeunit 73838 "LT RpT Filters"
         Rpt: Report "LT RpT TableView";
         Row: Record "LT RpT Row";
     begin
+        L.Reset();
         Seed();
         Row.SetRange(Id, 1);
         Rpt.SetTableView(Row);
@@ -412,6 +395,7 @@ codeunit 73838 "LT RpT Filters"
         Rpt: Report "LT RpT TableView";
         Child: Record "LT RpT Child";
     begin
+        L.Reset();
         Seed();
         asserterror Rpt.SetTableView(Child);
         Observer.ObserveError('wrong table');
@@ -427,6 +411,7 @@ codeunit 73838 "LT RpT Filters"
         Rpt: Report "LT RpT Bare";
         Row: Record "LT RpT Row";
     begin
+        L.Reset();
         Seed();
         Row.SetRange(Id, 1);
         asserterror Rpt.SetTableView(Row);
@@ -441,6 +426,7 @@ codeunit 73838 "LT RpT Filters"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"LT RpT Link");
         Observer.Observe('log', L.Take());
@@ -455,6 +441,7 @@ codeunit 73838 "LT RpT Filters"
         Xml: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Ok := Helper.Save(Report::"LT RpT PrintOnlyIfDetail", '', Xml);
         Observer.Observe('saved', Format(Ok));
@@ -473,6 +460,7 @@ codeunit 73838 "LT RpT Filters"
         Xml: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Ok := Helper.Save(Report::"LT RpT NoPrintOnlyIfDetail", '', Xml);
         Observer.Observe('saved', Format(Ok));
@@ -492,6 +480,7 @@ codeunit 73838 "LT RpT Filters"
         Xml: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Child.DeleteAll();
         Commit();
@@ -511,6 +500,7 @@ codeunit 73838 "LT RpT Filters"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"LT RpT ReqFilters");
         Observer.Observe('log', L.Take());
@@ -534,6 +524,7 @@ codeunit 73838 "LT RpT Filters"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"LT RpT ReqFilters");
         Observer.Observe('log', L.Take());
@@ -554,6 +545,7 @@ codeunit 73838 "LT RpT Filters"
         Observer: Codeunit "Probe Observer";
         Params: Text;
     begin
+        L.Reset();
         Seed();
         Params := Report.RunRequestPage(Report::"LT RpT ReqFilters");
         Observer.Observe('dataitems', Helper.Between(Params, '<DataItems>', '</DataItems>'));
@@ -580,6 +572,7 @@ codeunit 73838 "LT RpT Filters"
         Observer: Codeunit "Probe Observer";
         Params: Text;
     begin
+        L.Reset();
         Seed();
         Params := Report.RunRequestPage(Report::"LT RpT ReqFilters");
         L.Take();
@@ -597,6 +590,7 @@ codeunit 73838 "LT RpT Filters"
         Rpt: Report "LT RpT ReqFilters";
         Row: Record "LT RpT Row";
     begin
+        L.Reset();
         Seed();
         Row.SetRange(Id, 1, 3);
         Rpt.SetTableView(Row);
@@ -613,6 +607,7 @@ codeunit 73838 "LT RpT Filters"
         Xml: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Ok := Helper.Save(Report::"LT CJ RpT Leaf PrintOnly", '', Xml);
         Observer.Observe('saved', Format(Ok));
@@ -629,6 +624,7 @@ codeunit 73838 "LT RpT Filters"
         Xml: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Ok := Helper.Save(Report::"LT CJ RpT Leaf Child PrintOnly", '', Xml);
         Observer.Observe('saved', Format(Ok));
@@ -683,6 +679,7 @@ codeunit 73838 "LT RpT Filters"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Observer.Observe('log', QP_RunFlowFilterLink('', false));
         Observer.Expect('log', 'head 1 ff=[] value=[];line pre filter=[];line 1 ;line 2 EUR;line 3 USD;line 4 GBP;');
         Observer.Verify();
@@ -693,6 +690,7 @@ codeunit 73838 "LT RpT Filters"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Observer.Observe('log', QP_RunFlowFilterLink('EUR', true));
         Observer.Expect('log', 'head 1 ff=[EUR] value=[];line pre filter=[];line 2 EUR;');
         Observer.Verify();
@@ -703,6 +701,7 @@ codeunit 73838 "LT RpT Filters"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Observer.Observe('log', QP_RunFlowFilterLink('E..G', true));
         Observer.Expect('log', 'head 1 ff=[E..G] value=[];line pre filter=[];line 2 EUR;');
         Observer.Verify();
@@ -713,6 +712,7 @@ codeunit 73838 "LT RpT Filters"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Observer.Observe('log', QP_RunFlowFilterLink('EUR|USD', true));
         Observer.Expect('log', 'head 1 ff=[EUR|USD] value=[];line pre filter=[];line 2 EUR;line 3 USD;');
         Observer.Verify();
@@ -723,6 +723,7 @@ codeunit 73838 "LT RpT Filters"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         QP_SeedFlowFilterLink();
         Report.Run(Report::"LT QP RpT FF Link");
         Observer.Observe('log', L.Take());
