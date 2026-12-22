@@ -8,7 +8,7 @@
 //   A group control on a Worksheet bound to a field of Rec: on BC 29.0 the page opens and the control reads true at open and after Next,
 //   whatever the row holds. Measured on Linux only, not pinned: on BC 27.5 and 28.5 TestPage.OpenEdit failed on the Linux
 //   legs with "The identifier 'Mode' could not be found." The two tests assert nothing on 27 and 28 until a Windows
-//   run confirms that result (Windows confirmation issue to be opened).
+//   run confirms that result (corpus issue 2137).
 // BC versions: 27, 28, 29 (the group Rec-field cell differs between 28 and 29)
 codeunit 77789 "LT PRV Sheet Tests"
 {
