@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-geturl-clienttype-string-objecttype-integer-recordref-boolean-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 83670 to 83672, helper codeunit 83679 and test codeunits 83675 to 83678
+// Fixtures used: Probe Observer (codeunit 69160); own tables 83670 to 83672, helper codeunit 83679 and test codeunits 83675 to 83677
 // Probe: al-runner issue 6924 (a partner suite), follow-up of GetUrlRecordStates.al and GetUrlGuidCodeValues.al. Measured on BC 27.5, 28.5 and 29.0; every value below is identical on the three.
 // Facts, one test codeunit each:
 //   GUM Missing Ids (83675): GetUrl(Client, 'My Company', ObjectType, Id, RecordRef | Record [, UseFilters]) with an id that no object has (99999, 2147483647, -5) for Report, Table,
@@ -13,10 +13,8 @@
 //   GUM Combined States (83677): page 21 with a record that has a filter and is marked, marked only or temporary (Record from GetTable, RecordRef.Open(.., true), a stored record), on Web,
 //     Default and Windows. Neither a mark, nor marked only, nor a temporary table changes a URL: the 5 argument form and UseFilters false give the bookmark, UseFilters true gives the
 //     filter text of the filter (and the empty URL part when there is none), exactly as for the same record without the mark.
-//   GUM Closed RecordRef (83678): a RecordRef that was never opened and one that was opened and closed, 11 client types, forms 5 arguments, false and true, Page 21 with 'My Company',
-//     Page 99999 with another company, Report 6 and Table 18: GetUrl returns the empty text and raises no error (a TryFunction around it returns true); GetLastErrorCode right after it
-//     is RecordNotOpened (the error text is 'The record is not open.') and is a leftover, not a failure.
-// The blocker it settles: runner pull requests 10675 (object ids) and 10703 (closed RecordRef). BC does not look an object up and does not raise for a closed RecordRef.
+//   A closed or never opened RecordRef is measured in tests/al-language-geturl-service-objects/GetUrlClosedRecordRef.al.
+// The blocker it settles: runner pull request 10675 (object ids). BC does not look an object up.
 // BC versions: 27, 28, 29
 
 table 83670 "GUM Row"
@@ -152,22 +150,6 @@ codeunit 83679 "GUM Helpers"
         Clients.Add(ClientType::Web);
         Clients.Add(ClientType::Default);
         Clients.Add(ClientType::Windows);
-    end;
-
-    procedure AllClients(var Clients: List of [ClientType])
-    begin
-        Clear(Clients);
-        Clients.Add(ClientType::Web);
-        Clients.Add(ClientType::Default);
-        Clients.Add(ClientType::Windows);
-        Clients.Add(ClientType::Current);
-        Clients.Add(ClientType::SOAP);
-        Clients.Add(ClientType::OData);
-        Clients.Add(ClientType::ODataV4);
-        Clients.Add(ClientType::Api);
-        Clients.Add(ClientType::Phone);
-        Clients.Add(ClientType::Tablet);
-        Clients.Add(ClientType::Desktop);
     end;
 
     procedure ObjectTypes(var Types: List of [ObjectType])
@@ -895,242 +877,6 @@ codeunit 83677 "GUM Combined States"
         Observer.Expect('stored filtered markedonly Windows form1', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3b1kYBAAJ7%2f0EAMQ%3d%3d');
         Observer.Expect('stored filtered markedonly Windows form2', 'ok|<base>My<sp>Company/runpage?page=21&bookmark=15%3b1kYBAAJ7%2f0EAMQ%3d%3d');
         Observer.Expect('stored filtered markedonly Windows form3', 'ok|<base>My<sp>Company/runpage?page=21&$filter=%27Name%27<sp>IS<sp>%27x%27');
-        Observer.Verify();
-    end;
-}
-
-codeunit 83678 "GUM Closed RecordRef"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Observer: Codeunit "Probe Observer";
-        H: Codeunit "GUM Helpers";
-
-    local procedure Both(Form: Integer; Client: ClientType; Company: Text; OT: ObjectType; Id: Integer; var RecRef: RecordRef): Text
-    var
-        Shown: Text;
-    begin
-        ClearLastError();
-        Shown := H.RefUrlCo(Form, Client, Company, OT, Id, RecRef);
-        exit(Shown + '|last=' + GetLastErrorCode());
-    end;
-
-    local procedure Run(State: Text; Company: Text; OT: ObjectType; Id: Integer; Form: Integer)
-    var
-        Never: RecordRef;
-        Closed: RecordRef;
-        Clients: List of [ClientType];
-        Client: ClientType;
-    begin
-        Closed.Open(18);
-        Closed.Close();
-        H.AllClients(Clients);
-        foreach Client in Clients do
-            if State = 'never' then
-                Observer.Observe(State + ' ' + Format(OT) + ' ' + Format(Client) + ' form' + Format(Form), Both(Form, Client, Company, OT, Id, Never))
-            else
-                Observer.Observe(State + ' ' + Format(OT) + ' ' + Format(Client) + ' form' + Format(Form), Both(Form, Client, Company, OT, Id, Closed));
-    end;
-
-    [Test]
-    procedure NeverPage21MyCompany()
-    begin
-        Clear(Observer);
-        Run('never', 'My Company', ObjectType::Page, 21, 1);
-        Observer.Expect('never Page Web form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page Default form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page Windows form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page Current form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page SOAP form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page OData form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page ODataV4 form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page Api form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page Phone form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page Tablet form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page Desktop form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure ClosedPage21MyCompany()
-    begin
-        Clear(Observer);
-        Run('closed', 'My Company', ObjectType::Page, 21, 1);
-        Observer.Expect('closed Page Web form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page Default form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page Windows form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page Current form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page SOAP form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page OData form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page ODataV4 form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page Api form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page Phone form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page Tablet form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page Desktop form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure NeverPage99999Other()
-    begin
-        Clear(Observer);
-        Run('never', 'LTP109CO', ObjectType::Page, 99999, 1);
-        Observer.Expect('never Page Web form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page Default form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page Windows form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page Current form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page SOAP form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page OData form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page ODataV4 form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page Api form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page Phone form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page Tablet form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page Desktop form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure ClosedPage99999Other()
-    begin
-        Clear(Observer);
-        Run('closed', 'LTP109CO', ObjectType::Page, 99999, 1);
-        Observer.Expect('closed Page Web form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page Default form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page Windows form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page Current form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page SOAP form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page OData form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page ODataV4 form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page Api form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page Phone form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page Tablet form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page Desktop form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure NeverFormsFalseTrue()
-    begin
-        Clear(Observer);
-        Run('never', 'My Company', ObjectType::Page, 21, 2);
-        Run('never', 'My Company', ObjectType::Page, 21, 3);
-        Observer.Expect('never Page Web form2', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page Default form2', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page Windows form2', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page Current form2', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page SOAP form2', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page OData form2', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page ODataV4 form2', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page Api form2', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page Phone form2', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page Tablet form2', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page Desktop form2', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page Web form3', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page Default form3', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page Windows form3', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page Current form3', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page SOAP form3', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page OData form3', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page ODataV4 form3', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page Api form3', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page Phone form3', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page Tablet form3', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Page Desktop form3', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure ClosedFormsFalseTrue()
-    begin
-        Clear(Observer);
-        Run('closed', 'My Company', ObjectType::Page, 21, 2);
-        Run('closed', 'My Company', ObjectType::Page, 21, 3);
-        Observer.Expect('closed Page Web form2', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page Default form2', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page Windows form2', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page Current form2', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page SOAP form2', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page OData form2', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page ODataV4 form2', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page Api form2', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page Phone form2', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page Tablet form2', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page Desktop form2', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page Web form3', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page Default form3', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page Windows form3', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page Current form3', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page SOAP form3', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page OData form3', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page ODataV4 form3', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page Api form3', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page Phone form3', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page Tablet form3', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Page Desktop form3', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure NeverReportAndTable()
-    begin
-        Clear(Observer);
-        Run('never', 'My Company', ObjectType::Report, 6, 1);
-        Run('never', 'My Company', ObjectType::Table, 18, 1);
-        Observer.Expect('never Report Web form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Report Default form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Report Windows form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Report Current form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Report SOAP form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Report OData form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Report ODataV4 form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Report Api form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Report Phone form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Report Tablet form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Report Desktop form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Table Web form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Table Default form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Table Windows form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Table Current form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Table SOAP form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Table OData form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Table ODataV4 form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Table Api form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Table Phone form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Table Tablet form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('never Table Desktop form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure ClosedReportAndTable()
-    begin
-        Clear(Observer);
-        Run('closed', 'My Company', ObjectType::Report, 6, 1);
-        Run('closed', 'My Company', ObjectType::Table, 18, 1);
-        Observer.Expect('closed Report Web form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Report Default form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Report Windows form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Report Current form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Report SOAP form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Report OData form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Report ODataV4 form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Report Api form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Report Phone form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Report Tablet form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Report Desktop form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Table Web form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Table Default form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Table Windows form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Table Current form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Table SOAP form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Table OData form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Table ODataV4 form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Table Api form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Table Phone form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Table Tablet form1', 'ok|<empty>|last=RecordNotOpened');
-        Observer.Expect('closed Table Desktop form1', 'ok|<empty>|last=RecordNotOpened');
         Observer.Verify();
     end;
 }
