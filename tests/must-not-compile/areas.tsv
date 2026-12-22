@@ -2811,6 +2811,10 @@ stem	area
 5520-enumextension-without-id	types
 5521-permissionset-without-id	permissions
 5522-permissionsetextension-without-id	permissions
+5523-tablerelation-onto-moved-table	table-objects
+5524-tableext-tablerelation-onto-moved-table	table-objects
+5525-conditional-tablerelation-one-branch-moved	table-objects
+5526-tablerelation-onto-field-of-moved-table	table-objects
 5764-tablerelation-if-const-blank-option-not-defined	table-objects
 5765-tablerelation-if-const-named-option-not-defined	table-objects
 5766-tablerelation-if-filter-option-not-defined	table-objects
