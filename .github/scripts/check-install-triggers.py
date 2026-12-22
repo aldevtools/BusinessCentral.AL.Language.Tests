@@ -131,6 +131,11 @@ ALLOWED = {
     # app's reader 75901); nothing else, nothing that can raise. Published on fresh local BC 27.5, 28.5 and 29.0 stacks before the
     # pull request. (LmLoginAskCacheInstallTests.al)
     'tests/al-language-onprem codeunit 98560',  # "LT LA OP Install"
+    # al-runner issues 6924 and 9793: install code runs a test runner codeunit. Named exception, approved by the owner on 2026-11-30.
+    # Only the cells C5, C6, C6B and C7 run in TryFunctions that write nothing; the other runs have no guard and were measured not to
+    # raise. Writes are `if Insert() then;` into DataPerCompany = false tables. OnInstallAppPerCompany calls Commit() three times (C0, C6B, C7W).
+    # Published from an empty database on BC 27.5, 28.5 and 29.0. (TriInstallFixtures.al)
+    'tests/al-language codeunit 96890',  # "LT TRI Install"
     # al-runner PR 10804 (ListResources filter matrix): install code reads NavApp.ListResources inside a TryFunction and writes only
     # `if Insert() then;` rows into a per-company log of the app; published on fresh local BC 27.5, 28.5 and 29.0 stacks first.
     # (NavAppResourceMatrix.al)
