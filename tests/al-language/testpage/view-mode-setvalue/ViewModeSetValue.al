@@ -5,6 +5,14 @@
 // local object: the pages' own source, part, mode and control properties are under test; the log must be a SingleInstance codeunit of its own
 // Probe: al-runner issue 10754: what SetValue on a TestPage opened with OpenView does, by source (temporary or stored), field
 //   (primary key, other field, variable), part, page type, trigger, value and route.
+// Result (27.5, 28.5 and 29.0 alike):
+//   - The single primary key field of an existing row is not changed by SetValue, on OpenView, OpenEdit and view run mode, over a
+//     temporary or stored table, a Card or a List, and in a part: no error, the control keeps the old value, also for a text longer
+//     than the field. No rename runs. A table or page OnValidate on the key still runs, and then an overlong text raises.
+//   - A field of a composite primary key shows the typed value (also overlong), but no rename runs and Close leaves the row.
+//   - A new row (OpenNew, New()) takes the key; an overlong key raises at Close.
+//   - A field outside the key is written, on OpenView too (page Editable()=false); overlong Text or Code raises at Close, not at
+//     SetValue. An Integer given 'abc' raises at SetValue.
 // Each cell asserts one string: page and control Editable(), whether the SetValue failed, its error text, the value the control reads
 //   after it, the OnValidate log (t = table field, p = page control) and either how Close ended (temporary) or the rows before and after
 //   Close (stored).
@@ -1493,7 +1501,7 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseD(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=ABCDEFGHIJKLMNOPQRSTUVWXYZ01234;log=;rows=H/name/C/T/R/1,;close=No/The length of the string is 31, but it must be less than or equal to 30 characters. Value: ABCDEFGHIJKLMNO' then
             Error('%1', Seen);
     end;
 
@@ -2709,7 +2717,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Pairs();
         P.Close();
         Seen += ';closed=' + Pairs() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes;ok=Yes;err=;value=K;log=;rows=H/1/name,;closed=H/1/name,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -2729,7 +2737,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Pairs();
         P.Close();
         Seen += ';closed=' + Pairs() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes;ok=Yes;err=;value=ABCDEFGHIJK;log=;rows=H/1/name,;closed=H/1/name,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -2749,7 +2757,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Pairs();
         P.Close();
         Seen += ';closed=' + Pairs() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes;ok=Yes;err=;value=2;log=;rows=H/1/name,;closed=H/1/name,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -2769,7 +2777,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Pairs();
         P.Close();
         Seen += ';closed=' + Pairs() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes;ok=No;err=Validation error for Field: K2Ctl,  Message = ''Your entry of ''abc'' is not an acceptable value for ''K2''. The value "abc" can''t be evaluated into type Integer. (Select Refresh to discar' then
             Error('%1', Seen);
     end;
 
@@ -2789,7 +2797,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Pairs();
         P.Close();
         Seen += ';closed=' + Pairs() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes;ok=Yes;err=;value=Other;log=;rows=H/1/name,;closed=H/1/Other,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -2809,7 +2817,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Keyeds();
         P.Close();
         Seen += ';closed=' + Keyeds() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes;ok=Yes;err=;value=H;log=t;rows=H/name,;closed=H/name,;endlog=t' then
             Error('%1', Seen);
     end;
 
@@ -2829,7 +2837,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Keyeds();
         P.Close();
         Seen += ';closed=' + Keyeds() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes;ok=No;err=Validation error for Field: IdCtl,  Message = ''The length of the string is 11, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJK (Select Refresh to discard errors' then
             Error('%1', Seen);
     end;
 
@@ -2849,7 +2857,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Keyeds();
         P.Close();
         Seen += ';closed=' + Keyeds() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes;ok=Yes;err=;value=H;log=t;rows=H/name,;closed=H/name,;endlog=t' then
             Error('%1', Seen);
     end;
 
@@ -2869,7 +2877,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Keyeds();
         P.Close();
         Seen += ';closed=' + Keyeds() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes;ok=Yes;err=;value=H;log=tp;rows=H/name,;closed=H/name,;endlog=tp' then
             Error('%1', Seen);
     end;
 
@@ -2889,7 +2897,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Keyeds();
         P.Close();
         Seen += ';closed=' + Keyeds() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes;ok=No;err=Validation error for Field: IdCtl,  Message = ''The length of the string is 11, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJK (Select Refresh to discard errors' then
             Error('%1', Seen);
     end;
 
@@ -2909,7 +2917,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Keyeds();
         P.Close();
         Seen += ';closed=' + Keyeds() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes;ok=Yes;err=;value=H;log=tp;rows=H/name,;closed=H/name,;endlog=tp' then
             Error('%1', Seen);
     end;
 
@@ -2929,7 +2937,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + KeyRows();
         P.Close();
         Seen += ';closed=' + KeyRows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes;ok=Yes;err=;value=H;log=p;rows=H/name,;closed=H/name,;endlog=p' then
             Error('%1', Seen);
     end;
 
@@ -2949,7 +2957,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + KeyRows();
         P.Close();
         Seen += ';closed=' + KeyRows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes;ok=No;err=Validation error for Field: HostNo,  Message = ''The length of the string is 11, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJK (Select Refresh to discard error' then
             Error('%1', Seen);
     end;
 
@@ -2967,7 +2975,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.Lines.NoCtl.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseTempCardWithPart(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes;ok=Yes;err=;value=R1;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -2985,7 +2993,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.Lines.NameCtl.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseTempCardWithPart(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes;ok=Yes;err=;value=Other;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -3003,7 +3011,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseTempCard(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes;ok=Yes;err=;value=ABCDEFGHIJKLMNOPQRSTUVWXYZ01234;log=;close=No/The length of the string is 31, but it must be less than or equal to 30 characters. Value: ABCDEFGHIJKLMNOPQRSTUVWXYZ01234' then
             Error('%1', Seen);
     end;
 
@@ -3021,7 +3029,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.CodeCtl.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseTempCard(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes;ok=Yes;err=;value=ABCDEFGHIJK;log=;close=No/The length of the string is 11, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJK' then
             Error('%1', Seen);
     end;
 
@@ -3041,7 +3049,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Pairs();
         P.Close();
         Seen += ';closed=' + Pairs() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No;ok=Yes;err=;value=K;log=;rows=H/1/name,;closed=H/1/name,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -3061,7 +3069,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Pairs();
         P.Close();
         Seen += ';closed=' + Pairs() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No;ok=Yes;err=;value=ABCDEFGHIJK;log=;rows=H/1/name,;closed=H/1/name,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -3081,7 +3089,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Pairs();
         P.Close();
         Seen += ';closed=' + Pairs() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No;ok=Yes;err=;value=2;log=;rows=H/1/name,;closed=H/1/name,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -3101,7 +3109,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Pairs();
         P.Close();
         Seen += ';closed=' + Pairs() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No;ok=No;err=Validation error for Field: K2Ctl,  Message = ''Your entry of ''abc'' is not an acceptable value for ''K2''. The value "abc" can''t be evaluated into type Integer. (Select Refresh to discard' then
             Error('%1', Seen);
     end;
 
@@ -3121,7 +3129,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Pairs();
         P.Close();
         Seen += ';closed=' + Pairs() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No;ok=Yes;err=;value=Other;log=;rows=H/1/name,;closed=H/1/Other,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -3141,7 +3149,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Keyeds();
         P.Close();
         Seen += ';closed=' + Keyeds() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No;ok=Yes;err=;value=H;log=t;rows=H/name,;closed=H/name,;endlog=t' then
             Error('%1', Seen);
     end;
 
@@ -3161,7 +3169,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Keyeds();
         P.Close();
         Seen += ';closed=' + Keyeds() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No;ok=No;err=Validation error for Field: IdCtl,  Message = ''The length of the string is 11, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJK (Select Refresh to discard errors)' then
             Error('%1', Seen);
     end;
 
@@ -3181,7 +3189,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Keyeds();
         P.Close();
         Seen += ';closed=' + Keyeds() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No;ok=Yes;err=;value=H;log=t;rows=H/name,;closed=H/name,;endlog=t' then
             Error('%1', Seen);
     end;
 
@@ -3201,7 +3209,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Keyeds();
         P.Close();
         Seen += ';closed=' + Keyeds() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No;ok=Yes;err=;value=H;log=tp;rows=H/name,;closed=H/name,;endlog=tp' then
             Error('%1', Seen);
     end;
 
@@ -3221,7 +3229,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Keyeds();
         P.Close();
         Seen += ';closed=' + Keyeds() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No;ok=No;err=Validation error for Field: IdCtl,  Message = ''The length of the string is 11, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJK (Select Refresh to discard errors)' then
             Error('%1', Seen);
     end;
 
@@ -3241,7 +3249,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Keyeds();
         P.Close();
         Seen += ';closed=' + Keyeds() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No;ok=Yes;err=;value=H;log=tp;rows=H/name,;closed=H/name,;endlog=tp' then
             Error('%1', Seen);
     end;
 
@@ -3261,7 +3269,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + KeyRows();
         P.Close();
         Seen += ';closed=' + KeyRows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No;ok=Yes;err=;value=H;log=p;rows=H/name,;closed=H/name,;endlog=p' then
             Error('%1', Seen);
     end;
 
@@ -3281,7 +3289,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + KeyRows();
         P.Close();
         Seen += ';closed=' + KeyRows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No;ok=No;err=Validation error for Field: HostNo,  Message = ''The length of the string is 11, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJK (Select Refresh to discard errors' then
             Error('%1', Seen);
     end;
 
@@ -3299,7 +3307,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.Lines.NoCtl.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseTempCardWithPart(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No;ok=Yes;err=;value=R1;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -3317,7 +3325,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.Lines.NameCtl.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseTempCardWithPart(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No;ok=Yes;err=;value=Other;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -3335,7 +3343,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseTempCard(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No;ok=Yes;err=;value=ABCDEFGHIJKLMNOPQRSTUVWXYZ01234;log=;close=No/The length of the string is 31, but it must be less than or equal to 30 characters. Value: ABCDEFGHIJKLMNOPQRSTUVWXYZ01234' then
             Error('%1', Seen);
     end;
 
@@ -3353,7 +3361,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.CodeCtl.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseTempCard(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No;ok=Yes;err=;value=ABCDEFGHIJK;log=;close=No/The length of the string is 11, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJK' then
             Error('%1', Seen);
     end;
 
@@ -3373,7 +3381,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + KeyRows();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseStoredCard(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes;ok=Yes;err=;value=K;log=;rows=H/name,;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -3394,7 +3402,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + KeyRows();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseStoredCard(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes;ok=Yes;err=;value=K;log=;rows=H/name,;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -3412,7 +3420,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseTempCard(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes;ok=Yes;err=;value=K;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -3432,7 +3440,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + KeyRows();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseStoredCard(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes;ok=Yes;err=;value=ABCDEFGHIJK;log=;rows=H/name,;close=No/The length of the string is 11, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJK' then
             Error('%1', Seen);
     end;
 
@@ -3453,7 +3461,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + KeyRows();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseStoredCard(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes;ok=Yes;err=;value=ABCDEFGHIJK;log=;rows=H/name,;close=No/The length of the string is 11, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJK' then
             Error('%1', Seen);
     end;
 
@@ -3471,7 +3479,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseTempCard(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes;ok=Yes;err=;value=ABCDEFGHIJK;log=;close=No/The length of the string is 11, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJK' then
             Error('%1', Seen);
     end;
 
@@ -3490,7 +3498,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + KeyRows();
         P.Close();
         Seen += ';closed=' + KeyRows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No;ok=No;err=The row does not exist on the TestPage.;value=;log=;rows=;closed=;endlog=' then
             Error('%1', Seen);
     end;
 
