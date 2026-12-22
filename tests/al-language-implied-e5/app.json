@@ -1,0 +1,40 @@
+{
+  "id": "3f8a914b-bc06-5863-9efb-ddf99e932c5d",
+  "name": "AL Language Implied E5",
+  "publisher": "AL Language",
+  "version": "1.0.0.0",
+  "brief": "Implied Application dependency probe fixture E5 (al-runner issue 10121, PR 10138 matrix): form E over C, itself an app of that form (a chain of two).",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "application": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f",
+      "name": "System Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    },
+    {
+      "id": "6c4103c4-4b74-5610-a591-2709e8d7699e",
+      "name": "AL Language Implied C",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 62780,
+      "to": 62784
+    }
+  ],
+  "features": [
+    "NoImplicitWith"
+  ],
+  "runtime": "18.0",
+  "target": "Cloud"
+}

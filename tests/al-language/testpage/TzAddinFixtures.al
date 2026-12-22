@@ -18,22 +18,6 @@ controladdin "LT TZ Addin"
     event Answered(Answer: Text);
 }
 
-table 90210 "LT TZ Addin Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 codeunit 90211 "LT TZ Addin Log"
 {
     SingleInstance = true;
@@ -69,7 +53,7 @@ codeunit 90211 "LT TZ Addin Log"
 page 90212 "LT TZ Addin Card"
 {
     PageType = Card;
-    SourceTable = "LT TZ Addin Row";
+    SourceTable = "LT P128 PE Row";
     ApplicationArea = All;
     UsageCategory = None;
 

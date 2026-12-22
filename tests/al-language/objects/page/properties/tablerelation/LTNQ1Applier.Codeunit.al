@@ -1,0 +1,2235 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/properties/devenv-tablerelation-property
+// Scope: in-scope
+// local object: a List page with page code and three CardPart FactBoxes whose third enqueues a page background task, whose
+//   table field's OnValidate inserts the page's new line, and whose Value control's TableRelation, over a table field with an
+//   OnValidate of its own, has field and const conditions, is what is under test
+// Fixtures used: own tables 87102 to 87105, pages 87108 to 87110, 87112, 87114, 87116, 87118, 87120, 87122, 87124, 87126,
+//   codeunits 87106 and 87107, 87111, 87113, 87115, 87117, 87119, 87121, 87123, 87125, 87127, test codeunit 87128
+// Probe (coordinator review of al-runner pull request 9739, 2026-12-02): the objects of
+//   ListNewLineExtraCodeCodedLaterRelationSixConditions.al (pull request 1722, prefix LT NQ1 here), line for line, without its
+//   eleven cells and their helper AddChoice (they run in 1722), with one fact added: on each of its pages (three field and
+//   three const conditions :282, three and one :424, two and three :566, no where part :708, one and one :850, two and none
+//   :992, two and two :1134, four and three :1276) the value classes of ListNewLineExtraCodeCodedLaterRelationCode.al (pull
+//   request 1681) that 1722 does not measure there: no choice row, the line's row inactive, another line's row, the line's row
+//   in another case (v), a row that starts with the typed value (VX). Each added row matches every other condition of the pages
+//   (slot 0, not blocked, Listed); on a page without the condition a class breaks (Active, the line's Entry No.), that row is a
+//   row the relation holds. The comment on the choice table says that most cells add one row (1722: the test keeps it empty).
+//   The readings are those of 1722, the choice reading included. Measured on a local BC 29.1 OnPrem w1 container; CI on BC
+//   27.5, 28.5 and 29.0 gives the same values.
+// Not measured: a filter condition, a field condition to a field of another type, a Code field, more than four field or three
+//   const conditions; a row filtered out by an extra field or const condition on the pages other than the first (1722 measures
+//   it on the first, :1459 and :1475); field conditions other than the two key links first and extra links between non-key
+//   fields of the same name, a const condition on a key field, a condition on the relation's target field.
+// BC versions: 27, 28, 29
+table 87102 "LT NQ1 Line"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Group Code"; Code[10]) { }
+        field(2; "Entry No."; Integer) { AutoIncrement = true; }
+        field(3; Name; Text[30])
+        {
+            trigger OnValidate()
+            begin
+                if "Entry No." = 0 then
+                    Insert(true);
+                CopyDefaults();
+            end;
+        }
+        field(4; Note; Text[30]) { }
+        field(5; Mark; Text[30]) { }
+        field(6; Value; Text[30])
+        {
+            trigger OnValidate()
+            begin
+                Shown := '';
+            end;
+        }
+        field(7; Shown; Text[30]) { }
+        field(8; Status; Text[10]) { }
+        field(9; "Slot No."; Integer) { }
+        field(10; "Bin No."; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; "Group Code", "Entry No.") { Clustered = true; }
+    }
+
+    // Sets the field that shows the value, as the page's Value control asks.
+    procedure ApplyValue()
+    begin
+        Shown := 'Value ' + Value;
+    end;
+
+    // Writes the default detail rows of the line into another table.
+    local procedure CopyDefaults()
+    var
+        Detail: Record "LT NQ1 Detail";
+        Index: Integer;
+    begin
+        for Index := 1 to 2 do begin
+            Detail.Init();
+            Detail."Entry No." := 0;
+            Detail."Line Entry No." := "Entry No.";
+            Detail.Text := Name + Format(Index);
+            Detail.Insert();
+        end;
+    end;
+}
+
+table 87103 "LT NQ1 Detail"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { AutoIncrement = true; }
+        field(2; "Line Entry No."; Integer) { }
+        field(3; Text; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+}
+
+table 87104 "LT NQ1 Stamp"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { AutoIncrement = true; }
+        field(2; "Line Entry No."; Integer) { }
+        field(3; Text; Text[30]) { }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.") { Clustered = true; }
+    }
+}
+
+// The values a line may choose from; the page's Value control looks them up. Most cells add one row.
+table 87105 "LT NQ1 Choice"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Group Code"; Code[10]) { }
+        field(2; "Line Entry No."; Integer) { }
+        field(3; Value; Text[30]) { }
+        field(4; Active; Boolean) { }
+        field(5; "Slot No."; Integer) { }
+        field(6; Blocked; Boolean) { }
+        field(7; "Choice Type"; Option) { OptionMembers = Free,Listed; }
+        field(8; "Bin No."; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; "Group Code", "Line Entry No.", Value) { Clustered = true; }
+    }
+}
+
+// Marks a line as applied, through the record it is given.
+codeunit 87106 "LT NQ1 Applier"
+{
+    procedure Apply(var Line: Record "LT NQ1 Line")
+    begin
+        Line.Status := 'Applied';
+        Line.Modify();
+    end;
+}
+
+// Writes a stamp row for the line into another table.
+codeunit 87107 "LT NQ1 Stamper"
+{
+    procedure Stamp(Line: Record "LT NQ1 Line")
+    var
+        Stamp: Record "LT NQ1 Stamp";
+    begin
+        Stamp.Init();
+        Stamp."Line Entry No." := Line."Entry No.";
+        Stamp.Text := Line.Shown;
+        Stamp.Insert();
+    end;
+}
+
+// FactBox 1: shows the line's fields and a variable its OnAfterGetRecord sets.
+page 87108 "LT NQ1 Info"
+{
+    PageType = CardPart;
+    SourceTable = "LT NQ1 Line";
+
+    layout
+    {
+        area(Content)
+        {
+            field(Note; Rec.Note) { ApplicationArea = All; }
+            field(Mark; Rec.Mark) { ApplicationArea = All; }
+            field(Info; Info) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetRecord()
+    begin
+        Info := Rec.Name;
+    end;
+
+    var
+        Info: Text;
+}
+
+// FactBox 2: a field and an action.
+page 87109 "LT NQ1 Picture"
+{
+    PageType = CardPart;
+    SourceTable = "LT NQ1 Line";
+
+    layout
+    {
+        area(Content)
+        {
+            field(Value; Rec.Value) { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ClearValue)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Value := '';
+                    Rec.Modify();
+                end;
+            }
+        }
+    }
+}
+
+// FactBox 3: counts the line's detail rows in a page background task.
+page 87110 "LT NQ1 Usage"
+{
+    PageType = CardPart;
+    SourceTable = "LT NQ1 Line";
+
+    layout
+    {
+        area(Content)
+        {
+            field(Usage; Usage) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnAfterGetCurrRecord()
+    var
+        Parameters: Dictionary of [Text, Text];
+    begin
+        Usage := '';
+        if Rec."Entry No." = 0 then
+            exit;
+        Parameters.Add('Entry', Format(Rec."Entry No."));
+        CurrPage.EnqueueBackgroundTask(TaskId, Codeunit::"LT NQ1 Usage Task", Parameters);
+    end;
+
+    trigger OnPageBackgroundTaskCompleted(CompletedTaskId: Integer; Results: Dictionary of [Text, Text])
+    begin
+        if CompletedTaskId = TaskId then
+            Usage := Results.Get('Count');
+    end;
+
+    // Clears the count, which the next refresh recomputes.
+    procedure ClearUsage()
+    begin
+        Usage := '';
+    end;
+
+    var
+        TaskId: Integer;
+        Usage: Text;
+}
+
+codeunit 87111 "LT NQ1 Usage Task"
+{
+    trigger OnRun()
+    var
+        Detail: Record "LT NQ1 Detail";
+        EntryNo: Integer;
+        Results: Dictionary of [Text, Text];
+    begin
+        Evaluate(EntryNo, Page.GetBackgroundParameters().Get('Entry'));
+        Detail.SetRange("Line Entry No.", EntryNo);
+        Results.Add('Count', Format(Detail.Count()));
+        Page.SetBackgroundTaskResult(Results);
+    end;
+}
+
+// A List page with OnOpenPage, OnAfterGetRecord and OnDeleteRecord, actions and three FactBoxes: the Name control's OnValidate
+// sets another field of Rec, saves the new line, modifies the row through another record and updates the page; the Value
+// control, which carries a TableRelation filtered on the line with three field and three const conditions, shows a table field
+// with an OnValidate of its own; its OnValidate sets a field through a table procedure, saves the row, reads it again, writes
+// another table, passes Rec to a codeunit that sets Status and modifies it, calls a procedure of a FactBox and updates the page.
+page 87112 "LT NQ1 Lines"
+{
+    PageType = List;
+    SourceTable = "LT NQ1 Line";
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    TableRelation = "LT NQ1 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), "Slot No." = field("Slot No."), Active = const(true), Blocked = const(false), "Choice Type" = const(Listed));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NQ1 Stamper";
+                        Applier: Codeunit "LT NQ1 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NQ1 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NQ1 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NQ1 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NQ1 Line")
+    var
+        Other: Record "LT NQ1 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+}
+
+codeunit 87113 "LT NQ1 Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT NQ1 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT NQ1 Lines", Line);
+    end;
+}
+
+// The probe's page whose Value relation keeps only the extra field condition: three field and one const condition.
+page 87114 "LT NQ1 Field Lines"
+{
+    PageType = List;
+    SourceTable = "LT NQ1 Line";
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    TableRelation = "LT NQ1 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), "Slot No." = field("Slot No."), Active = const(true));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NQ1 Stamper";
+                        Applier: Codeunit "LT NQ1 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NQ1 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NQ1 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NQ1 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NQ1 Line")
+    var
+        Other: Record "LT NQ1 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+}
+
+codeunit 87115 "LT NQ1 Field Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT NQ1 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT NQ1 Field Lines", Line);
+    end;
+}
+
+// The probe's page whose Value relation keeps only the extra const conditions: two field and three const conditions.
+page 87116 "LT NQ1 Const Lines"
+{
+    PageType = List;
+    SourceTable = "LT NQ1 Line";
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    TableRelation = "LT NQ1 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true), Blocked = const(false), "Choice Type" = const(Listed));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NQ1 Stamper";
+                        Applier: Codeunit "LT NQ1 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NQ1 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NQ1 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NQ1 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NQ1 Line")
+    var
+        Other: Record "LT NQ1 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+}
+
+codeunit 87117 "LT NQ1 Const Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT NQ1 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT NQ1 Const Lines", Line);
+    end;
+}
+
+// The probe's page whose Value relation has no where part.
+page 87118 "LT NQ1 None Lines"
+{
+    PageType = List;
+    SourceTable = "LT NQ1 Line";
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    TableRelation = "LT NQ1 Choice".Value;
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NQ1 Stamper";
+                        Applier: Codeunit "LT NQ1 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NQ1 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NQ1 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NQ1 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NQ1 Line")
+    var
+        Other: Record "LT NQ1 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+}
+
+codeunit 87119 "LT NQ1 None Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT NQ1 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT NQ1 None Lines", Line);
+    end;
+}
+
+// The probe's page whose Value relation has one field and one const condition.
+page 87120 "LT NQ1 One Field Lines"
+{
+    PageType = List;
+    SourceTable = "LT NQ1 Line";
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    TableRelation = "LT NQ1 Choice".Value where("Group Code" = field("Group Code"), Active = const(true));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NQ1 Stamper";
+                        Applier: Codeunit "LT NQ1 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NQ1 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NQ1 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NQ1 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NQ1 Line")
+    var
+        Other: Record "LT NQ1 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+}
+
+codeunit 87121 "LT NQ1 One Field Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT NQ1 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT NQ1 One Field Lines", Line);
+    end;
+}
+
+// The probe's page whose Value relation has the two key field conditions only.
+page 87122 "LT NQ1 No Const Lines"
+{
+    PageType = List;
+    SourceTable = "LT NQ1 Line";
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    TableRelation = "LT NQ1 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NQ1 Stamper";
+                        Applier: Codeunit "LT NQ1 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NQ1 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NQ1 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NQ1 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NQ1 Line")
+    var
+        Other: Record "LT NQ1 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+}
+
+codeunit 87123 "LT NQ1 No Const Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT NQ1 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT NQ1 No Const Lines", Line);
+    end;
+}
+
+// The probe's page whose Value relation has two field and two const conditions.
+page 87124 "LT NQ1 Two Const Lines"
+{
+    PageType = List;
+    SourceTable = "LT NQ1 Line";
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    TableRelation = "LT NQ1 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), Active = const(true), Blocked = const(false));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NQ1 Stamper";
+                        Applier: Codeunit "LT NQ1 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NQ1 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NQ1 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NQ1 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NQ1 Line")
+    var
+        Other: Record "LT NQ1 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+}
+
+codeunit 87125 "LT NQ1 Two Const Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT NQ1 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT NQ1 Two Const Lines", Line);
+    end;
+}
+
+// The probe's page whose Value relation has four field and three const conditions.
+page 87126 "LT NQ1 Four Field Lines"
+{
+    PageType = List;
+    SourceTable = "LT NQ1 Line";
+    AutoSplitKey = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Lines)
+            {
+                field(Name; Rec.Name)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        Rec.Note := 'Resolved';
+                        CurrPage.SaveRecord();
+                        StampMark(Rec);
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Note; Rec.Note) { ApplicationArea = All; }
+                field(Mark; Rec.Mark) { ApplicationArea = All; }
+                field(Value; Rec.Value)
+                {
+                    ApplicationArea = All;
+                    TableRelation = "LT NQ1 Choice".Value where("Group Code" = field("Group Code"), "Line Entry No." = field("Entry No."), "Slot No." = field("Slot No."), "Bin No." = field("Bin No."), Active = const(true), Blocked = const(false), "Choice Type" = const(Listed));
+
+                    trigger OnValidate()
+                    var
+                        Stamper: Codeunit "LT NQ1 Stamper";
+                        Applier: Codeunit "LT NQ1 Applier";
+                    begin
+                        Rec.ApplyValue();
+                        CurrPage.SaveRecord();
+                        Rec.GetBySystemId(Rec.SystemId);
+                        Stamper.Stamp(Rec);
+                        Applier.Apply(Rec);
+                        CurrPage.Usage.Page.ClearUsage();
+                        CurrPage.Update(false);
+                    end;
+                }
+                field(Shown; Rec.Shown) { ApplicationArea = All; }
+                field(Status; Rec.Status) { ApplicationArea = All; }
+                field(Kind; Kind) { ApplicationArea = All; Editable = false; }
+            }
+        }
+        area(FactBoxes)
+        {
+            part(Info; "LT NQ1 Info")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Picture; "LT NQ1 Picture")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+            part(Usage; "LT NQ1 Usage")
+            {
+                ApplicationArea = All;
+                SubPageLink = "Group Code" = field("Group Code"), "Entry No." = field("Entry No.");
+            }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(MarkLine)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    StampMark(Rec);
+                    CurrPage.Update(false);
+                end;
+            }
+            action(ClearNote)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    Rec.Note := '';
+                    CurrPage.Update(true);
+                end;
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    begin
+        Opened := true;
+    end;
+
+    trigger OnAfterGetRecord()
+    begin
+        Kind := '';
+        if Opened and (Rec.Note <> '') then
+            Kind := 'Noted';
+    end;
+
+    trigger OnDeleteRecord(): Boolean
+    begin
+        exit(true);
+    end;
+
+    local procedure StampMark(Line: Record "LT NQ1 Line")
+    var
+        Other: Record "LT NQ1 Line";
+    begin
+        Other.Get(Line."Group Code", Line."Entry No.");
+        Other.Mark := 'Stamped';
+        Other.Modify();
+    end;
+
+    var
+        Opened: Boolean;
+        Kind: Text;
+}
+
+codeunit 87127 "LT NQ1 Four Field Opener"
+{
+    procedure Open(GroupCode: Code[10])
+    var
+        Line: Record "LT NQ1 Line";
+    begin
+        Line.SetRange("Group Code", GroupCode);
+        Page.RunModal(Page::"LT NQ1 Four Field Lines", Line);
+    end;
+}
+
+codeunit 87128 "LT NQ1 Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Shown: Text;
+        TypedValue: Text;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_LaterSetValueSixConditionsRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NQ1 Opener";
+    begin
+        Initialize();
+        AddValue(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_LaterSetValueSixConditionsRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NQ1 Opener";
+    begin
+        Initialize();
+        AddValue(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_LaterSetValueSixConditionsRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT NQ1 Opener";
+    begin
+        Initialize();
+        AddValue(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('LinesHandler')]
+    procedure NewLine_LaterSetValueSixConditionsRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT NQ1 Opener";
+    begin
+        Initialize();
+        AddValue(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('FieldHandler')]
+    procedure NewLine_LaterSetValueThreeFieldOneConstNoRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NQ1 Field Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'none', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('FieldHandler')]
+    procedure NewLine_LaterSetValueThreeFieldOneConstRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NQ1 Field Opener";
+    begin
+        Initialize();
+        AddValue(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('FieldHandler')]
+    procedure NewLine_LaterSetValueThreeFieldOneConstRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NQ1 Field Opener";
+    begin
+        Initialize();
+        AddValue(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('FieldHandler')]
+    procedure NewLine_LaterSetValueThreeFieldOneConstRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT NQ1 Field Opener";
+    begin
+        Initialize();
+        AddValue(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('FieldHandler')]
+    procedure NewLine_LaterSetValueThreeFieldOneConstRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT NQ1 Field Opener";
+    begin
+        Initialize();
+        AddValue(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('ConstHandler')]
+    procedure NewLine_LaterSetValueTwoFieldThreeConstNoRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NQ1 Const Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'none', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('ConstHandler')]
+    procedure NewLine_LaterSetValueTwoFieldThreeConstRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NQ1 Const Opener";
+    begin
+        Initialize();
+        AddValue(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('ConstHandler')]
+    procedure NewLine_LaterSetValueTwoFieldThreeConstRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NQ1 Const Opener";
+    begin
+        Initialize();
+        AddValue(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('ConstHandler')]
+    procedure NewLine_LaterSetValueTwoFieldThreeConstRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT NQ1 Const Opener";
+    begin
+        Initialize();
+        AddValue(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('ConstHandler')]
+    procedure NewLine_LaterSetValueTwoFieldThreeConstRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT NQ1 Const Opener";
+    begin
+        Initialize();
+        AddValue(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('NoneHandler')]
+    procedure NewLine_LaterSetValueNoConditionsNoRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NQ1 None Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'none', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('NoneHandler')]
+    procedure NewLine_LaterSetValueNoConditionsRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NQ1 None Opener";
+    begin
+        Initialize();
+        AddValue(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('NoneHandler')]
+    procedure NewLine_LaterSetValueNoConditionsRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NQ1 None Opener";
+    begin
+        Initialize();
+        AddValue(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('NoneHandler')]
+    procedure NewLine_LaterSetValueNoConditionsRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT NQ1 None Opener";
+    begin
+        Initialize();
+        AddValue(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('NoneHandler')]
+    procedure NewLine_LaterSetValueNoConditionsRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT NQ1 None Opener";
+    begin
+        Initialize();
+        AddValue(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('OneFieldHandler')]
+    procedure NewLine_LaterSetValueOneFieldOneConstNoRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NQ1 One Field Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'none', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('OneFieldHandler')]
+    procedure NewLine_LaterSetValueOneFieldOneConstRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NQ1 One Field Opener";
+    begin
+        Initialize();
+        AddValue(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('OneFieldHandler')]
+    procedure NewLine_LaterSetValueOneFieldOneConstRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NQ1 One Field Opener";
+    begin
+        Initialize();
+        AddValue(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('OneFieldHandler')]
+    procedure NewLine_LaterSetValueOneFieldOneConstRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT NQ1 One Field Opener";
+    begin
+        Initialize();
+        AddValue(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('OneFieldHandler')]
+    procedure NewLine_LaterSetValueOneFieldOneConstRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT NQ1 One Field Opener";
+    begin
+        Initialize();
+        AddValue(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('NoConstHandler')]
+    procedure NewLine_LaterSetValueTwoFieldNoConstNoRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NQ1 No Const Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'none', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('NoConstHandler')]
+    procedure NewLine_LaterSetValueTwoFieldNoConstRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NQ1 No Const Opener";
+    begin
+        Initialize();
+        AddValue(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('NoConstHandler')]
+    procedure NewLine_LaterSetValueTwoFieldNoConstRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NQ1 No Const Opener";
+    begin
+        Initialize();
+        AddValue(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('NoConstHandler')]
+    procedure NewLine_LaterSetValueTwoFieldNoConstRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT NQ1 No Const Opener";
+    begin
+        Initialize();
+        AddValue(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('NoConstHandler')]
+    procedure NewLine_LaterSetValueTwoFieldNoConstRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT NQ1 No Const Opener";
+    begin
+        Initialize();
+        AddValue(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('TwoConstHandler')]
+    procedure NewLine_LaterSetValueTwoFieldTwoConstNoRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NQ1 Two Const Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'none', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('TwoConstHandler')]
+    procedure NewLine_LaterSetValueTwoFieldTwoConstRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NQ1 Two Const Opener";
+    begin
+        Initialize();
+        AddValue(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('TwoConstHandler')]
+    procedure NewLine_LaterSetValueTwoFieldTwoConstRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NQ1 Two Const Opener";
+    begin
+        Initialize();
+        AddValue(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('TwoConstHandler')]
+    procedure NewLine_LaterSetValueTwoFieldTwoConstRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT NQ1 Two Const Opener";
+    begin
+        Initialize();
+        AddValue(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('TwoConstHandler')]
+    procedure NewLine_LaterSetValueTwoFieldTwoConstRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT NQ1 Two Const Opener";
+    begin
+        Initialize();
+        AddValue(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('FourFieldHandler')]
+    procedure NewLine_LaterSetValueFourFieldThreeConstNoRow_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NQ1 Four Field Opener";
+    begin
+        Initialize();
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'none', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('FourFieldHandler')]
+    procedure NewLine_LaterSetValueFourFieldThreeConstRowInactive_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NQ1 Four Field Opener";
+    begin
+        Initialize();
+        AddValue(0, false, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('FourFieldHandler')]
+    procedure NewLine_LaterSetValueFourFieldThreeConstRowOfOtherLine_ShowsAndSavesTheRow()
+    var
+        Opener: Codeunit "LT NQ1 Four Field Opener";
+    begin
+        Initialize();
+        AddValue(1, true, 'V');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'other', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('FourFieldHandler')]
+    procedure NewLine_LaterSetValueFourFieldThreeConstRowOfTheLineInOtherCase_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT NQ1 Four Field Opener";
+    begin
+        Initialize();
+        AddValue(0, true, 'v');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [Test]
+    [HandlerFunctions('FourFieldHandler')]
+    procedure NewLine_LaterSetValueFourFieldThreeConstRowOfTheLineStartsWithTyped_KeepsTypedValue()
+    var
+        Opener: Codeunit "LT NQ1 Four Field Opener";
+    begin
+        Initialize();
+        AddValue(0, true, 'VX');
+        Opener.Open('G1');
+        Check('shown', 'name=A/Resolved/Stamped//Noted part=Resolved/Stamped/A value=A/Resolved/Stamped/V/Value V/Applied/Noted part=Resolved/Stamped/A usage=2 ', Shown);
+        Check('rows', 'A/Resolved/Stamped/V/Value V/Applied;', Rows());
+        Check('details', 'A1;A2;', Details());
+        Check('stamps', 'Value V;', Stamps());
+        Check('choice', 'same', ChoiceLine());
+    end;
+
+    [ModalPageHandler]
+    procedure LinesHandler(var Lines: TestPage "LT NQ1 Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure FieldHandler(var Lines: TestPage "LT NQ1 Field Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure ConstHandler(var Lines: TestPage "LT NQ1 Const Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure NoneHandler(var Lines: TestPage "LT NQ1 None Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure OneFieldHandler(var Lines: TestPage "LT NQ1 One Field Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure NoConstHandler(var Lines: TestPage "LT NQ1 No Const Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure TwoConstHandler(var Lines: TestPage "LT NQ1 Two Const Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    [ModalPageHandler]
+    procedure FourFieldHandler(var Lines: TestPage "LT NQ1 Four Field Lines")
+    begin
+        Lines.New();
+        Lines.Name.SetValue('A');
+        Shown += 'name=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' ';
+        Lines.Value.SetValue(TypedValue);
+        Shown += 'value=' + Lines.Name.Value() + '/' + Lines.Note.Value() + '/' + Lines.Mark.Value() + '/' + Lines.Value.Value() + '/' + Lines.Shown.Value() + '/' + Lines.Status.Value() + '/' + Lines.Kind.Value();
+        Shown += ' part=' + Lines.Info.Note.Value() + '/' + Lines.Info.Mark.Value() + '/' + Lines.Info.Info.Value() + ' usage=' + Lines.Usage.Usage.Value() + ' ';
+        Lines.OK().Invoke();
+    end;
+
+    local procedure Initialize()
+    var
+        Line: Record "LT NQ1 Line";
+        Detail: Record "LT NQ1 Detail";
+        Stamp: Record "LT NQ1 Stamp";
+        Choice: Record "LT NQ1 Choice";
+    begin
+        Line.DeleteAll();
+        Detail.DeleteAll();
+        Stamp.DeleteAll();
+        Choice.DeleteAll();
+        Commit();
+        Shown := '';
+        TypedValue := 'V';
+    end;
+
+    local procedure Rows() Result: Text
+    var
+        Line: Record "LT NQ1 Line";
+    begin
+        Line.SetRange("Group Code", 'G1');
+        if Line.FindSet() then
+            repeat
+                Result += Line.Name + '/' + Line.Note + '/' + Line.Mark + '/' + Line.Value + '/' + Line.Shown + '/' + Line.Status + ';';
+            until Line.Next() = 0;
+    end;
+
+    local procedure Details() Result: Text
+    var
+        Detail: Record "LT NQ1 Detail";
+    begin
+        if Detail.FindSet() then
+            repeat
+                Result += Detail.Text + ';';
+            until Detail.Next() = 0;
+    end;
+
+    local procedure Stamps() Result: Text
+    var
+        Stamp: Record "LT NQ1 Stamp";
+    begin
+        if Stamp.FindSet() then
+            repeat
+                Result += Stamp.Text + ';';
+            until Stamp.Next() = 0;
+    end;
+
+    // Inserts a choice with the given value for group G1 and the line the next new line becomes plus Offset, active or not,
+    // matching every other condition of the pages (slot 0, not blocked, Listed): the line's AutoIncrement number is read from a
+    // row inserted and deleted in another group first.
+    local procedure AddValue(Offset: Integer; Active: Boolean; Value: Text[30])
+    var
+        Line: Record "LT NQ1 Line";
+        Choice: Record "LT NQ1 Choice";
+    begin
+        Line."Group Code" := 'G0';
+        Line.Insert();
+        Choice."Group Code" := 'G1';
+        Choice."Line Entry No." := Line."Entry No." + 1 + Offset;
+        Choice.Value := Value;
+        Choice.Active := Active;
+        Choice."Choice Type" := Choice."Choice Type"::Listed;
+        Choice.Insert();
+        Line.Delete();
+        Commit();
+    end;
+
+    // Whether the choice row belongs to the saved line ('same'), another line ('other'), or there is none ('none').
+    local procedure ChoiceLine(): Text
+    var
+        Line: Record "LT NQ1 Line";
+        Choice: Record "LT NQ1 Choice";
+    begin
+        if not Choice.FindFirst() then
+            exit('none');
+        Line.SetRange("Group Code", 'G1');
+        if Line.FindFirst() and (Line."Entry No." = Choice."Line Entry No.") then
+            exit('same');
+        exit('other');
+    end;
+
+
+    local procedure Check(What: Text; Expected: Text; Actual: Text)
+    begin
+        if Expected <> Actual then
+            Error('%1: expected <%2>, found <%3>.', What, Expected, Actual);
+    end;
+}

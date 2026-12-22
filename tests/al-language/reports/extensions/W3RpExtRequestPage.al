@@ -4,28 +4,6 @@
 // addfirst, addbefore), modify the caption of the base control, bind a control to a protected variable of the base that the base page does not show,
 // bind a control to a variable of the extension, and declare OnOpenPage / OnClosePage of their request pages.
 
-codeunit 67704 "W3 RpExt Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 report 67705 "W3 RpExt Base"
 {
     ProcessingOnly = true;
@@ -79,7 +57,7 @@ report 67705 "W3 RpExt Base"
         HiddenText: Text[30];
 
     var
-        ExtLog: Codeunit "W3 RpExt Log";
+        ExtLog: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -138,7 +116,7 @@ reportextension 67706 "W3 RpExt Ext1" extends "W3 RpExt Base"
 
     var
         OwnVal: Integer;
-        ExtLog: Codeunit "W3 RpExt Log";
+        ExtLog: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -192,7 +170,7 @@ reportextension 67707 "W3 RpExt Ext2" extends "W3 RpExt Base"
 
     var
         Own2: Integer;
-        ExtLog: Codeunit "W3 RpExt Log";
+        ExtLog: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -206,7 +184,7 @@ codeunit 67708 "W3 RpExt Probe"
     TestPermissions = Disabled;
 
     var
-        ExtLog: Codeunit "W3 RpExt Log";
+        ExtLog: Codeunit "SH Trace";
         Dataset: Codeunit "W3 Dataset";
 
     local procedure Seed()
@@ -229,6 +207,7 @@ codeunit 67708 "W3 RpExt Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        ExtLog.Reset();
         Seed();
         Report.Run(Report::"W3 RpExt Base");
         Observer.Observe('log', ExtLog.Take());
@@ -259,6 +238,7 @@ codeunit 67708 "W3 RpExt Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        ExtLog.Reset();
         Seed();
         Report.Run(Report::"W3 RpExt Base");
         Observer.Observe('log', ExtLog.Take());
@@ -281,6 +261,7 @@ codeunit 67708 "W3 RpExt Probe"
         Observer: Codeunit "Probe Observer";
         Parameters: Text;
     begin
+        ExtLog.Reset();
         Seed();
         Parameters := Report.RunRequestPage(Report::"W3 RpExt Base");
         Observer.Observe('options', Dataset.Between(Parameters, '<Options>', '</Options>'));
@@ -301,6 +282,7 @@ codeunit 67708 "W3 RpExt Probe"
         Seed: Text;
         Parameters: Text;
     begin
+        ExtLog.Reset();
         Seed();
         Seed := '<?xml version="1.0" standalone="yes"?><ReportParameters name="W3 RpExt Base" id="' + Format(Report::"W3 RpExt Base") +
             '"><Options><Field name="ExtHidden">zzz</Field><Field name="MainCtl">3</Field><Field name="ExtOwn">4</Field></Options>' +
@@ -353,6 +335,7 @@ codeunit 67708 "W3 RpExt Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        ExtLog.Reset();
         BindSeed();
         Report.Run(Report::"RPT ExtBind Base");
         Observer.Observe('log', ExtLog.Take());
@@ -376,6 +359,7 @@ codeunit 67708 "W3 RpExt Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        ExtLog.Reset();
         BindSeed();
         Report.Run(Report::"RPT ExtBind Base");
         Observer.Observe('log', ExtLog.Take());
@@ -400,6 +384,7 @@ codeunit 67708 "W3 RpExt Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        ExtLog.Reset();
         BindSeed();
         Report.Run(Report::"RPT ExtBind Base");
         Observer.Observe('log', ExtLog.Take());
@@ -424,6 +409,7 @@ codeunit 67708 "W3 RpExt Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        ExtLog.Reset();
         BindSeed();
         Report.Run(Report::"RPT ExtBind Base");
         Observer.Observe('log', ExtLog.Take());
@@ -446,6 +432,7 @@ codeunit 67708 "W3 RpExt Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        ExtLog.Reset();
         BindSeed();
         Report.Run(Report::"RPT ExtBind Base");
         Observer.Observe('log', ExtLog.Take());
@@ -469,6 +456,7 @@ codeunit 67708 "W3 RpExt Probe"
         Observer: Codeunit "Probe Observer";
         Parameters: Text;
     begin
+        ExtLog.Reset();
         BindSeed();
         Parameters := Report.RunRequestPage(Report::"RPT ExtBind Base");
         Observer.Observe('options', Dataset.Between(Parameters, '<Options>', '</Options>'));
@@ -539,7 +527,7 @@ report 95360 "RPT ExtBind Base"
         BaseVal: Integer;
 
     var
-        ExtLog: Codeunit "W3 RpExt Log";
+        ExtLog: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -577,7 +565,7 @@ reportextension 95361 "RPT ExtBind Ext" extends "RPT ExtBind Base"
 
     var
         OwnVal: Integer;
-        ExtLog: Codeunit "W3 RpExt Log";
+        ExtLog: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -591,28 +579,6 @@ reportextension 95361 "RPT ExtBind Ext" extends "RPT ExtBind Base"
 // extension adds below BaseRow), ExtRowCtl (BaseRow.Name), ExtRecCtl (ExtRec.Name, a record variable of the extension), ExtOwnCtl (OwnVal).
 // Facts (BC 29.0 on the corpus CI, then checked on the matrix): see the asserted values below. The values of all extension controls are written
 //   to the parameters text under the variable names (BaseRow.Name, ExtItem.Name, ExtRec.Name), and Report.Execute reads them back by those names only.
-
-codeunit 97043 "LT W9 RpExt Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 report 97040 "LT W9 RpExt Base"
 {
@@ -658,7 +624,7 @@ report 97040 "LT W9 RpExt Base"
         NoCtlText: Text[30];
 
     var
-        ExtLog: Codeunit "LT W9 RpExt Log";
+        ExtLog: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -732,7 +698,7 @@ reportextension 97041 "LT W9 RpExt Ext" extends "LT W9 RpExt Base"
     var
         OwnVal: Integer;
         ExtRec: Record "W3 Row";
-        ExtLog: Codeunit "LT W9 RpExt Log";
+        ExtLog: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -746,7 +712,7 @@ codeunit 97042 "LT W9 RpExt Controls"
     TestPermissions = Disabled;
 
     var
-        ExtLog: Codeunit "LT W9 RpExt Log";
+        ExtLog: Codeunit "SH Trace";
         Dataset: Codeunit "W3 Dataset";
         Observer: Codeunit "Probe Observer";
 
@@ -782,6 +748,8 @@ codeunit 97042 "LT W9 RpExt Controls"
     [HandlerFunctions('NoCtlIntHandler')]
     procedure RunRequestPage_NoBaseControl_IntegerSet()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         ObserveParameters(Report.RunRequestPage(Report::"LT W9 RpExt Base"));
         Observer.Expect('options', '<Field name="BaseVal">0</Field><Field name="NoCtlVal">4</Field><Field name="NoCtlText" /><Field name="ExtItem.Name" /><Field name="BaseRow.Name" /><Field name="ExtRec.Name" /><Field name="OwnVal">0</Field>');
@@ -803,6 +771,8 @@ codeunit 97042 "LT W9 RpExt Controls"
     [HandlerFunctions('NoCtlBothHandler')]
     procedure RunRequestPage_NoBaseControl_IntegerAndTextSet()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         ObserveParameters(Report.RunRequestPage(Report::"LT W9 RpExt Base"));
         Observer.Expect('options', '<Field name="BaseVal">0</Field><Field name="NoCtlVal">4</Field><Field name="NoCtlText">abc</Field><Field name="ExtItem.Name" /><Field name="BaseRow.Name" /><Field name="ExtRec.Name" /><Field name="OwnVal">0</Field>');
@@ -824,6 +794,8 @@ codeunit 97042 "LT W9 RpExt Controls"
     [HandlerFunctions('OkOnlyHandler')]
     procedure RunRequestPage_NothingSet()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         ObserveParameters(Report.RunRequestPage(Report::"LT W9 RpExt Base"));
         Observer.Expect('options', '<Field name="BaseVal">0</Field><Field name="NoCtlVal">0</Field><Field name="NoCtlText" /><Field name="ExtItem.Name" /><Field name="BaseRow.Name" /><Field name="ExtRec.Name" /><Field name="OwnVal">0</Field>');
@@ -843,6 +815,8 @@ codeunit 97042 "LT W9 RpExt Controls"
     [HandlerFunctions('NoCtlBothHandler')]
     procedure Run_NoBaseControl_ReachesTheRun()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         Report.Run(Report::"LT W9 RpExt Base");
         Observer.Observe('log', ExtLog.Take());
@@ -855,6 +829,8 @@ codeunit 97042 "LT W9 RpExt Controls"
     [HandlerFunctions('ItemHandler')]
     procedure RunRequestPage_ControlOnAddedDataItem()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         ObserveParameters(Report.RunRequestPage(Report::"LT W9 RpExt Base"));
         Observer.Expect('options', '<Field name="BaseVal">0</Field><Field name="NoCtlVal">0</Field><Field name="NoCtlText" /><Field name="ExtItem.Name">typed</Field><Field name="BaseRow.Name" /><Field name="ExtRec.Name" /><Field name="OwnVal">0</Field>');
@@ -876,6 +852,8 @@ codeunit 97042 "LT W9 RpExt Controls"
     [HandlerFunctions('ItemHandler')]
     procedure Run_ControlOnAddedDataItem_ReachesTheRun()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         Report.Run(Report::"LT W9 RpExt Base");
         Observer.Observe('log', ExtLog.Take());
@@ -888,6 +866,8 @@ codeunit 97042 "LT W9 RpExt Controls"
     [HandlerFunctions('RecHandler')]
     procedure RunRequestPage_ControlOnRecordVariableField()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         ObserveParameters(Report.RunRequestPage(Report::"LT W9 RpExt Base"));
         Observer.Expect('options', '<Field name="BaseVal">0</Field><Field name="NoCtlVal">0</Field><Field name="NoCtlText" /><Field name="ExtItem.Name" /><Field name="BaseRow.Name">viaRow</Field><Field name="ExtRec.Name">viaRec</Field><Field name="OwnVal">7</Field>');
@@ -910,6 +890,8 @@ codeunit 97042 "LT W9 RpExt Controls"
     [HandlerFunctions('RecHandler')]
     procedure Run_ControlOnRecordVariableField_ReachesTheRun()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         Report.Run(Report::"LT W9 RpExt Base");
         Observer.Observe('log', ExtLog.Take());
@@ -940,6 +922,8 @@ codeunit 97042 "LT W9 RpExt Controls"
     [Test]
     procedure Execute_ParametersText_ControlNames()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
         ExecuteWith('<Field name="ExtNoCtl">4</Field><Field name="ExtNoCtlText">abc</Field><Field name="ExtItemCtl">typed</Field><Field name="ExtRowCtl">viaRow</Field><Field name="ExtRecCtl">viaRec</Field><Field name="ExtOwnCtl">7</Field>', '');
         Observer.Expect('ok', 'Yes');
         Observer.Expect('execute|text', '');
@@ -951,6 +935,8 @@ codeunit 97042 "LT W9 RpExt Controls"
     [Test]
     procedure Execute_ParametersText_VariableNames()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
         ExecuteWith('<Field name="NoCtlVal">4</Field><Field name="NoCtlText">abc</Field><Field name="ExtItem.Name">typed</Field><Field name="BaseRow.Name">viaRow</Field><Field name="ExtRec.Name">viaRec</Field><Field name="OwnVal">7</Field>', '');
         Observer.Expect('ok', 'Yes');
         Observer.Expect('execute|text', '');
@@ -962,6 +948,8 @@ codeunit 97042 "LT W9 RpExt Controls"
     [Test]
     procedure Execute_ParametersText_DataItemFieldOnly_ByControlName()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
         ExecuteWith('<Field name="ExtItemCtl">typed</Field>', '');
         Observer.Expect('ok', 'Yes');
         Observer.Expect('execute|text', '');
@@ -973,6 +961,8 @@ codeunit 97042 "LT W9 RpExt Controls"
     [Test]
     procedure Execute_ParametersText_DataItemFieldOnly_ByDataItemField()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
         ExecuteWith('<Field name="ExtItem.Name">typed</Field>', '');
         Observer.Expect('ok', 'Yes');
         Observer.Expect('execute|text', '');
@@ -984,6 +974,8 @@ codeunit 97042 "LT W9 RpExt Controls"
     [Test]
     procedure Execute_ParametersText_BaseRowFieldOnly_ByControlName()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
         ExecuteWith('<Field name="ExtRowCtl">viaRow</Field>', '');
         Observer.Expect('ok', 'Yes');
         Observer.Expect('execute|text', '');
@@ -995,6 +987,8 @@ codeunit 97042 "LT W9 RpExt Controls"
     [Test]
     procedure Execute_ParametersText_BaseRowFieldOnly_ByDataItemField()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
         ExecuteWith('<Field name="BaseRow.Name">viaRow</Field>', '');
         Observer.Expect('ok', 'Yes');
         Observer.Expect('execute|text', '');
@@ -1009,6 +1003,8 @@ codeunit 97042 "LT W9 RpExt Controls"
         Xml: Text;
         Ok: Boolean;
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         Ok := Dataset.Save(Report::"LT W9 RpExt Base", '<?xml version="1.0" standalone="yes"?><ReportParameters name="LT W9 RpExt Base" id="' + Format(Report::"LT W9 RpExt Base") +
             '"><Options><Field name="ExtItemCtl">typed</Field><Field name="ExtRowCtl">viaRow</Field></Options><DataItems></DataItems></ReportParameters>', Xml);
@@ -1065,28 +1061,6 @@ tableextension 97201 "LT OR Pick Params Ext" extends "LT OR Pick Params"
     }
 }
 
-codeunit 97204 "LT OR RpExt Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 report 97202 "LT OR RpExt Base"
 {
     ProcessingOnly = true;
@@ -1129,7 +1103,7 @@ report 97202 "LT OR RpExt Base"
         BaseVal: Integer;
 
     var
-        ExtLog: Codeunit "LT OR RpExt Log";
+        ExtLog: Codeunit "SH Trace";
 }
 
 reportextension 97203 "LT OR RpExt Ext" extends "LT OR RpExt Base"
@@ -1192,7 +1166,7 @@ reportextension 97203 "LT OR RpExt Ext" extends "LT OR RpExt Base"
         Params: Record "LT OR Pick Params";
 
     var
-        ExtLog: Codeunit "LT OR RpExt Log";
+        ExtLog: Codeunit "SH Trace";
 
     local procedure ReadParams(Where: Text)
     begin
@@ -1212,7 +1186,7 @@ codeunit 97205 "LT OR RpExt Own Record"
     TestPermissions = Disabled;
 
     var
-        ExtLog: Codeunit "LT OR RpExt Log";
+        ExtLog: Codeunit "SH Trace";
         Dataset: Codeunit "W3 Dataset";
         Observer: Codeunit "Probe Observer";
 
@@ -1249,6 +1223,9 @@ codeunit 97205 "LT OR RpExt Own Record"
     [HandlerFunctions('SetAllHandler')]
     procedure Run_OwnRecordControls_ReachOnBeforePreDataItemAndPreReport()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         Report.Run(Report::"LT OR RpExt Base");
         Observer.Observe('log', ExtLog.Take());
@@ -1276,6 +1253,9 @@ codeunit 97205 "LT OR RpExt Own Record"
     [HandlerFunctions('SetAllHandler')]
     procedure RunRequestPage_OwnRecordControls_ParametersText()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         ObserveParameters(Report.RunRequestPage(Report::"LT OR RpExt Base"));
         Observer.Expect('options', '<Field name="BaseVal">3</Field><Field name="Params.&quot;Per Zone&quot;">true</Field><Field name="Params.&quot;Max Lines&quot;">12</Field><Field name="Params.&quot;Zone Text&quot;">north</Field><Field name="Params.Factor">2.5</Field><Field name="Params.&quot;Zone Code&quot;">Z1</Field><Field name="Params.Name">named</Field>');
@@ -1289,6 +1269,9 @@ codeunit 97205 "LT OR RpExt Own Record"
     [HandlerFunctions('OkOnlyHandler')]
     procedure RunRequestPage_OwnRecordControls_NothingSet()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         ObserveParameters(Report.RunRequestPage(Report::"LT OR RpExt Base"));
         Observer.Expect('options', '<Field name="BaseVal">0</Field><Field name="Params.&quot;Per Zone&quot;">false</Field><Field name="Params.&quot;Max Lines&quot;">0</Field><Field name="Params.&quot;Zone Text&quot;" /><Field name="Params.Factor">0</Field><Field name="Params.&quot;Zone Code&quot;" /><Field name="Params.Name" />');
@@ -1309,6 +1292,9 @@ codeunit 97205 "LT OR RpExt Own Record"
     [HandlerFunctions('CancelHandler')]
     procedure Run_OwnRecordControls_Cancel()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         Report.Run(Report::"LT OR RpExt Base");
         Observer.Observe('log', ExtLog.Take());
@@ -1328,6 +1314,9 @@ codeunit 97205 "LT OR RpExt Own Record"
     [HandlerFunctions('OkOnlyHandler')]
     procedure RunRequestPage_SeededByControlName()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         ObserveParameters(Report.RunRequestPage(Report::"LT OR RpExt Base", ParametersText('<Field name="PerZoneCtl">1</Field><Field name="MaxLinesCtl">8</Field><Field name="ZoneTextCtl">abc</Field><Field name="FactorCtl">1.5</Field><Field name="ZoneCodeCtl">q</Field>')));
         Observer.Expect('options', '<Field name="BaseVal">0</Field><Field name="Params.&quot;Per Zone&quot;">false</Field><Field name="Params.&quot;Max Lines&quot;">0</Field><Field name="Params.&quot;Zone Text&quot;" /><Field name="Params.Factor">0</Field><Field name="Params.&quot;Zone Code&quot;" /><Field name="Params.Name" />');
@@ -1340,6 +1329,9 @@ codeunit 97205 "LT OR RpExt Own Record"
     [HandlerFunctions('OkOnlyHandler')]
     procedure RunRequestPage_SeededByVariableAndFieldName()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         ObserveParameters(Report.RunRequestPage(Report::"LT OR RpExt Base", ParametersText('<Field name="Params.Per Zone">1</Field><Field name="Params.Max Lines">8</Field><Field name="Params.Zone Text">abc</Field><Field name="Params.Factor">1.5</Field><Field name="Params.Zone Code">q</Field>')));
         Observer.Expect('options', '<Field name="BaseVal">0</Field><Field name="Params.&quot;Per Zone&quot;">false</Field><Field name="Params.&quot;Max Lines&quot;">0</Field><Field name="Params.&quot;Zone Text&quot;" /><Field name="Params.Factor">1.5</Field><Field name="Params.&quot;Zone Code&quot;" /><Field name="Params.Name" />');
@@ -1373,6 +1365,9 @@ codeunit 97205 "LT OR RpExt Own Record"
     [Test]
     procedure Execute_ParametersText_ControlNames()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         ExecuteWith('<Field name="PerZoneCtl">1</Field><Field name="MaxLinesCtl">8</Field><Field name="ZoneTextCtl">abc</Field><Field name="FactorCtl">1.5</Field><Field name="ZoneCodeCtl">q</Field>');
         Observer.Expect('ok', 'Yes');
         Observer.Expect('execute|text', '');
@@ -1384,6 +1379,9 @@ codeunit 97205 "LT OR RpExt Own Record"
     [Test]
     procedure Execute_ParametersText_VariableAndFieldNames()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         ExecuteWith('<Field name="Params.Per Zone">1</Field><Field name="Params.Max Lines">8</Field><Field name="Params.Zone Text">abc</Field><Field name="Params.Factor">1.5</Field><Field name="Params.Zone Code">q</Field>');
         Observer.Expect('ok', 'Yes');
         Observer.Expect('execute|text', '');
@@ -1395,6 +1393,9 @@ codeunit 97205 "LT OR RpExt Own Record"
     [Test]
     procedure Execute_ParametersText_BaseTableFieldOnly()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         ExecuteWith('<Field name="Params.Name">viaName</Field><Field name="BaseNameCtl">viaCtl</Field>');
         Observer.Expect('ok', 'Yes');
         Observer.Expect('execute|text', '');
@@ -1408,6 +1409,9 @@ codeunit 97205 "LT OR RpExt Own Record"
     [HandlerFunctions('OkOnlyHandler')]
     procedure RunRequestPage_SeededByQuotedFieldName()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         Seed();
         ObserveParameters(Report.RunRequestPage(Report::"LT OR RpExt Base", ParametersText('<Field name="Params.&quot;Per Zone&quot;">true</Field><Field name="Params.&quot;Max Lines&quot;">8</Field><Field name="Params.&quot;Zone Text&quot;">abc</Field><Field name="Params.&quot;Zone Code&quot;">q</Field>')));
         Observer.Expect('options', '<Field name="BaseVal">0</Field><Field name="Params.&quot;Per Zone&quot;">true</Field><Field name="Params.&quot;Max Lines&quot;">8</Field><Field name="Params.&quot;Zone Text&quot;">abc</Field><Field name="Params.Factor">0</Field><Field name="Params.&quot;Zone Code&quot;">Q</Field><Field name="Params.Name" />');
@@ -1419,11 +1423,692 @@ codeunit 97205 "LT OR RpExt Own Record"
     [Test]
     procedure Execute_ParametersText_QuotedFieldNames()
     begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
         ExecuteWith('<Field name="Params.&quot;Per Zone&quot;">true</Field><Field name="Params.&quot;Max Lines&quot;">8</Field><Field name="Params.&quot;Zone Text&quot;">abc</Field><Field name="Params.&quot;Zone Code&quot;">q</Field>');
         Observer.Expect('ok', 'Yes');
         Observer.Expect('execute|text', '');
         Observer.Expect('execute|code', '');
         Observer.Expect('log', 'PreReport perZone=Yes maxLines=8 zoneText=abc factor=0 zoneCode=Q name= base=0;BeforePreDataItem perZone=Yes maxLines=8 zoneText=abc factor=0 zoneCode=Q name= base=0;base PreDataItem;base Row 1;base Row 2;');
         Observer.Verify();
+    end;
+
+    // ---- Triggers on the request page of a reportextension that changes the run (al-runner issue 6924) ----
+    // Objects: report 97206 "LT ORT RpExt Base", reportextension 97207 "LT ORT RpExt Ext", codeunit 97208 "LT ORT RpExt Handoff" (below).
+    // The extension changes the run (a modify() OnBeforePreDataItem, OnPreReport, procedures of its own) and declares OnOpenPage,
+    // OnClosePage and OnQueryClosePage on its request page, an OnValidate on a control bound to a field of its own record variable,
+    // and an OnAfterValidate on a control of the base. The base request page has OnOpenPage and OnClosePage. The log says which
+    // trigger ran, in order, and what the extension's globals held there: a flag set in OnOpenPage, a record read with Get in
+    // OnOpenPage, the record variable the controls show, and a value a procedure of the extension set before the run.
+    // Matrix: close (OK, Cancel), entry (Report.Run, RunModal on a variable after a procedure call, RunRequestPage, Execute,
+    // Run without the page), the OnValidate raising an error, a Notification sent from OnOpenPage with no handler.
+
+    local procedure SeedOrt()
+    var
+        Loc: Record "LT OR Pick Params";
+        Handoff: Codeunit "LT ORT RpExt Handoff";
+    begin
+        Seed();
+        Loc.DeleteAll();
+        Loc.Code := 'LOC';
+        Loc.Name := 'loc';
+        Loc."Per Zone" := true;
+        Loc."Max Lines" := 40;
+        Loc.Insert();
+        Commit();
+        Handoff.Reset();
+    end;
+
+    local procedure OrtControls(var RP: TestRequestPage "LT ORT RpExt Base"; Step: Text)
+    begin
+        ExtLog.Add(Step + ': perZone=[' + RP.OrtPerZoneCtl.Value() + '] maxLines=[' + RP.OrtMaxLinesCtl.Value() + '] base=[' + RP.OrtBaseCtl.Value() + ']');
+    end;
+
+    local procedure TakeOrt()
+    var
+        Handoff: Codeunit "LT ORT RpExt Handoff";
+    begin
+        Observer.Observe('log', ExtLog.Take());
+        Observer.Observe('handoff', Handoff.Take());
+    end;
+
+    // 8. Report.Run, OK after setting a control of the extension (OnValidate) and of the base (OnAfterValidate).
+    [Test]
+    [HandlerFunctions('OrtSetHandler')]
+    procedure Run_ExtRequestPageTriggers_OK_OrderAndGlobals()
+    begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
+        SeedOrt();
+        Report.Run(Report::"LT ORT RpExt Base");
+        TakeOrt();
+        Observer.Expect('log', 'base open base=0;ext open opened=No loc=[] perZone=No maxLines=0 base=1;open: perZone=[Yes] maxLines=[0] base=[1];ext validate maxLines=12 loc=[LOC] locPerZone=Yes;ext aftervalidate base=3;set: perZone=[Yes] maxLines=[12] base=[3];ext queryclose action=OK;base close base=3;ext close opened=Yes perZone=Yes maxLines=12;base PreReport base=3;ext PreReport opened=Yes loc=[LOC] perZone=Yes maxLines=12 explicit=No base=3;ext BeforePreDataItem opened=Yes loc=[LOC] perZone=Yes maxLines=12 explicit=No base=3;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+        Observer.Expect('handoff', 'close perZone=Yes maxLines=12;');
+        Observer.Verify();
+    end;
+
+    [RequestPageHandler]
+    procedure OrtSetHandler(var RP: TestRequestPage "LT ORT RpExt Base")
+    begin
+        OrtControls(RP, 'open');
+        RP.OrtMaxLinesCtl.SetValue(12);
+        RP.OrtBaseCtl.SetValue(3);
+        OrtControls(RP, 'set');
+        RP.OK().Invoke();
+    end;
+
+    // 9. Report.Run, OK with nothing set: what OnOpenPage set reaches OnClosePage, OnPreReport and OnBeforePreDataItem.
+    [Test]
+    [HandlerFunctions('OrtOkHandler')]
+    procedure Run_ExtRequestPageTriggers_OK_NothingSet()
+    begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
+        SeedOrt();
+        Report.Run(Report::"LT ORT RpExt Base");
+        TakeOrt();
+        Observer.Expect('log', 'base open base=0;ext open opened=No loc=[] perZone=No maxLines=0 base=1;open: perZone=[Yes] maxLines=[0] base=[1];ext queryclose action=OK;base close base=1;ext close opened=Yes perZone=Yes maxLines=0;base PreReport base=1;ext PreReport opened=Yes loc=[LOC] perZone=Yes maxLines=0 explicit=No base=1;ext BeforePreDataItem opened=Yes loc=[LOC] perZone=Yes maxLines=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+        Observer.Expect('handoff', 'close perZone=Yes maxLines=0;');
+        Observer.Verify();
+    end;
+
+    [RequestPageHandler]
+    procedure OrtOkHandler(var RP: TestRequestPage "LT ORT RpExt Base")
+    begin
+        OrtControls(RP, 'open');
+        RP.OK().Invoke();
+    end;
+
+    // 10. Report.Run, Cancel: which request page triggers run, nothing of the run.
+    [Test]
+    [HandlerFunctions('OrtCancelHandler')]
+    procedure Run_ExtRequestPageTriggers_Cancel()
+    begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
+        SeedOrt();
+        Report.Run(Report::"LT ORT RpExt Base");
+        TakeOrt();
+        Observer.Expect('log', 'base open base=0;ext open opened=No loc=[] perZone=No maxLines=0 base=1;ext validate maxLines=5 loc=[LOC] locPerZone=Yes;ext queryclose action=Cancel;base close base=1;ext close opened=Yes perZone=Yes maxLines=5;');
+        Observer.Expect('handoff', 'close perZone=Yes maxLines=5;');
+        Observer.Verify();
+    end;
+
+    [RequestPageHandler]
+    procedure OrtCancelHandler(var RP: TestRequestPage "LT ORT RpExt Base")
+    begin
+        RP.OrtMaxLinesCtl.SetValue(5);
+        RP.Cancel().Invoke();
+    end;
+
+    // 11. A procedure of the extension called on a report variable before RunModal (the partner shape: an event subscriber
+    // hands the parameters to the extension, then the base opens the page): the value survives OnOpenPage and reaches the run.
+    [Test]
+    [HandlerFunctions('OrtOkHandler')]
+    procedure RunModal_ExtProcedureBeforeRun_ReachesTriggers()
+    var
+        Rep: Report "LT ORT RpExt Base";
+        Params: Record "LT OR Pick Params";
+    begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
+        SeedOrt();
+        Params."Max Lines" := 7;
+        Params."Per Zone" := false;
+        Rep.SetParamsOrt(Params);
+        Rep.RunModal();
+        TakeOrt();
+        Observer.Expect('log', 'ext set explicit maxLines=7;base open base=0;ext open opened=No loc=[] perZone=No maxLines=7 base=1;open: perZone=[No] maxLines=[7] base=[1];ext queryclose action=OK;base close base=1;ext close opened=Yes perZone=No maxLines=7;base PreReport base=1;ext PreReport opened=Yes loc=[LOC] perZone=No maxLines=7 explicit=Yes base=1;ext BeforePreDataItem opened=Yes loc=[LOC] perZone=No maxLines=7 explicit=Yes base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+        Observer.Expect('handoff', 'close perZone=No maxLines=7;');
+        Observer.Verify();
+    end;
+
+    // 12. Report.RunRequestPage: the request page triggers and the parameters text, no run.
+    [Test]
+    [HandlerFunctions('OrtSetHandler')]
+    procedure RunRequestPage_ExtRequestPageTriggers()
+    var
+        Parameters: Text;
+    begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
+        SeedOrt();
+        Parameters := Report.RunRequestPage(Report::"LT ORT RpExt Base");
+        Observer.Observe('options', Dataset.Between(Parameters, '<Options>', '</Options>'));
+        TakeOrt();
+        Observer.Expect('options', '<Field name="BaseVal">3</Field><Field name="Params.&quot;Per Zone&quot;">true</Field><Field name="Params.&quot;Max Lines&quot;">12</Field>');
+        Observer.Expect('log', 'base open base=0;ext open opened=No loc=[] perZone=No maxLines=0 base=1;open: perZone=[Yes] maxLines=[0] base=[1];ext validate maxLines=12 loc=[LOC] locPerZone=Yes;ext aftervalidate base=3;set: perZone=[Yes] maxLines=[12] base=[3];ext queryclose action=OK;base close base=3;ext close opened=Yes perZone=Yes maxLines=12;');
+        Observer.Expect('handoff', 'close perZone=Yes maxLines=12;');
+        Observer.Verify();
+    end;
+
+    // 13. Report.Execute with a parameter string and no page shown: measured on BC 27.5, 28.5 and 29.0, the request page triggers
+    //     (base and extension OnOpenPage and OnClosePage) still run before OnPreReport, unlike Report.Run with UseRequestPage false (14).
+    [Test]
+    procedure Execute_NoPage_RequestPageTriggersStillRun()
+    begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
+        SeedOrt();
+        Report.Execute(Report::"LT ORT RpExt Base", '<?xml version="1.0" standalone="yes"?><ReportParameters name="LT ORT RpExt Base" id="' + Format(Report::"LT ORT RpExt Base") + '"><Options></Options><DataItems></DataItems></ReportParameters>');
+        TakeOrt();
+        Observer.Expect('log', 'base open base=0;ext open opened=No loc=[] perZone=No maxLines=0 base=1;base close base=1;ext close opened=Yes perZone=Yes maxLines=0;base PreReport base=1;ext PreReport opened=Yes loc=[LOC] perZone=Yes maxLines=0 explicit=No base=1;ext BeforePreDataItem opened=Yes loc=[LOC] perZone=Yes maxLines=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+        Observer.Expect('handoff', 'close perZone=Yes maxLines=0;');
+        Observer.Verify();
+    end;
+
+    // 14. Report.Run with UseRequestPage false: no request page trigger runs (unlike 13); the run triggers see the extension init.
+    [Test]
+    procedure Run_WithoutRequestPage_ExtRunTriggersOnly()
+    begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
+        SeedOrt();
+        Report.Run(Report::"LT ORT RpExt Base", false);
+        TakeOrt();
+        Observer.Expect('log', 'base PreReport base=0;ext init perZone=Yes;ext PreReport opened=No loc=[LOC] perZone=Yes maxLines=0 explicit=No base=0;ext BeforePreDataItem opened=No loc=[LOC] perZone=Yes maxLines=0 explicit=No base=0;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+        Observer.Expect('handoff', 'predataitem perZone=Yes maxLines=0;');
+        Observer.Verify();
+    end;
+
+    // 15. The extension's OnValidate raises an error (TestField on the record OnOpenPage read) when the handler sets the control.
+    //     Measured on BC 27.5, 28.5 and 29.0: the error reaches the test wrapped as a control validation error (code TestValidation),
+    //     and the control keeps its old value (maxLines=0) in OnClosePage.
+    [Test]
+    [HandlerFunctions('OrtErrorHandler')]
+    procedure Run_ExtControlOnValidateError_ReachesTheTest()
+    begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
+        SeedOrt();
+        ClearLastError();
+        asserterror Report.Run(Report::"LT ORT RpExt Base");
+        Observer.ObserveError('run');
+        TakeOrt();
+        Observer.Expect('run|text', 'Validation error for Field: OrtMaxLinesCtl,  Message = ''Per Zone must be equal to ''No''  in LT OR Pick Params: Code=LOC. Current value is ''Yes''.''');
+        Observer.Expect('run|code', 'TestValidation');
+        Observer.Expect('log', 'base open base=0;ext open opened=No loc=[] perZone=No maxLines=0 base=1;ext validate maxLines=99 loc=[LOC] locPerZone=Yes;ext queryclose action=Cancel;base close base=1;ext close opened=Yes perZone=Yes maxLines=0;');
+        Observer.Expect('handoff', 'close perZone=Yes maxLines=0;');
+        Observer.Verify();
+    end;
+
+    [RequestPageHandler]
+    procedure OrtErrorHandler(var RP: TestRequestPage "LT ORT RpExt Base")
+    begin
+        RP.OrtMaxLinesCtl.SetValue(99);
+        ExtLog.Add('after SetValue 99');
+        RP.OK().Invoke();
+    end;
+
+    // 16. The extension's OnOpenPage sends a Notification and the test declares no SendNotificationHandler.
+    [Test]
+    [HandlerFunctions('OrtOkHandler')]
+    procedure Run_ExtOnOpenPageSendsNotification_NoHandler()
+    var
+        Handoff: Codeunit "LT ORT RpExt Handoff";
+    begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
+        SeedOrt();
+        Handoff.SetSendNotification(true);
+        ClearLastError();
+        Observer.Observe('ok', Format(TryRunOrt()));
+        Observer.ObserveError('run');
+        TakeOrt();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('log', 'base open base=0;ext notification sent;ext open opened=No loc=[] perZone=No maxLines=0 base=1;open: perZone=[Yes] maxLines=[0] base=[1];ext queryclose action=OK;base close base=1;ext close opened=Yes perZone=Yes maxLines=0;base PreReport base=1;ext PreReport opened=Yes loc=[LOC] perZone=Yes maxLines=0 explicit=No base=1;ext BeforePreDataItem opened=Yes loc=[LOC] perZone=Yes maxLines=0 explicit=No base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+        Observer.Expect('handoff', 'close perZone=Yes maxLines=0;');
+        Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TryRunOrt()
+    begin
+        Report.Run(Report::"LT ORT RpExt Base");
+    end;
+
+    // ---- Optional cells of the review of the request page probe: a procedure of the extension on a report variable before
+    // RunRequestPage and Run, and the base report in another app (al-runner issue 6924) ----
+    // Not measured: the cross-app variants (base report in XApp A, extension in the main app) of cells 8 to 10 and 12 to 16 (Run with
+    // OK after setting controls, Run with nothing set, Run with Cancel, RunRequestPage, Execute without a page, Run without the request
+    // page, the OnValidate error, the OnOpenPage notification); only the cell 11 shape (cell 19) is taken across apps.
+
+    // 17. A procedure of the extension called on a report variable before RunRequestPage (cell 12 uses the static Report.RunRequestPage):
+    // the request page triggers and the parameters text, no run.
+    [Test]
+    [HandlerFunctions('OrtOkHandler')]
+    procedure RunRequestPage_ReportVariable_ExtProcedureBefore_ReachesTriggers()
+    var
+        Rep: Report "LT ORT RpExt Base";
+        Params: Record "LT OR Pick Params";
+        Parameters: Text;
+    begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
+        SeedOrt();
+        Params."Max Lines" := 7;
+        Params."Per Zone" := false;
+        Rep.SetParamsOrt(Params);
+        Parameters := Rep.RunRequestPage();
+        Observer.Observe('options', Dataset.Between(Parameters, '<Options>', '</Options>'));
+        TakeOrt();
+        Observer.Expect('options', '<Field name="BaseVal">1</Field><Field name="Params.&quot;Per Zone&quot;">false</Field><Field name="Params.&quot;Max Lines&quot;">7</Field>');
+        Observer.Expect('log', 'ext set explicit maxLines=7;base open base=0;ext open opened=No loc=[] perZone=No maxLines=7 base=1;open: perZone=[No] maxLines=[7] base=[1];ext queryclose action=OK;base close base=1;ext close opened=Yes perZone=No maxLines=7;');
+        Observer.Expect('handoff', 'close perZone=No maxLines=7;');
+        Observer.Verify();
+    end;
+
+    // 18. A procedure of the extension called on a report variable before Run (not RunModal, cell 11).
+    [Test]
+    [HandlerFunctions('OrtOkHandler')]
+    procedure Run_ReportVariable_ExtProcedureBefore_ReachesTriggers()
+    var
+        Rep: Report "LT ORT RpExt Base";
+        Params: Record "LT OR Pick Params";
+    begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
+        SeedOrt();
+        Params."Max Lines" := 7;
+        Params."Per Zone" := false;
+        Rep.SetParamsOrt(Params);
+        Rep.Run();
+        TakeOrt();
+        Observer.Expect('log', 'ext set explicit maxLines=7;base open base=0;ext open opened=No loc=[] perZone=No maxLines=7 base=1;open: perZone=[No] maxLines=[7] base=[1];ext queryclose action=OK;base close base=1;ext close opened=Yes perZone=No maxLines=7;base PreReport base=1;ext PreReport opened=Yes loc=[LOC] perZone=No maxLines=7 explicit=Yes base=1;ext BeforePreDataItem opened=Yes loc=[LOC] perZone=No maxLines=7 explicit=Yes base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+        Observer.Expect('handoff', 'close perZone=No maxLines=7;');
+        Observer.Verify();
+    end;
+
+    // 19. Cell 11 with the base report in another app: report 54109 "XA ORT RpExt Base" in XApp A, its reportextension 97209
+    // "LT ORX RpExt Ext" in this app (the partner shape: an extension of a Base Application report). Both write to log 54109.
+    [Test]
+    [HandlerFunctions('OrxOkHandler')]
+    procedure RunModal_CrossAppBase_ExtProcedureBeforeRun_ReachesTriggers()
+    var
+        Rep: Report "XA ORT RpExt Base";
+        Params: Record "LT OR Pick Params";
+        XLog: Codeunit "XA ORT RpExt Log";
+        Handoff: Codeunit "LT ORT RpExt Handoff";
+    begin
+        ExtLog.Reset();
+        ExtLog.Reset();
+        ExtLog.Reset();
+        SeedOrt();
+        XLog.Take();
+        Params."Max Lines" := 7;
+        Params."Per Zone" := false;
+        Rep.SetParamsOrx(Params);
+        Rep.RunModal();
+        Observer.Observe('log', XLog.Take());
+        Observer.Observe('handoff', Handoff.Take());
+        Observer.Expect('log', 'ext set explicit maxLines=7;base open base=0;ext open opened=No loc=[] perZone=No maxLines=7 base=1;open: perZone=[No] maxLines=[7] base=[1];ext queryclose action=OK;base close base=1;ext close opened=Yes perZone=No maxLines=7;base PreReport base=1;ext PreReport opened=Yes loc=[LOC] perZone=No maxLines=7 explicit=Yes base=1;ext BeforePreDataItem opened=Yes loc=[LOC] perZone=No maxLines=7 explicit=Yes base=1;base PreDataItem;base Row 1;base Row 2;base PostReport;');
+        Observer.Expect('handoff', 'close perZone=No maxLines=7;');
+        Observer.Verify();
+    end;
+
+    [RequestPageHandler]
+    procedure OrxOkHandler(var RP: TestRequestPage "XA ORT RpExt Base")
+    var
+        XLog: Codeunit "XA ORT RpExt Log";
+    begin
+        XLog.Add('open: perZone=[' + RP.OrxPerZoneCtl.Value() + '] maxLines=[' + RP.OrxMaxLinesCtl.Value() + '] base=[' + RP.OrxBaseCtl.Value() + ']');
+        RP.OK().Invoke();
+    end;
+}
+
+// local object: the report and the reportextension are under test (triggers on the request page of a reportextension that
+// changes the run); the handoff codeunit stands for the SingleInstance codeunit such an extension hands its parameters to.
+codeunit 97208 "LT ORT RpExt Handoff"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+        SendNote: Boolean;
+
+    procedure Add(Where: Text; Params: Record "LT OR Pick Params")
+    begin
+        Entries += Where + ' perZone=' + Format(Params."Per Zone") + ' maxLines=' + Format(Params."Max Lines") + ';';
+    end;
+
+    procedure Take(): Text
+    var
+        Result: Text;
+    begin
+        Result := Entries;
+        Entries := '';
+        exit(Result);
+    end;
+
+    procedure Reset()
+    begin
+        Entries := '';
+        SendNote := false;
+    end;
+
+    procedure SetSendNotification(NewSendNote: Boolean)
+    begin
+        SendNote := NewSendNote;
+    end;
+
+    procedure SendNotification(): Boolean
+    begin
+        exit(SendNote);
+    end;
+}
+
+// local object: see codeunit 97208.
+report 97206 "LT ORT RpExt Base"
+{
+    ProcessingOnly = true;
+
+    dataset
+    {
+        dataitem(OrtRow; "W3 Row")
+        {
+            trigger OnPreDataItem()
+            begin
+                ExtLog.Add('base PreDataItem');
+            end;
+
+            trigger OnAfterGetRecord()
+            begin
+                ExtLog.Add('base Row ' + Format(OrtRow.Id));
+            end;
+        }
+    }
+
+    requestpage
+    {
+        layout
+        {
+            area(Content)
+            {
+                group(OrtOpts)
+                {
+                    field(OrtBaseCtl; BaseVal)
+                    {
+                        ApplicationArea = All;
+                        Caption = 'Base control';
+                    }
+                }
+            }
+        }
+
+        trigger OnOpenPage()
+        begin
+            ExtLog.Add('base open base=' + Format(BaseVal));
+            BaseVal := 1;
+        end;
+
+        trigger OnClosePage()
+        begin
+            ExtLog.Add('base close base=' + Format(BaseVal));
+        end;
+    }
+
+    trigger OnPreReport()
+    begin
+        ExtLog.Add('base PreReport base=' + Format(BaseVal));
+    end;
+
+    trigger OnPostReport()
+    begin
+        ExtLog.Add('base PostReport');
+    end;
+
+    protected var
+        BaseVal: Integer;
+
+    var
+        ExtLog: Codeunit "SH Trace";
+}
+
+// local object: see codeunit 97208.
+reportextension 97207 "LT ORT RpExt Ext" extends "LT ORT RpExt Base"
+{
+    dataset
+    {
+        modify(OrtRow)
+        {
+            trigger OnBeforePreDataItem()
+            begin
+                if not Opened then
+                    Handoff.Add('predataitem', Params);
+                ReadOrt('ext BeforePreDataItem');
+            end;
+        }
+    }
+
+    requestpage
+    {
+        layout
+        {
+            addfirst(Content)
+            {
+                group(OrtExtOpts)
+                {
+                    field(OrtPerZoneCtl; Params."Per Zone")
+                    {
+                        ApplicationArea = All;
+                        Caption = 'Per zone';
+                    }
+                    field(OrtMaxLinesCtl; Params."Max Lines")
+                    {
+                        ApplicationArea = All;
+                        Caption = 'Max lines';
+
+                        trigger OnValidate()
+                        begin
+                            ExtLog.Add('ext validate maxLines=' + Format(Params."Max Lines") + ' loc=[' + Loc.Code + '] locPerZone=' + Format(Loc."Per Zone"));
+                            if Params."Max Lines" = 99 then
+                                Loc.TestField("Per Zone", false);
+                        end;
+                    }
+                }
+            }
+            modify(OrtBaseCtl)
+            {
+                trigger OnAfterValidate()
+                begin
+                    ExtLog.Add('ext aftervalidate base=' + Format(BaseVal));
+                end;
+            }
+        }
+
+        trigger OnOpenPage()
+        var
+            Note: Notification;
+        begin
+            if Handoff.SendNotification() then begin
+                Note.Message('Review the parameters.');
+                Note.Scope := NotificationScope::LocalScope;
+                Note.Send();
+                ExtLog.Add('ext notification sent');
+            end;
+            ExtLog.Add('ext open opened=' + Format(Opened) + ' loc=[' + Loc.Code + '] perZone=' + Format(Params."Per Zone") + ' maxLines=' + Format(Params."Max Lines") + ' base=' + Format(BaseVal));
+            InitOrt();
+            Opened := true;
+        end;
+
+        trigger OnQueryClosePage(CloseAction: Action): Boolean
+        begin
+            ExtLog.Add('ext queryclose action=' + Format(CloseAction));
+            exit(true);
+        end;
+
+        trigger OnClosePage()
+        begin
+            ExtLog.Add('ext close opened=' + Format(Opened) + ' perZone=' + Format(Params."Per Zone") + ' maxLines=' + Format(Params."Max Lines"));
+            Handoff.Add('close', Params);
+        end;
+    }
+
+    protected var
+        Params: Record "LT OR Pick Params";
+        Loc: Record "LT OR Pick Params";
+        Opened: Boolean;
+        Explicit: Boolean;
+
+    var
+        ExtLog: Codeunit "SH Trace";
+        Handoff: Codeunit "LT ORT RpExt Handoff";
+
+    trigger OnPreReport()
+    begin
+        if not Opened then begin
+            InitOrt();
+            ExtLog.Add('ext init perZone=' + Format(Params."Per Zone"));
+        end;
+        ReadOrt('ext PreReport');
+    end;
+
+    procedure SetParamsOrt(NewParams: Record "LT OR Pick Params")
+    begin
+        Params."Max Lines" := NewParams."Max Lines";
+        Params."Per Zone" := NewParams."Per Zone";
+        Explicit := true;
+        ExtLog.Add('ext set explicit maxLines=' + Format(Params."Max Lines"));
+    end;
+
+    local procedure InitOrt()
+    begin
+        Loc.Get('LOC');
+        if Explicit then
+            exit;
+        Params."Per Zone" := Loc."Per Zone";
+    end;
+
+    local procedure ReadOrt(Where: Text)
+    begin
+        ExtLog.Add(Where + ' opened=' + Format(Opened) + ' loc=[' + Loc.Code + '] perZone=' + Format(Params."Per Zone") + ' maxLines=' + Format(Params."Max Lines") +
+            ' explicit=' + Format(Explicit) + ' base=' + Format(BaseVal));
+    end;
+}
+
+// local object: the reportextension is under test (cell 19: the same extension as 97207 on a base report in another app,
+// report 54109 "XA ORT RpExt Base" in XApp A).
+reportextension 97209 "LT ORX RpExt Ext" extends "XA ORT RpExt Base"
+{
+    dataset
+    {
+        modify(OrxRow)
+        {
+            trigger OnBeforePreDataItem()
+            begin
+                if not Opened then
+                    Handoff.Add('predataitem', Params);
+                ReadOrx('ext BeforePreDataItem');
+            end;
+        }
+    }
+
+    requestpage
+    {
+        layout
+        {
+            addfirst(Content)
+            {
+                group(OrxExtOpts)
+                {
+                    field(OrxPerZoneCtl; Params."Per Zone")
+                    {
+                        ApplicationArea = All;
+                        Caption = 'Per zone';
+                    }
+                    field(OrxMaxLinesCtl; Params."Max Lines")
+                    {
+                        ApplicationArea = All;
+                        Caption = 'Max lines';
+
+                        trigger OnValidate()
+                        begin
+                            XLog.Add('ext validate maxLines=' + Format(Params."Max Lines") + ' loc=[' + Loc.Code + '] locPerZone=' + Format(Loc."Per Zone"));
+                        end;
+                    }
+                }
+            }
+            modify(OrxBaseCtl)
+            {
+                trigger OnAfterValidate()
+                begin
+                    XLog.Add('ext aftervalidate base=' + Format(BaseVal));
+                end;
+            }
+        }
+
+        trigger OnOpenPage()
+        begin
+            XLog.Add('ext open opened=' + Format(Opened) + ' loc=[' + Loc.Code + '] perZone=' + Format(Params."Per Zone") + ' maxLines=' + Format(Params."Max Lines") + ' base=' + Format(BaseVal));
+            InitOrx();
+            Opened := true;
+        end;
+
+        trigger OnQueryClosePage(CloseAction: Action): Boolean
+        begin
+            XLog.Add('ext queryclose action=' + Format(CloseAction));
+            exit(true);
+        end;
+
+        trigger OnClosePage()
+        begin
+            XLog.Add('ext close opened=' + Format(Opened) + ' perZone=' + Format(Params."Per Zone") + ' maxLines=' + Format(Params."Max Lines"));
+            Handoff.Add('close', Params);
+        end;
+    }
+
+    protected var
+        Params: Record "LT OR Pick Params";
+        Loc: Record "LT OR Pick Params";
+        Opened: Boolean;
+        Explicit: Boolean;
+
+    var
+        XLog: Codeunit "XA ORT RpExt Log";
+        Handoff: Codeunit "LT ORT RpExt Handoff";
+
+    trigger OnPreReport()
+    begin
+        if not Opened then begin
+            InitOrx();
+            XLog.Add('ext init perZone=' + Format(Params."Per Zone"));
+        end;
+        ReadOrx('ext PreReport');
+    end;
+
+    procedure SetParamsOrx(NewParams: Record "LT OR Pick Params")
+    begin
+        Params."Max Lines" := NewParams."Max Lines";
+        Params."Per Zone" := NewParams."Per Zone";
+        Explicit := true;
+        XLog.Add('ext set explicit maxLines=' + Format(Params."Max Lines"));
+    end;
+
+    local procedure InitOrx()
+    begin
+        Loc.Get('LOC');
+        if Explicit then
+            exit;
+        Params."Per Zone" := Loc."Per Zone";
+    end;
+
+    local procedure ReadOrx(Where: Text)
+    begin
+        XLog.Add(Where + ' opened=' + Format(Opened) + ' loc=[' + Loc.Code + '] perZone=' + Format(Params."Per Zone") + ' maxLines=' + Format(Params."Max Lines") +
+            ' explicit=' + Format(Explicit) + ' base=' + Format(BaseVal));
     end;
 }

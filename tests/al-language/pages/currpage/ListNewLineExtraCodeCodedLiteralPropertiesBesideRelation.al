@@ -16,7 +16,7 @@
 //   sorted view, the page properties, the Value control with only Editable = ValueEditable, its six cells :1076-:1153) with the
 //   Remark control with an OnValidate of its own of ListNewLineExtraCodeCodedLiteralPropertiesValidate.al (pull request 1754,
 //   :294) before the Value control. No test sets or reads Remark. The readings and the expected values are those of 1737 and
-//   1846. Measured on a local BC 29.1 OnPrem w1 container.
+//   1846. Measured on a local BC 29.1 OnPrem w1 container; CI on BC 27.5, 28.5 and 29.0 gives the same values.
 // Not measured: the literal Visible = false beside a control with a TableRelation; a literal control after the Value control;
 //   the landing control's TableRelation with the sorted view; a SetValue into the literal control.
 // BC versions: 27, 28, 29

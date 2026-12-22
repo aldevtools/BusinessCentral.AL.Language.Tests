@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-saveas-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); Temp Blob (System Application); own reports 76400-76401, codeunits 76402-76403.
+// Fixtures used: Probe Observer (codeunit 69160); Temp Blob (System Application); own reports 76400, 97024, codeunits 76402-76403; SH Trace (codeunit 53001)
 // Probe: from al-runner issue 7908 (follow-up to 7590): a parameters string whose root has no name and id, written with other XML
 //   declarations or by XmlDocument.WriteTo(Text) (utf-16 declaration, CRLF and two-space indentation).
 // Area: the parameters string shapes, each handed to Report.SaveAs (Xml), Report.Execute and Report.RunRequestPage:
@@ -11,28 +11,6 @@
 //   Observed in OnPreReport (SaveAs, Execute) or in the request page handler (RunRequestPage): the two options, or the error.
 // Facts: see the Expect lines.
 // BC versions: 27 - 29
-
-codeunit 76402 "LT RPStr Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 report 76400 "LT RPStr Rpt"
 {
@@ -83,40 +61,7 @@ report 76400 "LT RPStr Rpt"
         StartDate: Date;
         NoteText: Text[30];
         Rows: Integer;
-        Log: Codeunit "LT RPStr Log";
-}
-
-report 76401 "LT RPStr Exec Rpt"
-{
-    UsageCategory = None;
-    ProcessingOnly = true;
-
-    requestpage
-    {
-        layout
-        {
-            area(Content)
-            {
-                field(StartCtl; StartDate) { ApplicationArea = All; }
-                field(NoteCtl; NoteText) { ApplicationArea = All; }
-            }
-        }
-    }
-
-    trigger OnInitReport()
-    begin
-        NoteText := 'init';
-    end;
-
-    trigger OnPreReport()
-    begin
-        Log.Add('pre start=[' + Format(StartDate, 0, 9) + '] note=[' + NoteText + ']');
-    end;
-
-    var
-        StartDate: Date;
-        NoteText: Text[30];
-        Log: Codeunit "LT RPStr Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 76403 "LT RPStr Strings"
@@ -125,7 +70,7 @@ codeunit 76403 "LT RPStr Strings"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT RPStr Log";
+        Log: Codeunit "SH Trace";
         SetStartTxt: Label '<Field name="StartDate">2026-01-15</Field>', Locked = true;
         TemplateTxt: Label '<?xml version="1.0" standalone="yes"?><ReportParameters><Options><Field name="StartDate" /><Field name="NoteText" /></Options></ReportParameters>', Locked = true;
         NamedTemplateTxt: Label '<?xml version="1.0" standalone="yes"?><ReportParameters name="LT RPStr Rpt" id="76400"><Options><Field name="StartDate" /><Field name="NoteText" /></Options></ReportParameters>', Locked = true;
@@ -186,7 +131,7 @@ codeunit 76403 "LT RPStr Strings"
     [TryFunction]
     local procedure TryExecute(Parameters: Text)
     begin
-        Report.Execute(Report::"LT RPStr Exec Rpt", Parameters);
+        Report.Execute(Report::"LT RPB Exec Rpt", Parameters);
     end;
 
     [TryFunction]
@@ -248,6 +193,7 @@ codeunit 76403 "LT RPStr Strings"
         CrLf: Text[2];
         Xml: Text;
     begin
+        Log.Reset();
         CrLf[1] := 13;
         CrLf[2] := 10;
         Xml := WrittenFrom(TemplateTxt);
@@ -272,6 +218,7 @@ codeunit 76403 "LT RPStr Strings"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         RunAll(Observer, 'saveas');
         Observer.Expect('utf-16 one line ok', 'Yes');
         Observer.Expect('utf-16 one line log', 'pre start=[2026-01-15] note=[init];rows=1;');
@@ -293,6 +240,7 @@ codeunit 76403 "LT RPStr Strings"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         RunAll(Observer, 'execute');
         Observer.Expect('utf-16 one line ok', 'Yes');
         Observer.Expect('utf-16 one line log', 'pre start=[2026-01-15] note=[init];');
@@ -315,6 +263,7 @@ codeunit 76403 "LT RPStr Strings"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         RunOneLine(Observer, 'runrequestpage');
         Observer.Expect('utf-16 one line ok', 'Yes');
         Observer.Expect('utf-16 one line log', 'handler start=[1/15/2026] note=[init];');
@@ -334,6 +283,7 @@ codeunit 76403 "LT RPStr Strings"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         RunIndented(Observer, 'runrequestpage');
         Observer.Expect('indented by hand ok', 'Yes');
         Observer.Expect('indented by hand log', 'handler start=[1/15/2026] note=[init];');

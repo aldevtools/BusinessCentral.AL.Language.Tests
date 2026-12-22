@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/recordref/recordref-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained codeunit 72561, tables 72562-72564
+// Fixtures used: Probe Observer (codeunit 69160), self-contained codeunit 72561, tables 72562, 72564, 74318
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed rows: "RecordRef.FilterGroup, Option to Enum (issue 23) - `RecordRef.FilterGroup`";
 // "RecordRef.Get(RecordId) on a RecordRef that is not open"; "FindFirst, FindLast, FindSet and Find on an empty set without using the result";
@@ -18,21 +18,8 @@ table 72562 "LT PnE Misc Rec"
         field(4; Cnt; Integer)
         {
             FieldClass = FlowField;
-            CalcFormula = count("LT PnE Misc Line" where(OwnerId = field(Id)));
+            CalcFormula = count("LT P166 Key Line" where(OwnerId = field(Id)));
         }
-    }
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
-table 72563 "LT PnE Misc Line"
-{
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; OwnerId; Integer) { }
     }
     keys
     {
@@ -52,7 +39,7 @@ table 72564 "LT PnE Flow Fmt"
         field(3; Cnt; Integer)
         {
             FieldClass = FlowField;
-            CalcFormula = count("LT PnE Misc Line" where(OwnerId = field(Id)));
+            CalcFormula = count("LT P166 Key Line" where(OwnerId = field(Id)));
         }
         field(4; FltB; Integer)
         {
@@ -74,7 +61,7 @@ codeunit 72561 "LT PnE Record Misc"
     local procedure Clean()
     var
         R: Record "LT PnE Misc Rec";
-        L: Record "LT PnE Misc Line";
+        L: Record "LT P166 Key Line";
         F: Record "LT PnE Flow Fmt";
     begin
         R.DeleteAll();
@@ -296,7 +283,7 @@ codeunit 72561 "LT PnE Record Misc"
     var
         Observer: Codeunit "Probe Observer";
         F: Record "LT PnE Flow Fmt";
-        L: Record "LT PnE Misc Line";
+        L: Record "LT P166 Key Line";
     begin
         Clean();
         F.Id := 1;

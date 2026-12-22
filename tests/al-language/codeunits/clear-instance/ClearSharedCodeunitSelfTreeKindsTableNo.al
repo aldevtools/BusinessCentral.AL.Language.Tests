@@ -62,7 +62,7 @@ codeunit 88155 "CSK TN Store"
         Dtm: DateTime;
         G: Guid;
         Opt: Option X,Y,Z;
-        En: Enum "CSK Color";
+        En: Enum "CKK Color";
         Lbl: Label 'LBL', Locked = true;
         LI: List of [Integer];
         DI: Dictionary of [Integer, Text];
@@ -269,7 +269,7 @@ codeunit 88156 "CSK TN L1"
         Dtm: DateTime;
         G: Guid;
         Opt: Option X,Y,Z;
-        En: Enum "CSK Color";
+        En: Enum "CKK Color";
         Lbl: Label 'LBL', Locked = true;
         LI: List of [Integer];
         DI: Dictionary of [Integer, Text];
@@ -459,7 +459,7 @@ codeunit 88157 "CSK TN L2"
         Dtm: DateTime;
         G: Guid;
         Opt: Option X,Y,Z;
-        En: Enum "CSK Color";
+        En: Enum "CKK Color";
         Lbl: Label 'LBL', Locked = true;
         LI: List of [Integer];
         DI: Dictionary of [Integer, Text];
@@ -650,7 +650,7 @@ codeunit 88158 "CSK TN L3"
         Dtm: DateTime;
         G: Guid;
         Opt: Option X,Y,Z;
-        En: Enum "CSK Color";
+        En: Enum "CKK Color";
         Lbl: Label 'LBL', Locked = true;
         LI: List of [Integer];
         DI: Dictionary of [Integer, Text];
@@ -836,7 +836,7 @@ codeunit 88159 "CSK TN Setup"
         Dtm: DateTime;
         G: Guid;
         Opt: Option X,Y,Z;
-        En: Enum "CSK Color";
+        En: Enum "CKK Color";
         Lbl: Label 'LBL', Locked = true;
         LI: List of [Integer];
         DI: Dictionary of [Integer, Text];

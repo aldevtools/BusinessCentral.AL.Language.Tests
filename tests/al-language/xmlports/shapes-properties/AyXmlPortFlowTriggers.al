@@ -1,27 +1,12 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/xmlport/xmlport-break-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own table 80515, xmlports 80516-80517, codeunit 80518
+// Fixtures used: Probe Observer (69160); own table 73140, xmlports 80516-80517, codeunit 80518
 // Probe: observe probe; every literal asserted below is what the corpus CI service tiers produced.
 // Facts: currXMLport.Break, BreakUnbound and Quit called from a procedure that a trigger calls, with a statement after the call in the procedure and in
 // the trigger: in the import triggers OnPreXmlPort, OnAfterAssignVariable, OnAfterInitRecord, OnAfterAssignField, OnBeforeInsertRecord and
 // OnAfterInsertRecord, and in the export triggers OnPreXmlPort, OnBeforePassVariable, OnPreXmlItem and OnBeforePassField: the log of the statements
 // that ran, the result of Import / Export, the rows stored and the text exported. XmlPortFlowFromTrigger.al pins OnAfterGetRecord.
 // BC versions: 27, 28, 29 (corpus CI)
-
-table 80515 "LT AY Flow Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-    }
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
 
 xmlport 80516 "LT AY Flow Import"
 {
@@ -44,7 +29,7 @@ xmlport 80516 "LT AY Flow Import"
                     end;
                 end;
             }
-            tableelement(Rw; "LT AY Flow Row")
+            tableelement(Rw; "LT P128 PE Row")
             {
                 XmlName = 'Row';
                 fieldelement(Id; Rw.Id) { }
@@ -176,7 +161,7 @@ xmlport 80517 "LT AY Flow Export"
                     end;
                 end;
             }
-            tableelement(Rw; "LT AY Flow Row")
+            tableelement(Rw; "LT P128 PE Row")
             {
                 XmlName = 'Row';
                 fieldelement(Id; Rw.Id) { }
@@ -285,7 +270,7 @@ codeunit 80518 "LT AY Flow Trigger Tests"
 
     local procedure Rows(): Text
     var
-        R: Record "LT AY Flow Row";
+        R: Record "LT P128 PE Row";
         Out: Text;
     begin
         if R.FindSet() then
@@ -298,7 +283,7 @@ codeunit 80518 "LT AY Flow Trigger Tests"
     // runs the import; ends with an error so that the rows are rolled back (the caller uses asserterror and observes GetLastErrorText)
     local procedure DoImport(var Observer: Codeunit "Probe Observer"; Trig: Text; Action: Integer)
     var
-        R: Record "LT AY Flow Row";
+        R: Record "LT P128 PE Row";
         TempBlob: Codeunit "Temp Blob";
         Xp: XmlPort "LT AY Flow Import";
         OutS: OutStream;
@@ -319,7 +304,7 @@ codeunit 80518 "LT AY Flow Trigger Tests"
 
     local procedure DoExport(var Observer: Codeunit "Probe Observer"; Trig: Text; Action: Integer)
     var
-        R: Record "LT AY Flow Row";
+        R: Record "LT P128 PE Row";
         TempBlob: Codeunit "Temp Blob";
         Xp: XmlPort "LT AY Flow Export";
         OutS: OutStream;
@@ -754,7 +739,7 @@ codeunit 80518 "LT AY Flow Trigger Tests"
     // so the line ends (or their absence) after the declaration are visible.
     local procedure DoExportBytes(var Observer: Codeunit "Probe Observer"; Trig: Text; Action: Integer)
     var
-        R: Record "LT AY Flow Row";
+        R: Record "LT P128 PE Row";
         TempBlob: Codeunit "Temp Blob";
         Xp: XmlPort "LT AY Flow Export";
         OutS: OutStream;
