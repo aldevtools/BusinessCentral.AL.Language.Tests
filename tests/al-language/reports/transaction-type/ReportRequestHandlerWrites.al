@@ -2,7 +2,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-creating-handler-methods
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); own table 67764, report 67767, test codeunit 67764, codeunits 67765 (log),
-//   67766 (seeding), 67770 (the Insert), 67791 to 67793 (helper, publisher, subscriber), tables 67790 and 67797, reports 67794 and 67796 and page 67795
+//   67766 (seeding), 67770 (the Insert), 67791 to 67793 (helper, publisher, subscriber), tables 67790 and 67797,
+//   reports 67794 and 67796 and page 67795
 // Corpus pull request 2472 measured one cell of this: Insert, no open transaction, OK, raises DB:BWTMissing.
 // Every cell starts with row 1 'stored'. The handler logs "start", makes the call, closes the page and logs "end".
 //   Call: Insert (row 2 'handler'), Modify (row 1 to 'modified'), Delete (row 1), InsertCommit, Commit, Read (the control), AssertedInsert
