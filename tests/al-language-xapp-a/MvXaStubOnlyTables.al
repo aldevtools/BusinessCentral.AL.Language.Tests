@@ -1,7 +1,7 @@
 // Live tables of cross-app fixture A whose Moved stubs are in other fixtures, one changed fact each against the pinned pair
 // (MvXaLiveTable.al / MvXbMovedStub.al): fixture B holds the stubs of 54110 (no ObsoleteReason), 54111 (no ObsoleteTag), 54112
 // (neither) and 54113 (a procedure of its own) (MvXbStubOnlyStubs.al); fixture U, which sets propagateDependencies, holds the stub
-// of 95845 (MvXuPropagatedStub.al). Compile cases: tests/must-not-compile/cases/4124 to 4143 (al-runner PR 10276, review round 2).
+// of 95845 (MvXuPropagatedStub.al). Compile cases: tests/must-not-compile/cases/4131 to 4137 and 4139 to 4143 (al-runner PR 10276, review round 2).
 // local object: the owner app of the tables is under test.
 
 table 54110 "LT MV XA NoReason Row"

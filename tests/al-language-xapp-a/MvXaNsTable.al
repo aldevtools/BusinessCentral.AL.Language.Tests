@@ -1,5 +1,5 @@
 // Live table of cross-app fixture A in a namespace; its Moved stub in fixture B (MvXbNsStub.al) has the same namespace, id and
-// name and a field 3 "Stub Note" this table lacks. Compile cases: tests/must-not-compile/cases/4130 to 4134 (al-runner PR 10276).
+// name and a field 3 "Stub Note" this table lacks. Compile cases: tests/must-not-compile/cases/4131 to 4134 (al-runner PR 10276).
 // local object: the owner app of the table is under test.
 namespace ALLanguage.MovedProbe;
 

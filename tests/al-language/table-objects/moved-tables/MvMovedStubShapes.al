@@ -8,7 +8,7 @@
 //   run on Insert(true); a field only the stub declares is not part of the table (RecordRef sees the live fields, and naming the
 //   field does not compile: must-not-compile case 4123); a stub field of another type (Code[20]) does not change the live field
 //   (Text[30], the value keeps its case). An app that depends on fixture B only cannot name a Moved table at all (AL0797,
-//   must-not-compile cases 4120 to 4122).
+//   must-not-compile cases 5583, 4121 and 4122).
 // BC versions: 27, 28, 29
 
 codeunit 70025 "MV Moved Stub Shapes"
