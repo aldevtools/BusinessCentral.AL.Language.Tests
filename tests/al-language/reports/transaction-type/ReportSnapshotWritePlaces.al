@@ -3,7 +3,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); table 67700 "W3 Marker" and codeunit 67702 "W3 Runner" (_fixtures/W3Fixtures.al); own table 67750,
 //   codeunits 67750 (tests), 67751 (which place and statement, and the trigger note), 67752 (publisher), 67753 (subscriber), 67754 (the
-//   procedure of place I), 67757 (seeding), reports 67755 (no request page) and 67756 (request page)
+//   procedure of place I), 67757 (seeding), reports 67755 (no request page), 67756 (request page) and 67761 to 67763 (controls)
 // reports/W3ReportTransactions.al pins the refusal for a Snapshot report that inserts in OnAfterGetRecord. These cells move the statement.
 // Every cell starts with one marker row 1 'seed' and one "LT RSW Trig" row 1, committed. The report runs through "W3 Runner" (a used
 //   Codeunit.Run), J through a statement Report.Run inside asserterror. The statement is Insert of marker 2, Modify of marker 1 or Delete of
@@ -15,8 +15,10 @@
 //   In the report's own places the statement is in a local procedure of the report that the trigger calls.
 //   E: "handler" says whether the request page reached the handler.
 //   H: each trigger writes marker 2; "note" says whether it was entered and whether it got past that write, "trig" lists the trigger table.
-// PREDICTED, not measured yet: every place refuses the write as the OnAfterGetRecord cell of W3ReportTransactions.al does. For E and F
-//   nothing speaks: they are open predictions, and so is that the handler is not reached in E.
+// MEASURED by CI runs of earlier heads, the same on BC 27.5, 28.5 and 29.0: the A to J cells as written here. A Snapshot report refuses a
+//   write from OnPreReport on, not in OnOpenPage of the request page; OnInitReport and the RequestPageHandler raise other errors.
+// PREDICTED, not measured yet: the Plain_ controls (the same report without a TransactionType), the run that writes in OnOpenPage and in the
+//   data item, and the two runs with a write pending in the caller.
 // BC versions: 27, 28, 29 by CI
 
 // local object: a table whose triggers write a second table.
@@ -368,54 +370,197 @@ report 67756 "LT RSW Request Report"
     end;
 }
 
+// local object: the control without a TransactionType and without a request page.
+report 67761 "LT RSW Plain Report"
+{
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Loop; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = const(1));
+
+            trigger OnAfterGetRecord()
+            begin
+                if Ctl.IsPlace('J') then
+                    Write();
+            end;
+        }
+    }
+
+    trigger OnInitReport()
+    begin
+        if Ctl.IsPlace('A') then
+            Write();
+    end;
+
+    var
+        Ctl: Codeunit "LT RSW Ctl";
+
+    local procedure Write()
+    var
+        Marker: Record "W3 Marker";
+    begin
+        case Ctl.Statement() of
+            'Insert':
+                begin
+                    Marker.Id := 2;
+                    Marker.Tag := 'written';
+                    Marker.Insert();
+                end;
+            'Modify':
+                begin
+                    Marker.Get(1);
+                    Marker.Tag := 'written';
+                    Marker.Modify();
+                end;
+            'Delete':
+                begin
+                    Marker.Get(1);
+                    Marker.Delete();
+                end;
+        end;
+    end;
+}
+
+// local object: the control without a TransactionType, with a request page.
+report 67762 "LT RSW Plain Request Report"
+{
+    ProcessingOnly = true;
+
+    dataset
+    {
+        dataitem(Loop; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = const(1));
+        }
+    }
+
+    requestpage
+    {
+        trigger OnOpenPage()
+        begin
+            if Ctl.IsPlace('E') then
+                Write();
+        end;
+    }
+
+    var
+        Ctl: Codeunit "LT RSW Ctl";
+
+    local procedure Write()
+    var
+        Marker: Record "W3 Marker";
+    begin
+        case Ctl.Statement() of
+            'Insert':
+                begin
+                    Marker.Id := 2;
+                    Marker.Tag := 'written';
+                    Marker.Insert();
+                end;
+            'Modify':
+                begin
+                    Marker.Get(1);
+                    Marker.Tag := 'written';
+                    Marker.Modify();
+                end;
+            'Delete':
+                begin
+                    Marker.Get(1);
+                    Marker.Delete();
+                end;
+        end;
+    end;
+}
+
+// local object: the Snapshot report that writes in OnOpenPage and in the data item of one run.
+report 67763 "LT RSW Both Report"
+{
+    ProcessingOnly = true;
+    TransactionType = Snapshot;
+
+    dataset
+    {
+        dataitem(Loop; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = const(1));
+
+            trigger OnAfterGetRecord()
+            begin
+                WriteRow(3);
+            end;
+        }
+    }
+
+    requestpage
+    {
+        trigger OnOpenPage()
+        begin
+            WriteRow(2);
+        end;
+    }
+
+    local procedure WriteRow(Id: Integer)
+    var
+        Marker: Record "W3 Marker";
+    begin
+        Marker.Id := Id;
+        Marker.Tag := 'written';
+        Marker.Insert();
+    end;
+}
+
 codeunit 67750 "LT RSW Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     [Test]
-    procedure Snapshot_InitReport_Insert_IsRefused()
-    // CLAIM: (A) A Snapshot report, a statement Insert in OnInitReport: refused for the transaction type, the marker rows unchanged.
+    procedure Snapshot_InitReport_Insert_RaisesTransactionStopped()
+    // CLAIM: (A) A Snapshot report, a statement Insert in OnInitReport: raises the stopped-transaction error, the marker rows unchanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('A', 'Insert');
         RunAndObserve(Report::"LT RSW Report", Observer);
         Observer.Expect('ok', 'No');
-        Observer.Expect('error|text', 'Write operations in the database (INSERT, DELETE, and MODIFY) are not allowed for the selected transaction type.');
-        Observer.Expect('error|code', 'DB:TransActionIsReadOnly');
+        Observer.Expect('error|text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('error|code', 'DB:Ok');
         Observer.Expect('markers', '1:seed');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Snapshot_InitReport_Modify_IsRefused()
-    // CLAIM: (A) A Snapshot report, a statement Modify in OnInitReport: refused for the transaction type, the marker rows unchanged.
+    procedure Snapshot_InitReport_Modify_RaisesTransactionStopped()
+    // CLAIM: (A) A Snapshot report, a statement Modify in OnInitReport: raises the stopped-transaction error, the marker rows unchanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('A', 'Modify');
         RunAndObserve(Report::"LT RSW Report", Observer);
         Observer.Expect('ok', 'No');
-        Observer.Expect('error|text', 'Write operations in the database (INSERT, DELETE, and MODIFY) are not allowed for the selected transaction type.');
-        Observer.Expect('error|code', 'DB:TransActionIsReadOnly');
+        Observer.Expect('error|text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('error|code', 'DB:Ok');
         Observer.Expect('markers', '1:seed');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Snapshot_InitReport_Delete_IsRefused()
-    // CLAIM: (A) A Snapshot report, a statement Delete in OnInitReport: refused for the transaction type, the marker rows unchanged.
+    procedure Snapshot_InitReport_Delete_RaisesTransactionStopped()
+    // CLAIM: (A) A Snapshot report, a statement Delete in OnInitReport: raises the stopped-transaction error, the marker rows unchanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('A', 'Delete');
         RunAndObserve(Report::"LT RSW Report", Observer);
         Observer.Expect('ok', 'No');
-        Observer.Expect('error|text', 'Write operations in the database (INSERT, DELETE, and MODIFY) are not allowed for the selected transaction type.');
-        Observer.Expect('error|code', 'DB:TransActionIsReadOnly');
+        Observer.Expect('error|text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('error|code', 'DB:Ok');
         Observer.Expect('markers', '1:seed');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
@@ -600,9 +745,8 @@ codeunit 67750 "LT RSW Tests"
 
     [Test]
     [HandlerFunctions('OkHandler')]
-    procedure Snapshot_RequestPageOpen_Insert_IsRefused()
-    // CLAIM: (E) A Snapshot report, a statement Insert in OnOpenPage of the request page: refused for the transaction type, the marker rows
-    //   unchanged. An open prediction.
+    procedure Snapshot_RequestPageOpen_Insert_Writes()
+    // CLAIM: (E) A Snapshot report, a statement Insert in OnOpenPage of the request page: it writes, and the run succeeds.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -610,19 +754,18 @@ codeunit 67750 "LT RSW Tests"
         RunAndObserve(Report::"LT RSW Request Report", Observer);
         Observer.Observe('handler', Ctl.Reached());
         UseTheHandler();
-        Observer.Expect('ok', 'No');
-        Observer.Expect('error|text', 'Write operations in the database (INSERT, DELETE, and MODIFY) are not allowed for the selected transaction type.');
-        Observer.Expect('error|code', 'DB:TransActionIsReadOnly');
-        Observer.Expect('markers', '1:seed');
-        Observer.Expect('handler', '');
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('error|text', '');
+        Observer.Expect('error|code', '');
+        Observer.Expect('markers', '1:seed,2:written');
+        Observer.Expect('handler', 'handler');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('OkHandler')]
-    procedure Snapshot_RequestPageOpen_Modify_IsRefused()
-    // CLAIM: (E) A Snapshot report, a statement Modify in OnOpenPage of the request page: refused for the transaction type, the marker rows
-    //   unchanged. An open prediction.
+    procedure Snapshot_RequestPageOpen_Modify_Writes()
+    // CLAIM: (E) A Snapshot report, a statement Modify in OnOpenPage of the request page: it writes, and the run succeeds.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -630,19 +773,18 @@ codeunit 67750 "LT RSW Tests"
         RunAndObserve(Report::"LT RSW Request Report", Observer);
         Observer.Observe('handler', Ctl.Reached());
         UseTheHandler();
-        Observer.Expect('ok', 'No');
-        Observer.Expect('error|text', 'Write operations in the database (INSERT, DELETE, and MODIFY) are not allowed for the selected transaction type.');
-        Observer.Expect('error|code', 'DB:TransActionIsReadOnly');
-        Observer.Expect('markers', '1:seed');
-        Observer.Expect('handler', '');
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('error|text', '');
+        Observer.Expect('error|code', '');
+        Observer.Expect('markers', '1:written');
+        Observer.Expect('handler', 'handler');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('OkHandler')]
-    procedure Snapshot_RequestPageOpen_Delete_IsRefused()
-    // CLAIM: (E) A Snapshot report, a statement Delete in OnOpenPage of the request page: refused for the transaction type, the marker rows
-    //   unchanged. An open prediction.
+    procedure Snapshot_RequestPageOpen_Delete_Writes()
+    // CLAIM: (E) A Snapshot report, a statement Delete in OnOpenPage of the request page: it writes, and the run succeeds.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -650,63 +792,63 @@ codeunit 67750 "LT RSW Tests"
         RunAndObserve(Report::"LT RSW Request Report", Observer);
         Observer.Observe('handler', Ctl.Reached());
         UseTheHandler();
-        Observer.Expect('ok', 'No');
-        Observer.Expect('error|text', 'Write operations in the database (INSERT, DELETE, and MODIFY) are not allowed for the selected transaction type.');
-        Observer.Expect('error|code', 'DB:TransActionIsReadOnly');
-        Observer.Expect('markers', '1:seed');
-        Observer.Expect('handler', '');
-        Observer.Finish();
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('error|text', '');
+        Observer.Expect('error|code', '');
+        Observer.Expect('markers', '');
+        Observer.Expect('handler', 'handler');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WritingHandler')]
-    procedure Snapshot_RequestPageHandler_Insert_IsRefused()
-    // CLAIM: (F) A Snapshot report, a statement Insert in the RequestPageHandler of the test: refused for the transaction type, the marker
-    //   rows unchanged. An open prediction.
+    procedure Snapshot_RequestPageHandler_Insert_RaisesNoTransaction()
+    // CLAIM: (F) A Snapshot report, a statement Insert in the RequestPageHandler of the test: raises that no transaction is started, the
+    //   marker rows unchanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('F', 'Insert');
         RunAndObserve(Report::"LT RSW Request Report", Observer);
         Observer.Expect('ok', 'No');
-        Observer.Expect('error|text', 'Write operations in the database (INSERT, DELETE, and MODIFY) are not allowed for the selected transaction type.');
-        Observer.Expect('error|code', 'DB:TransActionIsReadOnly');
+        Observer.Expect('error|text', 'A transaction must be started before changes can be made to the database.');
+        Observer.Expect('error|code', 'DB:BWTMissing');
         Observer.Expect('markers', '1:seed');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WritingHandler')]
-    procedure Snapshot_RequestPageHandler_Modify_IsRefused()
-    // CLAIM: (F) A Snapshot report, a statement Modify in the RequestPageHandler of the test: refused for the transaction type, the marker
-    //   rows unchanged. An open prediction.
+    procedure Snapshot_RequestPageHandler_Modify_RaisesNoTransaction()
+    // CLAIM: (F) A Snapshot report, a statement Modify in the RequestPageHandler of the test: raises that no transaction is started, the
+    //   marker rows unchanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('F', 'Modify');
         RunAndObserve(Report::"LT RSW Request Report", Observer);
         Observer.Expect('ok', 'No');
-        Observer.Expect('error|text', 'Write operations in the database (INSERT, DELETE, and MODIFY) are not allowed for the selected transaction type.');
-        Observer.Expect('error|code', 'DB:TransActionIsReadOnly');
+        Observer.Expect('error|text', 'A transaction must be started before changes can be made to the database.');
+        Observer.Expect('error|code', 'DB:BWTMissing');
         Observer.Expect('markers', '1:seed');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WritingHandler')]
-    procedure Snapshot_RequestPageHandler_Delete_IsRefused()
-    // CLAIM: (F) A Snapshot report, a statement Delete in the RequestPageHandler of the test: refused for the transaction type, the marker
-    //   rows unchanged. An open prediction.
+    procedure Snapshot_RequestPageHandler_Delete_RaisesNoTransaction()
+    // CLAIM: (F) A Snapshot report, a statement Delete in the RequestPageHandler of the test: raises that no transaction is started, the
+    //   marker rows unchanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('F', 'Delete');
         RunAndObserve(Report::"LT RSW Request Report", Observer);
         Observer.Expect('ok', 'No');
-        Observer.Expect('error|text', 'Write operations in the database (INSERT, DELETE, and MODIFY) are not allowed for the selected transaction type.');
-        Observer.Expect('error|code', 'DB:TransActionIsReadOnly');
+        Observer.Expect('error|text', 'A transaction must be started before changes can be made to the database.');
+        Observer.Expect('error|code', 'DB:BWTMissing');
         Observer.Expect('markers', '1:seed');
-        Observer.Finish();
+        Observer.Verify();
     end;
 
     [Test]
@@ -936,6 +1078,116 @@ codeunit 67750 "LT RSW Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure Plain_InitReport_Insert_Writes()
+    // CLAIM: Control of A without a TransactionType: the Insert in OnInitReport writes.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('A', 'Insert');
+        RunAndObserve(Report::"LT RSW Plain Report", Observer);
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('error|text', '');
+        Observer.Expect('error|code', '');
+        Observer.Expect('markers', '1:seed,2:written');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainOkHandler')]
+    procedure Plain_RequestPageOpen_Insert_Writes()
+    // CLAIM: Control of E without a TransactionType: the Insert in OnOpenPage writes.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('E', 'Insert');
+        RunAndObserve(Report::"LT RSW Plain Request Report", Observer);
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('error|text', '');
+        Observer.Expect('error|code', '');
+        Observer.Expect('markers', '1:seed,2:written');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('PlainWritingHandler')]
+    procedure Plain_RequestPageHandler_Insert_RaisesNoTransaction()
+    // CLAIM: Control of F without a TransactionType: the Insert in the RequestPageHandler raises the same error.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('F', 'Insert');
+        RunAndObserve(Report::"LT RSW Plain Request Report", Observer);
+        Observer.Expect('ok', 'No');
+        Observer.Expect('error|text', 'A transaction must be started before changes can be made to the database.');
+        Observer.Expect('error|code', 'DB:BWTMissing');
+        Observer.Expect('markers', '1:seed');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Plain_DataItem_Insert_Writes()
+    // CLAIM: Control of the data item cells without a TransactionType: the Insert in OnAfterGetRecord writes.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('J', 'Insert');
+        RunAndObserve(Report::"LT RSW Plain Report", Observer);
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('error|text', '');
+        Observer.Expect('error|code', '');
+        Observer.Expect('markers', '1:seed,2:written');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('BothOkHandler')]
+    procedure Snapshot_OpenPageThenDataItem_DataItemRefused()
+    // CLAIM: A Snapshot report that inserts marker 2 in OnOpenPage and marker 3 in OnAfterGetRecord of the same run: the second is refused
+    //   for the transaction type; neither row is left.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('', 'Insert');
+        RunAndObserve(Report::"LT RSW Both Report", Observer);
+        Observer.Expect('ok', 'No');
+        Observer.Expect('error|text', 'Write operations in the database (INSERT, DELETE, and MODIFY) are not allowed for the selected transaction type.');
+        Observer.Expect('error|code', 'DB:TransActionIsReadOnly');
+        Observer.Expect('markers', '1:seed');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Snapshot_PendingWrite_CodeunitRun_RaisesTransactionStopped()
+    // CLAIM: A Snapshot report run through a used Codeunit.Run while the caller has an uncommitted Insert: the run fails with the stopped-
+    //   transaction error. "result" is raised if the caller itself raises.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('J', 'Insert');
+        RunWithPendingWrite(true, Observer);
+        Observer.Expect('result', 'No');
+        Observer.Expect('error|text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('error|code', 'DB:Ok');
+        Observer.Expect('markers', '1:seed');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Snapshot_PendingWrite_ReportRun_RaisesTransactionStopped()
+    // CLAIM: The same run with a statement Report.Run in the test: the stopped-transaction error; the pending row is rolled back with it.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('J', 'Insert');
+        RunWithPendingWrite(false, Observer);
+        Observer.Expect('result', 'No');
+        Observer.Expect('error|text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('error|code', 'DB:Ok');
+        Observer.Expect('markers', '1:seed');
+        Observer.Verify();
+    end;
+
     var
         Ctl: Codeunit "LT RSW Ctl";
 
@@ -968,6 +1220,48 @@ codeunit 67750 "LT RSW Tests"
         Observer.Observe('ok', Format(Ok));
         Observer.ObserveError('error');
         Observer.Observe('markers', Markers());
+    end;
+
+    // Marker 5 is inserted and not committed before the run. The rows of a run that returns are read before the Error that ends the block.
+    local procedure RunWithPendingWrite(ThroughCodeunitRun: Boolean; var Observer: Codeunit "Probe Observer")
+    var
+        Marker: Record "W3 Marker";
+        Runner: Codeunit "W3 Runner";
+        Result: Text;
+        ErrorText: Text;
+        ErrorCode: Text;
+        Listed: Text;
+        Returned: Text;
+    begin
+        Marker.Id := 5;
+        Marker.Tag := 'pending';
+        Marker.Insert();
+        ClearLastError();
+        asserterror begin
+            if ThroughCodeunitRun then
+                Result := Format(Runner.Exec(Report::"LT RSW Report", 0, '', Returned))
+            else begin
+                Report.Run(Report::"LT RSW Report");
+                Result := 'Yes';
+            end;
+            ErrorText := GetLastErrorText();
+            ErrorCode := GetLastErrorCode();
+            Listed := Markers();
+            Error('cell done');
+        end;
+        if GetLastErrorText() <> 'cell done' then begin
+            if ThroughCodeunitRun then
+                Result := 'raised'
+            else
+                Result := 'No';
+            ErrorText := GetLastErrorText();
+            ErrorCode := GetLastErrorCode();
+            Listed := Markers();
+        end;
+        Observer.Observe('result', Result);
+        Observer.Observe('error|text', ErrorText);
+        Observer.Observe('error|code', ErrorCode);
+        Observer.Observe('markers', Listed);
     end;
 
     // The statement form: the rows of a run that returns are read inside the block, which then ends in an Error.
@@ -1053,6 +1347,45 @@ codeunit 67750 "LT RSW Tests"
                     Marker.Delete();
                 end;
         end;
+        RequestPage.OK().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure PlainOkHandler(var RequestPage: TestRequestPage "LT RSW Plain Request Report")
+    begin
+        RequestPage.OK().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure PlainWritingHandler(var RequestPage: TestRequestPage "LT RSW Plain Request Report")
+    var
+        Marker: Record "W3 Marker";
+    begin
+        case Ctl.Statement() of
+            'Insert':
+                begin
+                    Marker.Id := 2;
+                    Marker.Tag := 'written';
+                    Marker.Insert();
+                end;
+            'Modify':
+                begin
+                    Marker.Get(1);
+                    Marker.Tag := 'written';
+                    Marker.Modify();
+                end;
+            'Delete':
+                begin
+                    Marker.Get(1);
+                    Marker.Delete();
+                end;
+        end;
+        RequestPage.OK().Invoke();
+    end;
+
+    [RequestPageHandler]
+    procedure BothOkHandler(var RequestPage: TestRequestPage "LT RSW Both Report")
+    begin
         RequestPage.OK().Invoke();
     end;
 }
