@@ -16,7 +16,7 @@
 //   L10 to L12 change the company after the fetch: L10 Get in the session company, then ChangeCompany(other); L11 the reverse, back to the
 //   session company; L12 as L10 with the row deleted in the other company. The read is in a TryFunction: its result, Name,
 //   error code and text, in one observation.
-//   L13 as L10 with the same SystemId in both companies' row 1.
+//   L13 as L10 with the same SystemId in both companies' row 1, the two rows created 100 ms apart.
 //   G1 the row deleted in the other company after the Get, still in the own one: read Name. G2 deleted in the own company, still in the
 //   other: read Name. G3 as G1 with Validate(Name). G4 as G1 with Rename.
 //   G5 as G4 in the session company, without ChangeCompany.
@@ -27,8 +27,8 @@
 //   here (every later load reads the record's company; G1, G3, G4 and L12 raise the error of a later load whose row is gone, as
 //   LTPGJitLoadGone.Codeunit.al measured it, and the list of G4 does not name the Blob). L10 and L11, where the company changes between the
 //   fetch and the later load, raise InconsistentRead on $systemId.
-// PREDICTED, not measured yet: L13 reads the other company's Name, as nothing is inconsistent; G5 names 'Name, Amount' as G4 did (the
-//   Rename cell of LTPGJitLoadGone.Codeunit.al has no Blob in its table).
+// PREDICTED, not measured yet: L13 as written. In a CI run of an earlier head, without the pause between the two inserts, it raised on
+//   SystemCreatedAt on 28.5 and read the other company's Name on 27.5 and 29.0; the two creation times were not observed there.
 // BC versions: 27, 28, 29 by CI
 
 // local object: a per-company table that only these cells write.
@@ -322,25 +322,37 @@ codeunit 64404 "LT SLC Tests"
 
     [Test]
     procedure LateLoad_L13_ChangeCompanySameSystemId()
-    // CLAIM: (L13) As L10 with row 1 of both companies holding the same SystemId: the later read of Name comes from the other company.
+    // CLAIM: (L13) As L10 with row 1 of both companies holding the same SystemId and created at different times: the later read of Name
+    //   raises InconsistentRead on SystemCreatedAt.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT SLC Row";
+        Own: Record "LT SLC Row";
+        Other: Record "LT SLC Row";
         Value: Text;
+        Result: Text;
         Read: Boolean;
         OtherName: Text;
     begin
         OtherName := Setup(Observer);
         ReinsertRowOne('', 'own', 10, 'blob-own');
+        Sleep(100);
         ReinsertRowOne(OtherName, 'other', 200, 'blob-other');
         Row.SetLoadFields(Id);
         Row.Get(1);
         Row.ChangeCompany(OtherName);
         ClearLastError();
         Read := TryReadName(Row, Value);
-        Observer.Observe('result', Format(Read) + '|' + Value + '|' + GetLastErrorCode() + '|' + GetLastErrorText());
+        Result := Format(Read) + '|' + Value + '|' + GetLastErrorCode() + '|' + GetLastErrorText();
+        // Read only now, so that these two reads cannot change what the late load finds.
+        Own.Get(1);
+        Other.ChangeCompany(OtherName);
+        Other.Get(1);
+        Observer.Observe('same id and time', Format(Own.SystemId = Other.SystemId) + '|' + Format(Own.SystemCreatedAt = Other.SystemCreatedAt));
+        Observer.Observe('result', Result);
         Observer.Expect('other company', 'Yes');
-        Observer.Expect('result', 'Yes|other||');
+        Observer.Expect('same id and time', 'Yes|No');
+        Observer.Expect('result', 'No||InconsistentRead|The field ''SystemCreatedAt'' on table ''LT SLC Row'' has changed in the database between initial and JIT load. The fields causing the JIT load are: ''Name''.\\The error may be transient if multiple users are editing the same record or permanent if the same user edits the record while keeping an old record.\\Identification values: ''Id=''1''''\    ');
         Observer.Verify();
         CleanUp(OtherName);
     end;
