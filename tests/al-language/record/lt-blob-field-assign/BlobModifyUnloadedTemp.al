@@ -18,16 +18,19 @@
 //     with one row. The shape of the root element follows XpRootTableOnceZeroRows.al.
 //   D1, D2: a database row 'hello-1', read without CalcFields, assigned to a temporary table's own row 'own', Note changed, Modify; D2 after
 //     C.Get. E1 to E4: a row T9 inserted or renamed from a record that never loaded the Blob, then modified; E4 with the Blob loaded.
-//   "T9 before CalcFields" is HasValue of the row read through another variable, before any CalcFields.
-// MEASURED in run 51107656230, the same on BC 27.5, 28.5 and 29.0: all 22 cells as written here. No content travels from a variable that
-//   never loaded it, so a Modify leaves the stored Blob as it was, under its own key, under another row's (P6) and from a database record
-//   (D1, D2); the Note is the writer's. A row inserted or renamed from such a variable stays without content after another Modify (E1 to
-//   E3), answers HasValue Yes until CalcFields, and takes content once the writer loaded it (E4). In X1 to X4 the inserted record holds no
-//   content; the record OnPostXmlPort sees is the second row with two rows and the first with one.
+//   "T9 before CalcFields" is HasValue of the row read through another variable, before any CalcFields. "T9 first" and "T9 first before
+//   CalcFields" are the same two readings of E1 to E3 taken before the second Modify.
+// MEASURED by an earlier CI run of corpus pull request 2465, the same on BC 27.5, 28.5 and 29.0: all 22 cells, without the "T9 first"
+//   readings. No content travels from a variable that never loaded it, so a Modify leaves the stored Blob as it was, under its own key,
+//   under another row's (P6) and from a database record (D1, D2); the Note is the writer's. A row inserted or renamed from such a
+//   variable stays without content after another Modify (E1 to E3), answers HasValue Yes until CalcFields, and takes content once the
+//   writer loaded it (E4). In X1 to X4 the inserted record holds no content; the record OnPostXmlPort sees is the second row with two
+//   rows and the first with one.
+// PREDICTED, not measured yet: the "T9 first" readings of E1 to E3.
 // BC versions: 27, 28, 29 by CI
 
 // local object: the rows, temporary everywhere except as the source of D1 and D2.
-table 73792 "LT PCM Row"
+table 73792 "REC BlobModify Row"
 {
     DataClassification = SystemMetadata;
 
@@ -45,12 +48,12 @@ table 73792 "LT PCM Row"
 }
 
 // local object: seeding and reading through sharing variables.
-codeunit 73790 "LT PCM Probe"
+codeunit 73790 "REC BlobModify Probe"
 {
     // Writes the row through a second variable on the same temporary table: Rec never holds what was written.
-    procedure Seed(var Rec: Record "LT PCM Row" temporary; Name: Code[20]; Note: Text; Content: Text)
+    procedure Seed(var Rec: Record "REC BlobModify Row" temporary; Name: Code[20]; Note: Text; Content: Text)
     var
-        Writer: Record "LT PCM Row" temporary;
+        Writer: Record "REC BlobModify Row" temporary;
         OutS: OutStream;
     begin
         Writer.Copy(Rec, true);
@@ -65,9 +68,9 @@ codeunit 73790 "LT PCM Probe"
     end;
 
     // Another variable on the same table writes a new content and Note to the row.
-    procedure Change(var Rec: Record "LT PCM Row" temporary; Name: Code[20]; Note: Text; Content: Text)
+    procedure Change(var Rec: Record "REC BlobModify Row" temporary; Name: Code[20]; Note: Text; Content: Text)
     var
-        Writer: Record "LT PCM Row" temporary;
+        Writer: Record "REC BlobModify Row" temporary;
         OutS: OutStream;
     begin
         Writer.Copy(Rec, true);
@@ -80,9 +83,9 @@ codeunit 73790 "LT PCM Probe"
     end;
 
     // The row as stored in Rec's table.
-    procedure Stored(var Rec: Record "LT PCM Row" temporary; Name: Code[20]): Text
+    procedure Stored(var Rec: Record "REC BlobModify Row" temporary; Name: Code[20]): Text
     var
-        Reader: Record "LT PCM Row" temporary;
+        Reader: Record "REC BlobModify Row" temporary;
     begin
         Reader.Copy(Rec, true);
         Reader.Reset();
@@ -93,9 +96,9 @@ codeunit 73790 "LT PCM Probe"
     end;
 
     // HasValue of the row read through another variable on Rec's table, before any CalcFields.
-    procedure HasBeforeCalc(var Rec: Record "LT PCM Row" temporary; Name: Code[20]): Text
+    procedure HasBeforeCalc(var Rec: Record "REC BlobModify Row" temporary; Name: Code[20]): Text
     var
-        Reader: Record "LT PCM Row" temporary;
+        Reader: Record "REC BlobModify Row" temporary;
     begin
         Reader.Copy(Rec, true);
         Reader.Reset();
@@ -104,7 +107,7 @@ codeunit 73790 "LT PCM Probe"
         exit(Format(Reader.Body.HasValue()));
     end;
 
-    procedure Show(var Rec: Record "LT PCM Row" temporary): Text
+    procedure Show(var Rec: Record "REC BlobModify Row" temporary): Text
     var
         InS: InStream;
         Content: Text;
@@ -118,14 +121,14 @@ codeunit 73790 "LT PCM Probe"
 }
 
 // local object: the root table element. Rows says how many rows are seeded, Mode the form OnPostXmlPort uses.
-xmlport 73790 "LT PCM Export"
+xmlport 73790 "REC BlobModify Export"
 {
     Direction = Export;
     UseRequestPage = false;
 
     schema
     {
-        tableelement(Item; "LT PCM Row")
+        tableelement(Item; "REC BlobModify Row")
         {
             UseTemporary = true;
             MinOccurs = Zero;
@@ -145,7 +148,7 @@ xmlport 73790 "LT PCM Export"
 
     trigger OnPostXmlPort()
     var
-        C: Record "LT PCM Row" temporary;
+        C: Record "REC BlobModify Row" temporary;
     begin
         ReadKey := Item."No.";
         if Mode = 'copy' then begin
@@ -163,7 +166,7 @@ xmlport 73790 "LT PCM Export"
     end;
 
     var
-        Probe: Codeunit "LT PCM Probe";
+        Probe: Codeunit "REC BlobModify Probe";
         Mode: Text;
         ReadKey: Text;
         Copied: Text;
@@ -182,7 +185,7 @@ xmlport 73790 "LT PCM Export"
     end;
 }
 
-codeunit 73791 "LT PCM Tests"
+codeunit 73791 "REC BlobModify Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -192,9 +195,9 @@ codeunit 73791 "LT PCM Tests"
     // CLAIM: (C1) C := A after A.Get, C.Modify, C never read: C's row keeps its own content and takes A's Note.
     var
         Observer: Codeunit "Probe Observer";
-        Probe: Codeunit "LT PCM Probe";
-        A: Record "LT PCM Row" temporary;
-        C: Record "LT PCM Row" temporary;
+        Probe: Codeunit "REC BlobModify Probe";
+        A: Record "REC BlobModify Row" temporary;
+        C: Record "REC BlobModify Row" temporary;
     begin
         Initialize();
         Probe.Seed(A, 'T1', 'a', 'hello-1');
@@ -212,9 +215,9 @@ codeunit 73791 "LT PCM Tests"
     // CLAIM: (C2) As C1 after C.Get: the same.
     var
         Observer: Codeunit "Probe Observer";
-        Probe: Codeunit "LT PCM Probe";
-        A: Record "LT PCM Row" temporary;
-        C: Record "LT PCM Row" temporary;
+        Probe: Codeunit "REC BlobModify Probe";
+        A: Record "REC BlobModify Row" temporary;
+        C: Record "REC BlobModify Row" temporary;
     begin
         Initialize();
         Probe.Seed(A, 'T1', 'a', 'hello-1');
@@ -233,9 +236,9 @@ codeunit 73791 "LT PCM Tests"
     // CLAIM: (C3) C.Copy(A) without sharing after A.Get, C.Modify: C's row keeps its own content.
     var
         Observer: Codeunit "Probe Observer";
-        Probe: Codeunit "LT PCM Probe";
-        A: Record "LT PCM Row" temporary;
-        C: Record "LT PCM Row" temporary;
+        Probe: Codeunit "REC BlobModify Probe";
+        A: Record "REC BlobModify Row" temporary;
+        C: Record "REC BlobModify Row" temporary;
     begin
         Initialize();
         Probe.Seed(A, 'T1', 'a', 'hello-1');
@@ -253,9 +256,9 @@ codeunit 73791 "LT PCM Tests"
     // CLAIM: (C4) As C3 after C.Get: the same.
     var
         Observer: Codeunit "Probe Observer";
-        Probe: Codeunit "LT PCM Probe";
-        A: Record "LT PCM Row" temporary;
-        C: Record "LT PCM Row" temporary;
+        Probe: Codeunit "REC BlobModify Probe";
+        A: Record "REC BlobModify Row" temporary;
+        C: Record "REC BlobModify Row" temporary;
     begin
         Initialize();
         Probe.Seed(A, 'T1', 'a', 'hello-1');
@@ -274,9 +277,9 @@ codeunit 73791 "LT PCM Tests"
     // CLAIM: (C5) On a shared table, the row changed after A.Get: C := A and C.Modify leave the newer content and write A's Note.
     var
         Observer: Codeunit "Probe Observer";
-        Probe: Codeunit "LT PCM Probe";
-        A: Record "LT PCM Row" temporary;
-        C: Record "LT PCM Row" temporary;
+        Probe: Codeunit "REC BlobModify Probe";
+        A: Record "REC BlobModify Row" temporary;
+        C: Record "REC BlobModify Row" temporary;
     begin
         Initialize();
         Probe.Seed(A, 'T1', 'a', 'hello-1');
@@ -295,9 +298,9 @@ codeunit 73791 "LT PCM Tests"
     // CLAIM: (C6) As C5 with C.Get before the change: the same.
     var
         Observer: Codeunit "Probe Observer";
-        Probe: Codeunit "LT PCM Probe";
-        A: Record "LT PCM Row" temporary;
-        C: Record "LT PCM Row" temporary;
+        Probe: Codeunit "REC BlobModify Probe";
+        A: Record "REC BlobModify Row" temporary;
+        C: Record "REC BlobModify Row" temporary;
     begin
         Initialize();
         Probe.Seed(A, 'T1', 'a', 'hello-1');
@@ -317,8 +320,8 @@ codeunit 73791 "LT PCM Tests"
     // CLAIM: (P1) A stale Modify after a SetRange set behind the Get leaves the newer content.
     var
         Observer: Codeunit "Probe Observer";
-        Probe: Codeunit "LT PCM Probe";
-        A: Record "LT PCM Row" temporary;
+        Probe: Codeunit "REC BlobModify Probe";
+        A: Record "REC BlobModify Row" temporary;
     begin
         Initialize();
         Probe.Seed(A, 'T1', '', 'hello-1');
@@ -337,8 +340,8 @@ codeunit 73791 "LT PCM Tests"
     // CLAIM: (P2) A stale Modify of a row that A.Get read outside A's filter leaves the newer content.
     var
         Observer: Codeunit "Probe Observer";
-        Probe: Codeunit "LT PCM Probe";
-        A: Record "LT PCM Row" temporary;
+        Probe: Codeunit "REC BlobModify Probe";
+        A: Record "REC BlobModify Row" temporary;
     begin
         Initialize();
         Probe.Seed(A, 'T1', '', 'hello-1');
@@ -357,8 +360,8 @@ codeunit 73791 "LT PCM Tests"
     // CLAIM: (P3) A stale Modify after A.Reset leaves the newer content.
     var
         Observer: Codeunit "Probe Observer";
-        Probe: Codeunit "LT PCM Probe";
-        A: Record "LT PCM Row" temporary;
+        Probe: Codeunit "REC BlobModify Probe";
+        A: Record "REC BlobModify Row" temporary;
     begin
         Initialize();
         Probe.Seed(A, 'T1', '', 'hello-1');
@@ -377,8 +380,8 @@ codeunit 73791 "LT PCM Tests"
     // CLAIM: (P4) A stale Modify after A.SetView of another view leaves the newer content.
     var
         Observer: Codeunit "Probe Observer";
-        Probe: Codeunit "LT PCM Probe";
-        A: Record "LT PCM Row" temporary;
+        Probe: Codeunit "REC BlobModify Probe";
+        A: Record "REC BlobModify Row" temporary;
     begin
         Initialize();
         Probe.Seed(A, 'T1', '', 'hello-1');
@@ -397,8 +400,8 @@ codeunit 73791 "LT PCM Tests"
     // CLAIM: (P5) A stale Modify after the key was changed and set back leaves the newer content.
     var
         Observer: Codeunit "Probe Observer";
-        Probe: Codeunit "LT PCM Probe";
-        A: Record "LT PCM Row" temporary;
+        Probe: Codeunit "REC BlobModify Probe";
+        A: Record "REC BlobModify Row" temporary;
     begin
         Initialize();
         Probe.Seed(A, 'T1', '', 'hello-1');
@@ -418,8 +421,8 @@ codeunit 73791 "LT PCM Tests"
     // CLAIM: (P6) A.Get of T1, the key set to T2, Modify: T2 keeps its content and takes the Note; T1 is as before.
     var
         Observer: Codeunit "Probe Observer";
-        Probe: Codeunit "LT PCM Probe";
-        A: Record "LT PCM Row" temporary;
+        Probe: Codeunit "REC BlobModify Probe";
+        A: Record "REC BlobModify Row" temporary;
     begin
         Initialize();
         Probe.Seed(A, 'T1', '', 'hello-1');
@@ -441,9 +444,9 @@ codeunit 73791 "LT PCM Tests"
     //   record holds no content.
     var
         Observer: Codeunit "Probe Observer";
-        Probe: Codeunit "LT PCM Probe";
-        Export: XmlPort "LT PCM Export";
-        Sink: Record "LT PCM Row" temporary;
+        Probe: Codeunit "REC BlobModify Probe";
+        Export: XmlPort "REC BlobModify Export";
+        Sink: Record "REC BlobModify Row" temporary;
         OutS: OutStream;
         ReadKey: Text;
         Content: Text;
@@ -467,9 +470,9 @@ codeunit 73791 "LT PCM Tests"
     //   holds no content.
     var
         Observer: Codeunit "Probe Observer";
-        Probe: Codeunit "LT PCM Probe";
-        Export: XmlPort "LT PCM Export";
-        Sink: Record "LT PCM Row" temporary;
+        Probe: Codeunit "REC BlobModify Probe";
+        Export: XmlPort "REC BlobModify Export";
+        Sink: Record "REC BlobModify Row" temporary;
         OutS: OutStream;
         ReadKey: Text;
         Content: Text;
@@ -493,9 +496,9 @@ codeunit 73791 "LT PCM Tests"
     //   record holds no content.
     var
         Observer: Codeunit "Probe Observer";
-        Probe: Codeunit "LT PCM Probe";
-        Export: XmlPort "LT PCM Export";
-        Sink: Record "LT PCM Row" temporary;
+        Probe: Codeunit "REC BlobModify Probe";
+        Export: XmlPort "REC BlobModify Export";
+        Sink: Record "REC BlobModify Row" temporary;
         OutS: OutStream;
         ReadKey: Text;
         Content: Text;
@@ -519,9 +522,9 @@ codeunit 73791 "LT PCM Tests"
     //   holds no content.
     var
         Observer: Codeunit "Probe Observer";
-        Probe: Codeunit "LT PCM Probe";
-        Export: XmlPort "LT PCM Export";
-        Sink: Record "LT PCM Row" temporary;
+        Probe: Codeunit "REC BlobModify Probe";
+        Export: XmlPort "REC BlobModify Export";
+        Sink: Record "REC BlobModify Row" temporary;
         OutS: OutStream;
         ReadKey: Text;
         Content: Text;
@@ -545,10 +548,10 @@ codeunit 73791 "LT PCM Tests"
     //   keeps its own content.
     var
         Observer: Codeunit "Probe Observer";
-        Probe: Codeunit "LT PCM Probe";
-        Source: Record "LT PCM Row";
-        D: Record "LT PCM Row";
-        C: Record "LT PCM Row" temporary;
+        Probe: Codeunit "REC BlobModify Probe";
+        Source: Record "REC BlobModify Row";
+        D: Record "REC BlobModify Row";
+        C: Record "REC BlobModify Row" temporary;
         OutS: OutStream;
     begin
         Initialize();
@@ -574,10 +577,10 @@ codeunit 73791 "LT PCM Tests"
     // CLAIM: (D2) As D1 after C.Get: the same.
     var
         Observer: Codeunit "Probe Observer";
-        Probe: Codeunit "LT PCM Probe";
-        Source: Record "LT PCM Row";
-        D: Record "LT PCM Row";
-        C: Record "LT PCM Row" temporary;
+        Probe: Codeunit "REC BlobModify Probe";
+        Source: Record "REC BlobModify Row";
+        D: Record "REC BlobModify Row";
+        C: Record "REC BlobModify Row" temporary;
         OutS: OutStream;
     begin
         Initialize();
@@ -602,12 +605,12 @@ codeunit 73791 "LT PCM Tests"
     [Test]
     procedure LeftEmpty_Insert_OtherModify_StaysEmpty()
     // CLAIM: (E1) A row inserted from a record that never loaded the Blob, then Modify of it by another variable holding T1's unloaded
-    //   content under its key: the row stays without content.
+    //   content under its key: the row is without content before that Modify and stays so.
     var
         Observer: Codeunit "Probe Observer";
-        Probe: Codeunit "LT PCM Probe";
-        A: Record "LT PCM Row" temporary;
-        B: Record "LT PCM Row" temporary;
+        Probe: Codeunit "REC BlobModify Probe";
+        A: Record "REC BlobModify Row" temporary;
+        B: Record "REC BlobModify Row" temporary;
     begin
         Initialize();
         Probe.Seed(A, 'T1', '', 'hello-1');
@@ -615,6 +618,8 @@ codeunit 73791 "LT PCM Tests"
         A.Get('T1');
         A."No." := 'T9';
         A.Insert();
+        Observer.Observe('T9 first before CalcFields', Probe.HasBeforeCalc(A, 'T9'));
+        Observer.Observe('T9 first', Probe.Stored(A, 'T9'));
         B.Get('T1');
         B."No." := 'T9';
         B.Note := 'b';
@@ -623,17 +628,19 @@ codeunit 73791 "LT PCM Tests"
         Observer.Observe('T9 before CalcFields', Probe.HasBeforeCalc(A, 'T9'));
         Observer.Expect('T9', 'note=b hasValue=No text=[]');
         Observer.Expect('T9 before CalcFields', 'Yes');
+        Observer.Expect('T9 first before CalcFields', 'Yes');
+        Observer.Expect('T9 first', 'note= hasValue=No text=[]');
         Observer.Verify();
     end;
 
     [Test]
     procedure LeftEmpty_Insert_SameModify_StaysEmpty()
-    // CLAIM: (E2) The same with A itself changing Note and doing Modify after its Insert.
+    // CLAIM: (E2) The same with A itself changing Note and doing Modify after its Insert: without content before and after that Modify.
     var
         Observer: Codeunit "Probe Observer";
-        Probe: Codeunit "LT PCM Probe";
-        A: Record "LT PCM Row" temporary;
-        B: Record "LT PCM Row" temporary;
+        Probe: Codeunit "REC BlobModify Probe";
+        A: Record "REC BlobModify Row" temporary;
+        B: Record "REC BlobModify Row" temporary;
     begin
         Initialize();
         Probe.Seed(A, 'T1', '', 'hello-1');
@@ -641,24 +648,28 @@ codeunit 73791 "LT PCM Tests"
         A.Get('T1');
         A."No." := 'T9';
         A.Insert();
+        Observer.Observe('T9 first before CalcFields', Probe.HasBeforeCalc(A, 'T9'));
+        Observer.Observe('T9 first', Probe.Stored(A, 'T9'));
         A.Note := 'a';
         A.Modify();
         Observer.Observe('T9', Probe.Stored(A, 'T9'));
         Observer.Observe('T9 before CalcFields', Probe.HasBeforeCalc(A, 'T9'));
         Observer.Expect('T9', 'note=a hasValue=No text=[]');
         Observer.Expect('T9 before CalcFields', 'Yes');
+        Observer.Expect('T9 first before CalcFields', 'Yes');
+        Observer.Expect('T9 first', 'note= hasValue=No text=[]');
         Observer.Verify();
     end;
 
     [Test]
     procedure LeftEmpty_Rename_OtherModify_StaysEmpty()
     // CLAIM: (E3) T1 renamed to T9 by a record that never loaded the Blob, then Modify by another variable holding T2's unloaded content
-    //   under key T9: T9 is without content.
+    //   under key T9: T9 is without content before that Modify and after it.
     var
         Observer: Codeunit "Probe Observer";
-        Probe: Codeunit "LT PCM Probe";
-        A: Record "LT PCM Row" temporary;
-        B: Record "LT PCM Row" temporary;
+        Probe: Codeunit "REC BlobModify Probe";
+        A: Record "REC BlobModify Row" temporary;
+        B: Record "REC BlobModify Row" temporary;
     begin
         Initialize();
         Probe.Seed(A, 'T1', '', 'hello-1');
@@ -666,6 +677,8 @@ codeunit 73791 "LT PCM Tests"
         B.Copy(A, true);
         A.Get('T1');
         A.Rename('T9');
+        Observer.Observe('T9 first before CalcFields', Probe.HasBeforeCalc(A, 'T9'));
+        Observer.Observe('T9 first', Probe.Stored(A, 'T9'));
         B.Get('T2');
         B."No." := 'T9';
         B.Note := 'b';
@@ -674,6 +687,8 @@ codeunit 73791 "LT PCM Tests"
         Observer.Observe('T9 before CalcFields', Probe.HasBeforeCalc(A, 'T9'));
         Observer.Expect('T9', 'note=b hasValue=No text=[]');
         Observer.Expect('T9 before CalcFields', 'Yes');
+        Observer.Expect('T9 first before CalcFields', 'Yes');
+        Observer.Expect('T9 first', 'note= hasValue=No text=[]');
         Observer.Verify();
     end;
 
@@ -682,9 +697,9 @@ codeunit 73791 "LT PCM Tests"
     // CLAIM: (E4) The control of E1 with B.CalcFields(Body) before the key change: the Modify stores T1's content in T9.
     var
         Observer: Codeunit "Probe Observer";
-        Probe: Codeunit "LT PCM Probe";
-        A: Record "LT PCM Row" temporary;
-        B: Record "LT PCM Row" temporary;
+        Probe: Codeunit "REC BlobModify Probe";
+        A: Record "REC BlobModify Row" temporary;
+        B: Record "REC BlobModify Row" temporary;
     begin
         Initialize();
         Probe.Seed(A, 'T1', '', 'hello-1');
@@ -707,7 +722,7 @@ codeunit 73791 "LT PCM Tests"
     // Every test starts here: no last error and no row in the database. The other rows are temporary.
     local procedure Initialize()
     var
-        Stored: Record "LT PCM Row";
+        Stored: Record "REC BlobModify Row";
     begin
         Stored.DeleteAll();
         ClearLastError();
