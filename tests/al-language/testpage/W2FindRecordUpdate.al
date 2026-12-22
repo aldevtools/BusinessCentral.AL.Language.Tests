@@ -6,28 +6,6 @@
 //   The read stops at a window of 20 rows: from the first of 25 rows it reads 20 forward; from the last it reads 20 back, re-gets the
 //   current row and the 20th, then reads on to the first. Without OnNextRecord the same rows are read with no Next calls.
 
-codeunit 68733 "W2 Update Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 page 68734 "W2 Find Update List"
 {
     PageType = List;
@@ -57,7 +35,7 @@ page 68734 "W2 Find Update List"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "W2 Update Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('ActionBegin');
                     CurrPage.Update(false);
@@ -70,7 +48,7 @@ page 68734 "W2 Find Update List"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "W2 Update Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('ActionBegin');
                     CurrPage.Update(true);
@@ -84,7 +62,7 @@ page 68734 "W2 Find Update List"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "W2 Update Log";
+                    Log: Codeunit "SH Trace";
                     Other: Record "ALT Shape 01";
                 begin
                     Log.Add('ActionBegin');
@@ -102,7 +80,7 @@ page 68734 "W2 Find Update List"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "W2 Update Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('ActionBegin');
                     Rec.Name := 'memory';
@@ -115,7 +93,7 @@ page 68734 "W2 Find Update List"
 
     trigger OnFindRecord(Which: Text): Boolean
     var
-        Log: Codeunit "W2 Update Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Find(' + Which + ')');
         exit(Rec.Find(Which));
@@ -123,7 +101,7 @@ page 68734 "W2 Find Update List"
 
     trigger OnNextRecord(Steps: Integer): Integer
     var
-        Log: Codeunit "W2 Update Log";
+        Log: Codeunit "SH Trace";
         Moved: Integer;
     begin
         Moved := Rec.Next(Steps);
@@ -133,14 +111,14 @@ page 68734 "W2 Find Update List"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "W2 Update Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('AGR(' + Format(Rec.Id) + ')');
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "W2 Update Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('AGCR(' + Format(Rec.Id) + ')');
     end;
@@ -176,7 +154,7 @@ page 68736 "W2 One Row List"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "W2 Update Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('ActionBegin');
                     Rec.Delete();
@@ -188,7 +166,7 @@ page 68736 "W2 One Row List"
 
     trigger OnFindRecord(Which: Text): Boolean
     var
-        Log: Codeunit "W2 Update Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Find(' + Which + ')');
         exit(Rec.Find(Which));
@@ -196,7 +174,7 @@ page 68736 "W2 One Row List"
 
     trigger OnNextRecord(Steps: Integer): Integer
     var
-        Log: Codeunit "W2 Update Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Next(' + Format(Steps) + ')=0');
         exit(0);
@@ -204,14 +182,14 @@ page 68736 "W2 One Row List"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "W2 Update Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('AGR(' + Format(Rec.Id) + ')');
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "W2 Update Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('AGCR(' + Format(Rec.Id) + ')');
     end;
@@ -225,7 +203,7 @@ codeunit 68735 "W2 Update Tests"
     local procedure Seed()
     var
         Row: Record "ALT Shape 01";
-        Log: Codeunit "W2 Update Log";
+        Log: Codeunit "SH Trace";
     begin
         Row.DeleteAll();
         Row.Id := 10;
@@ -256,10 +234,11 @@ codeunit 68735 "W2 Update Tests"
     procedure Update_False_OnOpenedPage()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Update Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Find Update List";
         Trace: Text;
     begin
+        Log.Reset();
         Seed();
         Pg.OpenEdit();
         Pg.GoToKey(20);
@@ -282,10 +261,11 @@ codeunit 68735 "W2 Update Tests"
     procedure Update_True_OnOpenedPage()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Update Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Find Update List";
         Trace: Text;
     begin
+        Log.Reset();
         Seed();
         Pg.OpenEdit();
         Pg.GoToKey(20);
@@ -306,10 +286,11 @@ codeunit 68735 "W2 Update Tests"
     procedure Update_StoredRowChangedBehindThePage()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Update Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Find Update List";
         Trace: Text;
     begin
+        Log.Reset();
         Seed();
         Pg.OpenEdit();
         Pg.GoToKey(20);
@@ -338,11 +319,12 @@ codeunit 68735 "W2 Update Tests"
     procedure Update_True_AfterRecChangedInMemory()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Update Log";
+        Log: Codeunit "SH Trace";
         Row: Record "ALT Shape 01";
         Pg: TestPage "W2 Find Update List";
         Trace: Text;
     begin
+        Log.Reset();
         Seed();
         Pg.OpenEdit();
         Pg.GoToKey(20);
@@ -368,10 +350,11 @@ codeunit 68735 "W2 Update Tests"
     procedure OneRowWindow_DeleteFirstRow()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Update Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 One Row List";
         Trace: Text;
     begin
+        Log.Reset();
         Seed();
         Log.Take();
         Pg.OpenEdit();
@@ -393,12 +376,13 @@ codeunit 68735 "W2 Update Tests"
     procedure OneRowWindow_DeleteAfterGoToKey()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Update Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 One Row List";
         Trace: Text;
         Ok: Boolean;
         Found: Boolean;
     begin
+        Log.Reset();
         Seed();
         Pg.OpenEdit();
         Found := false;
@@ -426,10 +410,11 @@ codeunit 68735 "W2 Update Tests"
     procedure OneRowWindow_DeleteLastRow()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Update Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 One Row List";
         Trace: Text;
     begin
+        Log.Reset();
         Seed();
         Pg.OpenEdit();
         Pg.Last();
@@ -452,7 +437,7 @@ codeunit 68735 "W2 Update Tests"
     local procedure SfSeed(Count: Integer)
     var
         Row: Record "ALT Shape 01";
-        Log: Codeunit "W2 Update Log";
+        Log: Codeunit "SH Trace";
         Index: Integer;
     begin
         Row.DeleteAll();
@@ -468,7 +453,7 @@ codeunit 68735 "W2 Update Tests"
     // Opens the list on Count rows, moves the cursor to the row with Id CursorId, runs the action that calls CurrPage.Update(false).
     local procedure SfListUpdate(var Observer: Codeunit "Probe Observer"; Count: Integer; CursorId: Integer)
     var
-        Log: Codeunit "W2 Update Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Find Update List";
         Trace: Text;
     begin
@@ -624,7 +609,7 @@ codeunit 68735 "W2 Update Tests"
     // The list with OnFindRecord and no OnNextRecord.
     local procedure SfFindOnlyUpdate(var Observer: Codeunit "Probe Observer"; Count: Integer; CursorId: Integer)
     var
-        Log: Codeunit "W2 Update Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "LT SF Find Only List";
         Trace: Text;
     begin
@@ -694,7 +679,7 @@ codeunit 68735 "W2 Update Tests"
     // A list part (OnFindRecord and OnNextRecord) on a card: the part's own action calls CurrPage.Update(false).
     local procedure SfPartUpdate(var Observer: Codeunit "Probe Observer"; Count: Integer; CursorId: Integer)
     var
-        Log: Codeunit "W2 Update Log";
+        Log: Codeunit "SH Trace";
         Host: TestPage "LT SF Find Host";
         Trace: Text;
     begin
@@ -782,7 +767,7 @@ page 89060 "LT SF Find Only List"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "W2 Update Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('ActionBegin');
                     CurrPage.Update(false);
@@ -794,7 +779,7 @@ page 89060 "LT SF Find Only List"
 
     trigger OnFindRecord(Which: Text): Boolean
     var
-        Log: Codeunit "W2 Update Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Find(' + Which + ')');
         exit(Rec.Find(Which));
@@ -802,14 +787,14 @@ page 89060 "LT SF Find Only List"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "W2 Update Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('AGR(' + Format(Rec.Id) + ')');
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "W2 Update Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('AGCR(' + Format(Rec.Id) + ')');
     end;
@@ -845,7 +830,7 @@ page 89061 "LT SF Find Part"
 
                 trigger OnAction()
                 var
-                    Log: Codeunit "W2 Update Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('ActionBegin');
                     CurrPage.Update(false);
@@ -857,7 +842,7 @@ page 89061 "LT SF Find Part"
 
     trigger OnFindRecord(Which: Text): Boolean
     var
-        Log: Codeunit "W2 Update Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Find(' + Which + ')');
         exit(Rec.Find(Which));
@@ -865,7 +850,7 @@ page 89061 "LT SF Find Part"
 
     trigger OnNextRecord(Steps: Integer): Integer
     var
-        Log: Codeunit "W2 Update Log";
+        Log: Codeunit "SH Trace";
         Moved: Integer;
     begin
         Moved := Rec.Next(Steps);
@@ -875,14 +860,14 @@ page 89061 "LT SF Find Part"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "W2 Update Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('AGR(' + Format(Rec.Id) + ')');
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "W2 Update Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('AGCR(' + Format(Rec.Id) + ')');
     end;

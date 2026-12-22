@@ -2,7 +2,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-enqueuebackgroundtask-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/developer-page-background-tasks
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own table 97920, log codeunit 97921, worker 97922, pages 97923-97924, test codeunit 97925
+// Fixtures used: Probe Observer (69160); own table 97920, log codeunit 97921, worker 97922, pages 97923-97924, test codeunit 97925; SH Trace (codeunit 53001)
 // Probe: al-runner issue 7576. A FactBox part that enqueues a page background task in its OnAfterGetCurrRecord, on a list host that a test opens
 //   with OpenView and then moves with GoToRecord (the reported pages). session-system/isolated-storage/IsolatedStorageInBackgroundTask.al
 //   (codeunits 75108 and 75114) saw one task outcome for OpenView followed by GoToRecord of the same row. This probe logs, per scenario, every
@@ -32,28 +32,6 @@ table 97920 "LT BPR Row"
 }
 
 // local object: a log of the test session that the part's triggers write
-codeunit 97921 "LT BPR Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 // local object: the worker hands back the row it was given
 codeunit 97922 "LT BPR Worker"
 {
@@ -87,7 +65,7 @@ page 97923 "LT BPR Part"
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT BPR Log";
+        Log: Codeunit "SH Trace";
         Parameters: Dictionary of [Text, Text];
     begin
         Log.Add('agcr ' + Format(Rec.Id));
@@ -100,14 +78,14 @@ page 97923 "LT BPR Part"
 
     trigger OnPageBackgroundTaskCompleted(CompletedTaskId: Integer; Results: Dictionary of [Text, Text])
     var
-        Log: Codeunit "LT BPR Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('done ' + Results.Get('Id'));
     end;
 
     trigger OnPageBackgroundTaskError(ErrorTaskId: Integer; ErrorCode: Text; ErrorText: Text; ErrorCallStack: Text; var IsHandled: Boolean)
     var
-        Log: Codeunit "LT BPR Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('error ' + ErrorCode);
         IsHandled := true;
@@ -148,7 +126,7 @@ codeunit 97925 "LT BPR Part Reenqueue"
 
     local procedure Setup(var RowA: Record "LT BPR Row"; var RowB: Record "LT BPR Row")
     var
-        Log: Codeunit "LT BPR Log";
+        Log: Codeunit "SH Trace";
     begin
         RowA.DeleteAll();
         RowA.Init();
@@ -165,11 +143,12 @@ codeunit 97925 "LT BPR Part Reenqueue"
     procedure GoToRecord_TheRowOpenViewShows()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT BPR Log";
+        Log: Codeunit "SH Trace";
         RowA: Record "LT BPR Row";
         RowB: Record "LT BPR Row";
         Host: TestPage "LT BPR Host";
     begin
+        Log.Reset();
         Setup(RowA, RowB);
         Host.OpenView();
         Observer.Observe('after OpenView', Log.Take());
@@ -187,11 +166,12 @@ codeunit 97925 "LT BPR Part Reenqueue"
     procedure GoToRecord_AnotherRow()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT BPR Log";
+        Log: Codeunit "SH Trace";
         RowA: Record "LT BPR Row";
         RowB: Record "LT BPR Row";
         Host: TestPage "LT BPR Host";
     begin
+        Log.Reset();
         Setup(RowA, RowB);
         Host.OpenView();
         Observer.Observe('after OpenView', Log.Take());
@@ -209,11 +189,12 @@ codeunit 97925 "LT BPR Part Reenqueue"
     procedure OpenView_ThenClose()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT BPR Log";
+        Log: Codeunit "SH Trace";
         RowA: Record "LT BPR Row";
         RowB: Record "LT BPR Row";
         Host: TestPage "LT BPR Host";
     begin
+        Log.Reset();
         Setup(RowA, RowB);
         Host.OpenView();
         Observer.Observe('after OpenView', Log.Take());
@@ -228,11 +209,12 @@ codeunit 97925 "LT BPR Part Reenqueue"
     procedure Next_ToTheSecondRow()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT BPR Log";
+        Log: Codeunit "SH Trace";
         RowA: Record "LT BPR Row";
         RowB: Record "LT BPR Row";
         Host: TestPage "LT BPR Host";
     begin
+        Log.Reset();
         Setup(RowA, RowB);
         Host.OpenView();
         Observer.Observe('after OpenView', Log.Take());
@@ -251,11 +233,12 @@ codeunit 97925 "LT BPR Part Reenqueue"
     procedure GoToRecord_TheSameRowTwice()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT BPR Log";
+        Log: Codeunit "SH Trace";
         RowA: Record "LT BPR Row";
         RowB: Record "LT BPR Row";
         Host: TestPage "LT BPR Host";
     begin
+        Log.Reset();
         Setup(RowA, RowB);
         Host.OpenView();
         Host.GoToRecord(RowB);

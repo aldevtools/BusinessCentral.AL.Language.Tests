@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/xmlport/xmlport-data-type
 // Scope: in-scope
-// Fixtures used: P94Fixtures.al (tables 73057-73059, xmlport 73066, helper 73071), Probe Observer 69160
+// Fixtures used: P94Fixtures.al (tables 73057-73058, 72526, xmlport 73066, helper 73071), Probe Observer 69160
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: Xmlport.Filename get and set on an instance, its value inside OnPreXmlPort / OnPostXmlPort for export and import
 // BC versions: 29 (27 and 28 by CI)
@@ -68,7 +68,7 @@ codeunit 73075 "LT P94 Xp Filename"
     procedure Export_FilenameInTriggers_NotSet()
     var
         Xp: XmlPort "LT P94 Xml Filename";
-        Row: Record "LT P94 Blob" temporary;
+        Row: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
     begin
         Helper.Wipe();
@@ -87,7 +87,7 @@ codeunit 73075 "LT P94 Xp Filename"
     procedure Export_FilenameInTriggers_Set()
     var
         Xp: XmlPort "LT P94 Xml Filename";
-        Row: Record "LT P94 Blob" temporary;
+        Row: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
     begin
         Helper.Wipe();
@@ -109,7 +109,7 @@ codeunit 73075 "LT P94 Xp Filename"
     procedure Import_FilenameInTriggers_NotSet()
     var
         Xp: XmlPort "LT P94 Xml Filename";
-        Row: Record "LT P94 Blob" temporary;
+        Row: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
         InS: InStream;
     begin
@@ -130,7 +130,7 @@ codeunit 73075 "LT P94 Xp Filename"
     procedure Import_FilenameInTriggers_Set()
     var
         Xp: XmlPort "LT P94 Xml Filename";
-        Row: Record "LT P94 Blob" temporary;
+        Row: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
         InS: InStream;
     begin
