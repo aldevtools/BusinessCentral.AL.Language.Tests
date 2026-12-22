@@ -15,7 +15,7 @@
 //   AutoRollback and NoTransaction are the TransactionModel of the test; under AutoRollback nothing is committed before the run.
 // Observations: "raised" whether the run raised, "text" and "code" of the error, "rows" (Id:Tag of every row, read inside the block for a run
 //   that returns, after the rollback for one that raises), and "order" of the triggers and handler steps.
-// MEASURED by earlier CI runs of this pull request, the same on BC 27.5, 28.5 and 29.0: all 67 cells as written here.
+// MEASURED in run 51183224505, the same on BC 27.5, 28.5 and 29.0: all 67 cells as written here.
 //   With a write of the test pending, the run raises DB:Ok before the request page opens, whatever the handler would do, also for Read and
 //   Commit. With nothing pending, the handler's own code (also through a procedure of another codeunit, a subscriber, a table trigger or a
 //   RecordRef, and a LockTable or Truncate) has no transaction; what it starts (a page trigger, a TestPage, Codeunit.Run, a report) has one; under
