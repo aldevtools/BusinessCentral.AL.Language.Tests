@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/recordref/recordref-get-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-runpagelink-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects 95980 - 95985 (TP R7138 *)
+// Fixtures used: Probe Observer (69160); own objects 95980 - 95984, 53001 (TP R7138 *); SH Trace (codeunit 53001)
 // local object: the list's OnOpenPage and OnAfterGetCurrRecord triggers and the card action's RunPageLink are what the test checks
 // Probe: from al-runner issue 7138 (Purchase Order List's attachment FactBox: LoadDataFromRecord(Rec) -> MainRecordRef.Get(MainRecordRef.RecordId)).
 //   A Card action opens a List (Editable = false) with RunObject, RunPageLink = "Project Code" = field(Code) and RunPageView =
@@ -15,21 +15,6 @@
 //   copy of Rec (through a Variant) carries the link filter (Count 2); a by-value Record copy carries none (Count 4). Get, on both, finds
 //   the current row and also a row outside the link (O1).
 // BC versions: 27, 28, 29
-
-table 95980 "TP R7138 Project"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Code; Code[20]) { }
-    }
-
-    keys
-    {
-        key(PK; Code) { Clustered = true; }
-    }
-}
 
 table 95981 "TP R7138 Order"
 {
@@ -51,7 +36,7 @@ table 95981 "TP R7138 Order"
 page 95982 "TP R7138 Project Card"
 {
     PageType = Card;
-    SourceTable = "TP R7138 Project";
+    SourceTable = "LT Y72 Find Buf";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -100,14 +85,14 @@ page 95983 "TP R7138 Order List"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "TP R7138 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('open[' + Rec.GetFilters() + '] n=' + Format(Rec.Count()) + ' rec=' + Rec."No.");
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "TP R7138 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('agcr ' + Rec."No.");
         FromVariant(Rec);
@@ -118,7 +103,7 @@ page 95983 "TP R7138 Order List"
     var
         MainRecordRef: RecordRef;
         Outside: Record "TP R7138 Order";
-        Log: Codeunit "TP R7138 Log";
+        Log: Codeunit "SH Trace";
     begin
         MainRecordRef.GetTable(MainRecordVariant);
         Log.Add('rr[' + MainRecordRef.GetFilters() + '] n=' + Format(MainRecordRef.Count()));
@@ -136,7 +121,7 @@ page 95983 "TP R7138 Order List"
     local procedure FromCopy(Copy: Record "TP R7138 Order")
     var
         Own: Code[20];
-        Log: Codeunit "TP R7138 Log";
+        Log: Codeunit "SH Trace";
     begin
         Own := Copy."No.";
         Log.Add('copy[' + Copy.GetFilters() + '] n=' + Format(Copy.Count()));
@@ -162,9 +147,9 @@ codeunit 95984 "TP R7138 Probe"
 
     local procedure Initialize()
     var
-        Project: Record "TP R7138 Project";
+        Project: Record "LT Y72 Find Buf";
         "Order": Record "TP R7138 Order";
-        Log: Codeunit "TP R7138 Log";
+        Log: Codeunit "SH Trace";
     begin
         Project.DeleteAll();
         "Order".DeleteAll();
@@ -178,6 +163,7 @@ codeunit 95984 "TP R7138 Probe"
         InsertOrder('O4', 'P2');
         Listed := '';
         Log.Reset();
+        Log.SetSeparator(';', true);
     end;
 
     local procedure InsertOrder(No: Code[20]; ProjectCode: Code[20])
@@ -191,14 +177,15 @@ codeunit 95984 "TP R7138 Probe"
 
     local procedure Run(var Observer: Codeunit "Probe Observer")
     var
-        Project: Record "TP R7138 Project";
+        Project: Record "LT Y72 Find Buf";
         Card: TestPage "TP R7138 Project Card";
-        Log: Codeunit "TP R7138 Log";
+        Log: Codeunit "SH Trace";
     begin
         Project.Get('P2');
         Card.OpenView();
         Card.GoToRecord(Project);
         Log.Reset();
+        Log.SetSeparator(';', true);
         Card.Orders.Invoke();
         Observer.Observe('listed', Listed);
         Observer.Observe('log', Log.Get());
@@ -236,7 +223,7 @@ codeunit 95984 "TP R7138 Probe"
     [PageHandler]
     procedure OrderListHandler(var OrderList: TestPage "TP R7138 Order List")
     var
-        Log: Codeunit "TP R7138 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('handler');
         if not Walk then begin
@@ -247,30 +234,5 @@ codeunit 95984 "TP R7138 Probe"
             repeat
                 Listed += OrderList."No.".Value() + ';';
             until not OrderList.Next();
-    end;
-}
-
-codeunit 95985 "TP R7138 Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Reset()
-    begin
-        Entries := '';
-    end;
-
-    procedure Add(Entry: Text)
-    begin
-        if Entries <> '' then
-            Entries += ';';
-        Entries += Entry;
-    end;
-
-    procedure Get(): Text
-    begin
-        exit(Entries);
     end;
 }

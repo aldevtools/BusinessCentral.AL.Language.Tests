@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-close-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects tables 84250, 84253, 84256 and 84259, codeunits 84251, 84254, 84257 and 84260
+// Fixtures used: Probe Observer (69160); own objects tables 97050, 75090, 84256 and 84259, codeunits 84251, 84254, 84257 and 84260
 //   (logs), pages 84252, 84255, 84258 and 84261 - 84269, test codeunit 84201 (writer NCP)
 // local object: the parts' own OnOpenPage, OnFindRecord, OnNextRecord and OnAfterGetRecord are under test; each log must be a
 //   SingleInstance codeunit of its own, so the parts and logs are copies with own ids
@@ -10,9 +10,9 @@
 // Probe: al-runner issues 10655 and 10682 (PR 10724): NoRowHostClose.al's Close, OK and end-of-test cells on the four parts that
 //   NoRowHostNeighbors.al, NoRowHostNeighborsMore.al, NoRowHostCalls.al and OpenFirstRowWhich.al use, after the calls of the cells
 //   of NoRowHostNeighbors.al and NoRowHostNeighborsMore.al that close their host after a call on the part.
-// Facts: four parts, each with its row table and its log, copied line for line with own ids and names: OFR (84250 - 84252) is table
-//   68770, codeunit 68771 and page 68773 of OpenFirstRowWhich.al; NRH (84253 - 84255) is 68787, 68788 and 68789 of
-//   NoRowHostNeighbors.al; NRX (84256 - 84258) is 68581, 68582 and 68583 of NoRowHostNeighborsMore.al; NRC (84259 - 84261) is 67227,
+// Facts: four parts, each with its row table and its log, copied line for line with own ids and names: OFR (84251 - 84252, 97050) is table
+//   97050, codeunit 68771 and page 68773 of OpenFirstRowWhich.al; NRH (84253 - 84255) is 68787, 68788 and 68789 of
+//   NoRowHostNeighbors.al; NRX (84256 - 84258) is 97050, 68582 and 68583 of NoRowHostNeighborsMore.al; NRC (84259 - 84261) is 97050,
 //   67228 and 67229 of NoRowHostCalls.al. Each part is a ListPart over a temporary table whose OnOpenPage inserts R1 alpha, R2 bravo,
 //   R3 charlie and calls Rec.FindFirst() (the OFR log in mode FirstRow); OnFindRecord logs F:<Which>=<found>, OnNextRecord
 //   N:<steps>=<moved>, OnAfterGetRecord R:<No.>. For each part, two hosts over a temporary table of the part's row table, each with
@@ -40,21 +40,6 @@
 //   R:R1; after the filter 'R1|R2'; R:R3; after Last and Ascending(false). A test that ends with its host open logs the same as it
 //   ends: the next test reads A:end; then that R:<No.> (nothing more after no call or First).
 // BC versions: 27, 28, 29
-
-table 84250 "LT NCP OFR Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { }
-        field(2; Name; Text[30]) { }
-    }
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
 
 codeunit 84251 "LT NCP OFR Log"
 {
@@ -90,9 +75,9 @@ codeunit 84251 "LT NCP OFR Log"
         exit(Mode = Mode::FirstRow);
     end;
 
-    procedure Fill(var Row: Record "LT NCP OFR Row")
+    procedure Fill(var Row: Record "LT FB Row")
     var
-        Buffer: Record "LT NCP OFR Row" temporary;
+        Buffer: Record "LT FB Row" temporary;
     begin
         if Mode = Mode::CopyShared then begin
             Insert(Buffer, 'R1', 'alpha');
@@ -120,7 +105,7 @@ codeunit 84251 "LT NCP OFR Log"
         Position(Row);
     end;
 
-    procedure Position(var Row: Record "LT NCP OFR Row")
+    procedure Position(var Row: Record "LT FB Row")
     begin
         case Mode of
             Mode::FirstRow, Mode::OneRowFirst:
@@ -151,14 +136,14 @@ codeunit 84251 "LT NCP OFR Log"
         end;
     end;
 
-    procedure InsertRows(var Row: Record "LT NCP OFR Row")
+    procedure InsertRows(var Row: Record "LT FB Row")
     begin
         Insert(Row, 'R1', 'alpha');
         Insert(Row, 'R2', 'bravo');
         Insert(Row, 'R3', 'charlie');
     end;
 
-    local procedure Insert(var Row: Record "LT NCP OFR Row"; No: Code[10]; RowName: Text[30])
+    local procedure Insert(var Row: Record "LT FB Row"; No: Code[10]; RowName: Text[30])
     begin
         Row.Init();
         Row."No." := No;
@@ -168,13 +153,13 @@ codeunit 84251 "LT NCP OFR Log"
             FirstRowId := Row.SystemId;
     end;
 
-    procedure Find(var Row: Record "LT NCP OFR Row"; Which: Text) Found: Boolean
+    procedure Find(var Row: Record "LT FB Row"; Which: Text) Found: Boolean
     begin
         Found := Row.Find(Which);
         Add('F:' + Which + '=' + Format(Found));
     end;
 
-    procedure Next(var Row: Record "LT NCP OFR Row"; Steps: Integer) Moved: Integer
+    procedure Next(var Row: Record "LT FB Row"; Steps: Integer) Moved: Integer
     begin
         Moved := Row.Next(Steps);
         Add('N:' + Format(Steps) + '=' + Format(Moved));
@@ -185,7 +170,7 @@ codeunit 84251 "LT NCP OFR Log"
 page 84252 "LT NCP OFR Part"
 {
     PageType = ListPart;
-    SourceTable = "LT NCP OFR Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -246,21 +231,6 @@ page 84252 "LT NCP OFR Part"
     end;
 }
 
-table 84253 "LT NCP NRH Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { }
-        field(2; Name; Text[30]) { }
-    }
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 codeunit 84254 "LT NCP NRH Log"
 {
     SingleInstance = true;
@@ -289,14 +259,14 @@ codeunit 84254 "LT NCP NRH Log"
         Entries := '';
     end;
 
-    procedure InsertRows(var Row: Record "LT NCP NRH Row")
+    procedure InsertRows(var Row: Record "LT QOJ Customer")
     begin
         Insert(Row, 'R1', 'alpha');
         Insert(Row, 'R2', 'bravo');
         Insert(Row, 'R3', 'charlie');
     end;
 
-    local procedure Insert(var Row: Record "LT NCP NRH Row"; No: Code[10]; RowName: Text[30])
+    local procedure Insert(var Row: Record "LT QOJ Customer"; No: Code[10]; RowName: Text[30])
     begin
         Row.Init();
         Row."No." := No;
@@ -304,13 +274,13 @@ codeunit 84254 "LT NCP NRH Log"
         Row.Insert();
     end;
 
-    procedure Find(var Row: Record "LT NCP NRH Row"; Which: Text) Found: Boolean
+    procedure Find(var Row: Record "LT QOJ Customer"; Which: Text) Found: Boolean
     begin
         Found := Row.Find(Which);
         Add('F:' + Which + '=' + Format(Found));
     end;
 
-    procedure Next(var Row: Record "LT NCP NRH Row"; Steps: Integer) Moved: Integer
+    procedure Next(var Row: Record "LT QOJ Customer"; Steps: Integer) Moved: Integer
     begin
         Moved := Row.Next(Steps);
         Add('N:' + Format(Steps) + '=' + Format(Moved));
@@ -321,7 +291,7 @@ codeunit 84254 "LT NCP NRH Log"
 page 84255 "LT NCP NRH Part"
 {
     PageType = ListPart;
-    SourceTable = "LT NCP NRH Row";
+    SourceTable = "LT QOJ Customer";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -636,7 +606,7 @@ page 84261 "LT NCP NRC Part"
 page 84262 "LT NCP OFR CardNoRow"
 {
     PageType = Card;
-    SourceTable = "LT NCP OFR Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -655,7 +625,7 @@ page 84262 "LT NCP OFR CardNoRow"
 page 84263 "LT NCP OFR DocRow"
 {
     PageType = Document;
-    SourceTable = "LT NCP OFR Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -681,7 +651,7 @@ page 84263 "LT NCP OFR DocRow"
 page 84264 "LT NCP NRH CardNoRow"
 {
     PageType = Card;
-    SourceTable = "LT NCP NRH Row";
+    SourceTable = "LT QOJ Customer";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -700,7 +670,7 @@ page 84264 "LT NCP NRH CardNoRow"
 page 84265 "LT NCP NRH DocRow"
 {
     PageType = Document;
-    SourceTable = "LT NCP NRH Row";
+    SourceTable = "LT QOJ Customer";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -832,8 +802,8 @@ codeunit 84201 "LT NCP Tests"
     // emptied here as well.
     local procedure Initialize()
     var
-        OfrRow: Record "LT NCP OFR Row";
-        NrhRow: Record "LT NCP NRH Row";
+        OfrRow: Record "LT FB Row";
+        NrhRow: Record "LT QOJ Customer";
         NrxRow: Record "LT NCP NRX Row";
         NrcRow: Record "LT NCP NRC Row";
     begin

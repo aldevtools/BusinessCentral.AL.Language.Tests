@@ -5,21 +5,6 @@
 // Fixtures used: tables and helper of P105Fix.al; self-contained report 72261 and test codeunit 72262; RISKY: layout member
 // Facts: Report.ExcelLayout on a variable and with the report id for a report without a Excel layout: result and stream state; unknown id
 
-report 72261 "LT P105 LytXls Rep"
-{
-    ProcessingOnly = true;
-    UseRequestPage = false;
-
-    dataset
-    {
-        dataitem(Row; "LT P105 Row")
-        {
-            column(Id; Id) { }
-            column(Name; Name) { }
-        }
-    }
-}
-
 codeunit 72262 "LT P105 LytXls Tests"
 {
     Subtype = Test;
@@ -31,7 +16,7 @@ codeunit 72262 "LT P105 LytXls Tests"
     [TryFunction]
     local procedure TryInst(var R: Text)
     var
-        Rpt: Report "LT P105 LytXls Rep";
+        Rpt: Report "LT P105 LytDef Rep";
         InStr: InStream;
         Ok: Boolean;
     begin
@@ -45,7 +30,7 @@ codeunit 72262 "LT P105 LytXls Tests"
         InStr: InStream;
         Ok: Boolean;
     begin
-        Ok := Report.ExcelLayout(Report::"LT P105 LytXls Rep", InStr);
+        Ok := Report.ExcelLayout(Report::"LT P105 LytDef Rep", InStr);
         R := Format(Ok) + ' eos=' + Format(InStr.EOS);
     end;
 

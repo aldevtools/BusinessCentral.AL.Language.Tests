@@ -9,22 +9,6 @@
 //   on a dialog that never ran, and after Page.Run closed; ok or the error text and code of Update / SaveRecord after close.
 // BC versions: 27, 28, 29
 
-table 92643 "LT Y37 PC Vend"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 table 92644 "LT Y37 PC Line"
 {
     DataClassification = SystemMetadata;
@@ -108,7 +92,7 @@ page 92646 "LT Y37 PC Part B"
 page 92647 "LT Y37 PC Dialog"
 {
     PageType = Card;
-    SourceTable = "LT Y37 PC Vend";
+    SourceTable = "LT Y41 GK Row";
     ApplicationArea = All;
     UsageCategory = None;
     InsertAllowed = false;
@@ -207,7 +191,7 @@ codeunit 92648 "LT Y37 PC Tests"
         Observer: Codeunit "Probe Observer";
         HandlerMode: Integer;
 
-    local procedure Seed(var V: Record "LT Y37 PC Vend")
+    local procedure Seed(var V: Record "LT Y41 GK Row")
     var
         L: Record "LT Y37 PC Line";
     begin
@@ -300,7 +284,7 @@ codeunit 92648 "LT Y37 PC Tests"
             ClearLastError();
     end;
 
-    local procedure RunDialog(var Pg: Page "LT Y37 PC Dialog"; var V: Record "LT Y37 PC Vend"; Mode: Integer)
+    local procedure RunDialog(var Pg: Page "LT Y37 PC Dialog"; var V: Record "LT Y41 GK Row"; Mode: Integer)
     begin
         HandlerMode := Mode;
         Pg.SetRecord(V);
@@ -334,7 +318,7 @@ codeunit 92648 "LT Y37 PC Tests"
     [HandlerFunctions('DialogHandler')]
     procedure LT_C314_AfterRunModalOK_PartSelection()
     var
-        V: Record "LT Y37 PC Vend";
+        V: Record "LT Y41 GK Row";
         Pg: Page "LT Y37 PC Dialog";
         T: Text;
     begin
@@ -359,7 +343,7 @@ codeunit 92648 "LT Y37 PC Tests"
     [HandlerFunctions('DialogHandler')]
     procedure LT_C314_AfterRunModalOK_PartRowMoved()
     var
-        V: Record "LT Y37 PC Vend";
+        V: Record "LT Y41 GK Row";
         Pg: Page "LT Y37 PC Dialog";
     begin
         Seed(V);
@@ -376,7 +360,7 @@ codeunit 92648 "LT Y37 PC Tests"
     [HandlerFunctions('DialogHandler')]
     procedure LT_C314_AfterRunModalOK_OtherPartShown()
     var
-        V: Record "LT Y37 PC Vend";
+        V: Record "LT Y41 GK Row";
         Pg: Page "LT Y37 PC Dialog";
     begin
         Seed(V);
@@ -399,7 +383,7 @@ codeunit 92648 "LT Y37 PC Tests"
     [HandlerFunctions('DialogHandler')]
     procedure LT_C314_AfterRunModalCancel_PartSelection()
     var
-        V: Record "LT Y37 PC Vend";
+        V: Record "LT Y41 GK Row";
         Pg: Page "LT Y37 PC Dialog";
     begin
         Seed(V);
@@ -416,7 +400,7 @@ codeunit 92648 "LT Y37 PC Tests"
     [HandlerFunctions('DialogHandler')]
     procedure LT_C314_AfterRunModalOK_UpdateAndSave()
     var
-        V: Record "LT Y37 PC Vend";
+        V: Record "LT Y41 GK Row";
         Pg: Page "LT Y37 PC Dialog";
     begin
         Seed(V);
@@ -443,7 +427,7 @@ codeunit 92648 "LT Y37 PC Tests"
     [Test]
     procedure LT_C314_NeverRan_PartSelection()
     var
-        V: Record "LT Y37 PC Vend";
+        V: Record "LT Y41 GK Row";
         Pg: Page "LT Y37 PC Dialog";
     begin
         Seed(V);
@@ -464,7 +448,7 @@ codeunit 92648 "LT Y37 PC Tests"
     [Test]
     procedure LT_C314_AfterRunClosed_PartSelection()
     var
-        V: Record "LT Y37 PC Vend";
+        V: Record "LT Y41 GK Row";
         Pg: Page "LT Y37 PC Dialog";
         P: TestPage "LT Y37 PC Dialog";
     begin

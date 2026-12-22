@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-openedit-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 75640, page 75641, log codeunit 75642, test codeunit 75643
+// Fixtures used: Probe Observer (codeunit 69160); own table 75640, page 75641, log codeunit 53001, test codeunit 75643; SH Trace (codeunit 53001)
 // local object: an editable List with no CardPageId, so the built-in View and Edit switch the list itself (as testpage/R6977ListAfterView.al)
 // Probe (al-runner 8501): one TestPage variable opens the list, switches it with the built-in View (and Edit back), closes it and opens
 //   it again with OpenEdit, OpenView or OpenNew. Neighbors: View only before Close, Edit on a list opened for view, a plain
@@ -57,7 +57,7 @@ page 75641 "RLS Lines"
     }
 
     var
-        Log: Codeunit "RLS Log";
+        Log: Codeunit "SH Trace";
         OpenCount: Integer;
 
     trigger OnOpenPage()
@@ -87,32 +87,6 @@ page 75641 "RLS Lines"
     end;
 }
 
-codeunit 75642 "RLS Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Reset()
-    begin
-        Entries := '';
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        if Entries <> '' then
-            Entries += ' ';
-        Entries += Line;
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := '[' + Entries + ']';
-        Entries := '';
-    end;
-}
-
 codeunit 75643 "RLS Reopen After Switch"
 {
     Subtype = Test;
@@ -120,7 +94,7 @@ codeunit 75643 "RLS Reopen After Switch"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "RLS Log";
+        Log: Codeunit "SH Trace";
         Got: Text;
 
     local procedure Initialize()
@@ -134,6 +108,7 @@ codeunit 75643 "RLS Reopen After Switch"
         AddLine(30000, 'c');
         Commit();
         Log.Reset();
+        Log.SetSeparator(' ', true);
         ClearLastError();
     end;
 
@@ -159,7 +134,7 @@ codeunit 75643 "RLS Reopen After Switch"
 
     local procedure Step(Name: Text)
     begin
-        Observer.Observe(Name, Log.Take());
+        Observer.Observe(Name, '[' + Log.Take() + ']');
     end;
 
     local procedure Modes(var P: TestPage "RLS Lines"; Prefix: Text)
@@ -224,7 +199,7 @@ codeunit 75643 "RLS Reopen After Switch"
         if Txt = 'NO_ERROR' then
             Txt := 'ok';
         ClearLastError();
-        Observer.Observe(Name, Txt + ' ' + Log.Take());
+        Observer.Observe(Name, Txt + ' ' + '[' + Log.Take() + ']');
     end;
 
     local procedure Walk(var P: TestPage "RLS Lines"; Name: Text)
@@ -262,6 +237,8 @@ codeunit 75643 "RLS Reopen After Switch"
     var
         P: TestPage "RLS Lines";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         OpenSwitchClose(P, true);
         P.OpenEdit();
@@ -290,6 +267,8 @@ codeunit 75643 "RLS Reopen After Switch"
     var
         P: TestPage "RLS Lines";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         OpenSwitchClose(P, true);
         P.OpenEdit();
@@ -314,6 +293,8 @@ codeunit 75643 "RLS Reopen After Switch"
     var
         P: TestPage "RLS Lines";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         OpenSwitchClose(P, true);
         P.OpenEdit();
@@ -345,6 +326,8 @@ codeunit 75643 "RLS Reopen After Switch"
     var
         P: TestPage "RLS Lines";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenEdit();
         P.First();
@@ -376,6 +359,8 @@ codeunit 75643 "RLS Reopen After Switch"
     var
         P: TestPage "RLS Lines";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenEdit();
         P.First();
@@ -404,6 +389,8 @@ codeunit 75643 "RLS Reopen After Switch"
     var
         P: TestPage "RLS Lines";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         OpenSwitchClose(P, true);
         Clear(P);
@@ -441,6 +428,8 @@ codeunit 75643 "RLS Reopen After Switch"
         V: TestPage "RLS Lines";
         N: TestPage "RLS Lines";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         E.OpenEdit();
         TryModes(E, 'openEdit');
@@ -468,6 +457,8 @@ codeunit 75643 "RLS Reopen After Switch"
     var
         P: TestPage "RLS Lines";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenEdit();
         P.Close();
@@ -497,6 +488,8 @@ codeunit 75643 "RLS Reopen After Switch"
     var
         P: TestPage "RLS Lines";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenEdit();
         P.First();
@@ -529,6 +522,8 @@ codeunit 75643 "RLS Reopen After Switch"
     var
         P: TestPage "RLS Lines";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         OpenSwitchClose(P, true);
         P.OpenView();
@@ -557,6 +552,8 @@ codeunit 75643 "RLS Reopen After Switch"
     var
         P: TestPage "RLS Lines";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         OpenSwitchClose(P, true);
         P.OpenView();
@@ -587,6 +584,8 @@ codeunit 75643 "RLS Reopen After Switch"
     var
         P: TestPage "RLS Lines";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         OpenSwitchClose(P, true);
         P.OpenNew();
@@ -622,6 +621,8 @@ codeunit 75643 "RLS Reopen After Switch"
     var
         P: TestPage "RLS Lines";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         OpenSwitchClose(P, false);
         P.OpenEdit();
@@ -652,6 +653,8 @@ codeunit 75643 "RLS Reopen After Switch"
     var
         P: TestPage "RLS Lines";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         OpenSwitchClose(P, false);
         P.OpenView();
@@ -679,6 +682,8 @@ codeunit 75643 "RLS Reopen After Switch"
     var
         P: TestPage "RLS Lines";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         OpenSwitchClose(P, false);
         P.OpenNew();
@@ -709,6 +714,8 @@ codeunit 75643 "RLS Reopen After Switch"
     var
         P: TestPage "RLS Lines";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenView();
         P.First();
@@ -748,6 +755,8 @@ codeunit 75643 "RLS Reopen After Switch"
     var
         P: TestPage "RLS Lines";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenEdit();
         P.First();
@@ -783,6 +792,8 @@ codeunit 75643 "RLS Reopen After Switch"
         P: TestPage "RLS Lines";
         Txt: Text;
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', true);
         Initialize();
         P.OpenEdit();
         P.First();
