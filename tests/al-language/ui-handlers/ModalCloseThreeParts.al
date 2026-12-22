@@ -1,8 +1,11 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-onqueryclosepage-trigger
 // Scope: in-scope
-// Fixtures used: Assert; table "LT MC Row" (ModalCloseRow.al)
+// Fixtures used: Assert; table "LT MC Close Row" (ModalCloseRow.al)
 // Probe: written against BC 27.5, 28.5 and 29.0. Runner issue 6924, corpus pull request 2350.
 // Facts: as ModalCloseTwoParts.al, with THREE ListParts. TrigTrigTrig: all three declare OnQueryClosePage (layout order A, B, C); PlainTrigPlain: only the middle one (B) declares it. The cell name says what refuses. The asserted trace lists the parts and the page in the order BC asked them.
+// Refused close and asserterror: every cell here has RunModal in the asserterror statement itself. FormCloseNotAllowed holds only then. When
+//   asserterror holds a procedure that calls RunModal, the refused close keeps the handler or action error (master:
+//   WbModalHandlerCloseTests.al, cells Twin2352_*_ViaProc_*; ModalCloseErrorOrigin.al separates the call sites).
 
 codeunit 55387 "LT MC Three Trace"
 {
@@ -54,7 +57,7 @@ codeunit 55387 "LT MC Three Trace"
 page 55388 "LT MC Three PartA"
 {
     PageType = ListPart;
-    SourceTable = "LT MC Row";
+    SourceTable = "LT MC Close Row";
     layout { area(Content) { repeater(R) { field(No; Rec."No.") { ApplicationArea = All; } } } }
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
@@ -69,7 +72,7 @@ page 55388 "LT MC Three PartA"
 page 55389 "LT MC Three PartB"
 {
     PageType = ListPart;
-    SourceTable = "LT MC Row";
+    SourceTable = "LT MC Close Row";
     layout { area(Content) { repeater(R) { field(No; Rec."No.") { ApplicationArea = All; } } } }
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
@@ -84,7 +87,7 @@ page 55389 "LT MC Three PartB"
 page 55390 "LT MC Three PartC"
 {
     PageType = ListPart;
-    SourceTable = "LT MC Row";
+    SourceTable = "LT MC Close Row";
     layout { area(Content) { repeater(R) { field(No; Rec."No.") { ApplicationArea = All; } } } }
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
@@ -99,14 +102,14 @@ page 55390 "LT MC Three PartC"
 page 55391 "LT MC Three PartPlain"
 {
     PageType = ListPart;
-    SourceTable = "LT MC Row";
+    SourceTable = "LT MC Close Row";
     layout { area(Content) { repeater(R) { field(No; Rec."No.") { ApplicationArea = All; } } } }
 }
 
 page 55392 "LT MC Three Doc TrigTrigTrig"
 {
     PageType = Document;
-    SourceTable = "LT MC Row";
+    SourceTable = "LT MC Close Row";
     layout { area(Content) { group(G) { field(No; Rec."No.") { ApplicationArea = All; } } part(Lines0; "LT MC Three PartA") { ApplicationArea = All; } part(Lines1; "LT MC Three PartB") { ApplicationArea = All; } part(Lines2; "LT MC Three PartC") { ApplicationArea = All; } } }
     actions { area(Processing) { action(RaiseErr) { ApplicationArea = All; trigger OnAction() begin Error('Page failure'); end; } } }
 
@@ -122,7 +125,7 @@ page 55392 "LT MC Three Doc TrigTrigTrig"
 page 55393 "LT MC Three Doc PlainTrigPlain"
 {
     PageType = Document;
-    SourceTable = "LT MC Row";
+    SourceTable = "LT MC Close Row";
     layout { area(Content) { group(G) { field(No; Rec."No.") { ApplicationArea = All; } } part(Lines0; "LT MC Three PartPlain") { ApplicationArea = All; } part(Lines1; "LT MC Three PartB") { ApplicationArea = All; } part(Lines2; "LT MC Three PartPlain") { ApplicationArea = All; } } }
     actions { area(Processing) { action(RaiseErr) { ApplicationArea = All; trigger OnAction() begin Error('Page failure'); end; } } }
 
@@ -138,7 +141,7 @@ page 55393 "LT MC Three Doc PlainTrigPlain"
 page 55394 "LT MC Three Wor TrigTrigTrig"
 {
     PageType = Worksheet;
-    SourceTable = "LT MC Row";
+    SourceTable = "LT MC Close Row";
     layout { area(Content) { part(Lines0; "LT MC Three PartA") { ApplicationArea = All; } part(Lines1; "LT MC Three PartB") { ApplicationArea = All; } part(Lines2; "LT MC Three PartC") { ApplicationArea = All; } } }
     actions { area(Processing) { action(RaiseErr) { ApplicationArea = All; trigger OnAction() begin Error('Page failure'); end; } } }
 
@@ -154,7 +157,7 @@ page 55394 "LT MC Three Wor TrigTrigTrig"
 page 55395 "LT MC Three Wor PlainTrigPlain"
 {
     PageType = Worksheet;
-    SourceTable = "LT MC Row";
+    SourceTable = "LT MC Close Row";
     layout { area(Content) { part(Lines0; "LT MC Three PartPlain") { ApplicationArea = All; } part(Lines1; "LT MC Three PartB") { ApplicationArea = All; } part(Lines2; "LT MC Three PartPlain") { ApplicationArea = All; } } }
     actions { area(Processing) { action(RaiseErr) { ApplicationArea = All; trigger OnAction() begin Error('Page failure'); end; } } }
 
@@ -177,7 +180,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Document_TrigTrigTrig_Herr_AllowAll()
     var
         P: Page "LT MC Three Doc TrigTrigTrig";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();
@@ -196,7 +199,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Document_TrigTrigTrig_Herr_RefuseFirstPart()
     var
         P: Page "LT MC Three Doc TrigTrigTrig";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();
@@ -215,7 +218,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Document_TrigTrigTrig_Herr_RefuseMiddlePart()
     var
         P: Page "LT MC Three Doc TrigTrigTrig";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();
@@ -234,7 +237,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Document_TrigTrigTrig_Herr_RefuseLastPart()
     var
         P: Page "LT MC Three Doc TrigTrigTrig";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();
@@ -253,7 +256,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Document_TrigTrigTrig_Herr_RefusePageOnly()
     var
         P: Page "LT MC Three Doc TrigTrigTrig";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();
@@ -272,7 +275,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Document_TrigTrigTrig_Aerr_AllowAll()
     var
         P: Page "LT MC Three Doc TrigTrigTrig";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();
@@ -291,7 +294,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Document_TrigTrigTrig_Aerr_RefuseFirstPart()
     var
         P: Page "LT MC Three Doc TrigTrigTrig";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();
@@ -310,7 +313,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Document_TrigTrigTrig_Aerr_RefuseMiddlePart()
     var
         P: Page "LT MC Three Doc TrigTrigTrig";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();
@@ -329,7 +332,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Document_TrigTrigTrig_Aerr_RefuseLastPart()
     var
         P: Page "LT MC Three Doc TrigTrigTrig";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();
@@ -348,7 +351,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Document_TrigTrigTrig_Aerr_RefusePageOnly()
     var
         P: Page "LT MC Three Doc TrigTrigTrig";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();
@@ -367,7 +370,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Document_PlainTrigPlain_Herr_AllowAll()
     var
         P: Page "LT MC Three Doc PlainTrigPlain";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();
@@ -386,7 +389,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Document_PlainTrigPlain_Herr_RefuseMiddlePart()
     var
         P: Page "LT MC Three Doc PlainTrigPlain";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();
@@ -405,7 +408,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Document_PlainTrigPlain_Herr_RefusePageOnly()
     var
         P: Page "LT MC Three Doc PlainTrigPlain";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();
@@ -424,7 +427,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Document_PlainTrigPlain_Aerr_AllowAll()
     var
         P: Page "LT MC Three Doc PlainTrigPlain";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();
@@ -443,7 +446,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Document_PlainTrigPlain_Aerr_RefuseMiddlePart()
     var
         P: Page "LT MC Three Doc PlainTrigPlain";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();
@@ -462,7 +465,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Document_PlainTrigPlain_Aerr_RefusePageOnly()
     var
         P: Page "LT MC Three Doc PlainTrigPlain";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();
@@ -481,7 +484,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Worksheet_TrigTrigTrig_Herr_AllowAll()
     var
         P: Page "LT MC Three Wor TrigTrigTrig";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();
@@ -500,7 +503,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Worksheet_TrigTrigTrig_Herr_RefuseFirstPart()
     var
         P: Page "LT MC Three Wor TrigTrigTrig";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();
@@ -519,7 +522,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Worksheet_TrigTrigTrig_Herr_RefuseMiddlePart()
     var
         P: Page "LT MC Three Wor TrigTrigTrig";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();
@@ -538,7 +541,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Worksheet_TrigTrigTrig_Herr_RefuseLastPart()
     var
         P: Page "LT MC Three Wor TrigTrigTrig";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();
@@ -557,7 +560,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Worksheet_TrigTrigTrig_Herr_RefusePageOnly()
     var
         P: Page "LT MC Three Wor TrigTrigTrig";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();
@@ -576,7 +579,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Worksheet_TrigTrigTrig_Aerr_AllowAll()
     var
         P: Page "LT MC Three Wor TrigTrigTrig";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();
@@ -595,7 +598,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Worksheet_TrigTrigTrig_Aerr_RefuseFirstPart()
     var
         P: Page "LT MC Three Wor TrigTrigTrig";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();
@@ -614,7 +617,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Worksheet_TrigTrigTrig_Aerr_RefuseMiddlePart()
     var
         P: Page "LT MC Three Wor TrigTrigTrig";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();
@@ -633,7 +636,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Worksheet_TrigTrigTrig_Aerr_RefuseLastPart()
     var
         P: Page "LT MC Three Wor TrigTrigTrig";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();
@@ -652,7 +655,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Worksheet_TrigTrigTrig_Aerr_RefusePageOnly()
     var
         P: Page "LT MC Three Wor TrigTrigTrig";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();
@@ -671,7 +674,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Worksheet_PlainTrigPlain_Herr_AllowAll()
     var
         P: Page "LT MC Three Wor PlainTrigPlain";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();
@@ -690,7 +693,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Worksheet_PlainTrigPlain_Herr_RefuseMiddlePart()
     var
         P: Page "LT MC Three Wor PlainTrigPlain";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();
@@ -709,7 +712,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Worksheet_PlainTrigPlain_Herr_RefusePageOnly()
     var
         P: Page "LT MC Three Wor PlainTrigPlain";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();
@@ -728,7 +731,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Worksheet_PlainTrigPlain_Aerr_AllowAll()
     var
         P: Page "LT MC Three Wor PlainTrigPlain";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();
@@ -747,7 +750,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Worksheet_PlainTrigPlain_Aerr_RefuseMiddlePart()
     var
         P: Page "LT MC Three Wor PlainTrigPlain";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();
@@ -766,7 +769,7 @@ codeunit 55396 "LT MC Three Parts Close"
     procedure NoLookup_Worksheet_PlainTrigPlain_Aerr_RefusePageOnly()
     var
         P: Page "LT MC Three Wor PlainTrigPlain";
-        Row: Record "LT MC Row";
+        Row: Record "LT MC Close Row";
         T: Codeunit "LT MC Three Trace";
     begin
         Row.DeleteAll();

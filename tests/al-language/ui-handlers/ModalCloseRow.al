@@ -2,7 +2,7 @@
 // Fixtures used: none
 // Table of the modal close probes (ModalCloseOutsideLookup*.al, ModalCloseTwoParts.al).
 
-table 55337 "LT MC Row"
+table 55337 "LT MC Close Row"
 {
     fields
     {
