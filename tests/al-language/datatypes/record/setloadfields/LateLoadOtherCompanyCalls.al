@@ -18,7 +18,7 @@
 //   E the row deleted and inserted again (new SystemId) after the Get, no ChangeCompany after it. F LoadFields of a gone row. G Modify with
 //     the reached row newer (G1) or older (G2) than the read one. H the read row without a Blob value, the reached one with. I1 the field
 //     list of LoadFields(Amount, Name). J Delete() of a gone row with SetLoadFields(Name, Amount).
-// MEASURED by CI runs of earlier heads, the same on BC 27.5, 28.5 and 29.0: every A to D cell as written here. LoadFields, Validate and Rename that
+// MEASURED in run 51176797415, the same on BC 27.5, 28.5 and 29.0: every A to D cell as written here. LoadFields, Validate and Rename that
 //   reach another row raise InconsistentRead as a later read does, and the later load's error where the row is gone; Delete() does both too,
 //   so it returns false in none of these cells. Modify raises DB:RecordChanged or DB:RecordNotFound instead, and after a change back to the
 //   session company it succeeds on the row there. Rename of a gone row with only the Blob left out raises DB:RecordNotFound.
@@ -28,7 +28,7 @@
 //   another row (K4 to K6) it raises InconsistentRead all the same.
 //   M a field assigned before the call (SetLoadFields(Id)). N LoadFields of the Blob, and Delete and Rename with only the Blob left out.
 //   P a Blob that only one of the two rows holds; P5 and P6 with two Blob fields.
-// MEASURED by earlier CI runs, the same on BC 27.5, 28.5 and 29.0: every M, N and P cell. An assigned field does not count as loaded for
+// MEASURED in the same run: every M, N and P cell. An assigned field does not count as loaded for
 //   Delete() and Rename: they name it too, and raise even with every field assigned, as LoadFields of it does; a read shows the assigned value,
 //   also after a caught load error. LoadFields(Data) alone raises nothing, also for a gone row, and LoadFields(Name, Data) names Name alone.
 //   Delete(), Rename and Modify with only the Blob left out, on another row, raise DB:RecordChanged; Delete() of a gone one returns false.
