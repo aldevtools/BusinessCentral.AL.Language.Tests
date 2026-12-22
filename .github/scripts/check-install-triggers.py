@@ -136,6 +136,13 @@ ALLOWED = {
     # raise. Writes are `if Insert() then;` into DataPerCompany = false tables. OnInstallAppPerCompany calls Commit() three times (C0, C6B, C7W).
     # Published from an empty database on BC 27.5, 28.5 and 29.0. (TriInstallFixtures.al)
     'tests/al-language codeunit 96890',  # "LT TRI Install"
+    # al-runner issue 9977 (probe B): Page Metadata, AllObj and a Validate into a field related to AllObj, read during an install;
+    # every read and the Validate run in TryFunctions that write nothing, the only write is `if Insert() then;` into the
+    # DataPerCompany = false log 54503. Published on fresh local BC 27.5, 28.5 and 29.0 stacks as a standalone app set before the
+    # pull request. (PmInstallXa.al, PmInstallXb.al, PmInstallXd.al)
+    'tests/al-language-xapp-a codeunit 54508',  # "LT PMI XA Install"
+    'tests/al-language-xapp-b codeunit 54519',  # "LT PMI XB Install"
+    'tests/al-language-xapp-d codeunit 54522',  # "LT PMI XD Install"
     # al-runner PR 10804 (ListResources filter matrix): install code reads NavApp.ListResources inside a TryFunction and writes only
     # `if Insert() then;` rows into a per-company log of the app; published on fresh local BC 27.5, 28.5 and 29.0 stacks first.
     # (NavAppResourceMatrix.al)
