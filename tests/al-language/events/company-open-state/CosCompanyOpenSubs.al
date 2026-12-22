@@ -108,6 +108,11 @@ codeunit 70239 "LT COS Subs"
             Res := 'ERR ' + GetLastErrorCode() + ' | ' + GetLastErrorText();
             ClearLastError();
         end;
+        // A set that took effect would refuse the writes below: end it (only reached when nothing was pending).
+        if (CopyStr(Stp, 1, 2) = 'TX') and (Format(CurrentTransactionType) <> 'UpdateNoLocks') then begin
+            Commit();
+            CurrentTransactionType(TransactionType::UpdateNoLocks);
+        end;
         R.PK := 'ORDER';
         R.Val := CopyStr(Acted, 1, 250);
         R.Insert();
@@ -115,6 +120,33 @@ codeunit 70239 "LT COS Subs"
         R.PK := 'RES';
         R.Val := CopyStr(Res, 1, 250);
         R.Insert();
+    end;
+
+    // What a set of another transaction type gave: the error code of a refused set, and the type read back.
+    procedure SetType(Stp: Text) Res: Text
+    begin
+        if TrySetType(Stp) then
+            Res := 'set, reads '
+        else begin
+            Res := 'ERR ' + GetLastErrorCode() + ', reads ';
+            ClearLastError();
+        end;
+        Res += Format(CurrentTransactionType);
+    end;
+
+    [TryFunction]
+    local procedure TrySetType(Stp: Text)
+    begin
+        case Stp of
+            'TXUPDATE':
+                CurrentTransactionType(TransactionType::Update);
+            'TXSNAPSHOT':
+                CurrentTransactionType(TransactionType::Snapshot);
+            'TXBROWSE':
+                CurrentTransactionType(TransactionType::Browse);
+            'TXREPORT':
+                CurrentTransactionType(TransactionType::Report);
+        end;
     end;
 
     [TryFunction]
@@ -156,6 +188,8 @@ codeunit 70239 "LT COS Subs"
                     CurrentTransactionType(TransactionType::UpdateNoLocks);
                     Res := 'set, reads ' + Format(CurrentTransactionType);
                 end;
+            'TXUPDATE', 'TXSNAPSHOT', 'TXBROWSE', 'TXREPORT':
+                Res := SetType(Stp);
         end;
     end;
 }
