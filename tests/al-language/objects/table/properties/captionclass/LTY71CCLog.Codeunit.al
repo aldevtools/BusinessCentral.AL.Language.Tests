@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-captionclass-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 93830, card page 93831, log 93832, subscribers 93833, test codeunit 93834 (writer Y71, gap cycle 7 spec G7-08b)
+// Fixtures used: Probe Observer (codeunit 69160); own table 93830, card page 93831, log 93832, subscribers 93833, test codeunit 93834 (writer Y71, gap cycle 7 spec G7-08b); SH Trace (codeunit 53001)
 // Probe: the events a CaptionClass raises when the session language changes in the test: the platform event UI Helper Triggers.CaptionClassTranslate
 //        and the System Application events Caption Class.OnResolveCaptionClass and OnAfterCaptionClassResolve (which the System Application's own
 //        subscriber of CaptionClassTranslate raises). Fields with the CaptionClass '3,Lit cap' (area 3, resolved without a subscriber) and 'LTY71,expr'
@@ -60,31 +60,6 @@ page 93831 "LT Y71 CC Card"
     }
 }
 
-codeunit 93832 "LT Y71 CC Log"
-{
-    SingleInstance = true;
-
-    var
-        Lines: Text;
-
-    procedure Add(Line: Text)
-    begin
-        if Lines <> '' then
-            Lines += ' | ';
-        Lines += Line;
-    end;
-
-    procedure Reset()
-    begin
-        Lines := '';
-    end;
-
-    procedure Text(): Text
-    begin
-        exit(Lines);
-    end;
-}
-
 codeunit 93833 "LT Y71 CC Subs"
 {
     EventSubscriberInstance = Manual;
@@ -92,7 +67,7 @@ codeunit 93833 "LT Y71 CC Subs"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"UI Helper Triggers", 'CaptionClassTranslate', '', false, false)]
     local procedure OnTranslate(Language: Integer; CaptionExpr: Text[1024]; var Translation: Text[1024])
     var
-        Log: Codeunit "LT Y71 CC Log";
+        Log: Codeunit "SH Trace";
     begin
         if not (CaptionExpr in ['3,Lit cap', 'LTY71,expr', '3,Lit two', 'LTY71,two', 'LTY71,x1', 'LTY71,x2', '3,Lit x3']) then
             exit;
@@ -102,7 +77,7 @@ codeunit 93833 "LT Y71 CC Subs"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Caption Class", 'OnResolveCaptionClass', '', false, false)]
     local procedure OnResolve(CaptionArea: Text; CaptionExpr: Text; Language: Integer; var Caption: Text; var Resolved: Boolean)
     var
-        Log: Codeunit "LT Y71 CC Log";
+        Log: Codeunit "SH Trace";
     begin
         if CaptionArea <> 'LTY71' then
             exit;
@@ -114,7 +89,7 @@ codeunit 93833 "LT Y71 CC Subs"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Caption Class", 'OnAfterCaptionClassResolve', '', false, false)]
     local procedure OnAfter(Language: Integer; CaptionExpression: Text; var Caption: Text[1024])
     var
-        Log: Codeunit "LT Y71 CC Log";
+        Log: Codeunit "SH Trace";
     begin
         if not (CaptionExpression in ['3,Lit cap', 'LTY71,expr', '3,Lit two', 'LTY71,two', 'LTY71,x1', 'LTY71,x2', '3,Lit x3']) then
             exit;
@@ -129,7 +104,7 @@ codeunit 93834 "LT Y71 Caption Class Events"
 
     var
         Obs: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y71 CC Log";
+        Log: Codeunit "SH Trace";
 
     local procedure OpenAndRead(Name: Text; SecondPair: Boolean)
     var
@@ -150,6 +125,7 @@ codeunit 93834 "LT Y71 Caption Class Events"
         Card.Close();
         Obs.Observe(Name + '|log', Log.Text());
         Log.Reset();
+        Log.SetSeparator(' | ', true);
     end;
 
     [Test]
@@ -158,8 +134,11 @@ codeunit 93834 "LT Y71 Caption Class Events"
         Subs: Codeunit "LT Y71 CC Subs";
         OriginalLanguage: Integer;
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         OriginalLanguage := GlobalLanguage();
         Log.Reset();
+        Log.SetSeparator(' | ', true);
         BindSubscription(Subs);
         GlobalLanguage(1030);
         OpenAndRead('lang_1030', false);
@@ -178,8 +157,11 @@ codeunit 93834 "LT Y71 Caption Class Events"
         Subs: Codeunit "LT Y71 CC Subs";
         OriginalLanguage: Integer;
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         OriginalLanguage := GlobalLanguage();
         Log.Reset();
+        Log.SetSeparator(' | ', true);
         BindSubscription(Subs);
         GlobalLanguage(1031);
         OpenAndRead('lang_1031_first', true);
@@ -208,26 +190,34 @@ codeunit 93834 "LT Y71 Caption Class Events"
         Subs: Codeunit "LT Y71 CC Subs";
         OriginalLanguage: Integer;
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         OriginalLanguage := GlobalLanguage();
         Log.Reset();
+        Log.SetSeparator(' | ', true);
         BindSubscription(Subs);
         GlobalLanguage(1033);
         Obs.Observe('x1_1033', CaptionClassTranslate('LTY71,x1'));
         Obs.Observe('x1_1033|log', Log.Text());
         Log.Reset();
+        Log.SetSeparator(' | ', true);
         GlobalLanguage(1030);
         Obs.Observe('x1_1030', CaptionClassTranslate('LTY71,x1'));
         Obs.Observe('x1_1030|log', Log.Text());
         Log.Reset();
+        Log.SetSeparator(' | ', true);
         Obs.Observe('x1_1030_again', CaptionClassTranslate('LTY71,x1'));
         Obs.Observe('x1_1030_again|log', Log.Text());
         Log.Reset();
+        Log.SetSeparator(' | ', true);
         Obs.Observe('x2_1030', CaptionClassTranslate('LTY71,x2'));
         Obs.Observe('x2_1030|log', Log.Text());
         Log.Reset();
+        Log.SetSeparator(' | ', true);
         Obs.Observe('area3_x3', CaptionClassTranslate('3,Lit x3'));
         Obs.Observe('area3_x3|log', Log.Text());
         Log.Reset();
+        Log.SetSeparator(' | ', true);
         Obs.Observe('area3_x3_again', CaptionClassTranslate('3,Lit x3'));
         Obs.Observe('area3_x3_again|log', Log.Text());
         GlobalLanguage(OriginalLanguage);

@@ -124,7 +124,7 @@ report 69531 "Probe Language Report"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "Probe Lang Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('languageBeforeSet=' + Format(CurrReport.Language));
         CurrReport.Language := 1031;
@@ -341,9 +341,10 @@ codeunit 69532 "Probe ClearAll Key Hyperlink"
     procedure CurrReportLanguage_BeforeSet_Zero_AndFormatEffect()
     var
         Rep: Report "Probe Language Report";
-        Log: Codeunit "Probe Lang Log";
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         Rep.UseRequestPage(false);
         Rep.Run();
@@ -393,9 +394,10 @@ codeunit 69532 "Probe ClearAll Key Hyperlink"
     var
         Card: Page "Probe Ui Card";
         CardView: TestPage "Probe Ui Card";
-        Trace: Codeunit "LT BO ClearAll Trace";
+        Trace: Codeunit "SH Trace 2";
         Observer: Codeunit "Probe Observer";
     begin
+        Trace.Reset(0);
         Card.LtBoSetPageGlobals(5, 'set');
         Observer.Observe('before', Card.LtBoDescribe());
         Observer.Observe('page ext procedure', Card.LtBoClearAllInPageExt());
@@ -409,28 +411,5 @@ codeunit 69532 "Probe ClearAll Key Hyperlink"
         Observer.Expect('after', 'int=0,text=');
         Observer.Expect('OnOpenPage trace', 'open before=int=0,text=;open after=int=0,text=;');
         Observer.Verify();
-    end;
-}
-
-// The log of the report above, a SingleInstance codeunit used by this test codeunit only.
-codeunit 69164 "Probe Lang Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Log += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
     end;
 }

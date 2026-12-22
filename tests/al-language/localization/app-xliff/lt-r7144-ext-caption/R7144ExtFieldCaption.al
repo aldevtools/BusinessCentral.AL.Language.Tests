@@ -5,7 +5,7 @@
 // Probe (al-runner issue 7144, writer r7144): the caption of a field a table extension of this app adds, under GlobalLanguage 1043 (the app ships
 //   an nl-NL translation file with a TableExtension unit for it), read with FieldCaption and with FieldRef.Caption; for an extension of the app's
 //   own table and of a Base Application table. Controls: a field of the app's own table with a unit, an extension field without a unit, the same
-//   reads under 1031 (no de-DE file) and 1033.
+//   reads under 1031 (the app's de-DE file has no unit for these fields) and 1033.
 // Facts (27.5, 28.5 and 29.0 CI containers, the same on each): under 1043 the field of the Base Application table extension reads
 //   'Betalings-ID' through FieldCaption and FieldRef.Caption, from its TableExtension unit; the field of the app's own table reads its Table
 //   unit ('Rijnummer'). A field an extension of the app's OWN table adds keeps its source caption, although a TableExtension unit of the same

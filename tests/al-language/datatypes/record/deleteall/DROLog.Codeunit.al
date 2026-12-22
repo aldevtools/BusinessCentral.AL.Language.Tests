@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-deleteall-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 90660 to 90663, table extension 90664, SingleInstance log codeunit 90665
+// Fixtures used: Probe Observer (codeunit 69160); own tables 90660 to 90663, table extension 90664, SingleInstance log codeunit 90665; SH Trace (codeunit 53001)
 //   (used only by test codeunit 90667), static subscriber codeunit 90666 (table events and "Global Triggers" events of the own tables only).
 // local object: the OnDelete triggers, the table extension delete triggers and the subscribers log the order of the row code of DeleteAll;
 //   that order is what is under test.
@@ -43,7 +43,7 @@ table 90660 "DRO Row"
 
     trigger OnDelete()
     var
-        Log: Codeunit "DRO Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('T' + Format(Id));
     end;
@@ -104,7 +104,7 @@ table 90663 "DRO All Row"
 
     trigger OnDelete()
     var
-        Log: Codeunit "DRO Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('T' + Format(Id));
     end;
@@ -114,51 +114,30 @@ tableextension 90664 "DRO All Row Ext" extends "DRO All Row"
 {
     trigger OnBeforeDelete()
     var
-        Log: Codeunit "DRO Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('xB' + Format(Id));
     end;
 
     trigger OnDelete()
     var
-        Log: Codeunit "DRO Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('xT' + Format(Id));
     end;
 
     trigger OnAfterDelete()
     var
-        Log: Codeunit "DRO Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('xA' + Format(Id));
-    end;
-}
-
-codeunit 90665 "DRO Log"
-{
-    SingleInstance = true;
-
-    var
-        Seen: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        if Seen <> '' then
-            Seen += ',';
-        Seen += Entry;
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Seen;
-        Seen := '';
     end;
 }
 
 codeunit 90666 "DRO Subs"
 {
     var
-        Log: Codeunit "DRO Log";
+        Log: Codeunit "SH Trace";
 
     [EventSubscriber(ObjectType::Table, Database::"DRO Ev Row", 'OnBeforeDeleteEvent', '', false, false)]
     local procedure EvBefore(var Rec: Record "DRO Ev Row"; RunTrigger: Boolean)
@@ -219,7 +198,7 @@ codeunit 90667 "DRO Probe"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "DRO Log";
+        Log: Codeunit "SH Trace";
 
     // Rows 1..Rows; with five rows Grp is 2,1,2,1,3 (ties on Grp, so the primary key decides inside a Grp value).
     local procedure Seed(TableNo: Integer; Rows: Integer)
@@ -272,6 +251,8 @@ codeunit 90667 "DRO Probe"
         Row: Record "DRO Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed(Database::"DRO Row", 3);
         Row.Ascending(false);
         Row.DeleteAll(true);
@@ -315,6 +296,8 @@ codeunit 90667 "DRO Probe"
         Row: Record "DRO Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed(Database::"DRO Row", 5);
         Row.SetCurrentKey(Grp);
         Row.DeleteAll(true);
@@ -360,6 +343,8 @@ codeunit 90667 "DRO Probe"
         i: Integer;
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed(Database::"DRO Row", 5);
         Row.Get(1);
         Row.Mark(true);
@@ -407,6 +392,8 @@ codeunit 90667 "DRO Probe"
         Row: Record "DRO Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed(Database::"DRO Row", 3);
         Row.Ascending(false);
         Row.DeleteAll(false);
@@ -433,6 +420,8 @@ codeunit 90667 "DRO Probe"
         Row: Record "DRO Ev Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed(Database::"DRO Ev Row", 3);
         Row.Ascending(false);
         Row.DeleteAll(true);
@@ -479,6 +468,8 @@ codeunit 90667 "DRO Probe"
         Row: Record "DRO Db Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed(Database::"DRO Db Row", 3);
         Row.Ascending(false);
         Row.DeleteAll(true);
@@ -517,6 +508,8 @@ codeunit 90667 "DRO Probe"
         Row: Record "DRO All Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed(Database::"DRO All Row", 3);
         Row.Ascending(false);
         Row.DeleteAll(true);
@@ -556,6 +549,8 @@ codeunit 90667 "DRO Probe"
         Row: Record "DRO All Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed(Database::"DRO All Row", 2);
         Row.Get(1);
         Row.Delete(true);
@@ -578,6 +573,8 @@ codeunit 90667 "DRO Probe"
         i: Integer;
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed(Database::"DRO All Row", 5);
         Row.SetCurrentKey(Grp);
         Row.Ascending(false);

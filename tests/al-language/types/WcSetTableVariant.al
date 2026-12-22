@@ -16,15 +16,6 @@ table 90640 "LT WC Set Doc"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 90641 "LT WC Set Other"
-{
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-    keys { key(PK; Id) { Clustered = true; } }
-}
-
 codeunit 90642 "LT WC Set Table Variant"
 {
     Subtype = Test;
@@ -33,7 +24,7 @@ codeunit 90642 "LT WC Set Table Variant"
     local procedure Seed()
     var
         Doc: Record "LT WC Set Doc";
-        Other: Record "LT WC Set Other";
+        Other: Record "LT MaxIterZero Row";
     begin
         Doc.DeleteAll();
         Other.DeleteAll();
@@ -151,7 +142,7 @@ codeunit 90642 "LT WC Set Table Variant"
         Seed();
         Source.Open(Database::"LT WC Set Doc");
         Source.FindFirst();
-        Target.Open(Database::"LT WC Set Other");
+        Target.Open(Database::"LT MaxIterZero Row");
         Target.FindFirst();
         V := Target;
         asserterror Source.SetTable(V);

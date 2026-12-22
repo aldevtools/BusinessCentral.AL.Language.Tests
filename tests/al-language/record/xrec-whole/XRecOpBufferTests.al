@@ -14,15 +14,18 @@
 //   - G1_*: a Variant, RecordRef or FieldRef taken from xRec is a copy of the buffer at that moment, written fields included
 //     (VWrit, RWrit, FWrit). A later write does not reach it (VThenW, RThenW, FThenW). It keeps its values at every later site and
 //     after the operation, for Insert, Delete and Rename, stored and temporary records.
+//     Not repeated here: a stored record's Variant kept with no write is pinned by XRecGapsTests.al Kept_*, so VOrig exists only
+//     for temporary records. VThenW differs from Kept_*_ThenTriggerWrites: one site takes the copy and then writes.
 //   - G2_*: every action on the xRec of the first row of DeleteAll gives what Delete(true) gives, for stored and temporary records.
 //     Rows two and three of the DeleteAll get a new buffer; a view written on xRec in the first row stays for the next row (the
 //     view of Rec for a stored record, the view of xRec for a temporary one).
 //   - G3_*: getters (FilterGroup(), MarkedOnly(), Ascending(), GetView, GetFilter, HasFilter, Mark(), CurrentKey) change nothing.
-//     Setters (SetRange, SetFilter, SetCurrentKey, Reset, FilterGroup(n), MarkedOnly(true), Ascending(false), SetView, SetRecFilter,
+//     Setters (FilterGroup(n), MarkedOnly(true), Ascending(false), SetView, SetRecFilter,
 //     CopyFilter into xRec, CopyFilters(Other)) change the view: on a stored record the view of Rec and xRec is one view and the
 //     effect stays in the caller's variable after Insert and Delete; on a temporary record only xRec changes. Rename: the view write
 //     holds at the later Rename sites; a view write at an After site also reaches Rec. ChangeCompany and CopyFilter from xRec change
-//     nothing. Mark(true) marks Rec too for a stored Insert and Delete, only xRec for a temporary Insert, only xRec for a stored
+//     nothing. SetRange, SetCurrentKey and Reset on xRec are pinned by XRecOwnWritesTests.al (fact 6) and not repeated.
+//     Mark(true) marks Rec too for a stored Insert and Delete, only xRec for a temporary Insert, only xRec for a stored
 //     Rename (its MarkedOnly view is shared). ClearMarks shows no effect.
 //   - G4_*: Get on xRec: a hit loads the row and keeps it for every later site, a miss changes nothing; an inner Insert on another
 //     table in a trigger does not change the buffer.
@@ -121,125 +124,6 @@ codeunit 84912 "REC XOpBuf Tests"
         S.FldA := 'SA';
         S.FldC := 'SC';
         S.Modify(false);
-    end;
-
-    [Test]
-    procedure G1_Ins_TI_VOrig()
-    var
-        Observer: Codeunit "Probe Observer";
-        R: Record "REC XOpBuf Row";
-    begin
-        Initialize();
-        SeedOther();
-        R.Init();
-        R.K := 'A';
-        R.FldA := 'NA';
-        R.FldB := 1;
-        R.FldC := 'NC';
-        Log.Reset();
-        Log.SetAct('T.I', 'VOrig');
-        R.Insert(true);
-        Log.AddText('REC ' + Log.Fmt(R));
-        R.ReadX();
-        Log.ReadKept('AFTER');
-        Stored();
-        Flush(Observer);
-        Observer.Expect('lines', '15');
-        Observer.Expect('1', 'E.BI r=A|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('2', 'T.I r=A|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('3', 'T.I+ r=A|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('4', 'T.I+ kept.V K=A C=NC');
-        Observer.Expect('5', 'E.I r=A|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('6', 'E.I kept.V K=A C=NC');
-        Observer.Expect('7', 'E.AI r=A|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('8', 'E.AI kept.V K=A C=NC');
-        Observer.Expect('9', 'REC A|NA|1|NC');
-        Observer.Expect('10', 'P.X r=A|NA|1|NC x=||0|');
-        Observer.Expect('11', 'P.X kept.V K=A C=NC');
-        Observer.Expect('12', 'AFTER kept.V K=A C=NC');
-        Observer.Expect('13', 'DB count=2');
-        Observer.Expect('14', 'DB A|NA|1|NC');
-        Observer.Expect('15', 'DB S|SA|1|SC');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure G1_Ins_EBI_VOrig()
-    var
-        Observer: Codeunit "Probe Observer";
-        R: Record "REC XOpBuf Row";
-    begin
-        Initialize();
-        SeedOther();
-        R.Init();
-        R.K := 'A';
-        R.FldA := 'NA';
-        R.FldB := 1;
-        R.FldC := 'NC';
-        Log.Reset();
-        Log.SetAct('E.BI', 'VOrig');
-        R.Insert(true);
-        Log.AddText('REC ' + Log.Fmt(R));
-        R.ReadX();
-        Log.ReadKept('AFTER');
-        Stored();
-        Flush(Observer);
-        Observer.Expect('lines', '16');
-        Observer.Expect('1', 'E.BI r=A|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('2', 'E.BI+ r=A|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('3', 'E.BI+ kept.V K=A C=NC');
-        Observer.Expect('4', 'T.I r=A|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('5', 'T.I kept.V K=A C=NC');
-        Observer.Expect('6', 'E.I r=A|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('7', 'E.I kept.V K=A C=NC');
-        Observer.Expect('8', 'E.AI r=A|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('9', 'E.AI kept.V K=A C=NC');
-        Observer.Expect('10', 'REC A|NA|1|NC');
-        Observer.Expect('11', 'P.X r=A|NA|1|NC x=||0|');
-        Observer.Expect('12', 'P.X kept.V K=A C=NC');
-        Observer.Expect('13', 'AFTER kept.V K=A C=NC');
-        Observer.Expect('14', 'DB count=2');
-        Observer.Expect('15', 'DB A|NA|1|NC');
-        Observer.Expect('16', 'DB S|SA|1|SC');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure G1_Ins_EAI_VOrig()
-    var
-        Observer: Codeunit "Probe Observer";
-        R: Record "REC XOpBuf Row";
-    begin
-        Initialize();
-        SeedOther();
-        R.Init();
-        R.K := 'A';
-        R.FldA := 'NA';
-        R.FldB := 1;
-        R.FldC := 'NC';
-        Log.Reset();
-        Log.SetAct('E.AI', 'VOrig');
-        R.Insert(true);
-        Log.AddText('REC ' + Log.Fmt(R));
-        R.ReadX();
-        Log.ReadKept('AFTER');
-        Stored();
-        Flush(Observer);
-        Observer.Expect('lines', '13');
-        Observer.Expect('1', 'E.BI r=A|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('2', 'T.I r=A|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('3', 'E.I r=A|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('4', 'E.AI r=A|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('5', 'E.AI+ r=A|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('6', 'E.AI+ kept.V K=A C=NC');
-        Observer.Expect('7', 'REC A|NA|1|NC');
-        Observer.Expect('8', 'P.X r=A|NA|1|NC x=||0|');
-        Observer.Expect('9', 'P.X kept.V K=A C=NC');
-        Observer.Expect('10', 'AFTER kept.V K=A C=NC');
-        Observer.Expect('11', 'DB count=2');
-        Observer.Expect('12', 'DB A|NA|1|NC');
-        Observer.Expect('13', 'DB S|SA|1|SC');
-        Observer.Verify();
     end;
 
     [Test]
@@ -352,156 +236,6 @@ codeunit 84912 "REC XOpBuf Tests"
         Observer.Expect('10', 'AFTER kept.V K=A C=NC');
         Observer.Expect('11', 'DB count=1');
         Observer.Expect('12', 'DB A|NA|1|NC');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure G1_Del_TD_VOrig()
-    var
-        Observer: Codeunit "Probe Observer";
-        R: Record "REC XOpBuf Row";
-    begin
-        Initialize();
-        SeedOther();
-        Seed(R);
-        SeedRow(R, 'B');
-        SeedRow(R, 'C');
-        R.Get('A');
-        R.FldC := 'NC';
-        Log.Reset();
-        Log.SetAct('T.D', 'VOrig');
-        R.Delete(true);
-        Log.AddText('REC ' + Log.Fmt(R));
-        Log.ReadKept('AFTER');
-        Stored();
-        Flush(Observer);
-        Observer.Expect('lines', '14');
-        Observer.Expect('1', 'E.BD r=A|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('2', 'T.D r=A|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('3', 'T.D+ r=A|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('4', 'T.D+ kept.V K=A C=NC');
-        Observer.Expect('5', 'E.D r=A|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('6', 'E.D kept.V K=A C=NC');
-        Observer.Expect('7', 'E.AD r=A|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('8', 'E.AD kept.V K=A C=NC');
-        Observer.Expect('9', 'REC A|NA|1|NC');
-        Observer.Expect('10', 'AFTER kept.V K=A C=NC');
-        Observer.Expect('11', 'DB count=3');
-        Observer.Expect('12', 'DB B|NA|1|NC');
-        Observer.Expect('13', 'DB C|NA|1|NC');
-        Observer.Expect('14', 'DB S|SA|1|SC');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure G1_Del_ED_VOrig()
-    var
-        Observer: Codeunit "Probe Observer";
-        R: Record "REC XOpBuf Row";
-    begin
-        Initialize();
-        SeedOther();
-        Seed(R);
-        SeedRow(R, 'B');
-        SeedRow(R, 'C');
-        R.Get('A');
-        R.FldC := 'NC';
-        Log.Reset();
-        Log.SetAct('E.D', 'VOrig');
-        R.Delete(true);
-        Log.AddText('REC ' + Log.Fmt(R));
-        Log.ReadKept('AFTER');
-        Stored();
-        Flush(Observer);
-        Observer.Expect('lines', '13');
-        Observer.Expect('1', 'E.BD r=A|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('2', 'T.D r=A|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('3', 'E.D r=A|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('4', 'E.D+ r=A|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('5', 'E.D+ kept.V K=A C=NC');
-        Observer.Expect('6', 'E.AD r=A|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('7', 'E.AD kept.V K=A C=NC');
-        Observer.Expect('8', 'REC A|NA|1|NC');
-        Observer.Expect('9', 'AFTER kept.V K=A C=NC');
-        Observer.Expect('10', 'DB count=3');
-        Observer.Expect('11', 'DB B|NA|1|NC');
-        Observer.Expect('12', 'DB C|NA|1|NC');
-        Observer.Expect('13', 'DB S|SA|1|SC');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure G1_Ren_TR_VOrig()
-    var
-        Observer: Codeunit "Probe Observer";
-        R: Record "REC XOpBuf Row";
-    begin
-        Initialize();
-        Seed(R);
-        R.Get('A');
-        R.FldC := 'NC';
-        Log.Reset();
-        Log.SetAct('T.R', 'VOrig');
-        R.Rename('A9');
-        Log.AddText('REC ' + Log.Fmt(R));
-        R.ReadX();
-        Log.ReadKept('AFTER');
-        Stored();
-        Flush(Observer);
-        Observer.Expect('lines', '16');
-        Observer.Expect('1', 'E.BR r=A9|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('2', 'T.R r=A9|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('3', 'T.R+ r=A9|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('4', 'T.R+ kept.V K=A C=NC');
-        Observer.Expect('5', 'E.R r=A9|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('6', 'E.R kept.V K=A C=NC');
-        Observer.Expect('7', 'E.AR r=A9|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('8', 'E.AR kept.V K=A C=NC');
-        Observer.Expect('9', 'S.AR r=A9|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('10', 'S.AR kept.V K=A C=NC');
-        Observer.Expect('11', 'REC A9|NA|1|NC');
-        Observer.Expect('12', 'P.X r=A9|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('13', 'P.X kept.V K=A C=NC');
-        Observer.Expect('14', 'AFTER kept.V K=A C=NC');
-        Observer.Expect('15', 'DB count=1');
-        Observer.Expect('16', 'DB A9|NA|1|NC');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure G1_Ren_ER_VOrig()
-    var
-        Observer: Codeunit "Probe Observer";
-        R: Record "REC XOpBuf Row";
-    begin
-        Initialize();
-        Seed(R);
-        R.Get('A');
-        R.FldC := 'NC';
-        Log.Reset();
-        Log.SetAct('E.R', 'VOrig');
-        R.Rename('A9');
-        Log.AddText('REC ' + Log.Fmt(R));
-        R.ReadX();
-        Log.ReadKept('AFTER');
-        Stored();
-        Flush(Observer);
-        Observer.Expect('lines', '15');
-        Observer.Expect('1', 'E.BR r=A9|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('2', 'T.R r=A9|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('3', 'E.R r=A9|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('4', 'E.R+ r=A9|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('5', 'E.R+ kept.V K=A C=NC');
-        Observer.Expect('6', 'E.AR r=A9|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('7', 'E.AR kept.V K=A C=NC');
-        Observer.Expect('8', 'S.AR r=A9|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('9', 'S.AR kept.V K=A C=NC');
-        Observer.Expect('10', 'REC A9|NA|1|NC');
-        Observer.Expect('11', 'P.X r=A9|NA|1|NC x=A|NA|1|NC');
-        Observer.Expect('12', 'P.X kept.V K=A C=NC');
-        Observer.Expect('13', 'AFTER kept.V K=A C=NC');
-        Observer.Expect('14', 'DB count=1');
-        Observer.Expect('15', 'DB A9|NA|1|NC');
         Observer.Verify();
     end;
 

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/isolatedstorage/isolatedstorage-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); table 84884 (CnTransferFieldsModify.al); self-contained codeunits 84887-84889, 84892-84893, 84899, page 84890, 84898, report 84891
+// Fixtures used: Probe Observer (codeunit 69160); table 84884 (CnTransferFieldsModify.al); self-contained codeunits 84887-84888, 67568, 84892-84893, 84899, page 84890, 84898, report 84891
 // Probe: corpus issue #669 (writer CN).
 //   55 (microsoft/AL#8142): IsolatedStorage.Set, Get, Delete inside a page background task worker, run with TestPage.RunPageBackgroundTask.
 //   56 (microsoft/AL#5452): does IsolatedStorage.Set open a write transaction, so that a guarded Codeunit.Run, Page.RunModal or Report.RunModal
@@ -181,13 +181,6 @@ codeunit 84899 "LT CN BgTask Iso Get"
     end;
 }
 
-codeunit 84889 "LT CN Noop"
-{
-    trigger OnRun()
-    begin
-    end;
-}
-
 page 84890 "LT CN Modal Page"
 {
     PageType = Card;
@@ -269,7 +262,7 @@ codeunit 84892 "LT CN Iso WriteTx"
     begin
         Clean();
         IsolatedStorage.Set('LTCNtx', 'v', DataScope::User);
-        asserterror Observer.Observe('run', Format(Codeunit.Run(Codeunit::"LT CN Noop")));
+        asserterror Observer.Observe('run', Format(Codeunit.Run(Codeunit::"NTC Plain Codeunit")));
         Observer.ObserveError('run');
         Observer.Expect('run|text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
         Observer.Expect('run|code', 'DB:Ok');
@@ -284,7 +277,7 @@ codeunit 84892 "LT CN Iso WriteTx"
         Clean();
         IsolatedStorage.Set('LTCNtx', 'v', DataScope::User);
         Commit();
-        Observer.Observe('run', Format(Codeunit.Run(Codeunit::"LT CN Noop")));
+        Observer.Observe('run', Format(Codeunit.Run(Codeunit::"NTC Plain Codeunit")));
         Observer.Expect('run', 'Yes');
         Observer.Verify();
     end;

@@ -184,7 +184,7 @@ codeunit 83477 "SQFI Seq"
                     Commit();
                 end;
             'GE':
-                if Codeunit.Run(Codeunit::"SQFI Empty") then
+                if Codeunit.Run(Codeunit::"NTC Plain Codeunit") then
                     exit('run=Yes')
                 else
                     exit('run=No:' + GetLastErrorText());
@@ -198,18 +198,11 @@ codeunit 83477 "SQFI Seq"
             'IW':
                 Events.OnIsolatedWrite(Cell, Id);
             'UE':
-                Codeunit.Run(Codeunit::"SQFI Empty");
+                Codeunit.Run(Codeunit::"NTC Plain Codeunit");
             'UW':
                 Codeunit.Run(Codeunit::"SQFI Writer", R);
         end;
         exit('done');
-    end;
-}
-
-codeunit 83478 "SQFI Empty"
-{
-    trigger OnRun()
-    begin
     end;
 }
 
