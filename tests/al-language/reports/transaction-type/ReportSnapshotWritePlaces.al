@@ -385,7 +385,7 @@ codeunit 67750 "LT RSW Tests"
         Observer.Expect('error|text', 'Write operations in the database (INSERT, DELETE, and MODIFY) are not allowed for the selected transaction type.');
         Observer.Expect('error|code', 'DB:TransActionIsReadOnly');
         Observer.Expect('markers', '1:seed');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -400,7 +400,7 @@ codeunit 67750 "LT RSW Tests"
         Observer.Expect('error|text', 'Write operations in the database (INSERT, DELETE, and MODIFY) are not allowed for the selected transaction type.');
         Observer.Expect('error|code', 'DB:TransActionIsReadOnly');
         Observer.Expect('markers', '1:seed');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -415,7 +415,7 @@ codeunit 67750 "LT RSW Tests"
         Observer.Expect('error|text', 'Write operations in the database (INSERT, DELETE, and MODIFY) are not allowed for the selected transaction type.');
         Observer.Expect('error|code', 'DB:TransActionIsReadOnly');
         Observer.Expect('markers', '1:seed');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -615,7 +615,7 @@ codeunit 67750 "LT RSW Tests"
         Observer.Expect('error|code', 'DB:TransActionIsReadOnly');
         Observer.Expect('markers', '1:seed');
         Observer.Expect('handler', '');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -635,7 +635,7 @@ codeunit 67750 "LT RSW Tests"
         Observer.Expect('error|code', 'DB:TransActionIsReadOnly');
         Observer.Expect('markers', '1:seed');
         Observer.Expect('handler', '');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -655,7 +655,7 @@ codeunit 67750 "LT RSW Tests"
         Observer.Expect('error|code', 'DB:TransActionIsReadOnly');
         Observer.Expect('markers', '1:seed');
         Observer.Expect('handler', '');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -672,7 +672,7 @@ codeunit 67750 "LT RSW Tests"
         Observer.Expect('error|text', 'Write operations in the database (INSERT, DELETE, and MODIFY) are not allowed for the selected transaction type.');
         Observer.Expect('error|code', 'DB:TransActionIsReadOnly');
         Observer.Expect('markers', '1:seed');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -689,7 +689,7 @@ codeunit 67750 "LT RSW Tests"
         Observer.Expect('error|text', 'Write operations in the database (INSERT, DELETE, and MODIFY) are not allowed for the selected transaction type.');
         Observer.Expect('error|code', 'DB:TransActionIsReadOnly');
         Observer.Expect('markers', '1:seed');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
@@ -706,7 +706,7 @@ codeunit 67750 "LT RSW Tests"
         Observer.Expect('error|text', 'Write operations in the database (INSERT, DELETE, and MODIFY) are not allowed for the selected transaction type.');
         Observer.Expect('error|code', 'DB:TransActionIsReadOnly');
         Observer.Expect('markers', '1:seed');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
