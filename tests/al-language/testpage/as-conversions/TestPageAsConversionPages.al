@@ -369,9 +369,9 @@ page 84387 "LT ASC Host"
         {
             group(General)
             {
-                field(TextEmpty; TextEmpty) { ApplicationArea = All; }
-                field(TextWord; TextWord) { ApplicationArea = All; }
-                field(Int5; Int5) { ApplicationArea = All; }
+                field(TextEmpty; HostTextEmpty) { ApplicationArea = All; }
+                field(TextWord; HostTextWord) { ApplicationArea = All; }
+                field(Int5; HostInt5) { ApplicationArea = All; }
             }
             part(VarPart; "LT ASC Var Part") { ApplicationArea = All; }
             part(FieldPart; "LT ASC Field Part") { ApplicationArea = All; SubPageLink = "No." = field("No."); }
@@ -379,14 +379,14 @@ page 84387 "LT ASC Host"
     }
 
     var
-        TextEmpty: Text[30];
-        TextWord: Text[30];
-        Int5: Integer;
+        HostTextEmpty: Text[30];
+        HostTextWord: Text[30];
+        HostInt5: Integer;
 
     trigger OnOpenPage()
     begin
-        TextWord := 'abc';
-        Int5 := 5;
+        HostTextWord := 'abc';
+        HostInt5 := 5;
     end;
 }
 
