@@ -881,6 +881,7 @@ codeunit 84391 "LT ASC Shape Tests"
         if TryCloseH() then;
         if TryCloseL() then;
         if TryCloseF() then;
+        Observer.Discard();
         Row.DeleteAll();
     end;
 

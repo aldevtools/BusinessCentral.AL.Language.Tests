@@ -1100,6 +1100,7 @@ codeunit 84390 "LT ASC Field Tests"
     begin
         // A test that an uncatchable exception ended left its page open.
         if TryCloseF() then;
+        Observer.Discard();
         Row.DeleteAll();
     end;
 

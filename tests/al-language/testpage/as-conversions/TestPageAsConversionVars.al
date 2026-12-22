@@ -1010,6 +1010,7 @@ codeunit 84389 "LT ASC Var Tests"
     begin
         // A test that an uncatchable exception ended left its page open.
         if TryCloseV() then;
+        Observer.Discard();
         Row.DeleteAll();
     end;
 
