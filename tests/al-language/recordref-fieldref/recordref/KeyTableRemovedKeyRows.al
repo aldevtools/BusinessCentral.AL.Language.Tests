@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-obsoletestate-property
 // Scope: in-scope
-// Fixtures used: own tables 73820 to 73824 and table extension 73820; test codeunit 73820.
+// Fixtures used: own tables 73820 to 73824 and table extension 73820; test codeunit 73826.
 // local object: the keys of the tables are what the tests measure.
 // Probe (AL Runner issue 10802): the rows of the Key virtual table for keys declared with ObsoleteState = Removed, beside live
 //   keys with the same properties. Read: "No.", Key, Enabled, MaintainSIFTIndex, SumIndexFields, Unique, ObsoleteState of every
@@ -130,7 +130,7 @@ tableextension 73820 "LT RKR Extension" extends "LT RKR Extended"
     }
 }
 
-codeunit 73820 "LT RKR Removed Key Rows"
+codeunit 73826 "LT RKR Removed Key Rows"
 {
     Subtype = Test;
 
