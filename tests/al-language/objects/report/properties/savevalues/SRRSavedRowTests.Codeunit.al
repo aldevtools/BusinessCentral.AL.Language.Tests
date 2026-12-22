@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-savevalues-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained table 69389, enum 69389, reports 69389..69395, report extensions
+// Fixtures used: Probe Observer (codeunit 69160); self-contained table 69389, enum 69389, reports 69389..69396, report extensions
 //                69389 and 69390, log codeunit 69390; the platform table "Object Options" (rows of these reports only; every test
 //                deletes them first and commits)
 // local object: the reports and extensions are under test (which save of their request page writes the row), the log codeunit
@@ -12,6 +12,7 @@
 //    SetTableView or a procedure call on the variable, for Report.RunModal(id, ..., record), and with a report extension.
 //  - The row stands before the report runs: its triggers see it, and it stays when the report then fails.
 //  - SaveAsXml and SaveAsPdf of the request page write the row too.
+//  - An extension that only adds request page fields has them stored and shown again, whatever their type.
 //  - A handler that invokes no action writes no row, and neither does Report.Execute(id, parameters).
 //  - A save over a standing row keeps its SystemId and its other columns, also those of a row AL wrote.
 // BC versions: 27.5, 28.5, 29.0
@@ -404,6 +405,61 @@ reportextension 69389 "SRR Extended Ext" extends "SRR Extended"
         ExtNo: Integer;
 }
 
+report 69396 "SRR Added Only"
+{
+    ProcessingOnly = true;
+    UsageCategory = None;
+
+    dataset
+    {
+        dataitem(Row; "SRR Row")
+        {
+        }
+    }
+
+    requestpage
+    {
+        SaveValues = true;
+        layout
+        {
+            area(Content)
+            {
+                field(Txt; Txt) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    var
+        Txt: Text;
+}
+
+reportextension 69390 "SRR Added Only Ext" extends "SRR Added Only"
+{
+    requestpage
+    {
+        layout
+        {
+            addlast(Content)
+            {
+                field(ExtNo; ExtNo) { ApplicationArea = All; }
+                field(ExtFlag; ExtFlag) { ApplicationArea = All; }
+                field(ExtAmount; ExtAmount) { ApplicationArea = All; }
+                field(ExtDay; ExtDay) { ApplicationArea = All; }
+                field(ExtCode; ExtCode) { ApplicationArea = All; }
+                field(ExtChoice; ExtChoice) { ApplicationArea = All; }
+            }
+        }
+    }
+
+    var
+        ExtNo: Integer;
+        ExtFlag: Boolean;
+        ExtAmount: Decimal;
+        ExtDay: Date;
+        ExtCode: Code[10];
+        ExtChoice: Option Zero,One,Two;
+}
+
 codeunit 69389 "SRR Saved Row Tests"
 {
     Subtype = Test;
@@ -727,6 +783,27 @@ codeunit 69389 "SRR Saved Row Tests"
     end;
 
     [Test]
+    [HandlerFunctions('AddedOnlyPage')]
+    procedure SRR_ExtensionThatOnlyAddsFields_NextRunShowsThem()
+    var
+        Observer: Codeunit "Probe Observer";
+        ReportVar: Report "SRR Added Only";
+    begin
+        Start(69396);
+        Mode := Mode::Save;
+        ReportVar.RunModal();
+        Commit();
+        Observer.Observe('rows after the save', Format(RowCount(69396)));
+        Observer.Observe('next run shows', Read(69396));
+        ClearRows(69396);
+        Observer.Observe('shows after delete', Read(69396));
+        Observer.Expect('rows after the save', '1');
+        Observer.Expect('next run shows', 'ABC;7;Yes;12.50;1/15/2026;XY;Two;');
+        Observer.Expect('shows after delete', ';0;No;0.00;;;Zero;');
+        Observer.Verify();
+    end;
+
+    [Test]
     [HandlerFunctions('XmlPage')]
     procedure SRR_SaveAsXml_WritesRow()
     var
@@ -1030,6 +1107,35 @@ codeunit 69389 "SRR Saved Row Tests"
                 begin
                     Shown += RequestPage.Txt.Value() + ';';
                     Shown += RequestPage.Row.GetFilter(Code) + ';';
+                    RequestPage.Cancel().Invoke();
+                end;
+        end;
+    end;
+
+    [RequestPageHandler]
+    procedure AddedOnlyPage(var RequestPage: TestRequestPage "SRR Added Only")
+    begin
+        case Mode of
+            Mode::Save:
+                begin
+                    RequestPage.Txt.SetValue('ABC');
+                    RequestPage.ExtNo.SetValue(7);
+                    RequestPage.ExtFlag.SetValue(true);
+                    RequestPage.ExtAmount.SetValue(12.5);
+                    RequestPage.ExtDay.SetValue(20260115D);
+                    RequestPage.ExtCode.SetValue('XY');
+                    RequestPage.ExtChoice.SetValue(2);
+                    RequestPage.OK().Invoke();
+                end;
+            Mode::Read:
+                begin
+                    Shown += RequestPage.Txt.Value() + ';';
+                    Shown += RequestPage.ExtNo.Value() + ';';
+                    Shown += RequestPage.ExtFlag.Value() + ';';
+                    Shown += RequestPage.ExtAmount.Value() + ';';
+                    Shown += RequestPage.ExtDay.Value() + ';';
+                    Shown += RequestPage.ExtCode.Value() + ';';
+                    Shown += RequestPage.ExtChoice.Value() + ';';
                     RequestPage.Cancel().Invoke();
                 end;
         end;
