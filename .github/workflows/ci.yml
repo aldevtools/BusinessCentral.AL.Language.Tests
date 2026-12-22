@@ -1302,6 +1302,19 @@ jobs:
             tests/al-language-isolation-probe 55791 61300
             tests/al-language-isolation-probe 55792 61300
             tests/al-language-isolation-probe 55793 61300
+            tests/al-language-isolation-probe 64803..64810 61300
+            tests/al-language-isolation-probe 64811 61300
+            tests/al-language-isolation-probe 64812 61300
+            tests/al-language-isolation-probe 64813..64817 61300
+            tests/al-language-isolation-probe 64818 61300
+            tests/al-language-isolation-probe 64819 61300
+            tests/al-language-isolation-probe 64820 61300
+            tests/al-language-isolation-probe 64821 61300
+            tests/al-language-isolation-probe 64822 61300
+            tests/al-language-isolation-probe 64823 61300
+            tests/al-language-isolation-probe 64824 61300
+            tests/al-language-isolation-probe 64825 61300
+            tests/al-language-isolation-probe 64826..64829 61300
             tests/al-language-isolation-probe 65557..65561 61300
             tests/al-language-isolation-probe 65562 61300
             tests/al-language-isolation-probe 65588..65599 61300
