@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-modal-page-handler
 // Scope: in-scope
-// Fixtures used: Test Page Enum Var Row (60717), Test Page Enum Var Kind (60718)
+// Fixtures used: PXQ Row (69402), Test Page Enum Var Kind (60718)
 //
 // A modal list page whose selector binds to a page GLOBAL VARIABLE of type Enum (as opposed
 // to Option — see TestPageVariableControl_Page.al / TestPageModalHandler_ModalVarsPage.al for
@@ -14,7 +14,7 @@
 page 60719 "Test Page Enum Var Modal"
 {
     PageType = List;
-    SourceTable = "Test Page Enum Var Row";
+    SourceTable = "PXQ Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -29,7 +29,7 @@ page 60719 "Test Page Enum Var Modal"
 
                 trigger OnValidate()
                 var
-                    Echo: Record "Test Page Enum Var Row";
+                    Echo: Record "PXQ Row";
                 begin
                     if not Echo.Get('KIND') then begin
                         Echo.Init();

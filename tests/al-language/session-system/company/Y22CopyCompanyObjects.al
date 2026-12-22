@@ -87,25 +87,8 @@ table 92172 "LT Y22 Shared"
     }
 }
 
-codeunit 92174 "LT Y22 Copy Runner"
-{
-    var
-        SourceName: Text;
-        DestinationName: Text;
-
-    procedure Setup(Source: Text; Destination: Text)
-    begin
-        SourceName := Source;
-        DestinationName := Destination;
-    end;
-
-    trigger OnRun()
-    begin
-        Database.CopyCompany(SourceName, DestinationName);
-    end;
-}
-
 // Bound only around the copy (manual): logs the table events, the database triggers of "LT Y22 Row" and the inserts of Company rows.
+
 codeunit 92175 "LT Y22 Copy Subs"
 {
     EventSubscriberInstance = Manual;
