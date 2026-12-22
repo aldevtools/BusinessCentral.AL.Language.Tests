@@ -280,7 +280,7 @@ codeunit 71906 "LT VaM Is Matrix"
     [Test]
     procedure Record_Kinds()
     var
-        Row: Record "LT VaM Row";
+        Row: Record "LT P135 CS Xml Row";
         RecRef: RecordRef;
         Fld: FieldRef;
         Rid: RecordId;
@@ -314,7 +314,7 @@ codeunit 71906 "LT VaM Is Matrix"
     [Test]
     procedure Stream_Builder_Collection_Kinds()
     var
-        Row: Record "LT VaM Row" temporary;
+        Row: Record "LT P135 CS Xml Row" temporary;
         InS: InStream;
         OutS: OutStream;
         TB: TextBuilder;

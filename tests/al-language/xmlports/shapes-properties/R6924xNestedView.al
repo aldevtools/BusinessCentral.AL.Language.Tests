@@ -22,21 +22,6 @@
 //   (an Integer element with this view passed once), xmlports/shapes-properties/TsXpObjects.al (a view on a second export).
 // BC versions: all (CI)
 
-table 95760 "LT R6924x Head"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 table 95761 "LT R6924x Part"
 {
     DataClassification = SystemMetadata;
@@ -66,7 +51,7 @@ xmlport 95763 "LT R6924x Nested View"
     {
         textelement(Root)
         {
-            tableelement(Head; "LT R6924x Head")
+            tableelement(Head; "LT EnT Session Rec")
             {
                 fieldattribute(No; Head."No.") { }
                 tableelement(Part; "LT R6924x Part")
@@ -143,7 +128,7 @@ xmlport 95764 "LT R6924x Integer View"
     {
         textelement(Root)
         {
-            tableelement(Head; "LT R6924x Head")
+            tableelement(Head; "LT EnT Session Rec")
             {
                 fieldattribute(No; Head."No.") { }
                 tableelement(ChargeLoop; Integer)
@@ -193,7 +178,7 @@ codeunit 95765 "LT R6924x Nested View Tests"
 
     local procedure Start()
     var
-        Head: Record "LT R6924x Head";
+        Head: Record "LT EnT Session Rec";
         Part: Record "LT R6924x Part";
     begin
         ClearLastError();
@@ -204,7 +189,7 @@ codeunit 95765 "LT R6924x Nested View Tests"
 
     local procedure Seed()
     var
-        Head: Record "LT R6924x Head";
+        Head: Record "LT EnT Session Rec";
         No: Integer;
     begin
         for No := 1 to 3 do begin
@@ -390,7 +375,7 @@ codeunit 95765 "LT R6924x Nested View Tests"
         Observer: Codeunit "Probe Observer";
         XP: XmlPort "LT R6924x Nested View";
         TempBlob: Codeunit "Temp Blob";
-        Head: Record "LT R6924x Head";
+        Head: Record "LT EnT Session Rec";
         Part: Record "LT R6924x Part";
         OutS: OutStream;
         InS: InStream;

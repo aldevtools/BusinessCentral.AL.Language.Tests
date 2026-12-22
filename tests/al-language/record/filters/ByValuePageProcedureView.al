@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods/devenv-passing-parameters
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 97400..97409 (REC BVPage Head, REC BVPage Row, REC BVPage Log,
-//   REC BVPage Callee, REC BVPage Head Card, REC BVPage Row Card Part, REC BVPage Row List Part, REC BVPage Row List,
+// Fixtures used: Probe Observer (codeunit 69160); own objects 97400..97409 (LT SPNB Header, REC BVPage Row, REC BVPage Log,
+//   REC BVPage Callee, LT SPNB Header Card, REC BVPage Row Card Part, REC BVPage Row List Part, REC BVPage Row List,
 //   REC BVPage Journal, REC BVPage Tests)
 // local object: the pages (a CardPart and a ListPart linked by SubPageLink, a List, a Worksheet with a filter group 2 filter set in
 //   OnOpenPage) and their own procedures and triggers that hand Rec by value are what is under test; the table's procedure is the
@@ -34,21 +34,6 @@
 //   on 27.5 gave the same readings too. ByValue_TemporaryAdHocKeyHeadNoFilter_ToStoredParameter: CI on 27.5 gave the same readings
 //   too.
 // BC versions: 27, 28, 29 by CI
-
-table 97400 "REC BVPage Head"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
 
 table 97401 "REC BVPage Row"
 {
@@ -293,7 +278,7 @@ codeunit 97403 "REC BVPage Callee"
 page 97404 "REC BVPage Head Card"
 {
     PageType = Document;
-    SourceTable = "REC BVPage Head";
+    SourceTable = "LT SPNB Header";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -537,7 +522,7 @@ codeunit 97409 "REC BVPage Tests"
 
     local procedure Initialize()
     var
-        Head: Record "REC BVPage Head";
+        Head: Record "LT SPNB Header";
         Row: Record "REC BVPage Row";
     begin
         Log.Reset();
@@ -566,7 +551,7 @@ codeunit 97409 "REC BVPage Tests"
 
     local procedure OpenHostOnH1(var HeadCard: TestPage "REC BVPage Head Card")
     var
-        Head: Record "REC BVPage Head";
+        Head: Record "LT SPNB Header";
     begin
         Head.Get('H1');
         HeadCard.OpenEdit();
@@ -662,7 +647,7 @@ codeunit 97409 "REC BVPage Tests"
     procedure ByValue_HostRunModal_SetTableView_CardPart()
     var
         Observer: Codeunit "Probe Observer";
-        Head: Record "REC BVPage Head";
+        Head: Record "LT SPNB Header";
         HostPage: Page "REC BVPage Head Card";
     begin
         Initialize();

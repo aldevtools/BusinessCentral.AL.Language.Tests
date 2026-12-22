@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-getsubstitutereportid-method
 // Scope: in-scope
-// Fixtures used: table LT P91 Row of P91Fix.al; objects for the writer SQ tests in P91Unsure.al (codeunit 71613)
+// Fixtures used: table LT PnF SFE Row of P91Fix.al; objects for the writer SQ tests in P91Unsure.al (codeunit 71613)
 // Facts: whether Report.GetSubstituteReportId raises the platform event SubstituteReport ("Reporting Triggers") and the Base Application event
 // OnAfterSubstituteReport (codeunit ReportManagement), with which arguments, and what it returns when a subscriber sets NewReportId.
 // BC versions: 27-29
@@ -12,7 +12,7 @@ report 89587 "LT SQ Subst Source"
 
     dataset
     {
-        dataitem(Row; "LT P91 Row") { }
+        dataitem(Row; "LT PnF SFE Row") { }
     }
 }
 
@@ -23,7 +23,7 @@ report 89588 "LT SQ Subst Target"
 
     dataset
     {
-        dataitem(Row; "LT P91 Row") { }
+        dataitem(Row; "LT PnF SFE Row") { }
     }
 }
 

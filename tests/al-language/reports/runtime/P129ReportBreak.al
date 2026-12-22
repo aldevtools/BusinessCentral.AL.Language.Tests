@@ -1,35 +1,10 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/reportinstance/reportinstance-break-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); tables 73314 and 73315, SingleInstance log 73316 (used only by test codeunit 73318), report 73317
+// Fixtures used: Probe Observer (codeunit 69160); tables 90397 and 73764, SingleInstance log 73316 (used only by test codeunit 73318), report 73317
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: CurrReport.Break and CurrReport.Skip in places that report/W3ReportSkipBreakQuit.al does not cover: OnInitReport (directly and from a procedure), a procedure called from OnPreDataItem,
 // OnPostDataItem or OnAfterGetRecord, a procedure called from OnPreReport, and OnPostDataItem of a nested data item: the log of the triggers that ran and whether the run raised an error (text and code).
 // BC versions: 29 (27 and 28 by CI)
-
-table 73314 "LT P129 Brk Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-
-    keys { key(PK; Id) { Clustered = true; } }
-}
-
-table 73315 "LT P129 Brk Child"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; ParentId; Integer) { }
-    }
-
-    keys { key(PK; Id) { Clustered = true; } }
-}
 
 codeunit 73316 "LT P129 Brk Log"
 {
@@ -71,9 +46,9 @@ report 73317 "LT P129 Brk Report"
 
     dataset
     {
-        dataitem(Row; "LT P129 Brk Row")
+        dataitem(Row; "LT UJ Bg Row")
         {
-            dataitem(Child; "LT P129 Brk Child")
+            dataitem(Child; "LT P165 SaveAs Child")
             {
                 DataItemLink = ParentId = field(Id);
 
@@ -177,8 +152,8 @@ codeunit 73318 "LT P129 Report Break"
 
     local procedure RunMode(Mode: Text): Text
     var
-        Row: Record "LT P129 Brk Row";
-        Child: Record "LT P129 Brk Child";
+        Row: Record "LT UJ Bg Row";
+        Child: Record "LT P165 SaveAs Child";
         Outcome: Text;
     begin
         Row.DeleteAll();

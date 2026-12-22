@@ -113,6 +113,12 @@ codeunit 53001 "SH Trace"
         exit(Joined());
     end;
 
+    /// The number of lines in the trace.
+    procedure Count(): Integer
+    begin
+        exit(Lines.Count());
+    end;
+
     /// Empties the lines. The answers and the table rows stay.
     procedure Clear()
     begin
