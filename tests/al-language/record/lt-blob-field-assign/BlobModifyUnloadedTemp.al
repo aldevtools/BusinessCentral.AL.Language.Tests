@@ -20,13 +20,13 @@
 //     C.Get. E1 to E4: a row T9 inserted or renamed from a record that never loaded the Blob, then modified; E4 with the Blob loaded.
 //   "T9 before CalcFields" is HasValue of the row read through another variable, before any CalcFields. "T9 first" and "T9 first before
 //   CalcFields" are the same two readings of E1 to E3 taken before the second Modify.
-// MEASURED by an earlier CI run of corpus pull request 2465, the same on BC 27.5, 28.5 and 29.0: all 22 cells, without the "T9 first"
-//   readings. No content travels from a variable that never loaded it, so a Modify leaves the stored Blob as it was, under its own key,
+// MEASURED in run 51183596968, the same on BC 27.5, 28.5 and 29.0: every cell as written here. No
+//   content travels from a variable that never loaded it, so a Modify leaves the stored Blob as it was, under its own key,
 //   under another row's (P6) and from a database record (D1, D2); the Note is the writer's. A row inserted or renamed from such a
 //   variable stays without content after another Modify (E1 to E3), answers HasValue Yes until CalcFields, and takes content once the
 //   writer loaded it (E4). In X1 to X4 the inserted record holds no content; the record OnPostXmlPort sees is the second row with two
 //   rows and the first with one.
-// PREDICTED, not measured yet: the "T9 first" readings of E1 to E3.
+//   The "T9 first" readings of E1 to E3 show no content before the second Modify either.
 // BC versions: 27, 28, 29 by CI
 
 // local object: the rows, temporary everywhere except as the source of D1 and D2.
