@@ -19,6 +19,9 @@
 //   - DMY2Date(2, 1, 1) gives 0001-01-02. <-1D> from it raises 'The date is not valid.' (DateInvalid) in CalcDate itself, in both
 //     overloads. From 0001-01-03, <-1D> gives 0001-01-02.
 //   All bases are fixed dates, so no value depends on the day of the run.
+// Not measured here: the unit WD, formulas other than <-1D> before the first day, and formulas that leave the calendar and come back
+//   (see CalcDateWeekdayAndFirstDays.al for these three); the text overload after the last day; closing dates as the base; CalcDate with
+//   one argument.
 // BC versions: 27, 28, 29 by CI
 codeunit 82993 "CalcDate Formula Overflow"
 {

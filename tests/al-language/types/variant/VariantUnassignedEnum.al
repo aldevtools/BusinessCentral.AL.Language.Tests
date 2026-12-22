@@ -1,17 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/variant/variant-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own enum 67509, codeunit 67511
+// Fixtures used: Probe Observer (69160); own enum 85420, codeunit 67511
 // Probe: a Variant cannot be compared with = or <> (must-not-compile case 0502), but it can be the subject of a case statement. Whether a case statement over an unassigned Variant matches (or raises on): an enum member (ordinal 0 and 1), the integers 0 and 1, an empty text, false and the zero date; the same for a Variant that holds an enum member (issue 580 item 6).
 // BC versions: 27+
-
-enum 67509 "LT VUE Kind"
-{
-    Extensible = true;
-
-    value(0; Zero) { }
-    value(1; One) { }
-    value(2; Two) { }
-}
 
 codeunit 67511 "LT VUE Tests"
 {
@@ -23,7 +14,7 @@ codeunit 67511 "LT VUE Tests"
     begin
         Matched := false;
         case V of
-            "LT VUE Kind"::Zero:
+            "LT CW Kind"::Zero:
                 Matched := true;
         end;
     end;
@@ -33,7 +24,7 @@ codeunit 67511 "LT VUE Tests"
     begin
         Matched := false;
         case V of
-            "LT VUE Kind"::One:
+            "LT CW Kind"::One:
                 Matched := true;
         end;
     end;
@@ -103,9 +94,9 @@ codeunit 67511 "LT VUE Tests"
     begin
         Matched := false;
         case V of
-            "LT VUE Kind"::Zero:
+            "LT CW Kind"::Zero:
                 Matched := true;
-            "LT VUE Kind"::One:
+            "LT CW Kind"::One:
                 Matched := true;
             else
                 Matched := false;
@@ -192,7 +183,7 @@ codeunit 67511 "LT VUE Tests"
     var
         Observer: Codeunit "Probe Observer";
         V: Variant;
-        Kind: Enum "LT VUE Kind";
+        Kind: Enum "LT CW Kind";
     begin
         Kind := Kind::Zero;
         V := Kind;
@@ -215,7 +206,7 @@ codeunit 67511 "LT VUE Tests"
     var
         Observer: Codeunit "Probe Observer";
         V: Variant;
-        Kind: Enum "LT VUE Kind";
+        Kind: Enum "LT CW Kind";
     begin
         Kind := Kind::One;
         V := Kind;

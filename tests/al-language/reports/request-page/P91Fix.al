@@ -2,30 +2,13 @@
 // Scope: in-scope
 // Probe: written against BC 29 (observation only; the literals are measured later). Tag P91 (GitHub issue 91).
 // BC versions: 29
-// Fixtures used: Probe Observer (codeunit 69160); this file holds the tables 71591, 71592 and the helper codeunit 71593 (not a test codeunit) (table 71592 is now shared table 50003 "ALT Shape 03")
-
-table 71591 "LT P91 Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Grp; Integer) { }
-        field(3; Name; Text[30]) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
+// Fixtures used: Probe Observer (codeunit 69160); this file holds the tables 73885, 71592 and the helper codeunit 71593 (not a test codeunit) (table 71592 is now shared table 50003 "ALT Shape 03")
 
 codeunit 71593 "LT P91 Helper"
 {
     procedure Seed()
     var
-        Row: Record "LT P91 Row";
+        Row: Record "LT PnF SFE Row";
         Store: Record "ALT Shape 03";
     begin
         Row.DeleteAll();
