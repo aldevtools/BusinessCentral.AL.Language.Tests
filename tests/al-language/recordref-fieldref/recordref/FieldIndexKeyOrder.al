@@ -2,8 +2,8 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); table 81840 "LT FKS Second Row" of FvcIntegerIntoPkDateSteps.al;
 //   own tables 59241, 59242, 59247, 59251, 59266 to 59274, 59286 to 59289
-//   and 59292,
-//   tableextensions 59266, 59273 to 59275 and 59286 to 59291, one of them of "Entry/Exit Point" (282) of the Base Application; tableextensions 59293 to 59296 in FieldIndexKeyOrderExt1.al to FieldIndexKeyOrderExt3.al; test codeunit 59266. Order_DateSecond and the Write_ tests use table 81840 of the other file
+//   and 59292, and tables 59297 to 59299 and 59302,
+//   tableextensions 59266, 59273 to 59275, 59286 to 59291 and 59297 to 59300, one of them of "Entry/Exit Point" (282) of the Base Application; tableextensions 59293 to 59296 in FieldIndexKeyOrderExt1.al to FieldIndexKeyOrderExt3.al; test codeunit 59266. Order_DateSecond and the Write_ tests use table 81840 of the other file
 // local object: the place of the primary key among the fields is what the cells need.
 // Probe (AL Runner issues 9264 and 10886): which field is RecordRef.FieldIndex(n) in a table of an app whose primary key is not its first field? Platform tables list
 //   the key fields first (session-system/W6SessionTimeZone.al), and the FlowFilters and FlowFields last (metadata/platform-tables/CustomReportLayoutColumns.al).
@@ -38,6 +38,9 @@
 //       then 59294
 //     ExtensionKey (extkey): the key is field 3 of 1 to 3; an extension adds field 59296 and a key on it
 //     DateSecond (datesecond): the table of FieldIndexTwo in corpus pull request 2321: the Date, its key, is field 2
+//     ProcedureExtensionTemporary, KeyExtensionTemporary, ProcedureExtensionCRM, ProcedureExtensionNormal (procexttemp, keyexttemp,
+//       procextcrm, procextnormal): tables of three TableTypes with the fields 1 to 3 and the key 3, each with an extension that declares no
+//       field: a procedure, or a key on field 2
 // Cells Write_, on "LT FKS Second Row": FieldIndexTwo (write2): the Number of FieldIndex(2), then 1 is written through it in a used TryFunction;
 //     BooleanByNumber (writebool): the same write through RR.Field(1), a Boolean. Readings: _number, _try, _after (Format(FR.Value, 0, 9)), _date (field 2).
 // MEASURED in run 51057980778, the same on 27.5, 28.5 and 29.0: the key fields in the order of the key, then the other fields in the order they are
@@ -52,6 +55,7 @@
 //   59297, by the name of the extension 59299, 59298, 59296, 59297, by number 59296, 59297, 59298, 59299).
 //   A TableType does not change the order: TableTypeTemporary, TableTypeTemporaryFlag and TableTypeTemporaryGetTable give 3, 1, 2, and
 //   TableTypeCRM, TableTypeCDS and TableTypeNormal 2, 3, 1: the key first.
+// PREDICTED, not measured yet: the four Extension cells without a field; the same order as without an extension.
 // Not measured: table extensions of two apps or in files of different folders, KeyRef.FieldIndex, disabled and Removed fields, system fields.
 // BC versions: 27, 28, 29 by CI
 table 59266 "LT FIX Key Last"
@@ -481,6 +485,107 @@ tableextension 59291 "LT FIX Ext Key Ext" extends "LT FIX Ext Key"
     }
 }
 
+// An extension that declares no field: only a procedure, or only a key on a field of the table.
+table 59297 "LT FIX Proc Temp"
+{
+    TableType = Temporary;
+
+    fields
+    {
+        field(1; A; Integer) { }
+        field(2; B; Integer) { }
+        field(3; C; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; C) { Clustered = true; }
+    }
+}
+
+tableextension 59297 "LT FIX Proc Temp Ext" extends "LT FIX Proc Temp"
+{
+    procedure "LT FIX59297"(): Integer
+    begin
+        exit(C);
+    end;
+}
+
+table 59298 "LT FIX Key Temp"
+{
+    TableType = Temporary;
+
+    fields
+    {
+        field(1; A; Integer) { }
+        field(2; B; Integer) { }
+        field(3; C; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; C) { Clustered = true; }
+    }
+}
+
+tableextension 59298 "LT FIX Key Temp Ext" extends "LT FIX Key Temp"
+{
+    keys
+    {
+        key(LTFIXByB; B) { }
+    }
+}
+
+table 59299 "LT FIX Proc Crm"
+{
+    TableType = CRM;
+
+    fields
+    {
+        field(1; A; Integer) { }
+        field(2; B; Integer) { }
+        field(3; C; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; C) { Clustered = true; }
+    }
+}
+
+tableextension 59299 "LT FIX Proc Crm Ext" extends "LT FIX Proc Crm"
+{
+    procedure "LT FIX59299"(): Integer
+    begin
+        exit(C);
+    end;
+}
+
+table 59302 "LT FIX Proc Normal"
+{
+    TableType = Normal;
+
+    fields
+    {
+        field(1; A; Integer) { }
+        field(2; B; Integer) { }
+        field(3; C; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; C) { Clustered = true; }
+    }
+}
+
+tableextension 59300 "LT FIX Proc Normal Ext" extends "LT FIX Proc Normal"
+{
+    procedure "LT FIX59300"(): Integer
+    begin
+        exit(C);
+    end;
+}
+
 codeunit 59266 "LT FIX Field Index Tests"
 {
     Subtype = Test;
@@ -806,5 +911,45 @@ codeunit 59266 "LT FIX Field Index Tests"
         RR.Open(Database::"LT FKS Second Row");
         FR := RR.Field(1);
         CheckWrite(RR, FR, 'writebool');
+    end;
+
+    [Test]
+    procedure Order_ProcedureExtensionTemporary_KeyFirst()
+    // CLAIM: A TableType = Temporary table with an extension of only a procedure: the key field first, then the declared order.
+    var
+        RR: RecordRef;
+    begin
+        RR.Open(Database::"LT FIX Proc Temp");
+        CheckOrder(RR, 'procexttemp', '3', '3,1,2');
+    end;
+
+    [Test]
+    procedure Order_KeyExtensionTemporary_KeyFirst()
+    // CLAIM: The same with an extension of only a key on field 2: the primary key stays first.
+    var
+        RR: RecordRef;
+    begin
+        RR.Open(Database::"LT FIX Key Temp");
+        CheckOrder(RR, 'keyexttemp', '3', '3,1,2');
+    end;
+
+    [Test]
+    procedure Order_ProcedureExtensionCRM_KeyFirst()
+    // CLAIM: A TableType = CRM table with an extension of only a procedure, opened as temporary: the same order.
+    var
+        RR: RecordRef;
+    begin
+        OpenTemporary(RR, Database::"LT FIX Proc Crm");
+        CheckOrder(RR, 'procextcrm', '3', '3,1,2');
+    end;
+
+    [Test]
+    procedure Order_ProcedureExtensionNormal_KeyFirst()
+    // CLAIM: Control: a TableType = Normal table with an extension of only a procedure: the same order.
+    var
+        RR: RecordRef;
+    begin
+        RR.Open(Database::"LT FIX Proc Normal");
+        CheckOrder(RR, 'procextnormal', '3', '3,1,2');
     end;
 }
