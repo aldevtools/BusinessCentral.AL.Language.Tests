@@ -17,7 +17,8 @@
 //   P1 the own row read first, then ChangeCompany on the same variable.
 //   RF1 RecordRef: CalcField of the FlowField; RF2 RecordRef Modify; RF3 RecordRef and the DataPerCompany = false table; RF4
 //   RecordRef.GetTable of a record changed to the other company, then GetBySystemId.
-// PREDICTED, not measured yet: everything follows the record's company, as after Get.
+// MEASURED in run 51053300487, the same on BC 27.5, 28.5 and 29.0: all 15 cells as written here; everything follows the record's company,
+//   as after Get.
 // BC versions: 27, 28, 29 by CI
 
 // local object: the source rows, per company.
