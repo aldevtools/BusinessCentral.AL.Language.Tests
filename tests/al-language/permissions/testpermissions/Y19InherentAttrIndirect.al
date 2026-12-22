@@ -22,13 +22,12 @@ table 97320 "LT IA Row"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-table 97321 "LT IA Other" { DataClassification = SystemMetadata; fields { field(1; Id; Integer) { } } keys { key(PK; Id) { Clustered = true; } } }
-
 // A set that grants nothing on "LT IA Row".
+
 permissionset 97322 "LT IA None"
 {
     Assignable = true;
-    Permissions = tabledata "LT IA Other" = R;
+    Permissions = tabledata "LT UJ Bg Row" = R;
 }
 
 // With Permissions = rimd on the table.

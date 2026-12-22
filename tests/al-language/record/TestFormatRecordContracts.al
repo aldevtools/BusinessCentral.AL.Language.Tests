@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-format-function
 // Scope: in-scope
-// Fixtures used: shared Assert (60021); self-contained enum 68830, table 68831, codeunit 68832
+// Fixtures used: shared Assert (60021); self-contained enum 74857, table 68831, codeunit 68832
 // Probe: written against a real BC 27.5 service tier on Linux (en-US); every literal below is what that
 // tier produced. Other BC versions were not measured.
 //
@@ -14,14 +14,6 @@
 //  - two records that differ in one field, a FlowField included, format differently; copies format alike;
 //  - Format(RecordRef) is the same text and Format(FieldRef) is the Format of the field.
 // BC versions: 27.5
-
-enum 68830 "Probe FmtRec Enum"
-{
-    Extensible = true;
-
-    value(0; Zero) { Caption = 'Zero cap'; }
-    value(1; One) { Caption = 'One cap'; }
-}
 
 table 68831 "Probe FmtRec Table"
 {
@@ -40,7 +32,7 @@ table 68831 "Probe FmtRec Table"
             OptionMembers = Alpha,Beta;
             OptionCaption = 'Alpha cap,Beta cap';
         }
-        field(8; En; Enum "Probe FmtRec Enum") { }
+        field(8; En; Enum "LT TFE Named") { }
         field(9; Flow; Integer)
         {
             FieldClass = FlowField;

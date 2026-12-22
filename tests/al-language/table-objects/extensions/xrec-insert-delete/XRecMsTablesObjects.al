@@ -222,9 +222,10 @@ tableextension 54213 "LT XSM Location Ext" extends "Location"
     local procedure ChainStep()
     var
         Log: Codeunit "XA XSM Log";
+        XsmMode: Codeunit "XA XSM Mode";
         Chain: Codeunit "LT XSM Chain";
     begin
-        case Log.GetMode() of
+        case XsmMode.GetMode() of
             'chain1':
                 Chain.FromTrigger(Rec);
             'chain2':
@@ -535,10 +536,11 @@ codeunit 54201 "LT XSM Poster"
     trigger OnRun()
     var
         Log: Codeunit "XA XSM Log";
+        XsmMode: Codeunit "XA XSM Mode";
         Loc: Record Location;
         SH: Record "Sales Header";
     begin
-        case Log.GetMode() of
+        case XsmMode.GetMode() of
             'inslo':
                 begin
                     Loc.Init();

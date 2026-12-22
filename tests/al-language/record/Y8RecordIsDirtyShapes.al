@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-isdirty-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160)
+// Fixtures used: Probe Observer (codeunit 69160); SH Trace (codeunit 53001)
 // Probe: Record.IsDirty() in the shapes ACRecordIsDirty.al does not pin (al-runtime-rs docs/probes-needed.md, the IsDirty rows): a temporary record;
 // after Find('-'), FindSet and Next; after Insert(true), Modify(true) and Delete(true) whose triggers change a field; after Copy, Clear, CalcFields,
 // GetBySystemId, SetPosition and a failed or false Get, Find, Insert and Modify; a record passed by value, xRec in a trigger, a record filled by
@@ -16,24 +16,6 @@
 // BC versions: 29. Writer Y8 (2026-10-30).
 
 #if BC29PLUS
-codeunit 91416 "LT Y8 Dirty Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
-}
 
 table 91415 "LT Y8 Dirty Row"
 {
@@ -61,7 +43,7 @@ table 91415 "LT Y8 Dirty Row"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT Y8 Dirty Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('ins:' + Format(Rec.IsDirty()));
         Stamp := 'by OnInsert';
@@ -69,7 +51,7 @@ table 91415 "LT Y8 Dirty Row"
 
     trigger OnModify()
     var
-        Log: Codeunit "LT Y8 Dirty Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('mod:' + Format(Rec.IsDirty()) + '/x:' + Format(xRec.IsDirty()));
         Stamp := 'by OnModify';
@@ -77,7 +59,7 @@ table 91415 "LT Y8 Dirty Row"
 
     trigger OnDelete()
     var
-        Log: Codeunit "LT Y8 Dirty Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('del:' + Format(Rec.IsDirty()));
         Stamp := 'by OnDelete';
@@ -93,7 +75,7 @@ codeunit 91415 "LT Y8 Record Is Dirty Shapes"
     var
         Row: Record "LT Y8 Dirty Row";
         Index: Integer;
-        Log: Codeunit "LT Y8 Dirty Log";
+        Log: Codeunit "SH Trace";
     begin
         Row.DeleteAll();
         for Index := 1 to 3 do begin
@@ -190,8 +172,9 @@ codeunit 91415 "LT Y8 Record Is Dirty Shapes"
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT Y8 Dirty Row";
-        Log: Codeunit "LT Y8 Dirty Log";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Seed();
         Row.Init();
         Row.Id := 10;
@@ -313,8 +296,9 @@ codeunit 91415 "LT Y8 Record Is Dirty Shapes"
         Row: Record "LT Y8 Dirty Row";
         Filled: Record "LT Y8 Dirty Row";
         RR: RecordRef;
-        Log: Codeunit "LT Y8 Dirty Log";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Seed();
         Row.Get(1);
         Row.Name := 'dirty';
