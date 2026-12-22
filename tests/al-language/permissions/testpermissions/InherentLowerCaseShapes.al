@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/attributes/devenv-inherentpermissions-attribute
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); "LT Y19 Perm Helper" (91935) and "LT Y19 Row" (91900), record/Y19PermObjects.al;
-//   Permissions Mock (131006) from the dependency; own objects LT IR (74200-74231, 74261).
+//   Permissions Mock (131006) from the dependency; own objects LT IR (79266-79297, 79298).
 // Probe (al-runner issue 8066): the shapes beside a lower-case InherentPermissions letter. Which object makes the access (codeunit,
 //   page, report, table extension, page extension, query), which operation, Record or RecordRef, another company, and a
 //   permission set that gives the indirect level next to the letter. A cell id reads kind.object.operation.route.letters,
@@ -11,7 +11,7 @@
 // Expected values: observed on BC 28.5 (standalone app); the corpus CI is the first run on 27.5 and 29.0.
 // BC versions: 27, 28, 29
 
-codeunit 74261 "LT IR Lower Letter Shapes"
+codeunit 79298 "LT IR Lower Letter Shapes"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -96,7 +96,7 @@ codeunit 74261 "LT IR Lower Letter Shapes"
         Observer.Verify();
     end;
 
-    // Claim: control: with no attribute the write is denied; the text says Indirect when the writing object has the Permissions property; CalcFields and CalcSums say IndirectRead with and without it.
+    // Claim: control: with no attribute the write is denied; the text says Indirect when the writing object has the Permissions property (Rename names Modify, DeleteAll names Delete) and no Indirect word without it; CalcFields and CalcSums say IndirectRead with and without it.
     [Test]
     procedure NoAttribute_DeniedIndirectWithPermissions()
     var
@@ -123,6 +123,9 @@ codeunit 74261 "LT IR Lower Letter Shapes"
         Run('w.CU.N.CalcFields.Ref.', 'TableData 91900 LT Y19 Row IndirectRead: AL Language Coverage Tests', 'DB:ClientReadDenied');
         Run('w.CU.N.CalcSums.Rec.', 'TableData 91900 LT Y19 Row IndirectRead: AL Language Coverage Tests', 'DB:ClientReadDenied');
         Run('w.CU.N.CalcSums.Ref.', 'TableData 91900 LT Y19 Row IndirectRead: AL Language Coverage Tests', 'DB:ClientReadDenied');
+        Run('w.CU.G.Rename.Rec.', 'TableData 91900 LT Y19 Row IndirectModify: AL Language Coverage Tests', 'DB:ClientModifyDenied');
+        Run('w.CU.G.DeleteAll.Rec.', 'TableData 91900 LT Y19 Row IndirectDelete: AL Language Coverage Tests', 'DB:ClientDeleteDenied');
+        Run('w.CU.N.Insert.Rec.', 'TableData 91900 LT Y19 Row Insert: AL Language Coverage Tests', 'DB:ClientInsertDenied');
         Helper.RestoreMock(Mock, WasStarted);
         Observer.Verify();
     end;
@@ -343,8 +346,8 @@ codeunit 74261 "LT IR Lower Letter Shapes"
         Run('m.N.attr.i.Rec.ind', 'TableData 91900 LT Y19 Row Insert: AL Language Coverage Tests', 'DB:ClientInsertDenied');
         Run('m.G.prop.i.Rec.none', 'ok:', 'Dialog');
         Run('m.G.prop.i.Rec.ind', 'ok:', 'Dialog');
-        Run('m.N.prop.i.Rec.none', 'TableData 74200 LT IR Prop I Row Insert: AL Language Coverage Tests', 'DB:ClientInsertDenied');
-        Run('m.N.prop.i.Rec.ind', 'TableData 74200 LT IR Prop I Row Insert: AL Language Coverage Tests', 'DB:ClientInsertDenied');
+        Run('m.N.prop.i.Rec.none', 'TableData 79266 LT IR Prop I Row Insert: AL Language Coverage Tests', 'DB:ClientInsertDenied');
+        Run('m.N.prop.i.Rec.ind', 'TableData 79266 LT IR Prop I Row Insert: AL Language Coverage Tests', 'DB:ClientInsertDenied');
         Run('m.G.none.i.Rec.none', 'TableData 91900 LT Y19 Row IndirectInsert: AL Language Coverage Tests', 'DB:ClientInsertDenied');
         Run('m.G.none.i.Rec.ind', 'ok:', 'Dialog');
         Run('m.N.none.i.Rec.none', 'TableData 91900 LT Y19 Row Insert: AL Language Coverage Tests', 'DB:ClientInsertDenied');
@@ -355,8 +358,8 @@ codeunit 74261 "LT IR Lower Letter Shapes"
         Run('m.N.attr.m.Rec.ind', 'TableData 91900 LT Y19 Row Modify: AL Language Coverage Tests', 'DB:ClientModifyDenied');
         Run('m.G.prop.m.Rec.none', 'ok:', 'Dialog');
         Run('m.G.prop.m.Rec.ind', 'ok:', 'Dialog');
-        Run('m.N.prop.m.Rec.none', 'TableData 74201 LT IR Prop M Row Modify: AL Language Coverage Tests', 'DB:ClientModifyDenied');
-        Run('m.N.prop.m.Rec.ind', 'TableData 74201 LT IR Prop M Row Modify: AL Language Coverage Tests', 'DB:ClientModifyDenied');
+        Run('m.N.prop.m.Rec.none', 'TableData 79267 LT IR Prop M Row Modify: AL Language Coverage Tests', 'DB:ClientModifyDenied');
+        Run('m.N.prop.m.Rec.ind', 'TableData 79267 LT IR Prop M Row Modify: AL Language Coverage Tests', 'DB:ClientModifyDenied');
         Run('m.G.none.m.Rec.none', 'TableData 91900 LT Y19 Row IndirectModify: AL Language Coverage Tests', 'DB:ClientModifyDenied');
         Run('m.G.none.m.Rec.ind', 'ok:', 'Dialog');
         Run('m.N.none.m.Rec.none', 'TableData 91900 LT Y19 Row Modify: AL Language Coverage Tests', 'DB:ClientModifyDenied');
@@ -367,8 +370,8 @@ codeunit 74261 "LT IR Lower Letter Shapes"
         Run('m.N.attr.d.Rec.ind', 'TableData 91900 LT Y19 Row Delete: AL Language Coverage Tests', 'DB:ClientDeleteDenied');
         Run('m.G.prop.d.Rec.none', 'ok:', 'Dialog');
         Run('m.G.prop.d.Rec.ind', 'ok:', 'Dialog');
-        Run('m.N.prop.d.Rec.none', 'TableData 74202 LT IR Prop D Row Delete: AL Language Coverage Tests', 'DB:ClientDeleteDenied');
-        Run('m.N.prop.d.Rec.ind', 'TableData 74202 LT IR Prop D Row Delete: AL Language Coverage Tests', 'DB:ClientDeleteDenied');
+        Run('m.N.prop.d.Rec.none', 'TableData 79268 LT IR Prop D Row Delete: AL Language Coverage Tests', 'DB:ClientDeleteDenied');
+        Run('m.N.prop.d.Rec.ind', 'TableData 79268 LT IR Prop D Row Delete: AL Language Coverage Tests', 'DB:ClientDeleteDenied');
         Run('m.G.none.d.Rec.none', 'TableData 91900 LT Y19 Row IndirectDelete: AL Language Coverage Tests', 'DB:ClientDeleteDenied');
         Run('m.G.none.d.Rec.ind', 'ok:', 'Dialog');
         Run('m.N.none.d.Rec.none', 'TableData 91900 LT Y19 Row Delete: AL Language Coverage Tests', 'DB:ClientDeleteDenied');
@@ -379,8 +382,8 @@ codeunit 74261 "LT IR Lower Letter Shapes"
         Run('m.N.attr.r.Rec.ind', 'TableData 91900 LT Y19 Row Read: AL Language Coverage Tests', 'DB:ClientReadDenied');
         Run('m.G.prop.r.Rec.none', 'ok:', 'Dialog');
         Run('m.G.prop.r.Rec.ind', 'ok:', 'Dialog');
-        Run('m.N.prop.r.Rec.none', 'TableData 74203 LT IR Prop R Row Read: AL Language Coverage Tests', 'DB:ClientReadDenied');
-        Run('m.N.prop.r.Rec.ind', 'TableData 74203 LT IR Prop R Row Read: AL Language Coverage Tests', 'DB:ClientReadDenied');
+        Run('m.N.prop.r.Rec.none', 'TableData 79269 LT IR Prop R Row Read: AL Language Coverage Tests', 'DB:ClientReadDenied');
+        Run('m.N.prop.r.Rec.ind', 'TableData 79269 LT IR Prop R Row Read: AL Language Coverage Tests', 'DB:ClientReadDenied');
         Run('m.G.none.r.Rec.none', 'TableData 91900 LT Y19 Row IndirectRead: AL Language Coverage Tests', 'DB:ClientReadDenied');
         Run('m.G.none.r.Rec.ind', 'ok:', 'Dialog');
         Run('m.N.none.r.Rec.none', 'TableData 91900 LT Y19 Row Read: AL Language Coverage Tests', 'DB:ClientReadDenied');
@@ -566,6 +569,12 @@ codeunit 74261 "LT IR Lower Letter Shapes"
                 Error('ok:%1', WCUN.CalcSums_Rec__CUN());
             'w.CU.N.CalcSums.Ref.':
                 Error('ok:%1', WCUN.CalcSums_Ref__CUN());
+            'w.CU.G.Rename.Rec.':
+                Error('ok:%1', WCUG.Rename_Rec__CUG());
+            'w.CU.G.DeleteAll.Rec.':
+                Error('ok:%1', WCUG.DeleteAll_Rec__CUG());
+            'w.CU.N.Insert.Rec.':
+                Error('ok:%1', WCUN.Insert_Rec__CUN());
             'w.CU.G.CalcFields.Rec.r':
                 Error('ok:%1', WCUG.CalcFields_Rec_r_CUG());
             'w.CU.G.CalcFields.Ref.r':

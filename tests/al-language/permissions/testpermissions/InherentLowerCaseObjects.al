@@ -1,6 +1,6 @@
 // Objects of InherentLowerCaseShapes.al (al-runner issue 8066). local object: each is a reader or writer the cells vary.
 
-table 74200 "LT IR Prop I Row"
+table 79266 "LT IR Prop I Row"
 {
     DataClassification = SystemMetadata;
     InherentPermissions = i;
@@ -12,7 +12,7 @@ table 74200 "LT IR Prop I Row"
     }
     keys { key(PK; Id) { Clustered = true; } }
 }
-table 74201 "LT IR Prop M Row"
+table 79267 "LT IR Prop M Row"
 {
     DataClassification = SystemMetadata;
     InherentPermissions = m;
@@ -24,7 +24,7 @@ table 74201 "LT IR Prop M Row"
     }
     keys { key(PK; Id) { Clustered = true; } }
 }
-table 74202 "LT IR Prop D Row"
+table 79268 "LT IR Prop D Row"
 {
     DataClassification = SystemMetadata;
     InherentPermissions = d;
@@ -36,7 +36,7 @@ table 74202 "LT IR Prop D Row"
     }
     keys { key(PK; Id) { Clustered = true; } }
 }
-table 74203 "LT IR Prop R Row"
+table 79269 "LT IR Prop R Row"
 {
     DataClassification = SystemMetadata;
     InherentPermissions = r;
@@ -48,7 +48,7 @@ table 74203 "LT IR Prop R Row"
     }
     keys { key(PK; Id) { Clustered = true; } }
 }
-table 74204 "LT IR Head"
+table 79270 "LT IR Head"
 {
     DataClassification = SystemMetadata;
 
@@ -60,7 +60,7 @@ table 74204 "LT IR Head"
     }
     keys { key(PK; Id) { Clustered = true; } }
 }
-table 74205 "LT IR Host"
+table 79271 "LT IR Host"
 {
     DataClassification = SystemMetadata;
 
@@ -71,11 +71,11 @@ table 74205 "LT IR Host"
     }
     keys { key(PK; Id) { Clustered = true; } }
 }
-page 74206 "LT IR Host Page"
+page 79272 "LT IR Host Page"
 {
     layout { }
 }
-table 74207 "LT IR Host P"
+table 79273 "LT IR Host P"
 {
     DataClassification = SystemMetadata;
     Permissions = tabledata "LT Y19 Row" = rimd, tabledata "LT IR Prop I Row" = rimd, tabledata "LT IR Prop M Row" = rimd, tabledata "LT IR Prop D Row" = rimd, tabledata "LT IR Prop R Row" = rimd, tabledata "LT IR Head" = rimd;
@@ -87,38 +87,38 @@ table 74207 "LT IR Host P"
     }
     keys { key(PK; Id) { Clustered = true; } }
 }
-page 74208 "LT IR Host Page P"
+page 79274 "LT IR Host Page P"
 {
     Permissions = tabledata "LT Y19 Row" = rimd, tabledata "LT IR Prop I Row" = rimd, tabledata "LT IR Prop M Row" = rimd, tabledata "LT IR Prop D Row" = rimd, tabledata "LT IR Prop R Row" = rimd, tabledata "LT IR Head" = rimd;
 
     layout { }
 }
-permissionset 74209 "LT IR None"
+permissionset 79275 "LT IR None"
 {
     Assignable = true;
     Permissions = tabledata "LT IR Head" = R, tabledata "LT IR Host" = R, tabledata "LT IR Host P" = R;
 }
-permissionset 74210 "LT IR Ind I"
+permissionset 79276 "LT IR Ind I"
 {
     Assignable = true;
     Permissions = tabledata "LT IR Head" = R, tabledata "LT IR Host" = R, tabledata "LT IR Host P" = R, tabledata "LT Y19 Row" = i, tabledata "LT IR Prop I Row" = i;
 }
-permissionset 74211 "LT IR Ind M"
+permissionset 79277 "LT IR Ind M"
 {
     Assignable = true;
     Permissions = tabledata "LT IR Head" = R, tabledata "LT IR Host" = R, tabledata "LT IR Host P" = R, tabledata "LT Y19 Row" = m, tabledata "LT IR Prop M Row" = m;
 }
-permissionset 74212 "LT IR Ind D"
+permissionset 79278 "LT IR Ind D"
 {
     Assignable = true;
     Permissions = tabledata "LT IR Head" = R, tabledata "LT IR Host" = R, tabledata "LT IR Host P" = R, tabledata "LT Y19 Row" = d, tabledata "LT IR Prop D Row" = d;
 }
-permissionset 74213 "LT IR Ind R"
+permissionset 79279 "LT IR Ind R"
 {
     Assignable = true;
     Permissions = tabledata "LT IR Head" = R, tabledata "LT IR Host" = R, tabledata "LT IR Host P" = R, tabledata "LT Y19 Row" = r, tabledata "LT IR Prop R Row" = r;
 }
-codeunit 74214 "LT IR CU G"
+codeunit 79280 "LT IR CU G"
 {
     Permissions = tabledata "LT Y19 Row" = rimd, tabledata "LT IR Prop I Row" = rimd, tabledata "LT IR Prop M Row" = rimd, tabledata "LT IR Prop D Row" = rimd, tabledata "LT IR Prop R Row" = rimd, tabledata "LT IR Head" = rimd;
 
@@ -438,6 +438,21 @@ codeunit 74214 "LT IR CU G"
         R.Delete();
     end;
 
+    procedure Rename_Rec__CUG() Res: Text
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Id := 1;
+        Row.Rename(9);
+    end;
+
+    procedure DeleteAll_Rec__CUG() Res: Text
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.DeleteAll();
+    end;
+
     procedure CalcFields_Rec__CUG() Res: Text
     var
         Head: Record "LT IR Head";
@@ -706,7 +721,7 @@ codeunit 74214 "LT IR CU G"
     end;
 
 }
-codeunit 74215 "LT IR CU N"
+codeunit 79281 "LT IR CU N"
 {
     [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'i')]
     procedure Insert_Rec_i_CUN() Res: Text
@@ -966,6 +981,14 @@ codeunit 74215 "LT IR CU N"
     begin
         R.Open(Database::"LT Y19 Row");
         Res := Format(R.WritePermission());
+    end;
+
+    procedure Insert_Rec__CUN() Res: Text
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Id := 5;
+        Row.Insert();
     end;
 
     procedure CalcFields_Rec__CUN() Res: Text
@@ -1236,7 +1259,7 @@ codeunit 74215 "LT IR CU N"
     end;
 
 }
-page 74216 "LT IR PG G"
+page 79282 "LT IR PG G"
 {
     Permissions = tabledata "LT Y19 Row" = rimd, tabledata "LT IR Prop I Row" = rimd, tabledata "LT IR Prop M Row" = rimd, tabledata "LT IR Prop D Row" = rimd, tabledata "LT IR Prop R Row" = rimd, tabledata "LT IR Head" = rimd;
 
@@ -1304,7 +1327,7 @@ page 74216 "LT IR PG G"
     end;
 
 }
-page 74217 "LT IR PG N"
+page 79283 "LT IR PG N"
 {
     layout { }
 
@@ -1380,7 +1403,7 @@ page 74217 "LT IR PG N"
     end;
 
 }
-report 74218 "LT IR RP G"
+report 79284 "LT IR RP G"
 {
     Permissions = tabledata "LT Y19 Row" = rimd, tabledata "LT IR Prop I Row" = rimd, tabledata "LT IR Prop M Row" = rimd, tabledata "LT IR Prop D Row" = rimd, tabledata "LT IR Prop R Row" = rimd, tabledata "LT IR Head" = rimd;
 
@@ -1448,7 +1471,7 @@ report 74218 "LT IR RP G"
     end;
 
 }
-report 74219 "LT IR RP N"
+report 79285 "LT IR RP N"
 {
     ProcessingOnly = true;
 
@@ -1524,7 +1547,7 @@ report 74219 "LT IR RP N"
     end;
 
 }
-tableextension 74221 "LT IR TE N" extends "LT IR Host"
+tableextension 79287 "LT IR TE N" extends "LT IR Host"
 {
     [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'i')]
     procedure Insert_Rec_i_TEN() Res: Text
@@ -1598,7 +1621,7 @@ tableextension 74221 "LT IR TE N" extends "LT IR Host"
     end;
 
 }
-pageextension 74223 "LT IR PE N" extends "LT IR Host Page"
+pageextension 79289 "LT IR PE N" extends "LT IR Host Page"
 {
     [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'i')]
     procedure Insert_Rec_i_PEN() Res: Text
@@ -1672,7 +1695,7 @@ pageextension 74223 "LT IR PE N" extends "LT IR Host Page"
     end;
 
 }
-tableextension 74224 "LT IR TH G" extends "LT IR Host P"
+tableextension 79290 "LT IR TH G" extends "LT IR Host P"
 {
     [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'i')]
     procedure Insert_Rec_i_THG() Res: Text
@@ -1792,7 +1815,7 @@ tableextension 74224 "LT IR TH G" extends "LT IR Host P"
     end;
 
 }
-pageextension 74225 "LT IR PH G" extends "LT IR Host Page P"
+pageextension 79291 "LT IR PH G" extends "LT IR Host Page P"
 {
     [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'i')]
     procedure Insert_Rec_i_PHG() Res: Text
@@ -1856,7 +1879,7 @@ pageextension 74225 "LT IR PH G" extends "LT IR Host Page P"
     end;
 
 }
-codeunit 74226 "LT IR MED G"
+codeunit 79292 "LT IR MED G"
 {
     Permissions = tabledata "LT Y19 Row" = rimd, tabledata "LT IR Prop I Row" = rimd, tabledata "LT IR Prop M Row" = rimd, tabledata "LT IR Prop D Row" = rimd, tabledata "LT IR Prop R Row" = rimd, tabledata "LT IR Head" = rimd;
 
@@ -1961,7 +1984,7 @@ codeunit 74226 "LT IR MED G"
     end;
 
 }
-codeunit 74227 "LT IR MED N"
+codeunit 79293 "LT IR MED N"
 {
     [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'i')]
     procedure M_attr_i_Rec_N() Res: Text
@@ -2064,7 +2087,7 @@ codeunit 74227 "LT IR MED N"
     end;
 
 }
-query 74228 "LT IR Q G"
+query 79294 "LT IR Q G"
 {
     Permissions = tabledata "LT Y19 Row" = r;
     elements
@@ -2075,7 +2098,7 @@ query 74228 "LT IR Q G"
         }
     }
 }
-query 74229 "LT IR Q N"
+query 79295 "LT IR Q N"
 {
     elements
     {
@@ -2085,7 +2108,7 @@ query 74229 "LT IR Q N"
         }
     }
 }
-codeunit 74230 "LT IR QC G"
+codeunit 79296 "LT IR QC G"
 {
     Permissions = tabledata "LT Y19 Row" = rimd, tabledata "LT IR Prop I Row" = rimd, tabledata "LT IR Prop M Row" = rimd, tabledata "LT IR Prop D Row" = rimd, tabledata "LT IR Prop R Row" = rimd, tabledata "LT IR Head" = rimd;
 
@@ -2124,7 +2147,7 @@ codeunit 74230 "LT IR QC G"
     end;
 
 }
-codeunit 74231 "LT IR QC N"
+codeunit 79297 "LT IR QC N"
 {
     [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'r')]
     procedure Q_G_r_N() Res: Text
