@@ -11,14 +11,13 @@
 //   of the TryFunction) with "try text" and "try code".
 // A session started by the handler is not measured: a test of this app cannot start one (its test isolation is not Disabled). A RecordRef
 //   Insert in the handler's own body is Handler_RecRefInsert of corpus pull request 2494.
-// MEASURED by an earlier CI run, the same on BC 27.5, 28.5 and 29.0: A1 to A4, B1 to B4, D1 and D2. A write of an isolated event's
+// MEASURED by earlier CI runs of this pull request, the same on BC 27.5, 28.5 and 29.0: all 16 cells. A write of an isolated event's
 //   subscriber is kept (not when it errors afterwards, and no error reaches the test); a write in a MessageHandler, ConfirmHandler or
-//   StrMenuHandler that the request page handler's call reaches raises DB:BWTMissing; SaveAs of a Snapshot report with a write pending raises
-//   DB:CannotChangeTransactionType.
+//   StrMenuHandler that the request page handler's call reaches raises DB:BWTMissing, and an asserterror in the handler reads that code; so
+//   do a write of the handler of an Update report, and under a used TryFunction of the test around the run (which then returns false); SaveAs
+//   of a Snapshot report with a write pending raises DB:CannotChangeTransactionType, without a TransactionType it runs.
 // A SaveAs of a Snapshot report that inserts in OnPreReport ended the test session on all three versions in an earlier run, so it is not
 //   measured.
-// B5, D5, E and F only observe (Observer.Finish()). PREDICTED: D5 runs, E raises DB:BWTMissing, F: the handler raises and the TryFunction
-//   returns false.
 // BC versions: 27, 28, 29 by CI
 
 // local object: the rows the cells write.
@@ -461,62 +460,96 @@ codeunit 67935 "RPT HWP Tests"
 
     [Test]
     [HandlerFunctions('PlainHandler,MessageWrites')]
-    procedure Message_Run_ErrorCodeAtHandler_Observed()
-    // CLAIM: (B5) B1 with the Message inside asserterror in the request page handler: the error code the handler reads, and the run.
+    procedure Message_Run_ErrorCodeAtHandler_ReadsNoTransaction()
+    // CLAIM: (B5) B1 with the Message inside asserterror in the request page handler: the handler itself reads DB:BWTMissing, nothing in
+    //   front of it, and the run succeeds.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('AssertMessage');
         Run('Run', false, Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'No');
+        Observer.Expect('text', '');
+        Observer.Expect('code', '');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', 'open,start,message,code DB:BWTMissing,query OK,close,end,pre,post');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('UpdateHandler')]
-    procedure Update_Run_Insert_Observed()
-    // CLAIM: (E1) The handler of a report with TransactionType = Update inserts (Report.Run).
+    procedure Update_Run_Insert_RaisesNoTransaction()
+    // CLAIM: (E1) The handler of a report with TransactionType = Update inserts (Report.Run): raises that no transaction is started;
+    //   nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Insert');
         Run('Update', false, Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'A transaction must be started before changes can be made to the database.');
+        Observer.Expect('code', 'DB:BWTMissing');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', 'open,start,query Cancel,close');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('UpdateHandler')]
-    procedure Update_RequestPage_Insert_Observed()
+    procedure Update_RequestPage_Insert_RaisesNoTransaction()
     // CLAIM: (E2) The same under Report.RunRequestPage.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Insert');
         Run('UpdateRequestPage', false, Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'A transaction must be started before changes can be made to the database.');
+        Observer.Expect('code', 'DB:BWTMissing');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', 'open,start,query Cancel,close');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('PlainHandler')]
-    procedure TryOfTest_Insert_Observed()
-    // CLAIM: (F1) Report.Run inside a used TryFunction of the test; the handler inserts.
+    procedure TryOfTest_Insert_ReturnsFalse()
+    // CLAIM: (F1) Report.Run inside a used TryFunction of the test, the handler inserts: the TryFunction returns false with DB:BWTMissing;
+    //   nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Insert');
         Run('Try', false, Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'No');
+        Observer.Expect('text', '');
+        Observer.Expect('code', '');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', 'open,start,query Cancel,close');
+        Observer.Expect('try', 'No');
+        Observer.Expect('try text', 'A transaction must be started before changes can be made to the database.');
+        Observer.Expect('try code', 'DB:BWTMissing');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('PlainHandler')]
-    procedure TryOfTest_LockTable_Observed()
-    // CLAIM: (F2) The same, the handler calls LockTable.
+    procedure TryOfTest_LockTable_ReturnsFalse()
+    // CLAIM: (F2) The same, the handler calls LockTable: the TryFunction returns false with DB:BWTMissing.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('LockTable');
         Run('Try', false, Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'No');
+        Observer.Expect('text', '');
+        Observer.Expect('code', '');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', 'open,start,query Cancel,close');
+        Observer.Expect('try', 'No');
+        Observer.Expect('try text', 'A transaction must be started before changes can be made to the database.');
+        Observer.Expect('try code', 'DB:BWTMissing');
+        Observer.Verify();
     end;
 
     [Test]
@@ -553,14 +586,20 @@ codeunit 67935 "RPT HWP Tests"
     end;
 
     [Test]
-    procedure SaveAs_NoTransactionType_Pending_Observed()
-    // CLAIM: (D5) Control: Report.SaveAs of a report without TransactionType, a write of the test pending.
+    procedure SaveAs_NoTransactionType_Pending_Runs()
+    // CLAIM: (D5) Control: Report.SaveAs of a report without TransactionType with a write of the test pending: runs, and the pending row
+    //   stays.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('None');
         Run('SaveAsPlain', true, Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'No');
+        Observer.Expect('text', '');
+        Observer.Expect('code', '');
+        Observer.Expect('rows', '1:stored,5:test');
+        Observer.Expect('order', 'pre');
+        Observer.Verify();
     end;
 
     var
