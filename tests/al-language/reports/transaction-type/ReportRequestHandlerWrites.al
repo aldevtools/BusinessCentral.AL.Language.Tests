@@ -1,11 +1,13 @@
 // Probe: table writes in the [RequestPageHandler] of a report without a TransactionType that a test runs (AL Runner issue 11124)
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-creating-handler-methods
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own table 67764, report 67767, test codeunit 67764, codeunits 67765 (log) and 67766 (seeding)
+// Fixtures used: Probe Observer (69160); own table 67764, report 67767, test codeunit 67764, codeunits 67765 (log), 67766 (seeding) and 67770 (the Insert)
 // ReportSnapshotWritePlaces.al measured one cell of this: Insert, no open transaction, OK, raises DB:BWTMissing.
 // Every cell starts with row 1 'stored'. The handler logs "start", makes the call, closes the page and logs "end".
 //   Call: Insert (row 2 'handler'), Modify (row 1 to 'modified'), Delete (row 1), InsertCommit, Commit, Read (the control), AssertedInsert
-//     (the Insert inside asserterror in the handler; the log gets "caught" and the error code).
+//     (the Insert inside asserterror in the handler; the log gets "caught" and the error code). With no open transaction only, also: OnValidate
+//     (an Insert in a request page control's OnValidate, by SetValue), QueryClose and ClosePage (an Insert in that trigger, the log gets
+//     "wrote"), CodeunitRun, CodeunitRunUsed, TryFunction (an Insert there) and ModifyAll.
 //   Transaction: None (committed before the run); OpenRun and OpenRunModal (the test inserted row 5 'test' without Commit; Report.Run or
 //     Report.RunModal).
 //   Close: Ok, Cancel, HandlerError (Error() after the call), VetoOnce (OK, and OnQueryClosePage answers false the first time).
@@ -110,6 +112,22 @@ report 67767 "LT RHW Report"
 
     requestpage
     {
+        layout
+        {
+            area(Content)
+            {
+                field(Entry; EntryValue)
+                {
+                    ApplicationArea = All;
+
+                    trigger OnValidate()
+                    begin
+                        WriteAt('OnValidate');
+                    end;
+                }
+            }
+        }
+
         trigger OnOpenPage()
         begin
             Log.Add('open');
@@ -121,12 +139,14 @@ report 67767 "LT RHW Report"
         begin
             Allow := Log.AllowClose();
             Log.Add('query ' + Format(CloseAction) + ' ' + Format(Allow));
+            WriteAt('QueryClose');
             exit(Allow);
         end;
 
         trigger OnClosePage()
         begin
             Log.Add('close');
+            WriteAt('ClosePage');
         end;
     }
 
@@ -142,6 +162,32 @@ report 67767 "LT RHW Report"
 
     var
         Log: Codeunit "LT RHW Log";
+        EntryValue: Text;
+
+    local procedure WriteAt(Place: Text)
+    var
+        Row: Record "LT RHW Row";
+    begin
+        if Log.Call() <> Place then
+            exit;
+        Row.Id := 2;
+        Row.Tag := 'handler';
+        Row.Insert();
+        Log.Add('wrote');
+    end;
+}
+
+// local object: the Insert of row 2 in a codeunit of its own.
+codeunit 67770 "LT RHW Inserter"
+{
+    trigger OnRun()
+    var
+        Row: Record "LT RHW Row";
+    begin
+        Row.Id := 2;
+        Row.Tag := 'handler';
+        Row.Insert();
+    end;
 }
 
 codeunit 67764 "LT RHW Tests"
@@ -605,6 +651,90 @@ codeunit 67764 "LT RHW Tests"
         Observer.Finish();
     end;
 
+    [Test]
+    [HandlerFunctions('WriteInHandler')]
+    procedure Handler_OnValidate_None_Ok_Observed()
+    // CLAIM: No open transaction: an Insert in a request page control's OnValidate, run by SetValue.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('OnValidate', 'Ok');
+        Run('None', Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('WriteInHandler')]
+    procedure Handler_QueryClose_None_Ok_Observed()
+    // CLAIM: No open transaction: an Insert in the request page's OnQueryClosePage.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('QueryClose', 'Ok');
+        Run('None', Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('WriteInHandler')]
+    procedure Handler_ClosePage_None_Ok_Observed()
+    // CLAIM: No open transaction: an Insert in the request page's OnClosePage.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('ClosePage', 'Ok');
+        Run('None', Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('WriteInHandler')]
+    procedure Handler_CodeunitRun_None_Ok_Observed()
+    // CLAIM: No open transaction: an Insert in a codeunit the handler runs with a statement Codeunit.Run.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('CodeunitRun', 'Ok');
+        Run('None', Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('WriteInHandler')]
+    procedure Handler_CodeunitRunUsed_None_Ok_Observed()
+    // CLAIM: No open transaction: the same with the result of Codeunit.Run used.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('CodeunitRunUsed', 'Ok');
+        Run('None', Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('WriteInHandler')]
+    procedure Handler_TryFunction_None_Ok_Observed()
+    // CLAIM: No open transaction: an Insert in a [TryFunction] the handler calls.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('TryFunction', 'Ok');
+        Run('None', Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('WriteInHandler')]
+    procedure Handler_ModifyAll_None_Ok_Observed()
+    // CLAIM: No open transaction: ModifyAll in the handler.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('ModifyAll', 'Ok');
+        Run('None', Observer);
+        Observer.Finish();
+    end;
+
     var
         Log: Codeunit "LT RHW Log";
 
@@ -689,6 +819,12 @@ codeunit 67764 "LT RHW Tests"
         Row.Insert();
     end;
 
+    [TryFunction]
+    local procedure TryInsertRow()
+    begin
+        InsertRow();
+    end;
+
     [RequestPageHandler]
     procedure WriteInHandler(var RequestPage: TestRequestPage "LT RHW Report")
     var
@@ -718,6 +854,16 @@ codeunit 67764 "LT RHW Tests"
                 Commit();
             'Read':
                 Row.Get(1);
+            'OnValidate':
+                RequestPage.Entry.SetValue('x');
+            'CodeunitRun':
+                Codeunit.Run(Codeunit::"LT RHW Inserter");
+            'CodeunitRunUsed':
+                Log.Add('run ' + Format(Codeunit.Run(Codeunit::"LT RHW Inserter")));
+            'TryFunction':
+                Log.Add('try ' + Format(TryInsertRow()));
+            'ModifyAll':
+                Row.ModifyAll(Tag, 'modified');
             'AssertedInsert':
                 begin
                     asserterror InsertRow();
