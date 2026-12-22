@@ -1,7 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160), ALT Universal (60000); pages 62450..62467, 62471, 62472, 62474..62481 and 62483..62487,
-//   page extensions 62473 and 62482, and codeunits 62468, 62469 (NoSrcPartOwnUpdatePages.al)
+//   page extensions 62473 and 62482, and codeunits 62468, 62469 (NoSrcPartOwnUpdatePages.al); writer NST: pages
+//   62488, 62490, 62492..62494, page extension 62491 and codeunit 62489 (same file)
 // Probe: the Expect lines hold the values BC produced: cells 1-27 observed on a BC 29.0 tier, cells 24b, 28-31 and 33 on a BC
 //   28.5 tier, cell 32 on a BC 27.5 tier; every cell green on 27, 28 and 29 by CI.
 // Abbreviations: AGCR is OnAfterGetCurrRecord, AGR is OnAfterGetRecord; NSU in object names is No-Source part Update.
@@ -38,6 +39,26 @@
 //   cell 31     the base host run modally, the action invoked in a ModalPageHandler
 //   cell 32     a part with PageType = Card
 //   cell 33     the base host run through a Page variable's Run and trapped
+//   cells NST_*  writer NST (al-runner issue 6924, a partner suite): the part's own CurrPage.Update asked from a HOST ROW TRIGGER,
+//               not from an action: the partner shape is a Document host whose page extension adds the sourceless part (Visible
+//               bound to an extension global) and declares OnAfterGetCurrRecord, which sets the global and hands Rec to a part
+//               procedure that calls CurrPage.Update(false); the test opens with OpenEdit, GoToRecord and invokes a host action.
+//               Cells NST_<host>_<trigger>_<call>_<route>[_Hidden], 19 in all: hosts ExtDoc (page 62490 + page extension 62491,
+//               the partner shape), Doc, List, Card (pages 62492..62494, the trigger in the host itself); triggers AGCR, AGR,
+//               OnOpenPage (Open); calls Update(false) (UpdFalse), Update(true) (UpdTrue), no Update (Quiet, control), a
+//               Variant record procedure with Update(false) (Variant); routes OpenEdit + GoToRecord + action (GoTo), OpenView +
+//               Next (View), Trap + Page.Run with a record (Trap), OpenNew (New); _Hidden = the extension global left false.
+//               Part 62488 logs PartSet/PartUpdated around its Update; the hosts log HostOpen/HostAGR/HostAGCR/ExtAGCR and
+//               Action/ActionEnd; codeunit 62489 holds the cell's choice. Every TestPage step after the open (row read,
+//               GoToRecord, Next, the action, Close, the Trap cells' Page.Run) runs in a try function, so a refused step is
+//               observed with its error and the later observations are still reported.
+//   Result: measured on BC 27.5, 28.5 and 29.0 (CI), the same values on all three, no version guard. Every step of every
+//               cell succeeds: no host trigger's Update of the sourceless part raises an error, also with the part hidden.
+//               The name ends in the outcome: PartFollowsRow = the part shows the host's current row after the open and
+//               after every move (OnAfterGetCurrRecord with Update(false), Update(true) or the Variant procedure, hidden or
+//               not; Trap + Page.Run); PartLagsRow = after a GoToRecord or Next the part keeps the previous row's text until
+//               the host action (OnAfterGetRecord, and the Quiet control); PartEmpty = the part shows no text (OnOpenPage
+//               runs before the host has a row; OpenNew). The log Expect lines give the trigger order of each step.
 // Facts: in cells 1-4 the part shows the global its procedure set, after Update(false), Update(true), Update() and without
 //   Update alike (cells 1-4); the part's own Update runs no trigger of the part or the host (no log entry between PartSet and
 //   PartUpdated). After the action the part's OnAfterGetCurrRecord and its event run once (cells 15a, 15c, 15d); its
@@ -1084,5 +1105,1493 @@ codeunit 62470 "TP NSU Own Update Tests"
     local procedure TryReadCardPart(var Host: TestPage "TP NSU Card Part Host"; var PartText: Text)
     begin
         PartText := Host.MessagePart.MsgText.Value();
+    end;
+
+    // ---- Writer NST (al-runner issue 6924): the part's own Update asked from a host row trigger. See the header.
+
+    [TryFunction]
+    local procedure TryOpenEditNstExtDoc(var Host: TestPage "TP NSU Trig Doc")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenViewNstExtDoc(var Host: TestPage "TP NSU Trig Doc")
+    begin
+        Host.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenNewNstExtDoc(var Host: TestPage "TP NSU Trig Doc")
+    begin
+        Host.OpenNew();
+    end;
+
+    [TryFunction]
+    local procedure TryRowNstExtDoc(var Host: TestPage "TP NSU Trig Doc"; var RowText: Text)
+    begin
+        RowText := '';
+        RowText := Host.RowNo.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseNstExtDoc(var Host: TestPage "TP NSU Trig Doc")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryGoToNstExtDoc(var Host: TestPage "TP NSU Trig Doc"; Row: Record "ALT Universal"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.GoToRecord(Row);
+    end;
+
+    [TryFunction]
+    local procedure TryInvokeNstExtDoc(var Host: TestPage "TP NSU Trig Doc")
+    begin
+        Host.ShowMsg.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryNextNstExtDoc(var Host: TestPage "TP NSU Trig Doc"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.Next();
+    end;
+
+    [TryFunction]
+    local procedure TryRunNstExtDoc(Row: Record "ALT Universal")
+    begin
+        Page.Run(Page::"TP NSU Trig Doc", Row);
+    end;
+
+    [TryFunction]
+    local procedure TryReadNstExtDoc(var Host: TestPage "TP NSU Trig Doc"; var PartText: Text)
+    begin
+        PartText := '';
+        PartText := Host.MessagePart.MsgText.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenEditNstDoc(var Host: TestPage "TP NSU Trig Doc Base")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryRowNstDoc(var Host: TestPage "TP NSU Trig Doc Base"; var RowText: Text)
+    begin
+        RowText := '';
+        RowText := Host.RowNo.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseNstDoc(var Host: TestPage "TP NSU Trig Doc Base")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryGoToNstDoc(var Host: TestPage "TP NSU Trig Doc Base"; Row: Record "ALT Universal"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.GoToRecord(Row);
+    end;
+
+    [TryFunction]
+    local procedure TryInvokeNstDoc(var Host: TestPage "TP NSU Trig Doc Base")
+    begin
+        Host.ShowMsg.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryReadNstDoc(var Host: TestPage "TP NSU Trig Doc Base"; var PartText: Text)
+    begin
+        PartText := '';
+        PartText := Host.MessagePart.MsgText.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenViewNstList(var Host: TestPage "TP NSU Trig List")
+    begin
+        Host.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryRowNstList(var Host: TestPage "TP NSU Trig List"; var RowText: Text)
+    begin
+        RowText := '';
+        RowText := Host.RowNo.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseNstList(var Host: TestPage "TP NSU Trig List")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryNextNstList(var Host: TestPage "TP NSU Trig List"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.Next();
+    end;
+
+    [TryFunction]
+    local procedure TryRunNstList(Row: Record "ALT Universal")
+    begin
+        Page.Run(Page::"TP NSU Trig List", Row);
+    end;
+
+    [TryFunction]
+    local procedure TryReadNstList(var Host: TestPage "TP NSU Trig List"; var PartText: Text)
+    begin
+        PartText := '';
+        PartText := Host.MessagePart.MsgText.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenEditNstCard(var Host: TestPage "TP NSU Trig Card")
+    begin
+        Host.OpenEdit();
+    end;
+
+    [TryFunction]
+    local procedure TryOpenViewNstCard(var Host: TestPage "TP NSU Trig Card")
+    begin
+        Host.OpenView();
+    end;
+
+    [TryFunction]
+    local procedure TryRowNstCard(var Host: TestPage "TP NSU Trig Card"; var RowText: Text)
+    begin
+        RowText := '';
+        RowText := Host.RowNo.Value();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseNstCard(var Host: TestPage "TP NSU Trig Card")
+    begin
+        Host.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryGoToNstCard(var Host: TestPage "TP NSU Trig Card"; Row: Record "ALT Universal"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.GoToRecord(Row);
+    end;
+
+    [TryFunction]
+    local procedure TryInvokeNstCard(var Host: TestPage "TP NSU Trig Card")
+    begin
+        Host.ShowMsg.Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryNextNstCard(var Host: TestPage "TP NSU Trig Card"; var Found: Boolean)
+    begin
+        Found := false;
+        Found := Host.Next();
+    end;
+
+    [TryFunction]
+    local procedure TryReadNstCard(var Host: TestPage "TP NSU Trig Card"; var PartText: Text)
+    begin
+        PartText := '';
+        PartText := Host.MessagePart.MsgText.Value();
+    end;
+
+    // NST_ExtDoc_AGCR_UpdFalse_GoTo_PartFollowsRow: host TP NSU Trig Doc, AGCR asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetCurrRecord hands the record to the part with CurrPage.Update(false); the part shows the host's current row after the open and after every move; the trigger order is in the log Expect lines.
+    [Test]
+    procedure NST_ExtDoc_AGCR_UpdFalse_GoTo_PartFollowsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Trig Doc";
+        PartText: Text;
+        RowText: Text;
+        Found: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 1, true);
+        Observer.Observe('open ok', Format(TryOpenEditNstExtDoc(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('row ok', Format(TryRowNstExtDoc(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
+        Row.Get(2);
+        Observer.Observe('goto ok', Format(TryGoToNstExtDoc(Host, Row, Found)));
+        Observer.ObserveError('goto');
+        Observer.Observe('goto', Format(Found));
+        Observer.Observe('log goto', Log.Take());
+        Observer.Observe('read goto ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.Observe('part goto', PartText);
+        Observer.Observe('invoke ok', Format(TryInvokeNstExtDoc(Host)));
+        Observer.ObserveError('invoke');
+        Observer.Observe('log invoke', Log.Take());
+        Observer.Observe('read invoke ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.Observe('part invoke', PartText);
+        Observer.Observe('row invoke ok', Format(TryRowNstExtDoc(Host, RowText)));
+        Observer.Observe('host row invoke', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstExtDoc(Host)));
+        Observer.ObserveError('close');
+        Observer.Observe('log close', Log.Take());
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('goto ok', 'Yes');
+        Observer.Expect('goto|text', '');
+        Observer.Expect('goto|code', '');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('log goto', 'ExtAGCR;PartSet;PartUpdated;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read goto ok', 'Yes');
+        Observer.Expect('part goto', 'Hello from R2');
+        Observer.Expect('invoke ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', '');
+        Observer.Expect('log invoke', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read invoke ok', 'Yes');
+        Observer.Expect('part invoke', 'Hello from R2');
+        Observer.Expect('row invoke ok', 'Yes');
+        Observer.Expect('host row invoke', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
+    end;
+
+    // NST_ExtDoc_AGCR_UpdFalse_View_PartFollowsRow: host TP NSU Trig Doc, AGCR asks UpdFalse, route OpenView, Next.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetCurrRecord hands the record to the part with CurrPage.Update(false); the part shows the host's current row after the open and after every move; the trigger order is in the log Expect lines.
+    [Test]
+    procedure NST_ExtDoc_AGCR_UpdFalse_View_PartFollowsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Host: TestPage "TP NSU Trig Doc";
+        PartText: Text;
+        RowText: Text;
+        Found: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 1, true);
+        Observer.Observe('open ok', Format(TryOpenViewNstExtDoc(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('row ok', Format(TryRowNstExtDoc(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
+        Observer.Observe('next ok', Format(TryNextNstExtDoc(Host, Found)));
+        Observer.ObserveError('next');
+        Observer.Observe('next', Format(Found));
+        Observer.Observe('log next', Log.Take());
+        Observer.Observe('read next ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.Observe('part next', PartText);
+        Observer.Observe('row next ok', Format(TryRowNstExtDoc(Host, RowText)));
+        Observer.Observe('host row next', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstExtDoc(Host)));
+        Observer.ObserveError('close');
+        Observer.Observe('log close', Log.Take());
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('next ok', 'Yes');
+        Observer.Expect('next|text', '');
+        Observer.Expect('next|code', '');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('log next', 'ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read next ok', 'Yes');
+        Observer.Expect('part next', 'Hello from R2');
+        Observer.Expect('row next ok', 'Yes');
+        Observer.Expect('host row next', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
+    end;
+
+    // NST_ExtDoc_AGCR_UpdFalse_Trap_PartFollowsRow: host TP NSU Trig Doc, AGCR asks UpdFalse, route Trap and Page.Run with row 2.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetCurrRecord hands the record to the part with CurrPage.Update(false); the part shows the host's current row after the open and after every move; the trigger order is in the log Expect lines.
+    [Test]
+    procedure NST_ExtDoc_AGCR_UpdFalse_Trap_PartFollowsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Trig Doc";
+        PartText: Text;
+        RowText: Text;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 1, true);
+        Row.Get(2);
+        Host.Trap();
+        Observer.Observe('run ok', Format(TryRunNstExtDoc(Row)));
+        Observer.ObserveError('run');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('row ok', Format(TryRowNstExtDoc(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstExtDoc(Host)));
+        Observer.ObserveError('close');
+        Observer.Observe('log close', Log.Take());
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('log open', 'ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', 'Hello from R2');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
+    end;
+
+    // NST_ExtDoc_AGCR_UpdFalse_New_PartEmpty: host TP NSU Trig Doc, AGCR asks UpdFalse, route OpenNew.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetCurrRecord hands the record to the part with CurrPage.Update(false); the part shows no text; the trigger order is in the log Expect lines.
+    [Test]
+    procedure NST_ExtDoc_AGCR_UpdFalse_New_PartEmpty()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Host: TestPage "TP NSU Trig Doc";
+        PartText: Text;
+        RowText: Text;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 1, true);
+        Observer.Observe('open ok', Format(TryOpenNewNstExtDoc(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('row ok', Format(TryRowNstExtDoc(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstExtDoc(Host)));
+        Observer.ObserveError('close');
+        Observer.Observe('log close', Log.Take());
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', '');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '0');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
+    end;
+
+    // NST_ExtDoc_AGCR_Variant_GoTo_PartFollowsRow: host TP NSU Trig Doc, AGCR asks Variant, route OpenEdit, GoToRecord(row 2), the host action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetCurrRecord hands the record to the part with a Variant record procedure with CurrPage.Update(false); the part shows the host's current row after the open and after every move; the trigger order is in the log Expect lines.
+    [Test]
+    procedure NST_ExtDoc_AGCR_Variant_GoTo_PartFollowsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Trig Doc";
+        PartText: Text;
+        RowText: Text;
+        Found: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 4, true);
+        Observer.Observe('open ok', Format(TryOpenEditNstExtDoc(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('row ok', Format(TryRowNstExtDoc(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
+        Row.Get(2);
+        Observer.Observe('goto ok', Format(TryGoToNstExtDoc(Host, Row, Found)));
+        Observer.ObserveError('goto');
+        Observer.Observe('goto', Format(Found));
+        Observer.Observe('log goto', Log.Take());
+        Observer.Observe('read goto ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.Observe('part goto', PartText);
+        Observer.Observe('invoke ok', Format(TryInvokeNstExtDoc(Host)));
+        Observer.ObserveError('invoke');
+        Observer.Observe('log invoke', Log.Take());
+        Observer.Observe('read invoke ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.Observe('part invoke', PartText);
+        Observer.Observe('row invoke ok', Format(TryRowNstExtDoc(Host, RowText)));
+        Observer.Observe('host row invoke', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstExtDoc(Host)));
+        Observer.ObserveError('close');
+        Observer.Observe('log close', Log.Take());
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('goto ok', 'Yes');
+        Observer.Expect('goto|text', '');
+        Observer.Expect('goto|code', '');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('log goto', 'ExtAGCR;PartSet;PartUpdated;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read goto ok', 'Yes');
+        Observer.Expect('part goto', 'Hello from R2');
+        Observer.Expect('invoke ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', '');
+        Observer.Expect('log invoke', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read invoke ok', 'Yes');
+        Observer.Expect('part invoke', 'Hello from R2');
+        Observer.Expect('row invoke ok', 'Yes');
+        Observer.Expect('host row invoke', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
+    end;
+
+    // NST_ExtDoc_AGCR_UpdTrue_GoTo_PartFollowsRow: host TP NSU Trig Doc, AGCR asks UpdTrue, route OpenEdit, GoToRecord(row 2), the host action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetCurrRecord hands the record to the part with CurrPage.Update(true); the part shows the host's current row after the open and after every move; the trigger order is in the log Expect lines.
+    [Test]
+    procedure NST_ExtDoc_AGCR_UpdTrue_GoTo_PartFollowsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Trig Doc";
+        PartText: Text;
+        RowText: Text;
+        Found: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 2, true);
+        Observer.Observe('open ok', Format(TryOpenEditNstExtDoc(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('row ok', Format(TryRowNstExtDoc(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
+        Row.Get(2);
+        Observer.Observe('goto ok', Format(TryGoToNstExtDoc(Host, Row, Found)));
+        Observer.ObserveError('goto');
+        Observer.Observe('goto', Format(Found));
+        Observer.Observe('log goto', Log.Take());
+        Observer.Observe('read goto ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.Observe('part goto', PartText);
+        Observer.Observe('invoke ok', Format(TryInvokeNstExtDoc(Host)));
+        Observer.ObserveError('invoke');
+        Observer.Observe('log invoke', Log.Take());
+        Observer.Observe('read invoke ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.Observe('part invoke', PartText);
+        Observer.Observe('row invoke ok', Format(TryRowNstExtDoc(Host, RowText)));
+        Observer.Observe('host row invoke', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstExtDoc(Host)));
+        Observer.ObserveError('close');
+        Observer.Observe('log close', Log.Take());
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('goto ok', 'Yes');
+        Observer.Expect('goto|text', '');
+        Observer.Expect('goto|code', '');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('log goto', 'ExtAGCR;PartSet;PartUpdated;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read goto ok', 'Yes');
+        Observer.Expect('part goto', 'Hello from R2');
+        Observer.Expect('invoke ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', '');
+        Observer.Expect('log invoke', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read invoke ok', 'Yes');
+        Observer.Expect('part invoke', 'Hello from R2');
+        Observer.Expect('row invoke ok', 'Yes');
+        Observer.Expect('host row invoke', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
+    end;
+
+    // NST_ExtDoc_AGCR_Quiet_GoTo_PartLagsRow: host TP NSU Trig Doc, AGCR asks Quiet, route OpenEdit, GoToRecord(row 2), the host action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetCurrRecord hands the record to the part with no Update; after a move the part keeps the text of the previous row (in the GoTo cells the host action then brings it to the current row); the trigger order is in the log Expect lines.
+    [Test]
+    procedure NST_ExtDoc_AGCR_Quiet_GoTo_PartLagsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Trig Doc";
+        PartText: Text;
+        RowText: Text;
+        Found: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 3, true);
+        Observer.Observe('open ok', Format(TryOpenEditNstExtDoc(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('row ok', Format(TryRowNstExtDoc(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
+        Row.Get(2);
+        Observer.Observe('goto ok', Format(TryGoToNstExtDoc(Host, Row, Found)));
+        Observer.ObserveError('goto');
+        Observer.Observe('goto', Format(Found));
+        Observer.Observe('log goto', Log.Take());
+        Observer.Observe('read goto ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.Observe('part goto', PartText);
+        Observer.Observe('invoke ok', Format(TryInvokeNstExtDoc(Host)));
+        Observer.ObserveError('invoke');
+        Observer.Observe('log invoke', Log.Take());
+        Observer.Observe('read invoke ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.Observe('part invoke', PartText);
+        Observer.Observe('row invoke ok', Format(TryRowNstExtDoc(Host, RowText)));
+        Observer.Observe('host row invoke', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstExtDoc(Host)));
+        Observer.ObserveError('close');
+        Observer.Observe('log close', Log.Take());
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'ExtAGCR;PartSet;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('goto ok', 'Yes');
+        Observer.Expect('goto|text', '');
+        Observer.Expect('goto|code', '');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('log goto', 'ExtAGCR;PartSet;ExtAGCR;PartSet;');
+        Observer.Expect('read goto ok', 'Yes');
+        Observer.Expect('part goto', 'Hello from R1');
+        Observer.Expect('invoke ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', '');
+        Observer.Expect('log invoke', 'Action;ActionEnd;ExtAGCR;PartSet;');
+        Observer.Expect('read invoke ok', 'Yes');
+        Observer.Expect('part invoke', 'Hello from R2');
+        Observer.Expect('row invoke ok', 'Yes');
+        Observer.Expect('host row invoke', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
+    end;
+
+    // NST_ExtDoc_AGCR_UpdFalse_GoTo_Hidden_PartFollowsRow: host TP NSU Trig Doc, AGCR asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action, part hidden.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetCurrRecord hands the record to the part with CurrPage.Update(false) and the part is hidden; the part shows the host's current row after the open and after every move; the trigger order is in the log Expect lines.
+    [Test]
+    procedure NST_ExtDoc_AGCR_UpdFalse_GoTo_Hidden_PartFollowsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Trig Doc";
+        PartText: Text;
+        RowText: Text;
+        Found: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 1, false);
+        Observer.Observe('open ok', Format(TryOpenEditNstExtDoc(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('row ok', Format(TryRowNstExtDoc(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
+        Row.Get(2);
+        Observer.Observe('goto ok', Format(TryGoToNstExtDoc(Host, Row, Found)));
+        Observer.ObserveError('goto');
+        Observer.Observe('goto', Format(Found));
+        Observer.Observe('log goto', Log.Take());
+        Observer.Observe('read goto ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.Observe('part goto', PartText);
+        Observer.Observe('invoke ok', Format(TryInvokeNstExtDoc(Host)));
+        Observer.ObserveError('invoke');
+        Observer.Observe('log invoke', Log.Take());
+        Observer.Observe('read invoke ok', Format(TryReadNstExtDoc(Host, PartText)));
+        Observer.Observe('part invoke', PartText);
+        Observer.Observe('row invoke ok', Format(TryRowNstExtDoc(Host, RowText)));
+        Observer.Observe('host row invoke', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstExtDoc(Host)));
+        Observer.ObserveError('close');
+        Observer.Observe('log close', Log.Take());
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('goto ok', 'Yes');
+        Observer.Expect('goto|text', '');
+        Observer.Expect('goto|code', '');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('log goto', 'ExtAGCR;PartSet;PartUpdated;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read goto ok', 'Yes');
+        Observer.Expect('part goto', 'Hello from R2');
+        Observer.Expect('invoke ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', '');
+        Observer.Expect('log invoke', 'Action;ActionEnd;ExtAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read invoke ok', 'Yes');
+        Observer.Expect('part invoke', 'Hello from R2');
+        Observer.Expect('row invoke ok', 'Yes');
+        Observer.Expect('host row invoke', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
+    end;
+
+    // NST_Doc_AGCR_UpdFalse_GoTo_PartFollowsRow: host TP NSU Trig Doc Base, AGCR asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetCurrRecord hands the record to the part with CurrPage.Update(false); the part shows the host's current row after the open and after every move; the trigger order is in the log Expect lines.
+    [Test]
+    procedure NST_Doc_AGCR_UpdFalse_GoTo_PartFollowsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Trig Doc Base";
+        PartText: Text;
+        RowText: Text;
+        Found: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 1, true);
+        Observer.Observe('open ok', Format(TryOpenEditNstDoc(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstDoc(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('row ok', Format(TryRowNstDoc(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
+        Row.Get(2);
+        Observer.Observe('goto ok', Format(TryGoToNstDoc(Host, Row, Found)));
+        Observer.ObserveError('goto');
+        Observer.Observe('goto', Format(Found));
+        Observer.Observe('log goto', Log.Take());
+        Observer.Observe('read goto ok', Format(TryReadNstDoc(Host, PartText)));
+        Observer.Observe('part goto', PartText);
+        Observer.Observe('invoke ok', Format(TryInvokeNstDoc(Host)));
+        Observer.ObserveError('invoke');
+        Observer.Observe('log invoke', Log.Take());
+        Observer.Observe('read invoke ok', Format(TryReadNstDoc(Host, PartText)));
+        Observer.Observe('part invoke', PartText);
+        Observer.Observe('row invoke ok', Format(TryRowNstDoc(Host, RowText)));
+        Observer.Observe('host row invoke', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstDoc(Host)));
+        Observer.ObserveError('close');
+        Observer.Observe('log close', Log.Take());
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'HostOpen;HostAGR;HostAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('goto ok', 'Yes');
+        Observer.Expect('goto|text', '');
+        Observer.Expect('goto|code', '');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('log goto', 'HostAGR;HostAGCR;PartSet;PartUpdated;HostAGR;HostAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read goto ok', 'Yes');
+        Observer.Expect('part goto', 'Hello from R2');
+        Observer.Expect('invoke ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', '');
+        Observer.Expect('log invoke', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;HostAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read invoke ok', 'Yes');
+        Observer.Expect('part invoke', 'Hello from R2');
+        Observer.Expect('row invoke ok', 'Yes');
+        Observer.Expect('host row invoke', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
+    end;
+
+    // NST_Doc_AGR_UpdFalse_GoTo_PartLagsRow: host TP NSU Trig Doc Base, AGR asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetRecord hands the record to the part with CurrPage.Update(false); after a move the part keeps the text of the previous row (in the GoTo cells the host action then brings it to the current row); the trigger order is in the log Expect lines.
+    [Test]
+    procedure NST_Doc_AGR_UpdFalse_GoTo_PartLagsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Trig Doc Base";
+        PartText: Text;
+        RowText: Text;
+        Found: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(2, 1, true);
+        Observer.Observe('open ok', Format(TryOpenEditNstDoc(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstDoc(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('row ok', Format(TryRowNstDoc(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
+        Row.Get(2);
+        Observer.Observe('goto ok', Format(TryGoToNstDoc(Host, Row, Found)));
+        Observer.ObserveError('goto');
+        Observer.Observe('goto', Format(Found));
+        Observer.Observe('log goto', Log.Take());
+        Observer.Observe('read goto ok', Format(TryReadNstDoc(Host, PartText)));
+        Observer.Observe('part goto', PartText);
+        Observer.Observe('invoke ok', Format(TryInvokeNstDoc(Host)));
+        Observer.ObserveError('invoke');
+        Observer.Observe('log invoke', Log.Take());
+        Observer.Observe('read invoke ok', Format(TryReadNstDoc(Host, PartText)));
+        Observer.Observe('part invoke', PartText);
+        Observer.Observe('row invoke ok', Format(TryRowNstDoc(Host, RowText)));
+        Observer.Observe('host row invoke', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstDoc(Host)));
+        Observer.ObserveError('close');
+        Observer.Observe('log close', Log.Take());
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'HostOpen;HostAGR;PartSet;PartUpdated;HostAGCR;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('goto ok', 'Yes');
+        Observer.Expect('goto|text', '');
+        Observer.Expect('goto|code', '');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('log goto', 'HostAGR;PartSet;PartUpdated;HostAGCR;HostAGR;PartSet;PartUpdated;HostAGCR;');
+        Observer.Expect('read goto ok', 'Yes');
+        Observer.Expect('part goto', 'Hello from R1');
+        Observer.Expect('invoke ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', '');
+        Observer.Expect('log invoke', 'HostAGR;PartSet;PartUpdated;Action;ActionEnd;HostAGR;PartSet;PartUpdated;HostAGR;PartSet;PartUpdated;HostAGCR;');
+        Observer.Expect('read invoke ok', 'Yes');
+        Observer.Expect('part invoke', 'Hello from R2');
+        Observer.Expect('row invoke ok', 'Yes');
+        Observer.Expect('host row invoke', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
+    end;
+
+    // NST_Doc_Open_UpdFalse_GoTo_PartEmpty: host TP NSU Trig Doc Base, Open asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnOpenPage hands the record to the part with CurrPage.Update(false); the part shows no text; the trigger order is in the log Expect lines.
+    [Test]
+    procedure NST_Doc_Open_UpdFalse_GoTo_PartEmpty()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Trig Doc Base";
+        PartText: Text;
+        RowText: Text;
+        Found: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(1, 1, true);
+        Observer.Observe('open ok', Format(TryOpenEditNstDoc(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstDoc(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('row ok', Format(TryRowNstDoc(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
+        Row.Get(2);
+        Observer.Observe('goto ok', Format(TryGoToNstDoc(Host, Row, Found)));
+        Observer.ObserveError('goto');
+        Observer.Observe('goto', Format(Found));
+        Observer.Observe('log goto', Log.Take());
+        Observer.Observe('read goto ok', Format(TryReadNstDoc(Host, PartText)));
+        Observer.Observe('part goto', PartText);
+        Observer.Observe('invoke ok', Format(TryInvokeNstDoc(Host)));
+        Observer.ObserveError('invoke');
+        Observer.Observe('log invoke', Log.Take());
+        Observer.Observe('read invoke ok', Format(TryReadNstDoc(Host, PartText)));
+        Observer.Observe('part invoke', PartText);
+        Observer.Observe('row invoke ok', Format(TryRowNstDoc(Host, RowText)));
+        Observer.Observe('host row invoke', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstDoc(Host)));
+        Observer.ObserveError('close');
+        Observer.Observe('log close', Log.Take());
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'HostOpen;PartSet;PartUpdated;HostAGR;HostAGCR;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', '');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('goto ok', 'Yes');
+        Observer.Expect('goto|text', '');
+        Observer.Expect('goto|code', '');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('log goto', 'HostAGR;HostAGCR;HostAGR;HostAGCR;');
+        Observer.Expect('read goto ok', 'Yes');
+        Observer.Expect('part goto', '');
+        Observer.Expect('invoke ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', '');
+        Observer.Expect('log invoke', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;HostAGCR;');
+        Observer.Expect('read invoke ok', 'Yes');
+        Observer.Expect('part invoke', '');
+        Observer.Expect('row invoke ok', 'Yes');
+        Observer.Expect('host row invoke', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
+    end;
+
+    // NST_List_AGCR_UpdFalse_View_PartFollowsRow: host TP NSU Trig List, AGCR asks UpdFalse, route OpenView, Next.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetCurrRecord hands the record to the part with CurrPage.Update(false); the part shows the host's current row after the open and after every move; the trigger order is in the log Expect lines.
+    [Test]
+    procedure NST_List_AGCR_UpdFalse_View_PartFollowsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Host: TestPage "TP NSU Trig List";
+        PartText: Text;
+        RowText: Text;
+        Found: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 1, true);
+        Observer.Observe('open ok', Format(TryOpenViewNstList(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstList(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('row ok', Format(TryRowNstList(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
+        Observer.Observe('next ok', Format(TryNextNstList(Host, Found)));
+        Observer.ObserveError('next');
+        Observer.Observe('next', Format(Found));
+        Observer.Observe('log next', Log.Take());
+        Observer.Observe('read next ok', Format(TryReadNstList(Host, PartText)));
+        Observer.Observe('part next', PartText);
+        Observer.Observe('row next ok', Format(TryRowNstList(Host, RowText)));
+        Observer.Observe('host row next', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstList(Host)));
+        Observer.ObserveError('close');
+        Observer.Observe('log close', Log.Take());
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'HostOpen;HostAGR;HostAGR;HostAGR;HostAGR;HostAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('next ok', 'Yes');
+        Observer.Expect('next|text', '');
+        Observer.Expect('next|code', '');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('log next', 'HostAGR;HostAGR;HostAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read next ok', 'Yes');
+        Observer.Expect('part next', 'Hello from R2');
+        Observer.Expect('row next ok', 'Yes');
+        Observer.Expect('host row next', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
+    end;
+
+    // NST_List_AGR_UpdFalse_View_PartLagsRow: host TP NSU Trig List, AGR asks UpdFalse, route OpenView, Next.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetRecord hands the record to the part with CurrPage.Update(false); after a move the part keeps the text of the previous row (in the GoTo cells the host action then brings it to the current row); the trigger order is in the log Expect lines.
+    [Test]
+    procedure NST_List_AGR_UpdFalse_View_PartLagsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Host: TestPage "TP NSU Trig List";
+        PartText: Text;
+        RowText: Text;
+        Found: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(2, 1, true);
+        Observer.Observe('open ok', Format(TryOpenViewNstList(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstList(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('row ok', Format(TryRowNstList(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
+        Observer.Observe('next ok', Format(TryNextNstList(Host, Found)));
+        Observer.ObserveError('next');
+        Observer.Observe('next', Format(Found));
+        Observer.Observe('log next', Log.Take());
+        Observer.Observe('read next ok', Format(TryReadNstList(Host, PartText)));
+        Observer.Observe('part next', PartText);
+        Observer.Observe('row next ok', Format(TryRowNstList(Host, RowText)));
+        Observer.Observe('host row next', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstList(Host)));
+        Observer.ObserveError('close');
+        Observer.Observe('log close', Log.Take());
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'HostOpen;HostAGR;PartSet;PartUpdated;HostAGR;PartSet;PartUpdated;HostAGR;PartSet;PartUpdated;HostAGR;PartSet;PartUpdated;HostAGCR;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('next ok', 'Yes');
+        Observer.Expect('next|text', '');
+        Observer.Expect('next|code', '');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('log next', 'HostAGR;PartSet;PartUpdated;HostAGR;PartSet;PartUpdated;HostAGCR;');
+        Observer.Expect('read next ok', 'Yes');
+        Observer.Expect('part next', 'Hello from R1');
+        Observer.Expect('row next ok', 'Yes');
+        Observer.Expect('host row next', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
+    end;
+
+    // NST_List_Open_UpdFalse_View_PartEmpty: host TP NSU Trig List, Open asks UpdFalse, route OpenView, Next.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnOpenPage hands the record to the part with CurrPage.Update(false); the part shows no text; the trigger order is in the log Expect lines.
+    [Test]
+    procedure NST_List_Open_UpdFalse_View_PartEmpty()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Host: TestPage "TP NSU Trig List";
+        PartText: Text;
+        RowText: Text;
+        Found: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(1, 1, true);
+        Observer.Observe('open ok', Format(TryOpenViewNstList(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstList(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('row ok', Format(TryRowNstList(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
+        Observer.Observe('next ok', Format(TryNextNstList(Host, Found)));
+        Observer.ObserveError('next');
+        Observer.Observe('next', Format(Found));
+        Observer.Observe('log next', Log.Take());
+        Observer.Observe('read next ok', Format(TryReadNstList(Host, PartText)));
+        Observer.Observe('part next', PartText);
+        Observer.Observe('row next ok', Format(TryRowNstList(Host, RowText)));
+        Observer.Observe('host row next', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstList(Host)));
+        Observer.ObserveError('close');
+        Observer.Observe('log close', Log.Take());
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'HostOpen;PartSet;PartUpdated;HostAGR;HostAGR;HostAGR;HostAGR;HostAGCR;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', '');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('next ok', 'Yes');
+        Observer.Expect('next|text', '');
+        Observer.Expect('next|code', '');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('log next', 'HostAGR;HostAGR;HostAGCR;');
+        Observer.Expect('read next ok', 'Yes');
+        Observer.Expect('part next', '');
+        Observer.Expect('row next ok', 'Yes');
+        Observer.Expect('host row next', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
+    end;
+
+    // NST_List_AGCR_UpdFalse_Trap_PartFollowsRow: host TP NSU Trig List, AGCR asks UpdFalse, route Trap and Page.Run with row 2.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetCurrRecord hands the record to the part with CurrPage.Update(false); the part shows the host's current row after the open and after every move; the trigger order is in the log Expect lines.
+    [Test]
+    procedure NST_List_AGCR_UpdFalse_Trap_PartFollowsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Trig List";
+        PartText: Text;
+        RowText: Text;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 1, true);
+        Row.Get(2);
+        Host.Trap();
+        Observer.Observe('run ok', Format(TryRunNstList(Row)));
+        Observer.ObserveError('run');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstList(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('row ok', Format(TryRowNstList(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstList(Host)));
+        Observer.ObserveError('close');
+        Observer.Observe('log close', Log.Take());
+        Observer.Expect('run ok', 'Yes');
+        Observer.Expect('run|text', '');
+        Observer.Expect('run|code', '');
+        Observer.Expect('log open', 'HostOpen;HostAGR;HostAGR;HostAGR;HostAGR;HostAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', 'Hello from R2');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
+    end;
+
+    // NST_Card_AGCR_UpdFalse_GoTo_PartFollowsRow: host TP NSU Trig Card, AGCR asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetCurrRecord hands the record to the part with CurrPage.Update(false); the part shows the host's current row after the open and after every move; the trigger order is in the log Expect lines.
+    [Test]
+    procedure NST_Card_AGCR_UpdFalse_GoTo_PartFollowsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Trig Card";
+        PartText: Text;
+        RowText: Text;
+        Found: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 1, true);
+        Observer.Observe('open ok', Format(TryOpenEditNstCard(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstCard(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('row ok', Format(TryRowNstCard(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
+        Row.Get(2);
+        Observer.Observe('goto ok', Format(TryGoToNstCard(Host, Row, Found)));
+        Observer.ObserveError('goto');
+        Observer.Observe('goto', Format(Found));
+        Observer.Observe('log goto', Log.Take());
+        Observer.Observe('read goto ok', Format(TryReadNstCard(Host, PartText)));
+        Observer.Observe('part goto', PartText);
+        Observer.Observe('invoke ok', Format(TryInvokeNstCard(Host)));
+        Observer.ObserveError('invoke');
+        Observer.Observe('log invoke', Log.Take());
+        Observer.Observe('read invoke ok', Format(TryReadNstCard(Host, PartText)));
+        Observer.Observe('part invoke', PartText);
+        Observer.Observe('row invoke ok', Format(TryRowNstCard(Host, RowText)));
+        Observer.Observe('host row invoke', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstCard(Host)));
+        Observer.ObserveError('close');
+        Observer.Observe('log close', Log.Take());
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'HostOpen;HostAGR;HostAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('goto ok', 'Yes');
+        Observer.Expect('goto|text', '');
+        Observer.Expect('goto|code', '');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('log goto', 'HostAGR;HostAGCR;PartSet;PartUpdated;HostAGR;HostAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read goto ok', 'Yes');
+        Observer.Expect('part goto', 'Hello from R2');
+        Observer.Expect('invoke ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', '');
+        Observer.Expect('log invoke', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;HostAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read invoke ok', 'Yes');
+        Observer.Expect('part invoke', 'Hello from R2');
+        Observer.Expect('row invoke ok', 'Yes');
+        Observer.Expect('host row invoke', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
+    end;
+
+    // NST_Card_AGR_UpdFalse_GoTo_PartLagsRow: host TP NSU Trig Card, AGR asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetRecord hands the record to the part with CurrPage.Update(false); after a move the part keeps the text of the previous row (in the GoTo cells the host action then brings it to the current row); the trigger order is in the log Expect lines.
+    [Test]
+    procedure NST_Card_AGR_UpdFalse_GoTo_PartLagsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Trig Card";
+        PartText: Text;
+        RowText: Text;
+        Found: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(2, 1, true);
+        Observer.Observe('open ok', Format(TryOpenEditNstCard(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstCard(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('row ok', Format(TryRowNstCard(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
+        Row.Get(2);
+        Observer.Observe('goto ok', Format(TryGoToNstCard(Host, Row, Found)));
+        Observer.ObserveError('goto');
+        Observer.Observe('goto', Format(Found));
+        Observer.Observe('log goto', Log.Take());
+        Observer.Observe('read goto ok', Format(TryReadNstCard(Host, PartText)));
+        Observer.Observe('part goto', PartText);
+        Observer.Observe('invoke ok', Format(TryInvokeNstCard(Host)));
+        Observer.ObserveError('invoke');
+        Observer.Observe('log invoke', Log.Take());
+        Observer.Observe('read invoke ok', Format(TryReadNstCard(Host, PartText)));
+        Observer.Observe('part invoke', PartText);
+        Observer.Observe('row invoke ok', Format(TryRowNstCard(Host, RowText)));
+        Observer.Observe('host row invoke', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstCard(Host)));
+        Observer.ObserveError('close');
+        Observer.Observe('log close', Log.Take());
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'HostOpen;HostAGR;PartSet;PartUpdated;HostAGCR;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('goto ok', 'Yes');
+        Observer.Expect('goto|text', '');
+        Observer.Expect('goto|code', '');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('log goto', 'HostAGR;PartSet;PartUpdated;HostAGCR;HostAGR;PartSet;PartUpdated;HostAGCR;');
+        Observer.Expect('read goto ok', 'Yes');
+        Observer.Expect('part goto', 'Hello from R1');
+        Observer.Expect('invoke ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', '');
+        Observer.Expect('log invoke', 'HostAGR;PartSet;PartUpdated;Action;ActionEnd;HostAGR;PartSet;PartUpdated;HostAGR;PartSet;PartUpdated;HostAGCR;');
+        Observer.Expect('read invoke ok', 'Yes');
+        Observer.Expect('part invoke', 'Hello from R2');
+        Observer.Expect('row invoke ok', 'Yes');
+        Observer.Expect('host row invoke', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
+    end;
+
+    // NST_Card_Open_UpdFalse_GoTo_PartEmpty: host TP NSU Trig Card, Open asks UpdFalse, route OpenEdit, GoToRecord(row 2), the host action.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnOpenPage hands the record to the part with CurrPage.Update(false); the part shows no text; the trigger order is in the log Expect lines.
+    [Test]
+    procedure NST_Card_Open_UpdFalse_GoTo_PartEmpty()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Row: Record "ALT Universal";
+        Host: TestPage "TP NSU Trig Card";
+        PartText: Text;
+        RowText: Text;
+        Found: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(1, 1, true);
+        Observer.Observe('open ok', Format(TryOpenEditNstCard(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstCard(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('row ok', Format(TryRowNstCard(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
+        Row.Get(2);
+        Observer.Observe('goto ok', Format(TryGoToNstCard(Host, Row, Found)));
+        Observer.ObserveError('goto');
+        Observer.Observe('goto', Format(Found));
+        Observer.Observe('log goto', Log.Take());
+        Observer.Observe('read goto ok', Format(TryReadNstCard(Host, PartText)));
+        Observer.Observe('part goto', PartText);
+        Observer.Observe('invoke ok', Format(TryInvokeNstCard(Host)));
+        Observer.ObserveError('invoke');
+        Observer.Observe('log invoke', Log.Take());
+        Observer.Observe('read invoke ok', Format(TryReadNstCard(Host, PartText)));
+        Observer.Observe('part invoke', PartText);
+        Observer.Observe('row invoke ok', Format(TryRowNstCard(Host, RowText)));
+        Observer.Observe('host row invoke', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstCard(Host)));
+        Observer.ObserveError('close');
+        Observer.Observe('log close', Log.Take());
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'HostOpen;PartSet;PartUpdated;HostAGR;HostAGCR;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', '');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('goto ok', 'Yes');
+        Observer.Expect('goto|text', '');
+        Observer.Expect('goto|code', '');
+        Observer.Expect('goto', 'Yes');
+        Observer.Expect('log goto', 'HostAGR;HostAGCR;HostAGR;HostAGCR;');
+        Observer.Expect('read goto ok', 'Yes');
+        Observer.Expect('part goto', '');
+        Observer.Expect('invoke ok', 'Yes');
+        Observer.Expect('invoke|text', '');
+        Observer.Expect('invoke|code', '');
+        Observer.Expect('log invoke', 'HostAGR;Action;ActionEnd;HostAGR;HostAGR;HostAGCR;');
+        Observer.Expect('read invoke ok', 'Yes');
+        Observer.Expect('part invoke', '');
+        Observer.Expect('row invoke ok', 'Yes');
+        Observer.Expect('host row invoke', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
+    end;
+
+    // NST_Card_AGCR_UpdFalse_View_PartFollowsRow: host TP NSU Trig Card, AGCR asks UpdFalse, route OpenView, Next.
+    // CLAIM: on BC 27.5, 28.5 and 29.0 every step succeeds (no error) when OnAfterGetCurrRecord hands the record to the part with CurrPage.Update(false); the part shows the host's current row after the open and after every move; the trigger order is in the log Expect lines.
+    [Test]
+    procedure NST_Card_AGCR_UpdFalse_View_PartFollowsRow()
+    var
+        Observer: Codeunit "Probe Observer";
+        Mode: Codeunit "TP NSU Trig Mode";
+        Host: TestPage "TP NSU Trig Card";
+        PartText: Text;
+        RowText: Text;
+        Found: Boolean;
+    begin
+        Initialize();
+        SeedRows();
+        Mode.Set(3, 1, true);
+        Observer.Observe('open ok', Format(TryOpenViewNstCard(Host)));
+        Observer.ObserveError('open');
+        Observer.Observe('log open', Log.Take());
+        Observer.Observe('read ok', Format(TryReadNstCard(Host, PartText)));
+        Observer.ObserveError('read');
+        Observer.Observe('part', PartText);
+        Observer.Observe('row ok', Format(TryRowNstCard(Host, RowText)));
+        Observer.ObserveError('row');
+        Observer.Observe('host row', RowText);
+        Observer.Observe('next ok', Format(TryNextNstCard(Host, Found)));
+        Observer.ObserveError('next');
+        Observer.Observe('next', Format(Found));
+        Observer.Observe('log next', Log.Take());
+        Observer.Observe('read next ok', Format(TryReadNstCard(Host, PartText)));
+        Observer.Observe('part next', PartText);
+        Observer.Observe('row next ok', Format(TryRowNstCard(Host, RowText)));
+        Observer.Observe('host row next', RowText);
+        Observer.Observe('close ok', Format(TryCloseNstCard(Host)));
+        Observer.ObserveError('close');
+        Observer.Observe('log close', Log.Take());
+        Observer.Expect('open ok', 'Yes');
+        Observer.Expect('open|text', '');
+        Observer.Expect('open|code', '');
+        Observer.Expect('log open', 'HostOpen;HostAGR;HostAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read ok', 'Yes');
+        Observer.Expect('read|text', '');
+        Observer.Expect('read|code', '');
+        Observer.Expect('part', 'Hello from R1');
+        Observer.Expect('row ok', 'Yes');
+        Observer.Expect('row|text', '');
+        Observer.Expect('row|code', '');
+        Observer.Expect('host row', '1');
+        Observer.Expect('next ok', 'Yes');
+        Observer.Expect('next|text', '');
+        Observer.Expect('next|code', '');
+        Observer.Expect('next', 'Yes');
+        Observer.Expect('log next', 'HostAGR;HostAGCR;PartSet;PartUpdated;');
+        Observer.Expect('read next ok', 'Yes');
+        Observer.Expect('part next', 'Hello from R2');
+        Observer.Expect('row next ok', 'Yes');
+        Observer.Expect('host row next', '2');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('log close', '');
+        Observer.Verify();
     end;
 }

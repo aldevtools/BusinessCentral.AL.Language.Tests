@@ -12,7 +12,7 @@ report 71595 "LT P91 Totals"
 
     dataset
     {
-        dataitem(Row; "LT P91 Row")
+        dataitem(Row; "LT PnF SFE Row")
         {
             trigger OnPreDataItem()
             begin
@@ -55,7 +55,7 @@ report 71596 "LT P91 NewPage"
 
     dataset
     {
-        dataitem(Row; "LT P91 Row")
+        dataitem(Row; "LT PnF SFE Row")
         {
             trigger OnAfterGetRecord()
             begin
@@ -135,7 +135,7 @@ codeunit 71610 "LT P91 Inst Tests"
     [Test]
     procedure Totals_EmptyTable()
     var
-        Row: Record "LT P91 Row";
+        Row: Record "LT PnF SFE Row";
     begin
         L.Reset();
         Helper.Seed();
@@ -151,7 +151,7 @@ codeunit 71610 "LT P91 Inst Tests"
     procedure Totals_WithTableViewFilter()
     var
         Rpt: Report "LT P91 Totals";
-        Row: Record "LT P91 Row";
+        Row: Record "LT PnF SFE Row";
     begin
         L.Reset();
         Helper.Seed();

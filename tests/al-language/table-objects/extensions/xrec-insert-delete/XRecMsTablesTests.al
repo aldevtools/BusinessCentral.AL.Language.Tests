@@ -59,6 +59,7 @@ codeunit 54200 "LT XSM Tests"
 
     var
         Log: Codeunit "XA XSM Log";
+        XsmMode: Codeunit "XA XSM Mode";
 
     local procedure Start()
     var
@@ -96,6 +97,7 @@ codeunit 54200 "LT XSM Tests"
         Loc.SetRange(Code, 'XSMP');
         Loc.DeleteAll(false);
         Log.Reset();
+        XsmMode.SetMode('');
     end;
 
     local procedure Seed(EntryNo: Integer; NewName: Text[30])
@@ -781,7 +783,7 @@ codeunit 54200 "LT XSM Tests"
         Start();
         Seed(900, 'SEED');
         Log.Reset();
-        Log.SetMode('');
+        XsmMode.SetMode('');
         R.Init();
         R."Entry No." := 1;
         R.Name := 'CALLER';
@@ -810,7 +812,7 @@ codeunit 54200 "LT XSM Tests"
         Seed(900, 'SEED');
         Seed(1, 'CALLER');
         Log.Reset();
-        Log.SetMode('');
+        XsmMode.SetMode('');
         R.Get(1);
         R.Delete(true);
         ObserveLog(Observer);
@@ -835,7 +837,7 @@ codeunit 54200 "LT XSM Tests"
         Start();
         Seed(900, 'SEED');
         Log.Reset();
-        Log.SetMode('validate');
+        XsmMode.SetMode('validate');
         R.Init();
         R."Entry No." := 1;
         R.Name := 'CALLER';
@@ -864,7 +866,7 @@ codeunit 54200 "LT XSM Tests"
         Seed(900, 'SEED');
         Seed(1, 'CALLER');
         Log.Reset();
-        Log.SetMode('validate');
+        XsmMode.SetMode('validate');
         R.Get(1);
         R.Delete(true);
         ObserveLog(Observer);
@@ -889,7 +891,7 @@ codeunit 54200 "LT XSM Tests"
         Start();
         Seed(900, 'SEED');
         Log.Reset();
-        Log.SetMode('testfield');
+        XsmMode.SetMode('testfield');
         R.Init();
         R."Entry No." := 1;
         R.Name := 'CALLER';
@@ -918,7 +920,7 @@ codeunit 54200 "LT XSM Tests"
         Seed(900, 'SEED');
         Seed(1, 'CALLER');
         Log.Reset();
-        Log.SetMode('testfield');
+        XsmMode.SetMode('testfield');
         R.Get(1);
         R.Delete(true);
         ObserveLog(Observer);
@@ -943,7 +945,7 @@ codeunit 54200 "LT XSM Tests"
         Start();
         Seed(900, 'SEED');
         Log.Reset();
-        Log.SetMode('getfilter');
+        XsmMode.SetMode('getfilter');
         R.SetRange("Entry No.", 1, 5);
         R.Init();
         R."Entry No." := 1;
@@ -974,7 +976,7 @@ codeunit 54200 "LT XSM Tests"
         Seed(900, 'SEED');
         Seed(1, 'CALLER');
         Log.Reset();
-        Log.SetMode('getfilter');
+        XsmMode.SetMode('getfilter');
         R.SetRange("Entry No.", 1, 5);
         R.Get(1);
         R.Delete(true);
@@ -1001,7 +1003,7 @@ codeunit 54200 "LT XSM Tests"
         Start();
         Seed(900, 'SEED');
         Log.Reset();
-        Log.SetMode('locktable');
+        XsmMode.SetMode('locktable');
         R.Init();
         R."Entry No." := 1;
         R.Name := 'CALLER';
@@ -1030,7 +1032,7 @@ codeunit 54200 "LT XSM Tests"
         Seed(900, 'SEED');
         Seed(1, 'CALLER');
         Log.Reset();
-        Log.SetMode('locktable');
+        XsmMode.SetMode('locktable');
         R.Get(1);
         R.Delete(true);
         ObserveLog(Observer);
@@ -1055,7 +1057,7 @@ codeunit 54200 "LT XSM Tests"
         Start();
         Seed(900, 'SEED');
         Log.Reset();
-        Log.SetMode('calcfields');
+        XsmMode.SetMode('calcfields');
         R.Init();
         R."Entry No." := 1;
         R.Name := 'CALLER';
@@ -1084,7 +1086,7 @@ codeunit 54200 "LT XSM Tests"
         Seed(900, 'SEED');
         Seed(1, 'CALLER');
         Log.Reset();
-        Log.SetMode('calcfields');
+        XsmMode.SetMode('calcfields');
         R.Get(1);
         R.Delete(true);
         ObserveLog(Observer);
@@ -1109,7 +1111,7 @@ codeunit 54200 "LT XSM Tests"
         Start();
         Seed(900, 'SEED');
         Log.Reset();
-        Log.SetMode('setrange');
+        XsmMode.SetMode('setrange');
         R.Init();
         R."Entry No." := 1;
         R.Name := 'CALLER';
@@ -1138,7 +1140,7 @@ codeunit 54200 "LT XSM Tests"
         Seed(900, 'SEED');
         Seed(1, 'CALLER');
         Log.Reset();
-        Log.SetMode('setrange');
+        XsmMode.SetMode('setrange');
         R.Get(1);
         R.Delete(true);
         ObserveLog(Observer);
@@ -1163,7 +1165,7 @@ codeunit 54200 "LT XSM Tests"
         Start();
         Seed(900, 'SEED');
         Log.Reset();
-        Log.SetMode('ownproc');
+        XsmMode.SetMode('ownproc');
         R.Init();
         R."Entry No." := 1;
         R.Name := 'CALLER';
@@ -1193,7 +1195,7 @@ codeunit 54200 "LT XSM Tests"
         Seed(900, 'SEED');
         Seed(1, 'CALLER');
         Log.Reset();
-        Log.SetMode('ownproc');
+        XsmMode.SetMode('ownproc');
         R.Get(1);
         R.Delete(true);
         ObserveLog(Observer);
@@ -1220,7 +1222,7 @@ codeunit 54200 "LT XSM Tests"
         Seed(900, 'SEED');
         Seed(1, 'CALLER');
         Log.Reset();
-        Log.SetMode('getother');
+        XsmMode.SetMode('getother');
         R.Get(1);
         R.Delete(true);
         ObserveLog(Observer);
@@ -1245,7 +1247,7 @@ codeunit 54200 "LT XSM Tests"
         Start();
         Seed(900, 'SEED');
         Log.Reset();
-        Log.SetMode('modify');
+        XsmMode.SetMode('modify');
         R.Init();
         R."Entry No." := 1;
         R.Name := 'CALLER';
@@ -1272,7 +1274,7 @@ codeunit 54200 "LT XSM Tests"
         Seed(900, 'SEED');
         Seed(1, 'CALLER');
         Log.Reset();
-        Log.SetMode('modify');
+        XsmMode.SetMode('modify');
         R.Get(1);
         R.Delete(true);
         ObserveLog(Observer);
@@ -1294,7 +1296,7 @@ codeunit 54200 "LT XSM Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Start();
-        Log.SetMode('inslo');
+        XsmMode.SetMode('inslo');
         Codeunit.Run(Codeunit::"LT XSM Poster");
         ObserveLog(Observer);
         Observer.Expect('lines', '8');
@@ -1315,10 +1317,10 @@ codeunit 54200 "LT XSM Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Start();
-        Log.SetMode('inslo');
+        XsmMode.SetMode('inslo');
         Codeunit.Run(Codeunit::"LT XSM Poster");
         Log.Reset();
-        Log.SetMode('dello');
+        XsmMode.SetMode('dello');
         Codeunit.Run(Codeunit::"LT XSM Poster");
         ObserveLog(Observer);
         Observer.Expect('lines', '7');
@@ -1338,7 +1340,7 @@ codeunit 54200 "LT XSM Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Start();
-        Log.SetMode('inssh');
+        XsmMode.SetMode('inssh');
         Codeunit.Run(Codeunit::"LT XSM Poster");
         ObserveLog(Observer);
         Observer.Expect('lines', '8');
@@ -1359,10 +1361,10 @@ codeunit 54200 "LT XSM Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Start();
-        Log.SetMode('inssh');
+        XsmMode.SetMode('inssh');
         Codeunit.Run(Codeunit::"LT XSM Poster");
         Log.Reset();
-        Log.SetMode('delsh');
+        XsmMode.SetMode('delsh');
         Codeunit.Run(Codeunit::"LT XSM Poster");
         ObserveLog(Observer);
         Observer.Expect('lines', '7');
@@ -1519,7 +1521,7 @@ codeunit 54200 "LT XSM Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Start();
-        Log.SetMode('chain1');
+        XsmMode.SetMode('chain1');
         Loc.Init();
         Loc.Code := 'XSM1';
         Loc.Validate(Loc.Name, 'CALLER');
@@ -1545,7 +1547,7 @@ codeunit 54200 "LT XSM Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Start();
-        Log.SetMode('chain2');
+        XsmMode.SetMode('chain2');
         Loc.Init();
         Loc.Code := 'XSM1';
         Loc.Validate(Loc.Name, 'CALLER');
@@ -1576,7 +1578,7 @@ codeunit 54200 "LT XSM Tests"
         Loc.Validate(Loc.Name, 'CALLER');
         Loc.Insert(true);
         Log.Reset();
-        Log.SetMode('chain1');
+        XsmMode.SetMode('chain1');
         Loc.Get('XSM1');
         Loc.Delete(true);
         ObserveLog(Observer);
@@ -1604,7 +1606,7 @@ codeunit 54200 "LT XSM Tests"
         Loc.Validate(Loc.Name, 'CALLER');
         Loc.Insert(true);
         Log.Reset();
-        Log.SetMode('chain2');
+        XsmMode.SetMode('chain2');
         Loc.Get('XSM1');
         Loc.Delete(true);
         ObserveLog(Observer);
@@ -1633,9 +1635,9 @@ codeunit 54200 "LT XSM Tests"
         R.Init();
         R."Document Type" := R."Document Type"::Order; R."Document No." := 'XSM100'; R."Line No." := 10000;
         R.Validate(R."Description", 'CALLER');
-        Log.SetMode('xsv.read');
+        XsmMode.SetMode('xsv.read');
         R.Insert(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '9');
         Observer.Expect('l1', 'S.SL.BIE r=Order/XSM100/10000|CALLER|Yes');
@@ -1663,9 +1665,9 @@ codeunit 54200 "LT XSM Tests"
         R.Init();
         R."Document Type" := R."Document Type"::Order; R."Document No." := 'XSM100'; R."Line No." := 10000;
         R.Validate(R."Description", 'CALLER');
-        Log.SetMode('xsv.validate');
+        XsmMode.SetMode('xsv.validate');
         R.Insert(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '9');
         Observer.Expect('l1', 'S.SL.BIE r=Order/XSM100/10000|SUBV|Yes');
@@ -1693,9 +1695,9 @@ codeunit 54200 "LT XSM Tests"
         R.Init();
         R."Document Type" := R."Document Type"::Order; R."Document No." := 'XSM100'; R."Line No." := 10000;
         R.Validate(R."Description", 'CALLER');
-        Log.SetMode('xsv.validate2');
+        XsmMode.SetMode('xsv.validate2');
         R.Insert(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '9');
         Observer.Expect('l1', 'S.SL.BIE r=Order/XSM100/10000|CALLER|Yes');
@@ -1723,9 +1725,9 @@ codeunit 54200 "LT XSM Tests"
         R.Init();
         R."Document Type" := R."Document Type"::Order; R."Document No." := 'XSM100'; R."Line No." := 10000;
         R.Validate(R."Description", 'CALLER');
-        Log.SetMode('xsv.assign');
+        XsmMode.SetMode('xsv.assign');
         R.Insert(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '9');
         Observer.Expect('l1', 'S.SL.BIE r=Order/XSM100/10000|SUBA|Yes');
@@ -1753,9 +1755,9 @@ codeunit 54200 "LT XSM Tests"
         R.Init();
         R."Document Type" := R."Document Type"::Order; R."Document No." := 'XSM100'; R."Line No." := 10000;
         R.Validate(R."Description", 'CALLER');
-        Log.SetMode('xsv.testfield');
+        XsmMode.SetMode('xsv.testfield');
         R.Insert(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '9');
         Observer.Expect('l1', 'S.SL.BIE r=Order/XSM100/10000|CALLER|Yes');
@@ -1783,9 +1785,9 @@ codeunit 54200 "LT XSM Tests"
         R.Init();
         R."Document Type" := R."Document Type"::Order; R."Document No." := 'XSM100'; R."Line No." := 10000;
         R.Validate(R."Description", 'CALLER');
-        Log.SetMode('xsv.captions');
+        XsmMode.SetMode('xsv.captions');
         R.Insert(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '9');
         Observer.Expect('l1', 'S.SL.BIE r=Order/XSM100/10000|CALLER|Yes');
@@ -1816,9 +1818,9 @@ codeunit 54200 "LT XSM Tests"
         Log.Reset();
         Clear(R);
         R.Get(R."Document Type"::Order, 'XSM100', 10000);
-        Log.SetMode('xsv.read');
+        XsmMode.SetMode('xsv.read');
         R.Delete(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'S.SL.BDE r=Order/XSM100/10000|CALLER|Yes');
@@ -1848,9 +1850,9 @@ codeunit 54200 "LT XSM Tests"
         Log.Reset();
         Clear(R);
         R.Get(R."Document Type"::Order, 'XSM100', 10000);
-        Log.SetMode('xsv.validate');
+        XsmMode.SetMode('xsv.validate');
         R.Delete(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'S.SL.BDE r=Order/XSM100/10000|SUBV|Yes');
@@ -1880,9 +1882,9 @@ codeunit 54200 "LT XSM Tests"
         Log.Reset();
         Clear(R);
         R.Get(R."Document Type"::Order, 'XSM100', 10000);
-        Log.SetMode('xsv.validate2');
+        XsmMode.SetMode('xsv.validate2');
         R.Delete(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'S.SL.BDE r=Order/XSM100/10000|CALLER|Yes');
@@ -1912,9 +1914,9 @@ codeunit 54200 "LT XSM Tests"
         Log.Reset();
         Clear(R);
         R.Get(R."Document Type"::Order, 'XSM100', 10000);
-        Log.SetMode('xsv.assign');
+        XsmMode.SetMode('xsv.assign');
         R.Delete(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'S.SL.BDE r=Order/XSM100/10000|SUBA|Yes');
@@ -1944,9 +1946,9 @@ codeunit 54200 "LT XSM Tests"
         Log.Reset();
         Clear(R);
         R.Get(R."Document Type"::Order, 'XSM100', 10000);
-        Log.SetMode('xsv.testfield');
+        XsmMode.SetMode('xsv.testfield');
         R.Delete(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'S.SL.BDE r=Order/XSM100/10000|CALLER|Yes');
@@ -1976,9 +1978,9 @@ codeunit 54200 "LT XSM Tests"
         Log.Reset();
         Clear(R);
         R.Get(R."Document Type"::Order, 'XSM100', 10000);
-        Log.SetMode('xsv.captions');
+        XsmMode.SetMode('xsv.captions');
         R.Delete(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'S.SL.BDE r=Order/XSM100/10000|CALLER|Yes');
@@ -2003,9 +2005,9 @@ codeunit 54200 "LT XSM Tests"
         R.Init();
         R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
         R.Validate(R."Your Reference", 'CALLER');
-        Log.SetMode('xsv.read');
+        XsmMode.SetMode('xsv.read');
         R.Insert(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '9');
         Observer.Expect('l1', 'S.SH.BIE r=Order/XSM100|CALLER|Yes');
@@ -2031,9 +2033,9 @@ codeunit 54200 "LT XSM Tests"
         R.Init();
         R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
         R.Validate(R."Your Reference", 'CALLER');
-        Log.SetMode('xsv.validate');
+        XsmMode.SetMode('xsv.validate');
         R.Insert(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '9');
         Observer.Expect('l1', 'S.SH.BIE r=Order/XSM100|SUBV|Yes');
@@ -2059,9 +2061,9 @@ codeunit 54200 "LT XSM Tests"
         R.Init();
         R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
         R.Validate(R."Your Reference", 'CALLER');
-        Log.SetMode('xsv.validate2');
+        XsmMode.SetMode('xsv.validate2');
         R.Insert(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '9');
         Observer.Expect('l1', 'S.SH.BIE r=Order/XSM100|CALLER|Yes');
@@ -2087,9 +2089,9 @@ codeunit 54200 "LT XSM Tests"
         R.Init();
         R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
         R.Validate(R."Your Reference", 'CALLER');
-        Log.SetMode('xsv.assign');
+        XsmMode.SetMode('xsv.assign');
         R.Insert(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '9');
         Observer.Expect('l1', 'S.SH.BIE r=Order/XSM100|SUBA|Yes');
@@ -2115,9 +2117,9 @@ codeunit 54200 "LT XSM Tests"
         R.Init();
         R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
         R.Validate(R."Your Reference", 'CALLER');
-        Log.SetMode('xsv.testfield');
+        XsmMode.SetMode('xsv.testfield');
         R.Insert(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '9');
         Observer.Expect('l1', 'S.SH.BIE r=Order/XSM100|CALLER|Yes');
@@ -2143,9 +2145,9 @@ codeunit 54200 "LT XSM Tests"
         R.Init();
         R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
         R.Validate(R."Your Reference", 'CALLER');
-        Log.SetMode('xsv.captions');
+        XsmMode.SetMode('xsv.captions');
         R.Insert(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '9');
         Observer.Expect('l1', 'S.SH.BIE r=Order/XSM100|CALLER|Yes');
@@ -2174,9 +2176,9 @@ codeunit 54200 "LT XSM Tests"
         Log.Reset();
         Clear(R);
         R.Get(R."Document Type"::Order, 'XSM100');
-        Log.SetMode('xsv.read');
+        XsmMode.SetMode('xsv.read');
         R.Delete(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'S.SH.BDE r=Order/XSM100|CALLER|No');
@@ -2204,9 +2206,9 @@ codeunit 54200 "LT XSM Tests"
         Log.Reset();
         Clear(R);
         R.Get(R."Document Type"::Order, 'XSM100');
-        Log.SetMode('xsv.validate');
+        XsmMode.SetMode('xsv.validate');
         R.Delete(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'S.SH.BDE r=Order/XSM100|SUBV|No');
@@ -2234,9 +2236,9 @@ codeunit 54200 "LT XSM Tests"
         Log.Reset();
         Clear(R);
         R.Get(R."Document Type"::Order, 'XSM100');
-        Log.SetMode('xsv.validate2');
+        XsmMode.SetMode('xsv.validate2');
         R.Delete(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'S.SH.BDE r=Order/XSM100|CALLER|No');
@@ -2264,9 +2266,9 @@ codeunit 54200 "LT XSM Tests"
         Log.Reset();
         Clear(R);
         R.Get(R."Document Type"::Order, 'XSM100');
-        Log.SetMode('xsv.assign');
+        XsmMode.SetMode('xsv.assign');
         R.Delete(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'S.SH.BDE r=Order/XSM100|SUBA|No');
@@ -2294,9 +2296,9 @@ codeunit 54200 "LT XSM Tests"
         Log.Reset();
         Clear(R);
         R.Get(R."Document Type"::Order, 'XSM100');
-        Log.SetMode('xsv.testfield');
+        XsmMode.SetMode('xsv.testfield');
         R.Delete(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'S.SH.BDE r=Order/XSM100|CALLER|No');
@@ -2324,9 +2326,9 @@ codeunit 54200 "LT XSM Tests"
         Log.Reset();
         Clear(R);
         R.Get(R."Document Type"::Order, 'XSM100');
-        Log.SetMode('xsv.captions');
+        XsmMode.SetMode('xsv.captions');
         R.Delete(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'S.SH.BDE r=Order/XSM100|CALLER|No');
@@ -2351,9 +2353,9 @@ codeunit 54200 "LT XSM Tests"
         R.Init();
         R."No." := 'XSM100';
         R.Validate(R."Description", 'CALLER');
-        Log.SetMode('xsv.read');
+        XsmMode.SetMode('xsv.read');
         R.Insert(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '9');
         Observer.Expect('l1', 'S.IT.BIE r=XSM100|CALLER|Yes');
@@ -2379,9 +2381,9 @@ codeunit 54200 "LT XSM Tests"
         R.Init();
         R."No." := 'XSM100';
         R.Validate(R."Description", 'CALLER');
-        Log.SetMode('xsv.validate');
+        XsmMode.SetMode('xsv.validate');
         R.Insert(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '9');
         Observer.Expect('l1', 'S.IT.BIE r=XSM100|SUBV|Yes');
@@ -2407,9 +2409,9 @@ codeunit 54200 "LT XSM Tests"
         R.Init();
         R."No." := 'XSM100';
         R.Validate(R."Description", 'CALLER');
-        Log.SetMode('xsv.validate2');
+        XsmMode.SetMode('xsv.validate2');
         R.Insert(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '9');
         Observer.Expect('l1', 'S.IT.BIE r=XSM100|CALLER|Yes');
@@ -2435,9 +2437,9 @@ codeunit 54200 "LT XSM Tests"
         R.Init();
         R."No." := 'XSM100';
         R.Validate(R."Description", 'CALLER');
-        Log.SetMode('xsv.assign');
+        XsmMode.SetMode('xsv.assign');
         R.Insert(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '9');
         Observer.Expect('l1', 'S.IT.BIE r=XSM100|SUBA|Yes');
@@ -2463,9 +2465,9 @@ codeunit 54200 "LT XSM Tests"
         R.Init();
         R."No." := 'XSM100';
         R.Validate(R."Description", 'CALLER');
-        Log.SetMode('xsv.testfield');
+        XsmMode.SetMode('xsv.testfield');
         R.Insert(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '9');
         Observer.Expect('l1', 'S.IT.BIE r=XSM100|CALLER|Yes');
@@ -2491,9 +2493,9 @@ codeunit 54200 "LT XSM Tests"
         R.Init();
         R."No." := 'XSM100';
         R.Validate(R."Description", 'CALLER');
-        Log.SetMode('xsv.captions');
+        XsmMode.SetMode('xsv.captions');
         R.Insert(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '9');
         Observer.Expect('l1', 'S.IT.BIE r=XSM100|CALLER|Yes');
@@ -2522,9 +2524,9 @@ codeunit 54200 "LT XSM Tests"
         Log.Reset();
         Clear(R);
         R.Get('XSM100');
-        Log.SetMode('xsv.read');
+        XsmMode.SetMode('xsv.read');
         R.Delete(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'S.IT.BDE r=XSM100|CALLER|No');
@@ -2552,9 +2554,9 @@ codeunit 54200 "LT XSM Tests"
         Log.Reset();
         Clear(R);
         R.Get('XSM100');
-        Log.SetMode('xsv.validate');
+        XsmMode.SetMode('xsv.validate');
         R.Delete(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'S.IT.BDE r=XSM100|SUBV|No');
@@ -2582,9 +2584,9 @@ codeunit 54200 "LT XSM Tests"
         Log.Reset();
         Clear(R);
         R.Get('XSM100');
-        Log.SetMode('xsv.validate2');
+        XsmMode.SetMode('xsv.validate2');
         R.Delete(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'S.IT.BDE r=XSM100|CALLER|No');
@@ -2612,9 +2614,9 @@ codeunit 54200 "LT XSM Tests"
         Log.Reset();
         Clear(R);
         R.Get('XSM100');
-        Log.SetMode('xsv.assign');
+        XsmMode.SetMode('xsv.assign');
         R.Delete(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'S.IT.BDE r=XSM100|SUBA|No');
@@ -2642,9 +2644,9 @@ codeunit 54200 "LT XSM Tests"
         Log.Reset();
         Clear(R);
         R.Get('XSM100');
-        Log.SetMode('xsv.testfield');
+        XsmMode.SetMode('xsv.testfield');
         R.Delete(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'S.IT.BDE r=XSM100|CALLER|No');
@@ -2672,9 +2674,9 @@ codeunit 54200 "LT XSM Tests"
         Log.Reset();
         Clear(R);
         R.Get('XSM100');
-        Log.SetMode('xsv.captions');
+        XsmMode.SetMode('xsv.captions');
         R.Delete(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'S.IT.BDE r=XSM100|CALLER|No');
@@ -2699,9 +2701,9 @@ codeunit 54200 "LT XSM Tests"
         R.Init();
         R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
         R.Validate(R."Your Reference", 'CALLER');
-        Log.SetMode('xsv.read');
+        XsmMode.SetMode('xsv.read');
         R.Insert(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '9');
         Observer.Expect('l1', 'S.PH.BIE r=Order/XSM100|CALLER|Yes');
@@ -2727,9 +2729,9 @@ codeunit 54200 "LT XSM Tests"
         R.Init();
         R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
         R.Validate(R."Your Reference", 'CALLER');
-        Log.SetMode('xsv.validate');
+        XsmMode.SetMode('xsv.validate');
         R.Insert(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '9');
         Observer.Expect('l1', 'S.PH.BIE r=Order/XSM100|SUBV|Yes');
@@ -2755,9 +2757,9 @@ codeunit 54200 "LT XSM Tests"
         R.Init();
         R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
         R.Validate(R."Your Reference", 'CALLER');
-        Log.SetMode('xsv.validate2');
+        XsmMode.SetMode('xsv.validate2');
         R.Insert(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '9');
         Observer.Expect('l1', 'S.PH.BIE r=Order/XSM100|CALLER|Yes');
@@ -2783,9 +2785,9 @@ codeunit 54200 "LT XSM Tests"
         R.Init();
         R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
         R.Validate(R."Your Reference", 'CALLER');
-        Log.SetMode('xsv.assign');
+        XsmMode.SetMode('xsv.assign');
         R.Insert(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '9');
         Observer.Expect('l1', 'S.PH.BIE r=Order/XSM100|SUBA|Yes');
@@ -2811,9 +2813,9 @@ codeunit 54200 "LT XSM Tests"
         R.Init();
         R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
         R.Validate(R."Your Reference", 'CALLER');
-        Log.SetMode('xsv.testfield');
+        XsmMode.SetMode('xsv.testfield');
         R.Insert(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '9');
         Observer.Expect('l1', 'S.PH.BIE r=Order/XSM100|CALLER|Yes');
@@ -2839,9 +2841,9 @@ codeunit 54200 "LT XSM Tests"
         R.Init();
         R."Document Type" := R."Document Type"::Order; R."No." := 'XSM100';
         R.Validate(R."Your Reference", 'CALLER');
-        Log.SetMode('xsv.captions');
+        XsmMode.SetMode('xsv.captions');
         R.Insert(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '9');
         Observer.Expect('l1', 'S.PH.BIE r=Order/XSM100|CALLER|Yes');
@@ -2870,9 +2872,9 @@ codeunit 54200 "LT XSM Tests"
         Log.Reset();
         Clear(R);
         R.Get(R."Document Type"::Order, 'XSM100');
-        Log.SetMode('xsv.read');
+        XsmMode.SetMode('xsv.read');
         R.Delete(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'S.PH.BDE r=Order/XSM100|CALLER|No');
@@ -2900,9 +2902,9 @@ codeunit 54200 "LT XSM Tests"
         Log.Reset();
         Clear(R);
         R.Get(R."Document Type"::Order, 'XSM100');
-        Log.SetMode('xsv.validate');
+        XsmMode.SetMode('xsv.validate');
         R.Delete(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'S.PH.BDE r=Order/XSM100|SUBV|No');
@@ -2930,9 +2932,9 @@ codeunit 54200 "LT XSM Tests"
         Log.Reset();
         Clear(R);
         R.Get(R."Document Type"::Order, 'XSM100');
-        Log.SetMode('xsv.validate2');
+        XsmMode.SetMode('xsv.validate2');
         R.Delete(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'S.PH.BDE r=Order/XSM100|CALLER|No');
@@ -2960,9 +2962,9 @@ codeunit 54200 "LT XSM Tests"
         Log.Reset();
         Clear(R);
         R.Get(R."Document Type"::Order, 'XSM100');
-        Log.SetMode('xsv.assign');
+        XsmMode.SetMode('xsv.assign');
         R.Delete(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'S.PH.BDE r=Order/XSM100|SUBA|No');
@@ -2990,9 +2992,9 @@ codeunit 54200 "LT XSM Tests"
         Log.Reset();
         Clear(R);
         R.Get(R."Document Type"::Order, 'XSM100');
-        Log.SetMode('xsv.testfield');
+        XsmMode.SetMode('xsv.testfield');
         R.Delete(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'S.PH.BDE r=Order/XSM100|CALLER|No');
@@ -3020,9 +3022,9 @@ codeunit 54200 "LT XSM Tests"
         Log.Reset();
         Clear(R);
         R.Get(R."Document Type"::Order, 'XSM100');
-        Log.SetMode('xsv.captions');
+        XsmMode.SetMode('xsv.captions');
         R.Delete(true);
-        Log.SetMode('');
+        XsmMode.SetMode('');
         ObserveLog(Observer);
         Observer.Expect('lines', '8');
         Observer.Expect('l1', 'S.PH.BDE r=Order/XSM100|CALLER|No');

@@ -12,7 +12,7 @@ report 71600 "LT P91 RunRep"
 
     dataset
     {
-        dataitem(Row; "LT P91 Row")
+        dataitem(Row; "LT PnF SFE Row")
         {
             RequestFilterFields = Id;
 
@@ -78,7 +78,7 @@ codeunit 71612 "LT P91 Run Tests"
     [Test]
     procedure Run_WithRecordFilter()
     var
-        Row: Record "LT P91 Row";
+        Row: Record "LT PnF SFE Row";
     begin
         L.Reset();
         Helper.Seed();
@@ -150,7 +150,7 @@ codeunit 71612 "LT P91 Run Tests"
     [Test]
     procedure Execute_WithRecord()
     var
-        Row: Record "LT P91 Row";
+        Row: Record "LT PnF SFE Row";
     begin
         L.Reset();
         Helper.Seed();
