@@ -293,7 +293,7 @@ codeunit 64605 "REC AssignLoad Tests"
     [Test]
     procedure A5_LoadFieldsNameAmount_OtherCo_RaisesInconsistentRead()
     // CLAIM: (A5) Name assigned, then LoadFields(Name, Amount) after ChangeCompany to a row with another SystemId: raises InconsistentRead
-    //   (the error text is empty); a read of Amount raises with a text.
+    //   naming both; a read of Amount raises it naming Amount.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -307,7 +307,7 @@ codeunit 64605 "REC AssignLoad Tests"
         Observer.Expect('row 9', 'gone | gone');
         Observer.Expect('result', 'No');
         Observer.Expect('code', 'InconsistentRead');
-        Observer.Expect('text', '');
+        Observer.Expect('text', 'The field ''$systemId'' on table ''REC AssignLoad Row'' has changed in the database between initial and JIT load. The fields causing the JIT load are: ''Name, Amount''.\\The error may be transient if multiple users are editing the same record or permanent if the same user edits the record while keeping an old record.\\Identification values: ''Id=''1''''\    ');
         Finish(Observer);
     end;
 
