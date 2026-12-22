@@ -71,6 +71,19 @@ table 78720 "BVV Row"
         Copy.SetRange(Status, Copy.Status);
         exit(Result + ' same n=' + Format(Copy.Count()));
     end;
+
+    procedure CompanyOfCopyRecord(Copy: Record "BVV Row"): Text
+    begin
+        exit('rec=' + Copy.CurrentCompany());
+    end;
+
+    procedure CompanyOfCopyRef(Copy: Record "BVV Row"): Text
+    var
+        RecRef: RecordRef;
+    begin
+        RecRef.GetTable(Copy);
+        exit('ref=' + RecRef.CurrentCompany());
+    end;
 }
 
 table 78721 "BVV Line"
@@ -1001,6 +1014,471 @@ codeunit 78728 "BVV By Value View Tests"
         Observer.Expect('caller after', 'f={Status: Posted} n=1 grp=0');
         Observer.Verify();
     end;
+
+    // Added (al-runner issue 10586): CurrentCompany() of a record handed by value, read as Record.CurrentCompany() and as
+    // RecordRef.CurrentCompany() after RecordRef.GetTable (both in one test), for the views the caller's record can hold (ReadIsolation of
+    // every level, a descending order, a key, SetLoadFields, SetAutoCalcFields, marks, filter groups 2 and -1, a temporary caller, the
+    // shape of an inventory adjustment loop) and for the routes the copy takes (a RecordRef parameter, a Variant, an event subscriber
+    // with a by-value and with a var publisher parameter, a table procedure, the database modify trigger).
+    // Facts (BC 28.5.54976.59776; 27.5 and 29.0 by the corpus CI): in every cell the call answers the company of the session, written <Company>;
+    // the caller is in that company as well, because the corpus CI has only one.
+    // Not pinned here: a caller that did ChangeCompany to another company, filter group 1, a record that is not handed by value.
+    local procedure CompanyOfRecord(R: Record "BVV Row"): Text
+    begin
+        exit('rec=' + R.CurrentCompany());
+    end;
+
+    local procedure CompanyOfRef(R: Record "BVV Row"): Text
+    var
+        RecRef: RecordRef;
+    begin
+        RecRef.GetTable(R);
+        exit('ref=' + RecRef.CurrentCompany());
+    end;
+
+    local procedure CompanyOfRefParameter(RecRef: RecordRef): Text
+    begin
+        exit('refparam=' + RecRef.CurrentCompany());
+    end;
+
+    local procedure CompanyOfVariant(V: Variant): Text
+    var
+        RecRef: RecordRef;
+    begin
+        RecRef.GetTable(V);
+        exit('variant=' + RecRef.CurrentCompany());
+    end;
+
+    local procedure ModifyByValue(R: Record "BVV Row")
+    begin
+        R.Amount := R.Amount + 1;
+        R.Modify(true);
+    end;
+
+    [Test]
+    procedure ByValue_CurrentCompany_Get_AnswersSessionCompany()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "BVV Row";
+    begin
+        Seed();
+        Row.Get(1);
+        Observer.Observe('callee record', CompanyOfRecord(Row));
+        Observer.Observe('callee recordref', CompanyOfRef(Row));
+        Observer.Expect('callee record', 'rec=<Company>');
+        Observer.Expect('callee recordref', 'ref=<Company>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_CurrentCompany_RangeFindFirst_AnswersSessionCompany()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "BVV Row";
+    begin
+        Seed();
+        Row.SetRange(Status, Row.Status::Open);
+        Row.FindFirst();
+        Observer.Observe('callee record', CompanyOfRecord(Row));
+        Observer.Observe('callee recordref', CompanyOfRef(Row));
+        Observer.Expect('callee record', 'rec=<Company>');
+        Observer.Expect('callee recordref', 'ref=<Company>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_CurrentCompany_KeyRangeFindSet_AnswersSessionCompany()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "BVV Row";
+    begin
+        Seed();
+        Row.SetCurrentKey(Name);
+        Row.SetRange(Status, Row.Status::Open);
+        Row.FindSet();
+        Observer.Observe('callee record', CompanyOfRecord(Row));
+        Observer.Observe('callee recordref', CompanyOfRef(Row));
+        Observer.Expect('callee record', 'rec=<Company>');
+        Observer.Expect('callee recordref', 'ref=<Company>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_CurrentCompany_LoadFieldsFindSet_AnswersSessionCompany()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "BVV Row";
+    begin
+        Seed();
+        Row.SetRange(Status, Row.Status::Open);
+        Row.SetLoadFields(Name, Amount);
+        Row.FindSet();
+        Observer.Observe('callee record', CompanyOfRecord(Row));
+        Observer.Observe('callee recordref', CompanyOfRef(Row));
+        Observer.Expect('callee record', 'rec=<Company>');
+        Observer.Expect('callee recordref', 'ref=<Company>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_CurrentCompany_ReadUncommittedFindSet_AnswersSessionCompany()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "BVV Row";
+    begin
+        Seed();
+        Row.ReadIsolation(IsolationLevel::ReadUncommitted);
+        Row.SetRange(Status, Row.Status::Open);
+        Row.FindSet();
+        Observer.Observe('callee record', CompanyOfRecord(Row));
+        Observer.Observe('callee recordref', CompanyOfRef(Row));
+        Observer.Expect('callee record', 'rec=<Company>');
+        Observer.Expect('callee recordref', 'ref=<Company>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_CurrentCompany_ReadCommittedFindSet_AnswersSessionCompany()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "BVV Row";
+    begin
+        Seed();
+        Row.ReadIsolation(IsolationLevel::ReadCommitted);
+        Row.SetRange(Status, Row.Status::Open);
+        Row.FindSet();
+        Observer.Observe('callee record', CompanyOfRecord(Row));
+        Observer.Observe('callee recordref', CompanyOfRef(Row));
+        Observer.Expect('callee record', 'rec=<Company>');
+        Observer.Expect('callee recordref', 'ref=<Company>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_CurrentCompany_RepeatableReadFindSet_AnswersSessionCompany()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "BVV Row";
+    begin
+        Seed();
+        Row.ReadIsolation(IsolationLevel::RepeatableRead);
+        Row.SetRange(Status, Row.Status::Open);
+        Row.FindSet();
+        Observer.Observe('callee record', CompanyOfRecord(Row));
+        Observer.Observe('callee recordref', CompanyOfRef(Row));
+        Observer.Expect('callee record', 'rec=<Company>');
+        Observer.Expect('callee recordref', 'ref=<Company>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_CurrentCompany_UpdLockFindSet_AnswersSessionCompany()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "BVV Row";
+    begin
+        Seed();
+        Row.ReadIsolation(IsolationLevel::UpdLock);
+        Row.SetRange(Status, Row.Status::Open);
+        Row.FindSet();
+        Observer.Observe('callee record', CompanyOfRecord(Row));
+        Observer.Observe('callee recordref', CompanyOfRef(Row));
+        Observer.Expect('callee record', 'rec=<Company>');
+        Observer.Expect('callee recordref', 'ref=<Company>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_CurrentCompany_ReadUncommittedGet_AnswersSessionCompany()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "BVV Row";
+    begin
+        Seed();
+        Row.ReadIsolation(IsolationLevel::ReadUncommitted);
+        Row.Get(1);
+        Observer.Observe('callee record', CompanyOfRecord(Row));
+        Observer.Observe('callee recordref', CompanyOfRef(Row));
+        Observer.Expect('callee record', 'rec=<Company>');
+        Observer.Expect('callee recordref', 'ref=<Company>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_CurrentCompany_DescendingFindFirst_AnswersSessionCompany()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "BVV Row";
+    begin
+        Seed();
+        Row.SetAscending(Id, false);
+        Row.FindFirst();
+        Observer.Observe('callee record', CompanyOfRecord(Row));
+        Observer.Observe('callee recordref', CompanyOfRef(Row));
+        Observer.Expect('callee record', 'rec=<Company>');
+        Observer.Expect('callee recordref', 'ref=<Company>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_CurrentCompany_AutoCalcFieldsFindFirst_AnswersSessionCompany()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "BVV Row";
+    begin
+        Seed();
+        Row.SetAutoCalcFields(Total);
+        Row.FindFirst();
+        Observer.Observe('callee record', CompanyOfRecord(Row));
+        Observer.Observe('callee recordref', CompanyOfRef(Row));
+        Observer.Expect('callee record', 'rec=<Company>');
+        Observer.Expect('callee recordref', 'ref=<Company>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_CurrentCompany_MarkedOnlyFindFirst_AnswersSessionCompany()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "BVV Row";
+    begin
+        Seed();
+        Row.FindFirst();
+        Row.Mark(true);
+        Row.MarkedOnly(true);
+        Row.FindFirst();
+        Observer.Observe('callee record', CompanyOfRecord(Row));
+        Observer.Observe('callee recordref', CompanyOfRef(Row));
+        Observer.Expect('callee record', 'rec=<Company>');
+        Observer.Expect('callee recordref', 'ref=<Company>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_CurrentCompany_FilterGroup2FindFirst_AnswersSessionCompany()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "BVV Row";
+    begin
+        Seed();
+        SetGroupFilter(Row, 2);
+        Row.FindFirst();
+        Observer.Observe('callee record', CompanyOfRecord(Row));
+        Observer.Observe('callee recordref', CompanyOfRef(Row));
+        Observer.Expect('callee record', 'rec=<Company>');
+        Observer.Expect('callee recordref', 'ref=<Company>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_CurrentCompany_FilterGroupMinus1FindFirst_AnswersSessionCompany()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "BVV Row";
+    begin
+        Seed();
+        SetGroupFilter(Row, -1);
+        Row.FindFirst();
+        Observer.Observe('callee record', CompanyOfRecord(Row));
+        Observer.Observe('callee recordref', CompanyOfRef(Row));
+        Observer.Expect('callee record', 'rec=<Company>');
+        Observer.Expect('callee recordref', 'ref=<Company>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_CurrentCompany_AdjustLoopShape_AnswersSessionCompany()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "BVV Row";
+    begin
+        Seed();
+        // The caller of an inventory adjustment loop: ReadUncommitted, a key, two filters, SetLoadFields, FindSet.
+        Row.ReadIsolation(IsolationLevel::ReadUncommitted);
+        Row.SetCurrentKey(Name);
+        Row.SetRange(Status, Row.Status::Open);
+        Row.SetRange(Amount, 10, 30);
+        Row.SetLoadFields(Name, Amount);
+        Row.FindSet();
+        Observer.Observe('callee record', CompanyOfRecord(Row));
+        Observer.Observe('callee recordref', CompanyOfRef(Row));
+        Observer.Expect('callee record', 'rec=<Company>');
+        Observer.Expect('callee recordref', 'ref=<Company>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_CurrentCompany_TemporaryReadUncommitted_AnswersSessionCompany()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "BVV Row" temporary;
+    begin
+        Seed();
+        Row.Id := 9;
+        Row.Insert();
+        Row.ReadIsolation(IsolationLevel::ReadUncommitted);
+        Row.FindFirst();
+        Observer.Observe('callee record', CompanyOfRecord(Row));
+        Observer.Observe('callee recordref', CompanyOfRef(Row));
+        Observer.Expect('callee record', 'rec=<Company>');
+        Observer.Expect('callee recordref', 'ref=<Company>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_CurrentCompany_RecordRefParameter_AnswersSessionCompany()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "BVV Row";
+        ReadUncommittedRow: Record "BVV Row";
+    begin
+        Seed();
+        Row.Get(1);
+        ReadUncommittedRow.ReadIsolation(IsolationLevel::ReadUncommitted);
+        ReadUncommittedRow.SetRange(Status, ReadUncommittedRow.Status::Open);
+        ReadUncommittedRow.FindSet();
+        Observer.Observe('callee get', CompanyOfRefParameter(Row));
+        Observer.Observe('callee read uncommitted find set', CompanyOfRefParameter(ReadUncommittedRow));
+        Observer.Expect('callee get', 'refparam=<Company>');
+        Observer.Expect('callee read uncommitted find set', 'refparam=<Company>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_CurrentCompany_Variant_AnswersSessionCompany()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "BVV Row";
+        ReadUncommittedRow: Record "BVV Row";
+    begin
+        Seed();
+        Row.Get(1);
+        ReadUncommittedRow.ReadIsolation(IsolationLevel::ReadUncommitted);
+        ReadUncommittedRow.SetRange(Status, ReadUncommittedRow.Status::Open);
+        ReadUncommittedRow.FindSet();
+        Observer.Observe('callee get', CompanyOfVariant(Row));
+        Observer.Observe('callee read uncommitted find set', CompanyOfVariant(ReadUncommittedRow));
+        Observer.Expect('callee get', 'variant=<Company>');
+        Observer.Expect('callee read uncommitted find set', 'variant=<Company>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_CurrentCompany_EventSubscriberGet_AnswersSessionCompany()
+    var
+        Observer: Codeunit "Probe Observer";
+        Probe: Codeunit "BVV Company Probe";
+        Row: Record "BVV Row";
+    begin
+        Seed();
+        Probe.Reset();
+        Row.Get(1);
+        Probe.Raise(Row);
+        Observer.Observe('subscriber record', Probe.Take('Record'));
+        Observer.Observe('subscriber recordref', Probe.Take('RecordRef'));
+        Observer.Expect('subscriber record', 'rec=<Company>');
+        Observer.Expect('subscriber recordref', 'ref=<Company>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_CurrentCompany_EventSubscriberReadUncommittedFindSet_AnswersSessionCompany()
+    var
+        Observer: Codeunit "Probe Observer";
+        Probe: Codeunit "BVV Company Probe";
+        Row: Record "BVV Row";
+    begin
+        Seed();
+        Probe.Reset();
+        Row.ReadIsolation(IsolationLevel::ReadUncommitted);
+        Row.SetRange(Status, Row.Status::Open);
+        Row.FindSet();
+        Probe.Raise(Row);
+        Observer.Observe('subscriber record', Probe.Take('Record'));
+        Observer.Observe('subscriber recordref', Probe.Take('RecordRef'));
+        Observer.Expect('subscriber record', 'rec=<Company>');
+        Observer.Expect('subscriber recordref', 'ref=<Company>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_CurrentCompany_EventSubscriberVarPublisherReadUncommittedFindSet_AnswersSessionCompany()
+    var
+        Observer: Codeunit "Probe Observer";
+        Probe: Codeunit "BVV Company Probe";
+        Row: Record "BVV Row";
+    begin
+        Seed();
+        Probe.Reset();
+        Row.ReadIsolation(IsolationLevel::ReadUncommitted);
+        Row.SetRange(Status, Row.Status::Open);
+        Row.FindSet();
+        Probe.RaiseVar(Row);
+        Observer.Observe('subscriber record', Probe.Take('Record'));
+        Observer.Observe('subscriber recordref', Probe.Take('RecordRef'));
+        Observer.Expect('subscriber record', 'rec=<Company>');
+        Observer.Expect('subscriber recordref', 'ref=<Company>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_CurrentCompany_TableProcedureGet_AnswersSessionCompany()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "BVV Row";
+    begin
+        Seed();
+        Row.Get(1);
+        Observer.Observe('table procedure record', Row.CompanyOfCopyRecord(Row));
+        Observer.Observe('table procedure recordref', Row.CompanyOfCopyRef(Row));
+        Observer.Expect('table procedure record', 'rec=<Company>');
+        Observer.Expect('table procedure recordref', 'ref=<Company>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_CurrentCompany_TableProcedureReadUncommittedFindSet_AnswersSessionCompany()
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "BVV Row";
+    begin
+        Seed();
+        Row.ReadIsolation(IsolationLevel::ReadUncommitted);
+        Row.SetRange(Status, Row.Status::Open);
+        Row.FindSet();
+        Observer.Observe('table procedure record', Row.CompanyOfCopyRecord(Row));
+        Observer.Observe('table procedure recordref', Row.CompanyOfCopyRef(Row));
+        Observer.Expect('table procedure record', 'rec=<Company>');
+        Observer.Expect('table procedure recordref', 'ref=<Company>');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ByValue_CurrentCompany_DatabaseModifyTrigger_AnswersSessionCompany()
+    var
+        Observer: Codeunit "Probe Observer";
+        Probe: Codeunit "BVV Company Probe";
+        Row: Record "BVV Row";
+        ReadUncommittedRow: Record "BVV Row";
+    begin
+        Seed();
+        Probe.Reset();
+        Probe.Arm();
+        Row.Get(1);
+        Row.Amount := 31;
+        Row.Modify(true);
+        Observer.Observe('trigger get', Probe.Take('RecordRef'));
+        Probe.Reset();
+        Probe.Arm();
+        ReadUncommittedRow.ReadIsolation(IsolationLevel::ReadUncommitted);
+        ReadUncommittedRow.SetRange(Status, ReadUncommittedRow.Status::Open);
+        ReadUncommittedRow.FindSet();
+        ModifyByValue(ReadUncommittedRow);
+        Observer.Observe('trigger by value procedure read uncommitted find set', Probe.Take('RecordRef'));
+        Observer.Expect('trigger get', 'ref=<Company>');
+        Observer.Expect('trigger by value procedure read uncommitted find set', 'ref=<Company>');
+        Observer.Verify();
+    end;
 }
 
 report 78729 "BVV Proc Report"
@@ -1807,5 +2285,75 @@ report 78734 "BVV Request Report"
         else
             First := 'none';
         exit('f={' + R.GetFilters() + '} n=' + Format(R.Count()) + ' key=' + R.CurrentKey() + ' grp=' + Format(R.FilterGroup()) + ' first=' + First);
+    end;
+}
+
+// local object: the copy's route through an integration event (by-value and var publisher parameter) and the database modify trigger is
+//   under test (standing rule 2); SingleInstance so that the subscribers hand their reading to the test; the trigger subscriber reads only after Arm().
+codeunit 69622 "BVV Company Probe"
+{
+    SingleInstance = true;
+
+    var
+        Armed: Boolean;
+        RecReading: Text;
+        RefReading: Text;
+
+    procedure Reset()
+    begin
+        Armed := false;
+        RecReading := '';
+        RefReading := '';
+    end;
+
+    procedure Arm()
+    begin
+        Armed := true;
+    end;
+
+    procedure Take(Kind: Text): Text
+    begin
+        if Kind = 'Record' then
+            exit(RecReading);
+        exit(RefReading);
+    end;
+
+    procedure Raise(R: Record "BVV Row")
+    begin
+        OnCompany(R);
+    end;
+
+    procedure RaiseVar(var R: Record "BVV Row")
+    begin
+        OnCompany(R);
+    end;
+
+    [IntegrationEvent(false, false)]
+    local procedure OnCompany(R: Record "BVV Row")
+    begin
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVV Company Probe", 'OnCompany', '', false, false)]
+    local procedure HandleCompany(R: Record "BVV Row")
+    var
+        RecRef: RecordRef;
+    begin
+        RecRef.GetTable(R);
+        RecReading := 'rec=' + R.CurrentCompany();
+        RefReading := 'ref=' + RecRef.CurrentCompany();
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::GlobalTriggerManagement, 'OnAfterGetDatabaseTableTriggerSetup', '', false, false)]
+    local procedure SetupTriggers(TableId: Integer; var OnDatabaseInsert: Boolean; var OnDatabaseModify: Boolean; var OnDatabaseDelete: Boolean; var OnDatabaseRename: Boolean)
+    begin
+        if TableId = Database::"BVV Row" then
+            OnDatabaseModify := true;
+    end;
+
+    [EventSubscriber(ObjectType::Codeunit, Codeunit::GlobalTriggerManagement, 'OnBeforeOnDatabaseModify', '', false, false)]
+    local procedure ReadOnModify(RecRef: RecordRef)
+    begin
+        if Armed and (RecRef.Number() = Database::"BVV Row") then
+            RefReading := 'ref=' + RecRef.CurrentCompany();
     end;
 }
