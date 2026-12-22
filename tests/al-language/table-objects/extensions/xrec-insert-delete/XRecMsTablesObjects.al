@@ -185,6 +185,19 @@ tableextension 54213 "LT XSM Location Ext" extends "Location"
                 Chain.FromValidate(Rec);
             end;
         }
+        field(54201; "LT XSM Chain X"; Integer)
+        {
+            DataClassification = SystemMetadata;
+
+            trigger OnValidate()
+            var
+                Log: Codeunit "XA XSM Log";
+                Chain: Codeunit "LT XSM Chain";
+            begin
+                Log.Add('chain3 V r=' + Show() + ' x=' + ShowX() + ' xi=' + xRec.Code + '|' + xRec.Name + '|' + Format(xRec."LT XSM Chain X") + ' ri=' + Format(Rec."LT XSM Chain X"));
+                Chain.FromValidate(Rec);
+            end;
+        }
     }
 
     trigger OnBeforeInsert()
@@ -229,6 +242,8 @@ tableextension 54213 "LT XSM Location Ext" extends "Location"
                 Chain.FromTrigger(Rec);
             'chain2':
                 Validate("LT XSM Chain", 1);
+            'chain3':
+                Validate("LT XSM Chain X", 1);
         end;
     end;
 
