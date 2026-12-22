@@ -125,6 +125,28 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
+    procedure Var_TextThousand()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextThousand.Value());
+        ReadV('TextThousand', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TextNegative()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextNegative.Value());
+        ReadV('TextNegative', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Var_CodeEmpty()
     begin
         Initialize();
@@ -230,6 +252,39 @@ codeunit 84389 "LT ASC Var Tests"
         V.OpenView();
         Observer.Observe('value', V.Dec25.Value());
         ReadV('Dec25', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_Int1000()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.Int1000.Value());
+        ReadV('Int1000', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_IntNegative()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.IntNegative.Value());
+        ReadV('IntNegative', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_DecThousand()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.DecThousand.Value());
+        ReadV('DecThousand', '');
         V.Close();
         Observer.Finish();
     end;
@@ -439,40 +494,6 @@ codeunit 84389 "LT ASC Var Tests"
         Row.DeleteAll();
     end;
 
-    local procedure InsertRow()
-    var
-        Row: Record "LT ASC Row";
-    begin
-        Row.Init();
-        Row."No." := 'R1';
-        Row.TextBlank := ' ';
-        Row.TextWord := 'abc';
-        Row.TextNum := '12';
-        Row.TextDec := '12.5';
-        Row.TextYes := 'Yes';
-        Row.TextTrue := 'true';
-        Row.TextDate := '2024-02-01';
-        Row.TextTime := '10:20:30';
-        Row.TextLocalDate := Format(DMY2Date(1, 2, 2024));
-        Row.CodeWord := 'ABC';
-        Row.CodeNum := '12';
-        Row.Int1 := 1;
-        Row.Int5 := 5;
-        Row.BigInt5 := 5;
-        Row.Dec2 := 2;
-        Row.Dec25 := 2.5;
-        Row.BoolTrue := true;
-        Row.DateSet := DMY2Date(1, 2, 2024);
-        Row.TimeSet := 102030T;
-        Row.DtSet := CreateDateTime(DMY2Date(1, 2, 2024), 102030T);
-        Row.DurSet := 3000;
-        Row.Opt1 := 1;
-        Row.Enum5 := "LT ASC Kind"::Five;
-        Row.GuidSet := '{11111111-2222-3333-4444-555555555555}';
-        Evaluate(Row.FormulaSet, '<1D>');
-        Row.Insert();
-    end;
-
     [TryFunction]
     local procedure TryAsIntegerV(Which: Text; var Answer: Text)
     begin
@@ -497,6 +518,10 @@ codeunit 84389 "LT ASC Var Tests"
                 Answer := Format(V.TextTime.AsInteger(), 0, 9);
             'TextLocalDate':
                 Answer := Format(V.TextLocalDate.AsInteger(), 0, 9);
+            'TextThousand':
+                Answer := Format(V.TextThousand.AsInteger(), 0, 9);
+            'TextNegative':
+                Answer := Format(V.TextNegative.AsInteger(), 0, 9);
             'CodeEmpty':
                 Answer := Format(V.CodeEmpty.AsInteger(), 0, 9);
             'CodeWord':
@@ -517,6 +542,12 @@ codeunit 84389 "LT ASC Var Tests"
                 Answer := Format(V.Dec2.AsInteger(), 0, 9);
             'Dec25':
                 Answer := Format(V.Dec25.AsInteger(), 0, 9);
+            'Int1000':
+                Answer := Format(V.Int1000.AsInteger(), 0, 9);
+            'IntNegative':
+                Answer := Format(V.IntNegative.AsInteger(), 0, 9);
+            'DecThousand':
+                Answer := Format(V.DecThousand.AsInteger(), 0, 9);
             'BoolFalse':
                 Answer := Format(V.BoolFalse.AsInteger(), 0, 9);
             'BoolTrue':
@@ -580,6 +611,10 @@ codeunit 84389 "LT ASC Var Tests"
                 Answer := Format(V.TextTime.AsDecimal(), 0, 9);
             'TextLocalDate':
                 Answer := Format(V.TextLocalDate.AsDecimal(), 0, 9);
+            'TextThousand':
+                Answer := Format(V.TextThousand.AsDecimal(), 0, 9);
+            'TextNegative':
+                Answer := Format(V.TextNegative.AsDecimal(), 0, 9);
             'CodeEmpty':
                 Answer := Format(V.CodeEmpty.AsDecimal(), 0, 9);
             'CodeWord':
@@ -600,6 +635,12 @@ codeunit 84389 "LT ASC Var Tests"
                 Answer := Format(V.Dec2.AsDecimal(), 0, 9);
             'Dec25':
                 Answer := Format(V.Dec25.AsDecimal(), 0, 9);
+            'Int1000':
+                Answer := Format(V.Int1000.AsDecimal(), 0, 9);
+            'IntNegative':
+                Answer := Format(V.IntNegative.AsDecimal(), 0, 9);
+            'DecThousand':
+                Answer := Format(V.DecThousand.AsDecimal(), 0, 9);
             'BoolFalse':
                 Answer := Format(V.BoolFalse.AsDecimal(), 0, 9);
             'BoolTrue':
@@ -663,6 +704,10 @@ codeunit 84389 "LT ASC Var Tests"
                 Answer := Format(V.TextTime.AsBoolean(), 0, 9);
             'TextLocalDate':
                 Answer := Format(V.TextLocalDate.AsBoolean(), 0, 9);
+            'TextThousand':
+                Answer := Format(V.TextThousand.AsBoolean(), 0, 9);
+            'TextNegative':
+                Answer := Format(V.TextNegative.AsBoolean(), 0, 9);
             'CodeEmpty':
                 Answer := Format(V.CodeEmpty.AsBoolean(), 0, 9);
             'CodeWord':
@@ -683,6 +728,12 @@ codeunit 84389 "LT ASC Var Tests"
                 Answer := Format(V.Dec2.AsBoolean(), 0, 9);
             'Dec25':
                 Answer := Format(V.Dec25.AsBoolean(), 0, 9);
+            'Int1000':
+                Answer := Format(V.Int1000.AsBoolean(), 0, 9);
+            'IntNegative':
+                Answer := Format(V.IntNegative.AsBoolean(), 0, 9);
+            'DecThousand':
+                Answer := Format(V.DecThousand.AsBoolean(), 0, 9);
             'BoolFalse':
                 Answer := Format(V.BoolFalse.AsBoolean(), 0, 9);
             'BoolTrue':
@@ -746,6 +797,10 @@ codeunit 84389 "LT ASC Var Tests"
                 Answer := Format(V.TextTime.AsDate(), 0, 9);
             'TextLocalDate':
                 Answer := Format(V.TextLocalDate.AsDate(), 0, 9);
+            'TextThousand':
+                Answer := Format(V.TextThousand.AsDate(), 0, 9);
+            'TextNegative':
+                Answer := Format(V.TextNegative.AsDate(), 0, 9);
             'CodeEmpty':
                 Answer := Format(V.CodeEmpty.AsDate(), 0, 9);
             'CodeWord':
@@ -766,6 +821,12 @@ codeunit 84389 "LT ASC Var Tests"
                 Answer := Format(V.Dec2.AsDate(), 0, 9);
             'Dec25':
                 Answer := Format(V.Dec25.AsDate(), 0, 9);
+            'Int1000':
+                Answer := Format(V.Int1000.AsDate(), 0, 9);
+            'IntNegative':
+                Answer := Format(V.IntNegative.AsDate(), 0, 9);
+            'DecThousand':
+                Answer := Format(V.DecThousand.AsDate(), 0, 9);
             'BoolFalse':
                 Answer := Format(V.BoolFalse.AsDate(), 0, 9);
             'BoolTrue':
@@ -829,6 +890,10 @@ codeunit 84389 "LT ASC Var Tests"
                 Answer := Format(V.TextTime.AsTime(), 0, 9);
             'TextLocalDate':
                 Answer := Format(V.TextLocalDate.AsTime(), 0, 9);
+            'TextThousand':
+                Answer := Format(V.TextThousand.AsTime(), 0, 9);
+            'TextNegative':
+                Answer := Format(V.TextNegative.AsTime(), 0, 9);
             'CodeEmpty':
                 Answer := Format(V.CodeEmpty.AsTime(), 0, 9);
             'CodeWord':
@@ -849,6 +914,12 @@ codeunit 84389 "LT ASC Var Tests"
                 Answer := Format(V.Dec2.AsTime(), 0, 9);
             'Dec25':
                 Answer := Format(V.Dec25.AsTime(), 0, 9);
+            'Int1000':
+                Answer := Format(V.Int1000.AsTime(), 0, 9);
+            'IntNegative':
+                Answer := Format(V.IntNegative.AsTime(), 0, 9);
+            'DecThousand':
+                Answer := Format(V.DecThousand.AsTime(), 0, 9);
             'BoolFalse':
                 Answer := Format(V.BoolFalse.AsTime(), 0, 9);
             'BoolTrue':
@@ -912,6 +983,10 @@ codeunit 84389 "LT ASC Var Tests"
                 Answer := Format(V.TextTime.AsDateTime(), 0, 9);
             'TextLocalDate':
                 Answer := Format(V.TextLocalDate.AsDateTime(), 0, 9);
+            'TextThousand':
+                Answer := Format(V.TextThousand.AsDateTime(), 0, 9);
+            'TextNegative':
+                Answer := Format(V.TextNegative.AsDateTime(), 0, 9);
             'CodeEmpty':
                 Answer := Format(V.CodeEmpty.AsDateTime(), 0, 9);
             'CodeWord':
@@ -932,6 +1007,12 @@ codeunit 84389 "LT ASC Var Tests"
                 Answer := Format(V.Dec2.AsDateTime(), 0, 9);
             'Dec25':
                 Answer := Format(V.Dec25.AsDateTime(), 0, 9);
+            'Int1000':
+                Answer := Format(V.Int1000.AsDateTime(), 0, 9);
+            'IntNegative':
+                Answer := Format(V.IntNegative.AsDateTime(), 0, 9);
+            'DecThousand':
+                Answer := Format(V.DecThousand.AsDateTime(), 0, 9);
             'BoolFalse':
                 Answer := Format(V.BoolFalse.AsDateTime(), 0, 9);
             'BoolTrue':

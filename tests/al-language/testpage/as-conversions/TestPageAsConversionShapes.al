@@ -17,6 +17,7 @@ codeunit 84391 "LT ASC Shape Tests"
         V: TestPage "LT ASC Vars";
         H: TestPage "LT ASC Host";
         L: TestPage "LT ASC List";
+        F: TestPage "LT ASC Fields";
 
     [Test]
     procedure Other_RoTextEmpty()
@@ -96,6 +97,40 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
+    procedure OpenNew_TextEmpty()
+    begin
+        Initialize();
+        H.OpenNew();
+        Observer.Observe('value', H.TextEmpty.Value());
+        ReadH('TextEmpty', '');
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEditField_TextEmpty()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenEdit();
+        Observer.Observe('value', F.TextEmpty.Value());
+        ReadF('TextEmpty', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenNewField_TextEmpty()
+    begin
+        Initialize();
+        F.OpenNew();
+        Observer.Observe('value', F.TextEmpty.Value());
+        ReadF('TextEmpty', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure OpenEdit_TextWord()
     begin
         Initialize();
@@ -103,6 +138,40 @@ codeunit 84391 "LT ASC Shape Tests"
         Observer.Observe('value', V.TextWord.Value());
         ReadV('TextWord', '');
         V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenNew_TextWord()
+    begin
+        Initialize();
+        H.OpenNew();
+        Observer.Observe('value', H.TextWord.Value());
+        ReadH('TextWord', '');
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEditField_TextWord()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenEdit();
+        Observer.Observe('value', F.TextWord.Value());
+        ReadF('TextWord', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenNewField_TextWord()
+    begin
+        Initialize();
+        F.OpenNew();
+        Observer.Observe('value', F.TextWord.Value());
+        ReadF('TextWord', '');
+        F.Close();
         Observer.Finish();
     end;
 
@@ -118,35 +187,36 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
-    procedure OpenNew_TextEmpty()
-    begin
-        Initialize();
-        V.OpenNew();
-        Observer.Observe('value', V.TextEmpty.Value());
-        ReadV('TextEmpty', '');
-        V.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure OpenNew_TextWord()
-    begin
-        Initialize();
-        V.OpenNew();
-        Observer.Observe('value', V.TextWord.Value());
-        ReadV('TextWord', '');
-        V.Close();
-        Observer.Finish();
-    end;
-
-    [Test]
     procedure OpenNew_Int5()
     begin
         Initialize();
-        V.OpenNew();
-        Observer.Observe('value', V.Int5.Value());
-        ReadV('Int5', '');
-        V.Close();
+        H.OpenNew();
+        Observer.Observe('value', H.Int5.Value());
+        ReadH('Int5', '');
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEditField_Int5()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenEdit();
+        Observer.Observe('value', F.Int5.Value());
+        ReadF('Int5', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenNewField_Int5()
+    begin
+        Initialize();
+        F.OpenNew();
+        Observer.Observe('value', F.Int5.Value());
+        ReadF('Int5', '');
+        F.Close();
         Observer.Finish();
     end;
 
@@ -397,6 +467,8 @@ codeunit 84391 "LT ASC Shape Tests"
         Row.TextDate := '2024-02-01';
         Row.TextTime := '10:20:30';
         Row.TextLocalDate := Format(DMY2Date(1, 2, 2024));
+        Row.TextThousand := '1,000';
+        Row.TextNegative := '-5';
         Row.CodeWord := 'ABC';
         Row.CodeNum := '12';
         Row.Int1 := 1;
@@ -404,6 +476,9 @@ codeunit 84391 "LT ASC Shape Tests"
         Row.BigInt5 := 5;
         Row.Dec2 := 2;
         Row.Dec25 := 2.5;
+        Row.Int1000 := 1000;
+        Row.IntNegative := -5;
+        Row.DecThousand := 1234.5;
         Row.BoolTrue := true;
         Row.DateSet := DMY2Date(1, 2, 2024);
         Row.TimeSet := 102030T;
@@ -963,6 +1038,114 @@ codeunit 84391 "LT ASC Shape Tests"
         else
             Observer.ObserveError(Prefix + 'AsTime');
         if TryAsDateTimeL(Which, Answer) then
+            Observer.Observe(Prefix + 'AsDateTime', 'ok ' + Answer)
+        else
+            Observer.ObserveError(Prefix + 'AsDateTime');
+    end;
+
+    [TryFunction]
+    local procedure TryAsIntegerF(Which: Text; var Answer: Text)
+    begin
+        case Which of
+            'TextEmpty':
+                Answer := Format(F.TextEmpty.AsInteger(), 0, 9);
+            'TextWord':
+                Answer := Format(F.TextWord.AsInteger(), 0, 9);
+            'Int5':
+                Answer := Format(F.Int5.AsInteger(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryAsDecimalF(Which: Text; var Answer: Text)
+    begin
+        case Which of
+            'TextEmpty':
+                Answer := Format(F.TextEmpty.AsDecimal(), 0, 9);
+            'TextWord':
+                Answer := Format(F.TextWord.AsDecimal(), 0, 9);
+            'Int5':
+                Answer := Format(F.Int5.AsDecimal(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryAsBooleanF(Which: Text; var Answer: Text)
+    begin
+        case Which of
+            'TextEmpty':
+                Answer := Format(F.TextEmpty.AsBoolean(), 0, 9);
+            'TextWord':
+                Answer := Format(F.TextWord.AsBoolean(), 0, 9);
+            'Int5':
+                Answer := Format(F.Int5.AsBoolean(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryAsDateF(Which: Text; var Answer: Text)
+    begin
+        case Which of
+            'TextEmpty':
+                Answer := Format(F.TextEmpty.AsDate(), 0, 9);
+            'TextWord':
+                Answer := Format(F.TextWord.AsDate(), 0, 9);
+            'Int5':
+                Answer := Format(F.Int5.AsDate(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryAsTimeF(Which: Text; var Answer: Text)
+    begin
+        case Which of
+            'TextEmpty':
+                Answer := Format(F.TextEmpty.AsTime(), 0, 9);
+            'TextWord':
+                Answer := Format(F.TextWord.AsTime(), 0, 9);
+            'Int5':
+                Answer := Format(F.Int5.AsTime(), 0, 9);
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryAsDateTimeF(Which: Text; var Answer: Text)
+    begin
+        case Which of
+            'TextEmpty':
+                Answer := Format(F.TextEmpty.AsDateTime(), 0, 9);
+            'TextWord':
+                Answer := Format(F.TextWord.AsDateTime(), 0, 9);
+            'Int5':
+                Answer := Format(F.Int5.AsDateTime(), 0, 9);
+        end;
+    end;
+
+    local procedure ReadF(Which: Text; Prefix: Text)
+    var
+        Answer: Text;
+    begin
+        if TryAsIntegerF(Which, Answer) then
+            Observer.Observe(Prefix + 'AsInteger', 'ok ' + Answer)
+        else
+            Observer.ObserveError(Prefix + 'AsInteger');
+        if TryAsDecimalF(Which, Answer) then
+            Observer.Observe(Prefix + 'AsDecimal', 'ok ' + Answer)
+        else
+            Observer.ObserveError(Prefix + 'AsDecimal');
+        if TryAsBooleanF(Which, Answer) then
+            Observer.Observe(Prefix + 'AsBoolean', 'ok ' + Answer)
+        else
+            Observer.ObserveError(Prefix + 'AsBoolean');
+        if TryAsDateF(Which, Answer) then
+            Observer.Observe(Prefix + 'AsDate', 'ok ' + Answer)
+        else
+            Observer.ObserveError(Prefix + 'AsDate');
+        if TryAsTimeF(Which, Answer) then
+            Observer.Observe(Prefix + 'AsTime', 'ok ' + Answer)
+        else
+            Observer.ObserveError(Prefix + 'AsTime');
+        if TryAsDateTimeF(Which, Answer) then
             Observer.Observe(Prefix + 'AsDateTime', 'ok ' + Answer)
         else
             Observer.ObserveError(Prefix + 'AsDateTime');
