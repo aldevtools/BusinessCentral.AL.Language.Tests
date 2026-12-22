@@ -15,7 +15,8 @@
 //   AutoRollback and NoTransaction are the TransactionModel of the test; under AutoRollback nothing is committed before the run.
 // Observations: "raised" whether the run raised, "text" and "code" of the error, "rows" (Id:Tag of every row, read inside the block for a run
 //   that returns, after the rollback for one that raises), and "order" of the triggers and handler steps.
-// MEASURED in run 51183224505, the same on BC 27.5, 28.5 and 29.0: all 67 cells as written here.
+// MEASURED by earlier CI runs of this pull request, the same on BC 27.5, 28.5 and 29.0: all 51 cells as written here. The other 16
+//   combinations of call, close mode and Report.Run or Report.RunModal with a write pending gave the same as the two PendingWrite cells.
 //   With a write of the test pending, the run raises DB:Ok before the request page opens, whatever the handler would do, also for Read and
 //   Commit. With nothing pending, the handler's own code (also through a procedure of another codeunit, a subscriber, a table trigger or a
 //   RecordRef, and a LockTable or Truncate) has no transaction; what it starts (a page trigger, a TestPage, Codeunit.Run, a report) has one; under
@@ -408,6 +409,8 @@ codeunit 67764 "LT RHW Tests"
     Subtype = Test;
     TestPermissions = Disabled;
 
+    // The control of the matrix. The same error is pinned by Plain_RequestPageHandler_Insert_RaisesNoTransaction (ReportSnapshotWritePlaces.al)
+    // and RequestPageHandler_InsertBeforeOk (ui-handlers/AzHandlerTests.al); this cell also checks the order of the triggers.
     [Test]
     [HandlerFunctions('WriteInHandler')]
     procedure Handler_Insert_None_Ok_RaisesNoTransaction()
@@ -427,9 +430,9 @@ codeunit 67764 "LT RHW Tests"
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_Insert_OpenRun_Ok_RaisesStopped()
-    // CLAIM: Insert in the handler, a write of the test pending, Report.Run, OK: the run raises that the transaction is stopped, before the
-    //   request page opens; nothing is written.
+    procedure Handler_OpenRun_PendingWrite_RaisesStoppedBeforeRequestPage()
+    // CLAIM: Report.Run with a write of the test pending: raises that the transaction is stopped before the request page opens, so the
+    //   handler is never reached; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -445,9 +448,8 @@ codeunit 67764 "LT RHW Tests"
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_Insert_OpenRunModal_Ok_RaisesStopped()
-    // CLAIM: Insert in the handler, a write of the test pending, Report.RunModal, OK: the run raises that the transaction is stopped,
-    //   before the request page opens; nothing is written.
+    procedure Handler_OpenRunModal_PendingWrite_RaisesStoppedBeforeRequestPage()
+    // CLAIM: Report.RunModal with a write of the test pending: the same, the handler is never reached.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -480,42 +482,6 @@ codeunit 67764 "LT RHW Tests"
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_Modify_OpenRun_Ok_RaisesStopped()
-    // CLAIM: Modify in the handler, a write of the test pending, Report.Run, OK: the run raises that the transaction is stopped, before the
-    //   request page opens; nothing is written.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Initialize('Modify', 'Ok');
-        Run('OpenRun', Observer);
-        Observer.Expect('raised', 'Yes');
-        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
-        Observer.Expect('code', 'DB:Ok');
-        Observer.Expect('rows', '1:stored');
-        Observer.Expect('order', '');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('WriteInHandler')]
-    procedure Handler_Modify_OpenRunModal_Ok_RaisesStopped()
-    // CLAIM: Modify in the handler, a write of the test pending, Report.RunModal, OK: the run raises that the transaction is stopped,
-    //   before the request page opens; nothing is written.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Initialize('Modify', 'Ok');
-        Run('OpenRunModal', Observer);
-        Observer.Expect('raised', 'Yes');
-        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
-        Observer.Expect('code', 'DB:Ok');
-        Observer.Expect('rows', '1:stored');
-        Observer.Expect('order', '');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('WriteInHandler')]
     procedure Handler_Delete_None_Ok_RaisesNoTransaction()
     // CLAIM: Delete in the handler, no open transaction, OK: the run raises that no transaction is started; nothing is written.
     var
@@ -528,42 +494,6 @@ codeunit 67764 "LT RHW Tests"
         Observer.Expect('code', 'DB:BWTMissing');
         Observer.Expect('rows', '1:stored');
         Observer.Expect('order', 'open,start,query Cancel Yes,close');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('WriteInHandler')]
-    procedure Handler_Delete_OpenRun_Ok_RaisesStopped()
-    // CLAIM: Delete in the handler, a write of the test pending, Report.Run, OK: the run raises that the transaction is stopped, before the
-    //   request page opens; nothing is written.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Initialize('Delete', 'Ok');
-        Run('OpenRun', Observer);
-        Observer.Expect('raised', 'Yes');
-        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
-        Observer.Expect('code', 'DB:Ok');
-        Observer.Expect('rows', '1:stored');
-        Observer.Expect('order', '');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('WriteInHandler')]
-    procedure Handler_Delete_OpenRunModal_Ok_RaisesStopped()
-    // CLAIM: Delete in the handler, a write of the test pending, Report.RunModal, OK: the run raises that the transaction is stopped,
-    //   before the request page opens; nothing is written.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Initialize('Delete', 'Ok');
-        Run('OpenRunModal', Observer);
-        Observer.Expect('raised', 'Yes');
-        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
-        Observer.Expect('code', 'DB:Ok');
-        Observer.Expect('rows', '1:stored');
-        Observer.Expect('order', '');
         Observer.Verify();
     end;
 
@@ -586,42 +516,6 @@ codeunit 67764 "LT RHW Tests"
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_InsertCommit_OpenRun_Ok_RaisesStopped()
-    // CLAIM: InsertCommit in the handler, a write of the test pending, Report.Run, OK: the run raises that the transaction is stopped,
-    //   before the request page opens; nothing is written.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Initialize('InsertCommit', 'Ok');
-        Run('OpenRun', Observer);
-        Observer.Expect('raised', 'Yes');
-        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
-        Observer.Expect('code', 'DB:Ok');
-        Observer.Expect('rows', '1:stored');
-        Observer.Expect('order', '');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('WriteInHandler')]
-    procedure Handler_InsertCommit_OpenRunModal_Ok_RaisesStopped()
-    // CLAIM: InsertCommit in the handler, a write of the test pending, Report.RunModal, OK: the run raises that the transaction is stopped,
-    //   before the request page opens; nothing is written.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Initialize('InsertCommit', 'Ok');
-        Run('OpenRunModal', Observer);
-        Observer.Expect('raised', 'Yes');
-        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
-        Observer.Expect('code', 'DB:Ok');
-        Observer.Expect('rows', '1:stored');
-        Observer.Expect('order', '');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('WriteInHandler')]
     procedure Handler_Commit_None_Ok_NoError()
     // CLAIM: Commit in the handler, no open transaction, OK: the run returns through OnPostReport and nothing is written.
     var
@@ -634,42 +528,6 @@ codeunit 67764 "LT RHW Tests"
         Observer.Expect('code', '');
         Observer.Expect('rows', '1:stored');
         Observer.Expect('order', 'open,start,query OK Yes,close,end,pre,post');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('WriteInHandler')]
-    procedure Handler_Commit_OpenRun_Ok_RaisesStopped()
-    // CLAIM: Commit in the handler, a write of the test pending, Report.Run, OK: the run raises that the transaction is stopped, before the
-    //   request page opens; nothing is written.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Initialize('Commit', 'Ok');
-        Run('OpenRun', Observer);
-        Observer.Expect('raised', 'Yes');
-        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
-        Observer.Expect('code', 'DB:Ok');
-        Observer.Expect('rows', '1:stored');
-        Observer.Expect('order', '');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('WriteInHandler')]
-    procedure Handler_Commit_OpenRunModal_Ok_RaisesStopped()
-    // CLAIM: Commit in the handler, a write of the test pending, Report.RunModal, OK: the run raises that the transaction is stopped,
-    //   before the request page opens; nothing is written.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Initialize('Commit', 'Ok');
-        Run('OpenRunModal', Observer);
-        Observer.Expect('raised', 'Yes');
-        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
-        Observer.Expect('code', 'DB:Ok');
-        Observer.Expect('rows', '1:stored');
-        Observer.Expect('order', '');
         Observer.Verify();
     end;
 
@@ -692,42 +550,6 @@ codeunit 67764 "LT RHW Tests"
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_Read_OpenRun_Ok_RaisesStopped()
-    // CLAIM: Read in the handler, a write of the test pending, Report.Run, OK: the run raises that the transaction is stopped, before the
-    //   request page opens; nothing is written.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Initialize('Read', 'Ok');
-        Run('OpenRun', Observer);
-        Observer.Expect('raised', 'Yes');
-        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
-        Observer.Expect('code', 'DB:Ok');
-        Observer.Expect('rows', '1:stored');
-        Observer.Expect('order', '');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('WriteInHandler')]
-    procedure Handler_Read_OpenRunModal_Ok_RaisesStopped()
-    // CLAIM: Read in the handler, a write of the test pending, Report.RunModal, OK: the run raises that the transaction is stopped, before
-    //   the request page opens; nothing is written.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Initialize('Read', 'Ok');
-        Run('OpenRunModal', Observer);
-        Observer.Expect('raised', 'Yes');
-        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
-        Observer.Expect('code', 'DB:Ok');
-        Observer.Expect('rows', '1:stored');
-        Observer.Expect('order', '');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('WriteInHandler')]
     procedure Handler_Insert_None_Cancel_RaisesNoTransaction()
     // CLAIM: Insert in the handler, no open transaction, Cancel: the run raises that no transaction is started; nothing is written.
     var
@@ -740,24 +562,6 @@ codeunit 67764 "LT RHW Tests"
         Observer.Expect('code', 'DB:BWTMissing');
         Observer.Expect('rows', '1:stored');
         Observer.Expect('order', 'open,start,query Cancel Yes,close');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('WriteInHandler')]
-    procedure Handler_Insert_OpenRun_Cancel_RaisesStopped()
-    // CLAIM: Insert in the handler, a write of the test pending, Report.Run, Cancel: the run raises that the transaction is stopped, before
-    //   the request page opens; nothing is written.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Initialize('Insert', 'Cancel');
-        Run('OpenRun', Observer);
-        Observer.Expect('raised', 'Yes');
-        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
-        Observer.Expect('code', 'DB:Ok');
-        Observer.Expect('rows', '1:stored');
-        Observer.Expect('order', '');
         Observer.Verify();
     end;
 
@@ -781,24 +585,6 @@ codeunit 67764 "LT RHW Tests"
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_Insert_OpenRun_HandlerError_RaisesStopped()
-    // CLAIM: Insert in the handler, a write of the test pending, Report.Run, an Error() in the handler after it: the run raises that the
-    //   transaction is stopped, before the request page opens; nothing is written.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Initialize('Insert', 'HandlerError');
-        Run('OpenRun', Observer);
-        Observer.Expect('raised', 'Yes');
-        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
-        Observer.Expect('code', 'DB:Ok');
-        Observer.Expect('rows', '1:stored');
-        Observer.Expect('order', '');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('WriteInHandler')]
     procedure Handler_Insert_None_VetoOnce_RaisesNoTransaction()
     // CLAIM: Insert in the handler, no open transaction, OK with OnQueryClosePage answering false once: the run raises that no transaction
     //   is started; nothing is written.
@@ -817,24 +603,6 @@ codeunit 67764 "LT RHW Tests"
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_Insert_OpenRun_VetoOnce_RaisesStopped()
-    // CLAIM: Insert in the handler, a write of the test pending, Report.Run, OK with OnQueryClosePage answering false once: the run raises
-    //   that the transaction is stopped, before the request page opens; nothing is written.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Initialize('Insert', 'VetoOnce');
-        Run('OpenRun', Observer);
-        Observer.Expect('raised', 'Yes');
-        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
-        Observer.Expect('code', 'DB:Ok');
-        Observer.Expect('rows', '1:stored');
-        Observer.Expect('order', '');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('WriteInHandler')]
     procedure Handler_InsertCommit_None_Cancel_RaisesNoTransaction()
     // CLAIM: InsertCommit in the handler, no open transaction, Cancel: the run raises that no transaction is started; nothing is written.
     var
@@ -847,24 +615,6 @@ codeunit 67764 "LT RHW Tests"
         Observer.Expect('code', 'DB:BWTMissing');
         Observer.Expect('rows', '1:stored');
         Observer.Expect('order', 'open,start,query Cancel Yes,close');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('WriteInHandler')]
-    procedure Handler_InsertCommit_OpenRun_Cancel_RaisesStopped()
-    // CLAIM: InsertCommit in the handler, a write of the test pending, Report.Run, Cancel: the run raises that the transaction is stopped,
-    //   before the request page opens; nothing is written.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Initialize('InsertCommit', 'Cancel');
-        Run('OpenRun', Observer);
-        Observer.Expect('raised', 'Yes');
-        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
-        Observer.Expect('code', 'DB:Ok');
-        Observer.Expect('rows', '1:stored');
-        Observer.Expect('order', '');
         Observer.Verify();
     end;
 
@@ -888,24 +638,6 @@ codeunit 67764 "LT RHW Tests"
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_InsertCommit_OpenRun_HandlerError_RaisesStopped()
-    // CLAIM: InsertCommit in the handler, a write of the test pending, Report.Run, an Error() in the handler after it: the run raises that
-    //   the transaction is stopped, before the request page opens; nothing is written.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Initialize('InsertCommit', 'HandlerError');
-        Run('OpenRun', Observer);
-        Observer.Expect('raised', 'Yes');
-        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
-        Observer.Expect('code', 'DB:Ok');
-        Observer.Expect('rows', '1:stored');
-        Observer.Expect('order', '');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('WriteInHandler')]
     procedure Handler_InsertCommit_None_VetoOnce_RaisesNoTransaction()
     // CLAIM: InsertCommit in the handler, no open transaction, OK with OnQueryClosePage answering false once: the run raises that no
     //   transaction is started; nothing is written.
@@ -919,24 +651,6 @@ codeunit 67764 "LT RHW Tests"
         Observer.Expect('code', 'DB:BWTMissing');
         Observer.Expect('rows', '1:stored');
         Observer.Expect('order', 'open,start,query Cancel No');
-        Observer.Verify();
-    end;
-
-    [Test]
-    [HandlerFunctions('WriteInHandler')]
-    procedure Handler_InsertCommit_OpenRun_VetoOnce_RaisesStopped()
-    // CLAIM: InsertCommit in the handler, a write of the test pending, Report.Run, OK with OnQueryClosePage answering false once: the run
-    //   raises that the transaction is stopped, before the request page opens; nothing is written.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Initialize('InsertCommit', 'VetoOnce');
-        Run('OpenRun', Observer);
-        Observer.Expect('raised', 'Yes');
-        Observer.Expect('text', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
-        Observer.Expect('code', 'DB:Ok');
-        Observer.Expect('rows', '1:stored');
-        Observer.Expect('order', '');
         Observer.Verify();
     end;
 
