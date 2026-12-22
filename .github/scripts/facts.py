@@ -40,6 +40,9 @@ the test said). One line per changed fact, ten tab-separated columns:
   key, old kind, old value, old members, old ifctx, new kind, new value, new members, new ifctx, reason
 A line covers one missing occurrence of the old fact of that base key when the new fact is held at head by the key (or by its
 rename targets). The reason is required. A lost-fact report prints the first five columns of the line to add.
+A line whose new kind is "removed" (new value, members and ifctx empty) drops one occurrence of a broken check with no
+replacement, for example a check that asserted recycled memory, not BC behavior. It fails as BAD REMOVAL when the head still
+holds that fact. The reason is required, and the pull request body names the line.
 """
 import collections
 import os
@@ -54,6 +57,7 @@ MNC_APP = 'must-not-compile'
 NAME = 'codeunit-name/'
 HEADER = 'key\tpath\tkind\tvalue\tmembers\tifctx\n'
 MAP_HEADER = 'old_key\tnew_key'
+REMOVED = 'removed'  # new kind of a facts-changes line that drops a broken check with no replacement
 CHANGES_HEADER = 'key\told_kind\told_value\told_members\told_ifctx\tnew_kind\tnew_value\tnew_members\tnew_ifctx\treason'
 
 
@@ -324,7 +328,8 @@ def load_changes(p):
             if not line.strip() or line.startswith('#') or line.startswith(CHANGES_HEADER):
                 continue
             parts = line.split('\t')
-            if len(parts) != 10 or not parts[0] or not parts[1] or not parts[5] or not parts[9].strip():
+            if len(parts) != 10 or not parts[0] or not parts[1] or not parts[5] or not parts[9].strip() or (
+                    parts[5] == REMOVED and any(parts[6:9])):
                 raise SystemExit(f'{p}: not key, old kind, old value, old members, old ifctx, new kind, new value, new members, new ifctx, reason (10 columns, reason required): {line!r}')
             changes[case_key(parts[0])].append((tuple(parts[1:5]), tuple(parts[5:9])))
     return changes
@@ -338,7 +343,7 @@ def diff(base, head, ren=None, chg=None, out=print):
     changes = load_changes(chg)
     gh = os.environ.get('GITHUB_ACTIONS') == 'true'
     err = '::error::' if gh else ''
-    lost_cases, lost_facts, bad_targets = [], [], []
+    lost_cases, lost_facts, bad_targets, bad_removals = [], [], [], []
     for k, facts in b.items():
         if k in h:
             targets = [k]
@@ -355,13 +360,19 @@ def diff(base, head, ren=None, chg=None, out=print):
             missing = n - pool[fct]
             if missing > 0:
                 # an intended change: a facts-changes line from this fact to a fact the head holds
-                missing -= sum(1 for old, new in changes.get(k, []) if old == fct and pool[new] > 0)
+                missing -= sum(1 for old, new in changes.get(k, []) if old == fct and new[0] != REMOVED and pool[new] > 0)
+            removed = sum(1 for old, new in changes.get(k, []) if old == fct and new[0] == REMOVED)
+            if removed > max(missing, 0):
+                bad_removals.append((*bw[k], fct))
+            missing -= removed
             if missing > 0:
                 lost_facts.append((*bw[k], fct))
     for k in lost_cases:
         out(f'{err}LOST CASE  {bw[k][0]}  ({bw[k][1]}): not at head and not in the rename map')
     for k, t in bad_targets:
         out(f'{err}BAD RENAME  {k} -> {t}: the new key is not at head')
+    for k, p, f in bad_removals:
+        out(f'{err}BAD REMOVAL  {k}  ({p}): a removed line names kind={f[0]} value={f[1]} members={f[2]} ifctx={f[3]}, which the head still holds')
     for k, p, f in lost_facts:
         out(f'{err}LOST FACT  {k}  ({p}): kind={f[0]} value={f[1]} members={f[2]} ifctx={f[3]}')
         out('facts-changes line: ' + '\t'.join((k,) + f) + '\t<new kind>\t<new value>\t<new members>\t<new ifctx>\t<reason>')
@@ -374,7 +385,7 @@ def diff(base, head, ren=None, chg=None, out=print):
     new = sum(1 for k in h if k not in b)
     out(f'{len(b)} base cases, {len(lost_cases)} lost cases, {len(lost_facts)} lost facts, {len(bad_targets)} bad renames, '
         f'{len(renamed)} renamed codeunits without a line, {new} new cases at head')
-    return 1 if (lost_cases or lost_facts or bad_targets or renamed) else 0
+    return 1 if (lost_cases or lost_facts or bad_targets or bad_removals or renamed) else 0
 
 
 def codeunit_id(cid):

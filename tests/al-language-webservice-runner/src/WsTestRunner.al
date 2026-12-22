@@ -1,13 +1,15 @@
 // Runs test codeunits in a web-service session: the session of the ODataV4 unbound action LTWSTestRunner_RunTests (WebServices.xml).
 // Used by .github/scripts/run-webservice-tests.sh (job "BC WebService" of ci.yml) for the apps whose tests must run without a client:
-// tests/al-language-webservice-probe and tests/al-language-webservice-geturl. Not a test codeunit, and holds no test.
+// tests/al-language-webservice-probe, tests/al-language-webservice-geturl and tests/al-language-isolation-probe.
+// Not a test codeunit, and holds no test.
 codeunit 97892 "LT WS Test Runner"
 {
-    // Builds the test suite LTWS of the test codeunits in CodeunitFilter (for example '97883|97898') and runs it through codeunit 130450
-    // "Test Runner - Isol. Codeunit", which runs each test codeunit through codeunit 130454 "Test Runner - Mgt". Returns a JSON array
+    // Builds the test suite LTWS of the test codeunits in CodeunitFilter (for example '97883|97898') and runs it through the test runner
+    // codeunit testRunnerId (130450 "Test Runner - Isol. Codeunit", or 61300 of the isolation-probe app, the same runner with
+    // TestIsolation = Function), which runs each test codeunit through codeunit 130454 "Test Runner - Mgt". Returns a JSON array
     // with one object per test method: codeunit (id), method, result (Success, Failure or Skipped as the suite line has it) and error
     // (the full error text of a failure).
-    procedure RunTests(codeunitFilter: Text): Text
+    procedure RunTests(codeunitFilter: Text; testRunnerId: Integer): Text
     var
         ALTestSuite: Record "AL Test Suite";
         TestMethodLine: Record "Test Method Line";
@@ -27,7 +29,7 @@ codeunit 97892 "LT WS Test Runner"
 
         TestMethodLine.SetRange("Test Suite", SuiteName);
         if TestMethodLine.FindFirst() then
-            Codeunit.Run(Codeunit::"Test Runner - Isol. Codeunit", TestMethodLine);
+            Codeunit.Run(testRunnerId, TestMethodLine);
 
         TestMethodLine.Reset();
         TestMethodLine.SetRange("Test Suite", SuiteName);
