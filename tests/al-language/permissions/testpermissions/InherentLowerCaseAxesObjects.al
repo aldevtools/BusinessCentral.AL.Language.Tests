@@ -315,87 +315,99 @@ codeunit 93373 "LT IX Ops"
         Row.DeleteAll(true);
     end;
 
-    procedure cu_after_modifyall_10() Res: Text
+    procedure cu_after_modifyall_00() Res: Text
     var
         Row: Record "LT IX After";
     begin
+        Row.SetRange(Value, 99);
         Row.ModifyAll(Value, 7);
     end;
 
-    procedure cu_after_deleteall_10() Res: Text
+    procedure cu_after_deleteall_00() Res: Text
     var
         Row: Record "LT IX After";
     begin
+        Row.SetRange(Value, 99);
         Row.DeleteAll();
     end;
 
-    procedure cu_after_modifyall_11() Res: Text
+    procedure cu_after_modifyall_01() Res: Text
     var
         Row: Record "LT IX After";
     begin
+        Row.SetRange(Value, 99);
         Row.ModifyAll(Value, 7, true);
     end;
 
-    procedure cu_after_deleteall_11() Res: Text
+    procedure cu_after_deleteall_01() Res: Text
     var
         Row: Record "LT IX After";
     begin
+        Row.SetRange(Value, 99);
         Row.DeleteAll(true);
     end;
 
-    procedure cu_manual_modifyall_10() Res: Text
+    procedure cu_manual_modifyall_00() Res: Text
     var
         Row: Record "LT IX Manual";
     begin
+        Row.SetRange(Value, 99);
         Row.ModifyAll(Value, 7);
     end;
 
-    procedure cu_manual_deleteall_10() Res: Text
+    procedure cu_manual_deleteall_00() Res: Text
     var
         Row: Record "LT IX Manual";
     begin
+        Row.SetRange(Value, 99);
         Row.DeleteAll();
     end;
 
-    procedure cu_manual_modifyall_11() Res: Text
+    procedure cu_manual_modifyall_01() Res: Text
     var
         Row: Record "LT IX Manual";
     begin
+        Row.SetRange(Value, 99);
         Row.ModifyAll(Value, 7, true);
     end;
 
-    procedure cu_manual_deleteall_11() Res: Text
+    procedure cu_manual_deleteall_01() Res: Text
     var
         Row: Record "LT IX Manual";
     begin
+        Row.SetRange(Value, 99);
         Row.DeleteAll(true);
     end;
 
-    procedure cu_insonly_modifyall_10() Res: Text
+    procedure cu_insonly_modifyall_00() Res: Text
     var
         Row: Record "LT IX Ins Only";
     begin
+        Row.SetRange(Value, 99);
         Row.ModifyAll(Value, 7);
     end;
 
-    procedure cu_insonly_deleteall_10() Res: Text
+    procedure cu_insonly_deleteall_00() Res: Text
     var
         Row: Record "LT IX Ins Only";
     begin
+        Row.SetRange(Value, 99);
         Row.DeleteAll();
     end;
 
-    procedure cu_insonly_modifyall_11() Res: Text
+    procedure cu_insonly_modifyall_01() Res: Text
     var
         Row: Record "LT IX Ins Only";
     begin
+        Row.SetRange(Value, 99);
         Row.ModifyAll(Value, 7, true);
     end;
 
-    procedure cu_insonly_deleteall_11() Res: Text
+    procedure cu_insonly_deleteall_01() Res: Text
     var
         Row: Record "LT IX Ins Only";
     begin
+        Row.SetRange(Value, 99);
         Row.DeleteAll(true);
     end;
 

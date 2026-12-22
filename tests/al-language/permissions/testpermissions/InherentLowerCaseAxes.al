@@ -159,10 +159,10 @@ codeunit 93376 "LT IX Axes"
         WasStarted: Boolean;
     begin
         WasStarted := Initialize();
-        Run('after.modifyall.norun.norun', 'cu_after_modifyall_10', 1, false, 'LT IX Deny Write', 'ok:', 'Dialog');
-        Run('after.deleteall.norun.norun', 'cu_after_deleteall_10', 1, false, 'LT IX Deny Write', 'ok:', 'Dialog');
-        Run('after.modifyall.run.run', 'cu_after_modifyall_11', 1, false, 'LT IX Deny Write', 'ok:', 'Dialog');
-        Run('after.deleteall.run.run', 'cu_after_deleteall_11', 1, false, 'LT IX Deny Write', 'ok:', 'Dialog');
+        Run('after.modifyall.n.norun', 'cu_after_modifyall_00', 1, false, 'LT IX Deny Write', 'ok:', 'Dialog');
+        Run('after.deleteall.n.norun', 'cu_after_deleteall_00', 1, false, 'LT IX Deny Write', 'ok:', 'Dialog');
+        Run('after.modifyall.n.run', 'cu_after_modifyall_01', 1, false, 'LT IX Deny Write', 'ok:', 'Dialog');
+        Run('after.deleteall.n.run', 'cu_after_deleteall_01', 1, false, 'LT IX Deny Write', 'ok:', 'Dialog');
         Helper.RestoreMock(Mock, WasStarted);
         Observer.Verify();
     end;
@@ -174,10 +174,10 @@ codeunit 93376 "LT IX Axes"
         WasStarted: Boolean;
     begin
         WasStarted := Initialize();
-        Run('manual.modifyall.norun.norun', 'cu_manual_modifyall_10', 1, false, 'LT IX Deny Write', 'ok:', 'Dialog');
-        Run('manual.deleteall.norun.norun', 'cu_manual_deleteall_10', 1, false, 'LT IX Deny Write', 'ok:', 'Dialog');
-        Run('manual.modifyall.run.run', 'cu_manual_modifyall_11', 1, false, 'LT IX Deny Write', 'ok:', 'Dialog');
-        Run('manual.deleteall.run.run', 'cu_manual_deleteall_11', 1, false, 'LT IX Deny Write', 'ok:', 'Dialog');
+        Run('manual.modifyall.n.norun', 'cu_manual_modifyall_00', 1, false, 'LT IX Deny Write', 'ok:', 'Dialog');
+        Run('manual.deleteall.n.norun', 'cu_manual_deleteall_00', 1, false, 'LT IX Deny Write', 'ok:', 'Dialog');
+        Run('manual.modifyall.n.run', 'cu_manual_modifyall_01', 1, false, 'LT IX Deny Write', 'ok:', 'Dialog');
+        Run('manual.deleteall.n.run', 'cu_manual_deleteall_01', 1, false, 'LT IX Deny Write', 'ok:', 'Dialog');
         Helper.RestoreMock(Mock, WasStarted);
         Observer.Verify();
     end;
@@ -189,10 +189,10 @@ codeunit 93376 "LT IX Axes"
         WasStarted: Boolean;
     begin
         WasStarted := Initialize();
-        Run('insonly.modifyall.norun.norun', 'cu_insonly_modifyall_10', 1, false, 'LT IX Deny Write', 'TableData 93376 LT IX Ins Only Modify: AL Language Coverage Tests', 'DB:ClientModifyDenied');
-        Run('insonly.deleteall.norun.norun', 'cu_insonly_deleteall_10', 1, false, 'LT IX Deny Write', 'TableData 93376 LT IX Ins Only Delete: AL Language Coverage Tests', 'DB:ClientDeleteDenied');
-        Run('insonly.modifyall.run.run', 'cu_insonly_modifyall_11', 1, false, 'LT IX Deny Write', 'TableData 93376 LT IX Ins Only Modify: AL Language Coverage Tests', 'DB:ClientModifyDenied');
-        Run('insonly.deleteall.run.run', 'cu_insonly_deleteall_11', 1, false, 'LT IX Deny Write', 'TableData 93376 LT IX Ins Only Delete: AL Language Coverage Tests', 'DB:ClientDeleteDenied');
+        Run('insonly.modifyall.n.norun', 'cu_insonly_modifyall_00', 1, false, 'LT IX Deny Write', 'TableData 93376 LT IX Ins Only Modify: AL Language Coverage Tests', 'DB:ClientModifyDenied');
+        Run('insonly.deleteall.n.norun', 'cu_insonly_deleteall_00', 1, false, 'LT IX Deny Write', 'TableData 93376 LT IX Ins Only Delete: AL Language Coverage Tests', 'DB:ClientDeleteDenied');
+        Run('insonly.modifyall.n.run', 'cu_insonly_modifyall_01', 1, false, 'LT IX Deny Write', 'TableData 93376 LT IX Ins Only Modify: AL Language Coverage Tests', 'DB:ClientModifyDenied');
+        Run('insonly.deleteall.n.run', 'cu_insonly_deleteall_01', 1, false, 'LT IX Deny Write', 'TableData 93376 LT IX Ins Only Delete: AL Language Coverage Tests', 'DB:ClientDeleteDenied');
         Helper.RestoreMock(Mock, WasStarted);
         Observer.Verify();
     end;
@@ -500,30 +500,30 @@ codeunit 93376 "LT IX Axes"
                 Error('ok:%1', Wref.ref_int_calcsums_01());
             'ref_int_deleteall_01':
                 Error('ok:%1', Wref.ref_int_deleteall_01());
-            'cu_after_modifyall_10':
-                Error('ok:%1', Wcu.cu_after_modifyall_10());
-            'cu_after_deleteall_10':
-                Error('ok:%1', Wcu.cu_after_deleteall_10());
-            'cu_after_modifyall_11':
-                Error('ok:%1', Wcu.cu_after_modifyall_11());
-            'cu_after_deleteall_11':
-                Error('ok:%1', Wcu.cu_after_deleteall_11());
-            'cu_manual_modifyall_10':
-                Error('ok:%1', Wcu.cu_manual_modifyall_10());
-            'cu_manual_deleteall_10':
-                Error('ok:%1', Wcu.cu_manual_deleteall_10());
-            'cu_manual_modifyall_11':
-                Error('ok:%1', Wcu.cu_manual_modifyall_11());
-            'cu_manual_deleteall_11':
-                Error('ok:%1', Wcu.cu_manual_deleteall_11());
-            'cu_insonly_modifyall_10':
-                Error('ok:%1', Wcu.cu_insonly_modifyall_10());
-            'cu_insonly_deleteall_10':
-                Error('ok:%1', Wcu.cu_insonly_deleteall_10());
-            'cu_insonly_modifyall_11':
-                Error('ok:%1', Wcu.cu_insonly_modifyall_11());
-            'cu_insonly_deleteall_11':
-                Error('ok:%1', Wcu.cu_insonly_deleteall_11());
+            'cu_after_modifyall_00':
+                Error('ok:%1', Wcu.cu_after_modifyall_00());
+            'cu_after_deleteall_00':
+                Error('ok:%1', Wcu.cu_after_deleteall_00());
+            'cu_after_modifyall_01':
+                Error('ok:%1', Wcu.cu_after_modifyall_01());
+            'cu_after_deleteall_01':
+                Error('ok:%1', Wcu.cu_after_deleteall_01());
+            'cu_manual_modifyall_00':
+                Error('ok:%1', Wcu.cu_manual_modifyall_00());
+            'cu_manual_deleteall_00':
+                Error('ok:%1', Wcu.cu_manual_deleteall_00());
+            'cu_manual_modifyall_01':
+                Error('ok:%1', Wcu.cu_manual_modifyall_01());
+            'cu_manual_deleteall_01':
+                Error('ok:%1', Wcu.cu_manual_deleteall_01());
+            'cu_insonly_modifyall_00':
+                Error('ok:%1', Wcu.cu_insonly_modifyall_00());
+            'cu_insonly_deleteall_00':
+                Error('ok:%1', Wcu.cu_insonly_deleteall_00());
+            'cu_insonly_modifyall_01':
+                Error('ok:%1', Wcu.cu_insonly_modifyall_01());
+            'cu_insonly_deleteall_01':
+                Error('ok:%1', Wcu.cu_insonly_deleteall_01());
             'cu_sub_modifyall_01':
                 Error('ok:%1', Wcu.cu_sub_modifyall_01());
             'cu_sub_deleteall_01':
