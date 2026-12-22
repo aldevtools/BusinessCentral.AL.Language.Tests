@@ -21,22 +21,22 @@
 //   N2X F: A: Range(3), Next, a row, a trapped Insert of the row's key again, a trapped division by zero.
 //   NM C: A: Range(3), Next, a row, four trapped errors: an Error, a TestField, a Get without a row, a FieldError.
 //   NMK F: A: Range(3), Next, a row, Commit(), the four trapped errors of NM C.
-// Measured by CI run 51019015815 on BC 27.5, 28.5 and 29.0, the same on all three: no trapped error undoes a draw, for each kind and count in
+// Measured by an earlier CI run of this probe on BC 27.5, 28.5 and 29.0, the same on all three: no trapped error undoes a draw, for each kind and count in
 //   the cells above; a trapped error undoes the rows since the last Commit(), and the end of a test all rows. Each kind runs in the flavor
 //   (C or F) its cell names only. A Modify without a row (E3, C) and a FindSet without rows (E4, F) are read in one flavor, and a FieldError
 //   alone in C (E1; in F only among the four errors of NMK), so a claim for another flavor needs its own cell.
 // Not measured: a trapped error in a TestPage, a report or an XMLport; a nested asserterror; a collectible error; another isolation than Function.
-// Object ids 55819-55829 (a free block of the app's range 55800-55899; 55750-55799 is full with corpus PRs 2342 and 2346): the cells in
-//   the order above.
+// Object ids 62971-62981: the cells in the order above. The nightly runs the range 55800..55899 under three runners for SqPlainRow.al, so no
+//   codeunit of this file is in it.
 // E2 F, E6 C and N2X F: their A test does the Insert of the row's key again and then reads the table in one local procedure, under one
-//   asserterror. Measured by the same run: the trapped code is DB:RecordExists, and the error undoes the rows since the last Commit(). That
+//   asserterror. Measured by the same earlier run: the trapped code is DB:RecordExists, and the error undoes the rows since the last Commit(). That
 //   Insert returns without an error (the table has no OnInsert, no BLOB and no AutoIncrement, and the return value is not used), and the next
 //   read of the table raises DB:RecordExists. Read by an earlier form of these three cells: an asserterror around Row.Insert() alone trapped
 //   nothing; the asserterror itself failed with 'an error was expected inside an ASSERTERROR statement'.
 // BC versions: 27.5, 28.5 and 29.0 by CI
 
 // A: Range(3), Next, a row, a trapped FieldError.
-codeunit 55819 "LT SQTK E1 C"
+codeunit 62971 "LT SQTK E1 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -86,7 +86,7 @@ codeunit 55819 "LT SQTK E1 C"
 }
 
 // A: Range(3), Next, a row, a trapped Insert of the row's key again.
-codeunit 55820 "LT SQTK E2 F"
+codeunit 62972 "LT SQTK E2 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -147,7 +147,7 @@ codeunit 55820 "LT SQTK E2 F"
 }
 
 // A: Range(3), Next, a row, a trapped Modify without a row.
-codeunit 55821 "LT SQTK E3 C"
+codeunit 62973 "LT SQTK E3 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -199,7 +199,7 @@ codeunit 55821 "LT SQTK E3 C"
 }
 
 // A: Range(3), Next, a row, a trapped FindSet on a filter without rows.
-codeunit 55822 "LT SQTK E4 F"
+codeunit 62974 "LT SQTK E4 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -250,7 +250,7 @@ codeunit 55822 "LT SQTK E4 F"
 }
 
 // A: Range(3), Next, a row, a trapped division by zero.
-codeunit 55823 "LT SQTK E5 C"
+codeunit 62975 "LT SQTK E5 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -302,7 +302,7 @@ codeunit 55823 "LT SQTK E5 C"
 }
 
 // A: a row, a trapped Insert of the row's key again, Range(3), Next.
-codeunit 55824 "LT SQTK E6 C"
+codeunit 62976 "LT SQTK E6 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -363,7 +363,7 @@ codeunit 55824 "LT SQTK E6 C"
 }
 
 // A: a row, a trapped division by zero, Range(3), Next.
-codeunit 55825 "LT SQTK E7 F"
+codeunit 62977 "LT SQTK E7 F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -415,7 +415,7 @@ codeunit 55825 "LT SQTK E7 F"
 }
 
 // A: Range(3), Next, a row, two trapped Errors.
-codeunit 55826 "LT SQTK N2 C"
+codeunit 62978 "LT SQTK N2 C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -465,7 +465,7 @@ codeunit 55826 "LT SQTK N2 C"
 }
 
 // A: Range(3), Next, a row, a trapped Insert of the row's key again, a trapped division by zero.
-codeunit 55827 "LT SQTK N2X F"
+codeunit 62979 "LT SQTK N2X F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -532,7 +532,7 @@ codeunit 55827 "LT SQTK N2X F"
 }
 
 // A: Range(3), Next, a row, four trapped errors: an Error, a TestField, a Get without a row, a FieldError.
-codeunit 55828 "LT SQTK NM C"
+codeunit 62980 "LT SQTK NM C"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -588,7 +588,7 @@ codeunit 55828 "LT SQTK NM C"
 }
 
 // A: Range(3), Next, a row, Commit(), the four trapped errors of NM C.
-codeunit 55829 "LT SQTK NMK F"
+codeunit 62981 "LT SQTK NMK F"
 {
     Subtype = Test;
     TestPermissions = Disabled;
