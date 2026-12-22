@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-ext-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 93307-93314 (SingleInstance log 93314 is used only by test codeunit 93313)
+// Fixtures used: Probe Observer (codeunit 69160); own objects 93307-93314 (SingleInstance log 93314 is used only by test codeunit 93313); SH Trace (codeunit 53001)
 // Probe (writer Y64, al-runner issue 6651): an extension declares a local procedure with the name of a local procedure of its base object.
 //   Report 93308 / extension 93308 is the reporter's shape: the extension's request page declares its own local MyProc and calls it from a
 //   modify() OnAfterValidate trigger and from the request page OnOpenPage. Report 93309 / extension 93309 adds an extension-level local MyProc
@@ -23,28 +23,6 @@ table 93307 "LT Y64 LP Row"
     }
 
     keys { key(PK; Id) { Clustered = true; } }
-}
-
-codeunit 93314 "LT Y64 LP Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 report 93308 "LT Y64 LP Report"
@@ -92,7 +70,7 @@ report 93308 "LT Y64 LP Report"
 
     local procedure MyProc(Where: Text)
     var
-        Log: Codeunit "LT Y64 LP Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('base MyProc<-' + Where);
     end;
@@ -120,7 +98,7 @@ reportextension 93308 "LT Y64 LP Report Ext" extends "LT Y64 LP Report"
 
         local procedure MyProc(Where: Text)
         var
-            Log: Codeunit "LT Y64 LP Log";
+            Log: Codeunit "SH Trace";
         begin
             Log.Add('ext rp MyProc<-' + Where);
         end;
@@ -178,14 +156,14 @@ report 93309 "LT Y64 LP Report 2"
 
     local procedure MyProc(Where: Text)
     var
-        Log: Codeunit "LT Y64 LP Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('base MyProc<-' + Where);
     end;
 
     procedure Pub(Where: Text)
     var
-        Log: Codeunit "LT Y64 LP Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('base Pub<-' + Where);
     end;
@@ -226,14 +204,14 @@ reportextension 93309 "LT Y64 LP Report 2 Ext" extends "LT Y64 LP Report 2"
 
         local procedure MyProc(Where: Text)
         var
-            Log: Codeunit "LT Y64 LP Log";
+            Log: Codeunit "SH Trace";
         begin
             Log.Add('ext rp MyProc<-' + Where);
         end;
 
         local procedure Pub(Where: Text)
         var
-            Log: Codeunit "LT Y64 LP Log";
+            Log: Codeunit "SH Trace";
         begin
             Log.Add('ext rp Pub<-' + Where);
         end;
@@ -246,7 +224,7 @@ reportextension 93309 "LT Y64 LP Report 2 Ext" extends "LT Y64 LP Report 2"
 
     local procedure MyProc(Where: Text)
     var
-        Log: Codeunit "LT Y64 LP Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('ext MyProc<-' + Where);
     end;
@@ -295,7 +273,7 @@ page 93310 "LT Y64 LP Card"
 
     local procedure MyProc(Where: Text)
     var
-        Log: Codeunit "LT Y64 LP Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('base MyProc<-' + Where);
     end;
@@ -336,7 +314,7 @@ pageextension 93310 "LT Y64 LP Card Ext" extends "LT Y64 LP Card"
 
     local procedure MyProc(Where: Text)
     var
-        Log: Codeunit "LT Y64 LP Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('pageext MyProc<-' + Where);
     end;
@@ -367,7 +345,7 @@ table 93311 "LT Y64 LP Table"
 
     local procedure TLoc(Where: Text)
     var
-        Log: Codeunit "LT Y64 LP Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('base TLoc<-' + Where);
     end;
@@ -393,7 +371,7 @@ tableextension 93311 "LT Y64 LP Table Ext" extends "LT Y64 LP Table"
 
     local procedure TLoc(Where: Text)
     var
-        Log: Codeunit "LT Y64 LP Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('tableext TLoc<-' + Where);
     end;
@@ -405,7 +383,7 @@ codeunit 93313 "LT Y64 LP Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT Y64 LP Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed()
     var
@@ -439,6 +417,7 @@ codeunit 93313 "LT Y64 LP Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Seed();
         Report.RunModal(Report::"LT Y64 LP Report", true);
         Observer.Observe('log', Log.Take());
@@ -452,6 +431,7 @@ codeunit 93313 "LT Y64 LP Tests"
         Observer: Codeunit "Probe Observer";
         Rep: Report "LT Y64 LP Report";
     begin
+        Log.Reset();
         Seed();
         Rep.UseRequestPage(false);
         Rep.RunModal();
@@ -467,6 +447,7 @@ codeunit 93313 "LT Y64 LP Tests"
         Observer: Codeunit "Probe Observer";
         Rep: Report "LT Y64 LP Report 2";
     begin
+        Log.Reset();
         Seed();
         Report.RunModal(Report::"LT Y64 LP Report 2", true);
         Observer.Observe('log', Log.Take());
@@ -483,6 +464,7 @@ codeunit 93313 "LT Y64 LP Tests"
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT Y64 LP Card";
     begin
+        Log.Reset();
         Seed();
         Card.OpenEdit();
         Observer.Observe('open', Log.Take());
@@ -507,6 +489,7 @@ codeunit 93313 "LT Y64 LP Tests"
         Observer: Codeunit "Probe Observer";
         T: Record "LT Y64 LP Table";
     begin
+        Log.Reset();
         T.DeleteAll();
         Log.Take();
         T.Id := 1;

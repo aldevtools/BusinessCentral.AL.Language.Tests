@@ -7,7 +7,8 @@
 //   "System Initialization" OnAfterInitialization / OnAfterLogin subscribers while the install session of this app runs, per company and
 //   before the per-database install code, in this app and in a subscriber of XApp A (installed earlier); beside each read
 //   Session.GetExecutionContext() (ctx), Session.GetCurrentModuleExecutionContext() (mod) and Session.CurrentExecutionMode() (mode).
-//   Install-session rows are the rows with the session id of the install code's rows. The test session is the control.
+//   Install-session rows are the rows with the session id of the install code's rows. The test session is the control; it is told from the install session by its
+//   login time (it logged in after the last install row was written), not by its session number, because BC hands the number of an ended session to a later one.
 //   Companies are numbered C1, C2, ... in the order of their first row (no names: the company order differs between hosts).
 //   XApp A cells: XApp A's Subtype = Install codeunit (tests/al-language-xapp-a/IcXaInstallCanCreateTask.al) reads the same facts in
 //   OnInstallAppPerCompany (session company, other company) and OnInstallAppPerDatabase, then runs
@@ -105,8 +106,10 @@ codeunit 75993 "LT IC Install CCT Tests"
     var
         Observer: Codeunit "Probe Observer";
         XaLog: Record "LT IC XA Log";
+        Identity: Codeunit "LT Session Identity";
         InstallId: Integer;
         OneSession: Boolean;
+        LastRowWritten: DateTime;
     begin
         InstallId := XaInstallSessionId();
         Observer.Observe('install per database row', Format(InstallId <> -1));
@@ -117,15 +120,17 @@ codeunit 75993 "LT IC Install CCT Tests"
             repeat
                 Observer.Observe(XaLog.Kind + ' ' + CompanyLabel(XaLog.Company), XaLog.Facts + '|' + XaLog.Branch + '|task id blank=' + Format(IsNullGuid(XaLog."Task Id")));
                 OneSession := OneSession and (XaLog."Session Id" = InstallId);
+                if XaLog.SystemCreatedAt > LastRowWritten then
+                    LastRowWritten := XaLog.SystemCreatedAt;
             until XaLog.Next() = 0;
         Observer.Observe('all install rows in one session', Format(OneSession));
-        Observer.Observe('test session is the install session', Format(SessionId() = InstallId));
+        Observer.Observe('test session logged in after the install rows were written', Identity.TestSessionLoggedInAfter(LastRowWritten));
         Observer.Expect('install per database row', 'Yes');
         Observer.Expect('install per company session company', 'ctx=Install,mod=Install,mode=Standard,cct=Yes|CreateTask|task id blank=No');
         Observer.Expect('install per company other company', 'ctx=Install,mod=Install,mode=Standard,cct=Yes|CreateTask|task id blank=No');
         Observer.Expect('install per database blank', 'ctx=Install,mod=Install,mode=Standard,cct=Yes|CreateTask|task id blank=No');
         Observer.Expect('all install rows in one session', 'Yes');
-        Observer.Expect('test session is the install session', 'No');
+        Observer.Expect('test session logged in after the install rows were written', 'Yes');
         Observer.Verify();
     end;
 
@@ -134,10 +139,12 @@ codeunit 75993 "LT IC Install CCT Tests"
     var
         Observer: Codeunit "Probe Observer";
         Log: Record "LT IC Log";
+        Identity: Codeunit "LT Session Identity";
         Companies: List of [Text];
         Sequence: Text;
         InstallId: Integer;
         PerCompanySessions: Integer;
+        LastRowWritten: DateTime;
     begin
         InstallId := InstallSessionId();
         Observer.Observe('install per database rows', Format(InstallId <> -1));
@@ -146,6 +153,8 @@ codeunit 75993 "LT IC Install CCT Tests"
         if Log.FindSet() then
             repeat
                 Sequence += Log.Kind + '|' + CompanyNo(Companies, Log.Company) + '|' + Log.Facts + ';';
+                if Log.SystemCreatedAt > LastRowWritten then
+                    LastRowWritten := Log.SystemCreatedAt;
             until Log.Next() = 0;
         Observer.Observe('install session', Sequence);
         Log.SetFilter("Session Id", '<>%1', InstallId);
@@ -155,12 +164,12 @@ codeunit 75993 "LT IC Install CCT Tests"
         Log.SetFilter("Session Id", '<>%1', InstallId);
         PerCompanySessions := Log.Count();
         Observer.Observe('per company install rows in another session', Format(PerCompanySessions));
-        Observer.Observe('test session is the install session', Format(SessionId() = InstallId));
+        Observer.Observe('test session logged in after the install rows were written', Identity.TestSessionLoggedInAfter(LastRowWritten));
         Observer.Expect('install per database rows', 'Yes');
         Observer.Expect('install session', 'OnAfterInitialization|C1|ctx=Install,mod=Install,mode=Standard,cct=Yes;OnCompanyOpen|C1|ctx=Install,mod=Install,mode=Standard,cct=Yes;OnAfterLogin|C1|ctx=Install,mod=Install,mode=Standard,cct=Yes;OnCompanyOpenCompleted|C1|ctx=Install,mod=Install,mode=Standard,cct=Yes;install per company|C1|ctx=Install,mod=Install,mode=Standard,cct=Yes;OnAfterInitialization|C2|ctx=Install,mod=Install,mode=Standard,cct=Yes;OnCompanyOpen|C2|ctx=Install,mod=Install,mode=Standard,cct=Yes;OnAfterLogin|C2|ctx=Install,mod=Install,mode=Standard,cct=Yes;OnCompanyOpenCompleted|C2|ctx=Install,mod=Install,mode=Standard,cct=Yes;install per company|C2|ctx=Install,mod=Install,mode=Standard,cct=Yes;install per database|blank|ctx=Install,mod=Install,mode=Standard,cct=Yes;');
         Observer.Expect('rows of other sessions', '0');
         Observer.Expect('per company install rows in another session', '0');
-        Observer.Expect('test session is the install session', 'No');
+        Observer.Expect('test session logged in after the install rows were written', 'Yes');
         Observer.Verify();
     end;
 

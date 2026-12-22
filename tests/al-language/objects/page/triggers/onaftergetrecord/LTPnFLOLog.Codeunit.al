@@ -1,32 +1,10 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onaftergetrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained codeunit 73860 (log), shared table 50001 "ALT Shape 01", page 73862, codeunit 73863
+// Fixtures used: Probe Observer (codeunit 69160), self-contained codeunit 73860 (log), shared table 50001 "ALT Shape 01", page 73862, codeunit 73863; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed row: "List open" (Page reads after an action, and a list that ends inside its window, corpus bump 7)
 // Facts: log of OnAfterGetRecord (R) and OnAfterGetCurrRecord (C) when a list page is opened through a TestPage over 0, 1, 2, 3, 4, 5, 10, 19, 20, 21 and 40 rows
 // BC versions: 29 (27 and 28 by CI)
-
-codeunit 73860 "LT PnF LO Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry;
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
 
 page 73862 "LT PnF LO List"
 {
@@ -49,14 +27,14 @@ page 73862 "LT PnF LO List"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT PnF LO Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('R');
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT PnF LO Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('C');
     end;
@@ -82,7 +60,7 @@ codeunit 73863 "LT PnF List Open"
 
     local procedure OpenCount(Rows: Integer; Name: Text; var Observer: Codeunit "Probe Observer")
     var
-        Log: Codeunit "LT PnF LO Log";
+        Log: Codeunit "SH Trace";
         P: TestPage "LT PnF LO List";
         Seq: Text;
     begin
@@ -100,8 +78,11 @@ codeunit 73863 "LT PnF List Open"
     [Test]
     procedure ListOpen_SmallTables()
     var
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('', true);
         OpenCount(0, 'rows0', Observer);
         OpenCount(1, 'rows1', Observer);
         OpenCount(2, 'rows2', Observer);
@@ -132,8 +113,11 @@ codeunit 73863 "LT PnF List Open"
     [Test]
     procedure ListOpen_Window_Boundary()
     var
+        Log: Codeunit "SH Trace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
+        Log.SetSeparator('', true);
         OpenCount(10, 'rows10', Observer);
         OpenCount(18, 'rows18', Observer);
         OpenCount(19, 'rows19', Observer);
@@ -165,10 +149,12 @@ codeunit 73863 "LT PnF List Open"
     procedure ListOpen_FilteredView()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT PnF LO Log";
+        Log: Codeunit "SH Trace";
         P: TestPage "LT PnF LO List";
         Seq: Text;
     begin
+        Log.Reset();
+        Log.SetSeparator('', true);
         Seed(30);
         Log.Take();
         P.OpenView();

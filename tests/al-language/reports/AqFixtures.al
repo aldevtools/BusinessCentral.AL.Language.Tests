@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-object
 // Scope: in-scope
-// Fixtures used: none; self-contained tables 79700-79701, reports 79710-79726 and report extensions 79740-79742; log codeunits 79702-79705
+// Fixtures used: none; self-contained tables 79700-79701, reports 79710-79726 and report extensions 79740-79742; log codeunits 79702, 79704, 53002, 53003; SH Trace 2 (codeunit 53002); SH Trace 3 (codeunit 53003)
 // Probe: the objects of the probes in AqTests.al (corpus issue 646).
 // BC versions: 27-29
 
@@ -300,7 +300,7 @@ report 79714 "LT AQ Saved Filter"
     }
 
     var
-        Log: Codeunit "LT AQ Log Filter";
+        Log: Codeunit "SH Trace 2";
 }
 
 // Item 17: a report procedure sets a data item filter before RunModal (no SaveValues).
@@ -337,7 +337,7 @@ report 79715 "LT AQ Proc Filter"
     end;
 
     var
-        Log: Codeunit "LT AQ Log Filter";
+        Log: Codeunit "SH Trace 2";
 }
 
 // Item 16: CalcFields on a data item added by a report extension, and CalcFields naming a normal field.
@@ -613,7 +613,7 @@ report 79724 "LT AQ Req Page"
     }
 
     var
-        Log: Codeunit "LT AQ Log Req Page";
+        Log: Codeunit "SH Trace 3";
         IntVal: Integer;
         OptVal: Option Alpha,Beta,Gamma;
 }
@@ -652,73 +652,7 @@ codeunit 79702 "LT AQ Log"
     end;
 }
 
-codeunit 79703 "LT AQ Log Req Page"
-{
-    SingleInstance = true;
-
-    var
-        Lines: Text;
-        CurrentMode: Integer;
-
-    procedure Add(Line: Text)
-    begin
-        Lines += Line + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Lines;
-        Lines := '';
-        exit(Result);
-    end;
-
-    procedure SetMode(NewMode: Integer)
-    begin
-        CurrentMode := NewMode;
-    end;
-
-    procedure Mode(): Integer
-    begin
-        exit(CurrentMode);
-    end;
-}
-
 codeunit 79704 "LT AQ Log Saved Ext"
-{
-    SingleInstance = true;
-
-    var
-        Lines: Text;
-        CurrentMode: Integer;
-
-    procedure Add(Line: Text)
-    begin
-        Lines += Line + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Lines;
-        Lines := '';
-        exit(Result);
-    end;
-
-    procedure SetMode(NewMode: Integer)
-    begin
-        CurrentMode := NewMode;
-    end;
-
-    procedure Mode(): Integer
-    begin
-        exit(CurrentMode);
-    end;
-}
-
-codeunit 79705 "LT AQ Log Filter"
 {
     SingleInstance = true;
 

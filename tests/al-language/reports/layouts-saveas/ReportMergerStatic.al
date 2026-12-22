@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-saveas-method
 // Scope: in-scope
-// Fixtures used: LT RptMrg Blob (70825), LT RptMrg Helper (70835), report 70883 of ReportMergerFixtures.al
+// Fixtures used: LT PnE Stream Rec (72526), LT RptMrg Helper (70835), report 70883 of ReportMergerFixtures.al
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // so that a compile problem of the static form drops only this file and the tests that use it (ReportMergerPayload.al, ReportMergerAction.al).
 // Risky: static Report.SaveAs. Tests: the ReportAction per format of the static form (issue 176 item 3) and the payload of the static form against the Report variable form (item 1).
@@ -12,7 +12,7 @@ codeunit 70846 "LT RptMrg Static"
     procedure TrySaveAsStatic(Fmt: ReportFormat; var Output: Text; var Saved: Boolean)
     var
         Helper: Codeunit "LT RptMrg Helper";
-        Tmp: Record "LT RptMrg Blob" temporary;
+        Tmp: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
     begin
         Output := '';
