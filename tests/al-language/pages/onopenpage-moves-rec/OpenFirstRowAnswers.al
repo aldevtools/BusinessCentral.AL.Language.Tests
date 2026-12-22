@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (69160); own objects tables 68277 and 68278, codeunit 68279 (log), pages 68280 - 68283,
 //   test codeunit 68284 (writer OFZ)
 // local object: the pages' own OnOpenPage, OnFindRecord, OnNextRecord and OnAfterGetRecord are under test; the log must be a
-//   SingleInstance codeunit of its own
+//   SingleInstance codeunit of its own; the tables carry the FlowField, FlowFilter and two-column counted key under test
 // Probe: al-runner issue 10481 (follow-up to OpenFirstRowConsumers.al): the whole open read of a List or ListPart whose OnOpenPage
 //   left Rec on the first row of its view, for OnFindRecord answers to '=>' other than Rec.Find(Which)'s result.
 // Facts: OnFindRecord logs V:<No.>/<id> before it does anything, where <id> is 'assigned' when Rec.SystemId is the Guid the open
@@ -31,7 +31,8 @@
 //   filtered view (R2 to R4). With 20 rows the B cell logs no OnNextRecord between R:R20 and the last R:R01.
 // Not measured: A and F to J in the states other than plain (A only with ReadDate on the FlowFilter); modes other than B and E
 //   over the normal table, on OpenEdit, Page.Run, RunModal, in the ListPart, with other row counts and in the filtered view; the
-//   states other than plain outside OpenView over the temporary table; page types other than List and ListPart.
+//   states other than plain outside OpenView over the temporary table, with other row counts or in the filtered view; page
+//   types other than List and ListPart.
 // BC versions: 27, 28, 29
 
 table 68277 "LT OFZ Row"
