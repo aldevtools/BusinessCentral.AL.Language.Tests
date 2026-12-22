@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), Permissions Mock, ALTPermissionSet (60022), objects of UReportObjects.al, UTestIsolation.al, UPageObjects.al
+// Fixtures used: Probe Observer (69160), Permissions Mock, ALTPermissionSet (60022), objects of UReportObjects.al, UTestIsolation.al, UPageObjects.al; SH Trace (codeunit 53001)
 // Probe (issue 601): report layouts selected by RDLCLayout and WordLayout, SaveAs, request page fields (TableRelation, AutoFormat, DateFormula; DrillDownPageID and Width are not probed, see the hand-off note),
 // report extension CalcFields and TableRelation, InherentPermissions and request page Permissions under the permissions mock, queries with InherentPermissions,
 // XmlPort field and text attribute Occurrence, TextType, validation on import, and the TestIsolation of test runner codeunits. Object id 69789.
@@ -107,13 +107,16 @@ codeunit 69789 "LT U Property Tests"
     procedure Report_SaveAs_Xml_UsesTheDataset()
     var
         TempBlob: Codeunit "Temp Blob";
-        State: Codeunit "LT U State";
+        State: Codeunit "SH Trace";
         OutS: OutStream;
         InS: InStream;
         Xml: Text;
     begin
+        State.Reset();
+        State.SetSeparator(' | ', true);
         SeedParent();
         State.Reset();
+        State.SetSeparator(' | ', true);
         TempBlob.CreateOutStream(OutS);
         Report.SaveAs(Report::"LT U Report", '', ReportFormat::Xml, OutS);
         TempBlob.CreateInStream(InS, TextEncoding::UTF8);
@@ -133,11 +136,14 @@ codeunit 69789 "LT U Property Tests"
     procedure ReportExtension_CalcFields_AndBaseCalcFields()
     var
         TempBlob: Codeunit "Temp Blob";
-        State: Codeunit "LT U State";
+        State: Codeunit "SH Trace";
         OutS: OutStream;
     begin
+        State.Reset();
+        State.SetSeparator(' | ', true);
         SeedParent();
         State.Reset();
+        State.SetSeparator(' | ', true);
         TempBlob.CreateOutStream(OutS);
         Report.SaveAs(Report::"LT U Report", '', ReportFormat::Xml, OutS);
         Observer.Observe('state', State.Dump());
@@ -150,15 +156,18 @@ codeunit 69789 "LT U Property Tests"
     procedure Report_RequestPagePermissions_AndInherentPermissions()
     var
         Mock: Codeunit "Permissions Mock";
-        State: Codeunit "LT U State";
+        State: Codeunit "SH Trace";
         Src: Record "LT U Page Src";
         TempBlob: Codeunit "Temp Blob";
         OutS: OutStream;
         WasStarted: Boolean;
     begin
+        State.Reset();
+        State.SetSeparator(' | ', true);
         SeedPageSrc();
         SeedParent();
         State.Reset();
+        State.SetSeparator(' | ', true);
         WasStarted := Mock.IsStarted();
         if not WasStarted then
             Mock.Start();
@@ -310,11 +319,14 @@ codeunit 69789 "LT U Property Tests"
     [Test]
     procedure XmlPort_Import_Occurrence_Validation_TextType()
     var
-        State: Codeunit "LT U State";
+        State: Codeunit "SH Trace";
         Src: Record "LT U Page Src";
     begin
+        State.Reset();
+        State.SetSeparator(' | ', true);
         SeedPageSrc();
         State.Reset();
+        State.SetSeparator(' | ', true);
         ImportObserve('full_row', '<?xml version="1.0" encoding="utf-8"?><Root><Row Id="10" Dec="2.5" RequiredText="r" OptionalText="o" BigAttr="bigvalue"><Txt>abc</Txt><Rel>1</Rel><Rel2>9999</Rel2></Row></Root>');
         Observer.Observe('state_full_row', State.Dump());
         Observer.Observe('row10_exists', Format(Src.Get(10)));
@@ -335,11 +347,14 @@ codeunit 69789 "LT U Property Tests"
     [Test]
     procedure XmlPort_Import_MissingAndInvalid()
     var
-        State: Codeunit "LT U State";
+        State: Codeunit "SH Trace";
         Src: Record "LT U Page Src";
     begin
+        State.Reset();
+        State.SetSeparator(' | ', true);
         SeedPageSrc();
         State.Reset();
+        State.SetSeparator(' | ', true);
         ImportObserve('missing_required_field_attribute', '<?xml version="1.0" encoding="utf-8"?><Root><Row Dec="2.5" RequiredText="r"><Txt>abc</Txt></Row></Root>');
         ImportObserve('missing_required_text_attribute', '<?xml version="1.0" encoding="utf-8"?><Root><Row Id="11" Dec="2.5"><Txt>abc</Txt></Row></Root>');
         ImportObserve('missing_optional_field_attribute', '<?xml version="1.0" encoding="utf-8"?><Root><Row Id="12" RequiredText="r"><Txt>abc</Txt></Row></Root>');
