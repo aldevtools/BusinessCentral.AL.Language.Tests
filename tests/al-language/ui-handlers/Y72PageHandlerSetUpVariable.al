@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-creating-handler-methods
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); log table 93240 (Y61Log.al) where logs are read; own objects: table 93858; codeunit 93855,93856; page 93860,93861
+// Fixtures used: Probe Observer (codeunit 69160); log table 93240 (Y61Log.al) where logs are read; own objects: table 93858; codeunit 53001,93856; page 93860,93861; SH Trace (codeunit 53001)
 // Probe: written against BC on the corpus CI matrix (27.5, 28.5, 29.0); every literal asserted below is what that tier produced.
 // Facts: a Page-typed PageHandler (var Pg: Page X) and ModalPageHandler (var Pg: Page X; var Reply: Action) for a page run from a
 //   Page variable that its own procedure set up (SetRecords does Rec.Copy(Temp, true): the Error Messages shape), for Page.Run(Id,
@@ -32,27 +32,6 @@ table 93858 "LT Y72 PH Row"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-codeunit 93855 "LT Y72 PH Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        if Entries <> '' then
-            Entries += ';';
-        Entries += Entry;
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
-}
-
 page 93860 "LT Y72 PH Temp List"
 {
     PageType = List;
@@ -78,7 +57,7 @@ page 93860 "LT Y72 PH Temp List"
 
     procedure SetRecords(var Temp: Record "LT Y72 PH Row" temporary)
     var
-        Log: Codeunit "LT Y72 PH Log";
+        Log: Codeunit "SH Trace";
     begin
         if Temp.FindFirst() then;
         Rec.Copy(Temp, true);
@@ -107,14 +86,14 @@ page 93860 "LT Y72 PH Temp List"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT Y72 PH Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('open(' + Format(Rec.Id) + ')');
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT Y72 PH Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('agcr(' + Format(Rec.Id) + ')');
     end;
@@ -141,7 +120,7 @@ page 93861 "LT Y72 PH Stored List"
 
     procedure Fill(Id: Integer)
     var
-        Log: Codeunit "LT Y72 PH Log";
+        Log: Codeunit "SH Trace";
     begin
         Rec.Get(Id);
         Log.Add('fill(' + Format(Rec.Id) + ')');
@@ -154,14 +133,14 @@ page 93861 "LT Y72 PH Stored List"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT Y72 PH Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('open(' + Format(Rec.Id) + ')');
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT Y72 PH Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('agcr(' + Format(Rec.Id) + ')');
     end;
@@ -174,7 +153,7 @@ codeunit 93856 "LT Y72 Page Handler Setup"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y72 PH Log";
+        Log: Codeunit "SH Trace";
         Got: Record "LT Y72 PH Row" temporary;
         GotStored: Record "LT Y72 PH Row" temporary;
 
@@ -235,6 +214,8 @@ codeunit 93856 "LT Y72 Page Handler Setup"
         Temp: Record "LT Y72 PH Row" temporary;
         Pe: Page "LT Y72 PH Temp List";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         FillTemp(Temp);
         Pe.SetRecords(Temp);
@@ -259,6 +240,8 @@ codeunit 93856 "LT Y72 Page Handler Setup"
     var
         Temp: Record "LT Y72 PH Row" temporary;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         FillTemp(Temp);
         Temp.Get(2);
@@ -279,6 +262,8 @@ codeunit 93856 "LT Y72 Page Handler Setup"
     var
         Temp: Record "LT Y72 PH Row" temporary;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         FillTemp(Temp);
         Temp.SetFilter(Id, '2..3');
@@ -300,6 +285,8 @@ codeunit 93856 "LT Y72 Page Handler Setup"
     var
         Temp: Record "LT Y72 PH Row" temporary;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Page.Run(Page::"LT Y72 PH Temp List", Temp);
         ObserveAfter(Temp);
@@ -318,6 +305,8 @@ codeunit 93856 "LT Y72 Page Handler Setup"
     var
         Ps: Page "LT Y72 PH Stored List";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         FillStored();
         Ps.Fill(2);
@@ -338,6 +327,8 @@ codeunit 93856 "LT Y72 Page Handler Setup"
     var
         Pe: Page "LT Y72 PH Temp List";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         Pe.SetTag('t1');
         Pe.Run();
@@ -359,6 +350,8 @@ codeunit 93856 "LT Y72 Page Handler Setup"
         Pe: Page "LT Y72 PH Temp List";
         Reply: Action;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         FillTemp(Temp);
         Pe.SetRecords(Temp);
@@ -383,6 +376,8 @@ codeunit 93856 "LT Y72 Page Handler Setup"
         Pe: Page "LT Y72 PH Temp List";
         Reply: Action;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         FillTemp(Temp);
         Pe.SetRecords(Temp);
@@ -406,6 +401,8 @@ codeunit 93856 "LT Y72 Page Handler Setup"
         Temp: Record "LT Y72 PH Row" temporary;
         Reply: Action;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Seed();
         FillTemp(Temp);
         Temp.Get(2);

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/fieldref/fieldref-value-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 97760, 97762, table extension 97761, interface "LT BC3 Taker",
+// Fixtures used: Probe Observer (codeunit 69160); own tables 97760, 97752, table extension 97761, interface "LT BC3 Taker",
 //   helper codeunits 97763, 97769, 97770, 97771, 97772; test codeunits 97764, 97765, 97766, 97767, 97768
 // Probe: written against real BC (al-runner issue 7948, third probe; the earlier ones are recordref-fieldref/fieldref/FieldRefValueBlobCopy.al
 //   and streams/BlobValueCopyShapes.al).
@@ -105,23 +105,6 @@ table 97760 "LT BC3 Row"
         L.W(R, 'zz');
         AfterWrite := L.Rd(R);
     end;
-}
-
-// A second table with the same field numbers (TransferFields into another table).
-table 97762 "LT BC3 Other"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Key1; Integer) { DataClassification = SystemMetadata; }
-        field(2; Data; Blob) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; Key1) { Clustered = true; }
-    }
 }
 
 interface "LT BC3 Taker"
@@ -3250,7 +3233,7 @@ codeunit 97768 "LT BC3 Neighbors"
     var
         Observer: Codeunit "Probe Observer";
         Src: Record "LT BC3 Row" temporary;
-        Dst: Record "LT BC3 Other" temporary;
+        Dst: Record "LT BCP Other" temporary;
         IS: InStream;
         OS: OutStream;
         T: Text;

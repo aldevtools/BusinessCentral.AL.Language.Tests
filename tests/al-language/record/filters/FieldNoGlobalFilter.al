@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-fieldno-method
 // Scope: in-scope
-// Fixtures used: Assert (60021), ALTFixtureCleanup (60019); own objects 97911-97916 (REC FNG Row 1 to 5, REC FNG Metadata)
+// Fixtures used: Assert (60021), ALTFixtureCleanup (60019); own objects 97913-97916 (REC FNG Row 3 to 5, REC FNG Metadata); Rows 1 and 2 are the shared tables "LT QD MW Sub Row" (86510) and "LT QF MW Plain Row" (86647)
 // Probe: from an al-runner report: FieldNo of a record while another variable of the same table holds a filter in filter group 1
 //   (the global group). The runner refused FieldNo there; the question is whether BC's answer depends on the group at all.
 // Area: Record.FieldNo(Field) on a table whose filter group 1 another variable set.
@@ -12,38 +12,6 @@
 // local object: a filter in group 1 stays on the table for the session (types/text-code-char/P145PageRunView.al, record/filters/
 //   FilterGroupOtherVariable.al), so each test has its own table.
 // BC versions: 27, 28, 29 (all five tests passed on local 27, 28 and 29 containers; the corpus CI measures them again)
-
-table 97911 "REC FNG Row 1"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Qty; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
-table 97912 "REC FNG Row 2"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Qty; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
 
 table 97913 "REC FNG Row 3"
 {
@@ -109,8 +77,8 @@ codeunit 97916 "REC FNG Metadata"
 
     local procedure Initialize()
     var
-        Row1: Record "REC FNG Row 1";
-        Row2: Record "REC FNG Row 2";
+        Row1: Record "LT QD MW Sub Row";
+        Row2: Record "LT QF MW Plain Row";
         Row3: Record "REC FNG Row 3";
         Row4: Record "REC FNG Row 4";
         Row5: Record "REC FNG Row 5";
@@ -126,8 +94,8 @@ codeunit 97916 "REC FNG Metadata"
     [Test]
     procedure FieldNo_FreshVariable_FilterInGroup1ByAnother()
     var
-        Setter: Record "REC FNG Row 1";
-        Fresh: Record "REC FNG Row 1";
+        Setter: Record "LT QD MW Sub Row";
+        Fresh: Record "LT QD MW Sub Row";
     begin
         Initialize();
         Setter.FilterGroup(1);
@@ -141,7 +109,7 @@ codeunit 97916 "REC FNG Metadata"
     [Test]
     procedure FieldNo_Setter_Group0AndGroup1()
     var
-        Setter: Record "REC FNG Row 2";
+        Setter: Record "LT QF MW Plain Row";
     begin
         Initialize();
         Setter.FilterGroup(1);

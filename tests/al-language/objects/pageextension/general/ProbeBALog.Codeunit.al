@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-ext-object
 // Scope: in-scope
-// Fixtures used: shared Assert (60021); self-contained table 68920, codeunit 68921 (log), page 68922, page
+// Fixtures used: shared Assert (60021); self-contained table 68920, codeunit 68921 (log), page 68922, page; SH Trace (codeunit 53001)
 //                extensions 68923 and 68924, codeunit 68925 (tests)
 // Probe: written against a real BC 27.5 service tier; every literal below is what that tier
 // produced. Other BC versions were not measured.
@@ -40,28 +40,6 @@ table 68920 "Probe BA Table"
     {
         key(PK; Id) { Clustered = true; }
     }
-}
-
-codeunit 68921 "Probe BA Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Log += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
-    end;
 }
 
 page 68922 "Probe BA Page"
@@ -108,7 +86,7 @@ page 68922 "Probe BA Page"
     var
         AgrIntV: Integer;
         Hidden: Integer;
-        BaLog: Codeunit "Probe BA Log";
+        BaLog: Codeunit "SH Trace";
 
     trigger OnInit()
     begin
@@ -218,7 +196,7 @@ pageextension 68923 "Probe BA Ext1" extends "Probe BA Page"
     }
 
     var
-        BaLog: Codeunit "Probe BA Log";
+        BaLog: Codeunit "SH Trace";
         Shadow: Integer;
 
     trigger OnOpenPage()
@@ -246,7 +224,7 @@ pageextension 68924 "Probe BA Ext2" extends "Probe BA Page"
     }
 
     var
-        BaLog: Codeunit "Probe BA Log";
+        BaLog: Codeunit "SH Trace";
 }
 
 codeunit 68925 "Probe Page Ext Base Access"
@@ -256,7 +234,7 @@ codeunit 68925 "Probe Page Ext Base Access"
 
     var
         Assert: Codeunit Assert;
-        BaLog: Codeunit "Probe BA Log";
+        BaLog: Codeunit "SH Trace";
 
     local procedure Open(var BaPage: TestPage "Probe BA Page")
     var
@@ -276,6 +254,7 @@ codeunit 68925 "Probe Page Ext Base Access"
     var
         BaPage: TestPage "Probe BA Page";
     begin
+        BaLog.Reset();
         Open(BaPage);
 
         Assert.AreEqual(
@@ -289,6 +268,7 @@ codeunit 68925 "Probe Page Ext Base Access"
     var
         BaPage: TestPage "Probe BA Page";
     begin
+        BaLog.Reset();
         Open(BaPage);
         BaLog.Take();
 
@@ -311,6 +291,7 @@ codeunit 68925 "Probe Page Ext Base Access"
     var
         BaPage: TestPage "Probe BA Page";
     begin
+        BaLog.Reset();
         Open(BaPage);
         BaLog.Take();
 
@@ -327,6 +308,7 @@ codeunit 68925 "Probe Page Ext Base Access"
     var
         BaPage: TestPage "Probe BA Page";
     begin
+        BaLog.Reset();
         Open(BaPage);
         BaLog.Take();
 

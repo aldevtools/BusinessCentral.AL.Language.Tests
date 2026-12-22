@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testpage-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects 84420-84435 (CfPageObjects.al), test codeunit 84439
+// Fixtures used: Probe Observer (69160); own objects 84420-84435 (CfPageObjects.al), test codeunit 84439; SH Trace (codeunit 53001)
 // Probe: written against BC on CI; every literal asserted below is what BC produced. Corpus issue 667 items 81, 85, 86, 88, 89, 90.
 // Facts:
 //   81: an API page whose OnInsertRecord runs Rec.Insert(true) and answers false (or true): TestPage OpenNew is refused (DB:ClientInsertDenied),
@@ -19,7 +19,7 @@ codeunit 84439 "LT CF Page Leads"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT CF P Log";
+        Log: Codeunit "SH Trace";
         LookupSeen: Text;
 
     local procedure ApiRows(): Text
@@ -79,6 +79,7 @@ codeunit 84439 "LT CF Page Leads"
         Entry.Amount := 20;
         Entry.Insert();
         Log.Reset();
+        Log.SetSeparator(',', true);
     end;
 
     local procedure SeedLines()
@@ -150,8 +151,11 @@ codeunit 84439 "LT CF Page Leads"
         Row: Record "LT CF P Api Row";
         P: TestPage "LT CF P Api False";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Row.DeleteAll();
         Log.Reset();
+        Log.SetSeparator(',', true);
         ClearLastError();
         Observer.Observe('open new ok', Format(TryApiFalseOpenNew(P)));
         Observer.ObserveError('open new');
@@ -189,8 +193,11 @@ codeunit 84439 "LT CF Page Leads"
         Row: Record "LT CF P Api Row";
         P: TestPage "LT CF P Api True";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Row.DeleteAll();
         Log.Reset();
+        Log.SetSeparator(',', true);
         ClearLastError();
         Observer.Observe('open new ok', Format(TryApiTrueOpenNew(P)));
         Observer.ObserveError('open new');
@@ -248,8 +255,11 @@ codeunit 84439 "LT CF Page Leads"
         Doc: Record "LT CF P Doc";
         P: TestPage "LT CF P New Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Doc.DeleteAll();
         Log.Reset();
+        Log.SetSeparator(',', true);
         ClearLastError();
         Observer.Observe('open ok', Format(TryOpenNewCard(P)));
         Observer.ObserveError('open');
@@ -291,6 +301,8 @@ codeunit 84439 "LT CF Page Leads"
         Row: Record "LT CF P Row";
         P: TestPage "LT CF P FlowFilter List";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         SeedRow();
         P.OpenView();
         Observer.Observe('first', Format(P.First()));
@@ -339,6 +351,8 @@ codeunit 84439 "LT CF Page Leads"
         Line: Record "LT CF P Line";
         P: TestPage "LT CF P Line Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         SeedLines();
         ClearLastError();
         P.OpenEdit();
@@ -375,6 +389,8 @@ codeunit 84439 "LT CF Page Leads"
         Line: Record "LT CF P Line";
         P: TestPage "LT CF P Line Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         SeedLines();
         ClearLastError();
         P.OpenNew();
@@ -424,6 +440,8 @@ codeunit 84439 "LT CF Page Leads"
         Line: Record "LT CF P Line";
         P: TestPage "LT CF P Line Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         SeedLines();
         LookupSeen := '';
         P.OpenEdit();
@@ -456,6 +474,8 @@ codeunit 84439 "LT CF Page Leads"
         Row: Record "LT CF P Row";
         P: TestPage "LT CF P Row Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         SeedRow();
         ClearLastError();
         P.OpenEdit();
@@ -464,6 +484,7 @@ codeunit 84439 "LT CF Page Leads"
         Observer.Observe('amount', P.Amount.Value());
         Observer.Observe('amount editable', Format(P.Amount.Editable()));
         Log.Reset();
+        Log.SetSeparator(',', true);
         Observer.Observe('set ok', Format(TrySetAmount(P, 50)));
         Observer.ObserveError('set');
         Observer.Observe('after set log', Log.Text());
@@ -500,6 +521,8 @@ codeunit 84439 "LT CF Page Leads"
     var
         Row: Record "LT CF P Row";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         SeedRow();
         Row.Get('R1');
         Row.CalcFields(Amount);
@@ -512,6 +535,7 @@ codeunit 84439 "LT CF Page Leads"
         Clear(Row);
         Row.Get('R1');
         Log.Reset();
+        Log.SetSeparator(',', true);
         Row.Validate("Date Filter", DMY2Date(10, 2, 2024));
         Observer.Observe('validated log', Log.Text());
         Observer.Observe('validated value', Format(Row."Date Filter", 0, 9));
@@ -549,6 +573,8 @@ codeunit 84439 "LT CF Page Leads"
         Row: Record "LT CF P Row";
         P: TestPage "LT CF P Row Card";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         SeedRow();
         ClearLastError();
         P.OpenEdit();
@@ -557,6 +583,7 @@ codeunit 84439 "LT CF Page Leads"
         Observer.Observe('amount', P.Amount.Value());
         Observer.Observe('date filter editable', Format(P.DateFilter.Editable()));
         Log.Reset();
+        Log.SetSeparator(',', true);
         Observer.Observe('set ok', Format(TrySetDateFilter(P, DMY2Date(10, 1, 2024))));
         Observer.ObserveError('set');
         Observer.Observe('after set log', Log.Text());

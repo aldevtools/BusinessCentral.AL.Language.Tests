@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/diagnostics/diagnostic-al662
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); self-contained table 83551, enum 83552, test codeunit 83553
+// Fixtures used: Probe Observer (69160); self-contained table 83551, enum 86271, test codeunit 83553
 // Corpus issue 672 (odd AL behavior leads, part G):
 //   item 38: a BigInteger field used in a property expression for an Integer or Enum field (CalcFormula and TableRelation
 //            where(... = field(Big))). The compiler warns (AL0662 for Integer, AL0663 for Enum) and compiles; what happens at run
@@ -20,7 +20,7 @@ table 83551 "LT BU Conv Row"
     {
         field(1; Id; Integer) { }
         field(2; Big; BigInteger) { }
-        field(3; En; Enum "LT BU Conv Enum") { }
+        field(3; En; Enum "CKK Color") { }
         field(4; FltBig; BigInteger) { FieldClass = FlowFilter; }
 #if BC29PLUS
         field(5; CntById; Integer)
@@ -53,13 +53,6 @@ table 83551 "LT BU Conv Row"
     {
         key(PK; Id) { Clustered = true; }
     }
-}
-
-enum 83552 "LT BU Conv Enum"
-{
-    Extensible = false;
-    value(0; A) { }
-    value(1; B) { }
 }
 
 codeunit 83553 "LT BU Property Conversions"
