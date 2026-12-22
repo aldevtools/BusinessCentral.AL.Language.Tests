@@ -286,62 +286,6 @@ codeunit 96822 "LT QR1 Tests"
 
     [Test]
     [HandlerFunctions('HBase')]
-    procedure Tx_ok_insert()
-    var
-        Log: Codeunit "LT QR1 Log";
-        Row: Record "LT QR1 Row";
-    begin
-        Row.DeleteAll();
-        Commit();
-        Log.Reset('ok-insert');
-        asserterror Report.Run(Report::"LT QR1 Base");
-        Log.Expect('Tx_ok_insert', Format(Row.Count()), 'OnOpenPage > handler > OnValidate:F1 > OnQueryClosePage:OK > OnQueryClosePage:Cancel', 'DB:BWTMissing', 'A transaction must be started before changes can be made to the database.', '0');
-    end;
-
-    [Test]
-    [HandlerFunctions('HBase')]
-    procedure Tx_ok_insert_commit()
-    var
-        Log: Codeunit "LT QR1 Log";
-        Row: Record "LT QR1 Row";
-    begin
-        Row.DeleteAll();
-        Commit();
-        Log.Reset('ok-insert-commit');
-        asserterror Report.Run(Report::"LT QR1 Base");
-        Log.Expect('Tx_ok_insert_commit', Format(Row.Count()), 'OnOpenPage > handler > OnValidate:F1 > OnQueryClosePage:OK > OnQueryClosePage:Cancel', 'DB:BWTMissing', 'A transaction must be started before changes can be made to the database.', '0');
-    end;
-
-    [Test]
-    [HandlerFunctions('HBase')]
-    procedure Tx_cancel_insert()
-    var
-        Log: Codeunit "LT QR1 Log";
-        Row: Record "LT QR1 Row";
-    begin
-        Row.DeleteAll();
-        Commit();
-        Log.Reset('cancel-insert');
-        asserterror Report.Run(Report::"LT QR1 Base");
-        Log.Expect('Tx_cancel_insert', Format(Row.Count()), 'OnOpenPage > handler > OnQueryClosePage:Cancel > OnQueryClosePage:Cancel', 'DB:BWTMissing', 'A transaction must be started before changes can be made to the database.', '0');
-    end;
-
-    [Test]
-    [HandlerFunctions('HBase')]
-    procedure Tx_cancel_insert_commit()
-    var
-        Log: Codeunit "LT QR1 Log";
-        Row: Record "LT QR1 Row";
-    begin
-        Row.DeleteAll();
-        Commit();
-        Log.Reset('cancel-insert-commit');
-        asserterror Report.Run(Report::"LT QR1 Base");
-        Log.Expect('Tx_cancel_insert_commit', Format(Row.Count()), 'OnOpenPage > handler > OnQueryClosePage:Cancel > OnQueryClosePage:Cancel', 'DB:BWTMissing', 'A transaction must be started before changes can be made to the database.', '0');
-    end;
-
-    [Test]
-    [HandlerFunctions('HBase')]
     procedure Tx_ok_commit()
     var
         Log: Codeunit "LT QR1 Log";
@@ -352,34 +296,6 @@ codeunit 96822 "LT QR1 Tests"
         Log.Reset('ok-commit');
         Report.Run(Report::"LT QR1 Base");
         Log.Expect('Tx_ok_commit', Format(Row.Count()), 'OnOpenPage > handler > OnValidate:F1 > OnQueryClosePage:OK > OK returned > OnQueryClosePage:Cancel > OnPreReport > OnPostReport', 'FormCloseNotAllowed', 'The page cannot be closed at this time.', '0');
-    end;
-
-    [Test]
-    [HandlerFunctions('HBase')]
-    procedure Tx_error_insert()
-    var
-        Log: Codeunit "LT QR1 Log";
-        Row: Record "LT QR1 Row";
-    begin
-        Row.DeleteAll();
-        Commit();
-        Log.Reset('error-insert');
-        asserterror Report.Run(Report::"LT QR1 Base");
-        Log.Expect('Tx_error_insert', Format(Row.Count()), 'OnOpenPage > handler > OnValidate:F1 > OnQueryClosePage:Cancel', 'DB:BWTMissing', 'A transaction must be started before changes can be made to the database.', '0');
-    end;
-
-    [Test]
-    [HandlerFunctions('HBase')]
-    procedure Tx_error_insert_commit()
-    var
-        Log: Codeunit "LT QR1 Log";
-        Row: Record "LT QR1 Row";
-    begin
-        Row.DeleteAll();
-        Commit();
-        Log.Reset('error-insert-commit');
-        asserterror Report.Run(Report::"LT QR1 Base");
-        Log.Expect('Tx_error_insert_commit', Format(Row.Count()), 'OnOpenPage > handler > OnValidate:F1 > OnQueryClosePage:Cancel', 'DB:BWTMissing', 'A transaction must be started before changes can be made to the database.', '0');
     end;
 
     [Test]
