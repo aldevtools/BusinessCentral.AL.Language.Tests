@@ -28,11 +28,11 @@
 // Not measured: a trapped error in a TestPage, a report or an XMLport; a nested asserterror; a collectible error; another isolation than Function.
 // Object ids 55819-55829 (a free block of the app's range 55800-55899; 55750-55799 is full with corpus PRs 2342 and 2346): the cells in
 //   the order above.
-// OBSERVE state: in E2 F, E6 C and N2X F the trapped Insert of the row's key again raised nothing at the statement (the earlier run: 'an error was
-//   expected inside an ASSERTERROR statement'), so these three A tests now do a plain Insert, then read the cell's rows in a try function and end
-//   with an error that shows the readings. Hypothesis, NOT measured: BC buffers the insert (the table has no OnInsert, no BLOB and no
-//   AutoIncrement, and the return value is not used), and the duplicate key error shows when the buffer is flushed, at the next statement on
-//   the table. The other eight cells are unchanged.
+// E2 F, E6 C and N2X F are PREDICTED, not measured yet, in this form: their A test does the Insert of the row's key again and then reads the table
+//   in one local procedure, under one asserterror. Predicted: the trapped code is DB:RecordExists, and the error undoes the rows since the last
+//   Commit(), so a=0. Measured on 27.5, 28.5 and 29.0: that Insert returns without an error (the table has no OnInsert, no BLOB and no
+//   AutoIncrement, and the return value is not used), and the next read of the table raises DB:RecordExists. An asserterror around Row.Insert()
+//   alone trapped nothing: the asserterror itself failed with 'an error was expected inside an ASSERTERROR statement'.
 // BC versions: 27.5, 28.5 and 29.0 by CI
 
 // A: Range(3), Next, a row, a trapped FieldError.
@@ -102,47 +102,27 @@ codeunit 55820 "LT SQTK E2 F"
 
     [Test]
     procedure A_Draw()
-    var
-        Row: Record "LT SQPR Row";
-        Seen: Text;
-        FlushOk: Boolean;
     begin
         Cell.Open('KE2F', 'a');
         Cell.TakeRange(3);
         Cell.TakeNext();
         Cell.InsertRow();
+        asserterror InsertAgainAndRead();
+        Errors.CheckTrappedCode('KE2F', 'DB:RecordExists');
+        Cell.CloseDraw();
+    end;
+
+    // The Insert of the row's key again returns without an error; the read of the table after it raises the error.
+    local procedure InsertAgainAndRead()
+    var
+        Row: Record "LT SQPR Row";
+        Written: Record "LT SQPR Row";
+    begin
         Row.Cell := 'KE2F';
         Row.Id := 1;
         Row.Insert();
-        Seen := 'insert returned';
-        FlushOk := FlushRead();
-        Seen += '; flush read ok=' + Format(FlushOk) + ' code=' + GetLastErrorCode() + ' text=' + GetLastErrorText();
-        Seen += '; rows=' + RowIds();
-        Cell.CloseDraw();
-        Error('OBSERVE KE2F: %1', Seen);
-    end;
-
-    // OBSERVE: a read of the cell's rows, in a try function so that the error it may raise is seen and the test goes on.
-    [TryFunction]
-    local procedure FlushRead()
-    var
-        Row: Record "LT SQPR Row";
-    begin
-        Row.SetRange(Cell, 'KE2F');
-        Row.FindFirst();
-    end;
-
-    local procedure RowIds(): Text
-    var
-        Row: Record "LT SQPR Row";
-        Ids: Text;
-    begin
-        Row.SetRange(Cell, 'KE2F');
-        if Row.FindSet() then
-            repeat
-                Ids += Format(Row.Id) + ',';
-            until Row.Next() = 0;
-        exit('[' + Ids + ']');
+        Written.SetRange(Cell, 'KE2F');
+        Written.FindFirst();
     end;
 
     [Test]
@@ -338,47 +318,27 @@ codeunit 55824 "LT SQTK E6 C"
 
     [Test]
     procedure A_Draw()
-    var
-        Row: Record "LT SQPR Row";
-        Seen: Text;
-        FlushOk: Boolean;
     begin
         Cell.Open('KE6C', 'a');
         Cell.InsertRow();
-        Row.Cell := 'KE6C';
-        Row.Id := 1;
-        Row.Insert();
-        Seen := 'insert returned';
-        FlushOk := FlushRead();
-        Seen += '; flush read ok=' + Format(FlushOk) + ' code=' + GetLastErrorCode() + ' text=' + GetLastErrorText();
-        Seen += '; rows=' + RowIds();
+        asserterror InsertAgainAndRead();
+        Errors.CheckTrappedCode('KE6C', 'DB:RecordExists');
         Cell.TakeRange(3);
         Cell.TakeNext();
         Cell.CloseDraw();
-        Error('OBSERVE KE6C: %1', Seen);
     end;
 
-    // OBSERVE: a read of the cell's rows, in a try function so that the error it may raise is seen and the test goes on.
-    [TryFunction]
-    local procedure FlushRead()
+    // The Insert of the row's key again returns without an error; the read of the table after it raises the error.
+    local procedure InsertAgainAndRead()
     var
         Row: Record "LT SQPR Row";
+        Written: Record "LT SQPR Row";
     begin
-        Row.SetRange(Cell, 'KE6C');
-        Row.FindFirst();
-    end;
-
-    local procedure RowIds(): Text
-    var
-        Row: Record "LT SQPR Row";
-        Ids: Text;
-    begin
-        Row.SetRange(Cell, 'KE6C');
-        if Row.FindSet() then
-            repeat
-                Ids += Format(Row.Id) + ',';
-            until Row.Next() = 0;
-        exit('[' + Ids + ']');
+        Row.Cell := 'KE6C';
+        Row.Id := 1;
+        Row.Insert();
+        Written.SetRange(Cell, 'KE6C');
+        Written.FindFirst();
     end;
 
     [Test]
@@ -522,9 +482,6 @@ codeunit 55827 "LT SQTK N2X F"
     [Test]
     procedure A_Draw()
     var
-        Row: Record "LT SQPR Row";
-        Seen: Text;
-        FlushOk: Boolean;
         Quotient: Integer;
         Zero: Integer;
     begin
@@ -532,41 +489,25 @@ codeunit 55827 "LT SQTK N2X F"
         Cell.TakeRange(3);
         Cell.TakeNext();
         Cell.InsertRow();
-        Row.Cell := 'KN2XF';
-        Row.Id := 1;
-        Row.Insert();
-        Seen := 'insert returned';
-        FlushOk := FlushRead();
-        Seen += '; flush read ok=' + Format(FlushOk) + ' code=' + GetLastErrorCode() + ' text=' + GetLastErrorText();
-        Seen += '; rows=' + RowIds();
+        asserterror InsertAgainAndRead();
+        Errors.CheckTrappedCode('KN2XF', 'DB:RecordExists');
         Zero := 0;
         asserterror Quotient := 1 div Zero;
         Errors.CheckTrappedCode('KN2XF', 'AL:DivideByZero');
         Cell.CloseDraw();
-        Error('OBSERVE KN2XF: %1', Seen);
     end;
 
-    // OBSERVE: a read of the cell's rows, in a try function so that the error it may raise is seen and the test goes on.
-    [TryFunction]
-    local procedure FlushRead()
+    // The Insert of the row's key again returns without an error; the read of the table after it raises the error.
+    local procedure InsertAgainAndRead()
     var
         Row: Record "LT SQPR Row";
+        Written: Record "LT SQPR Row";
     begin
-        Row.SetRange(Cell, 'KN2XF');
-        Row.FindFirst();
-    end;
-
-    local procedure RowIds(): Text
-    var
-        Row: Record "LT SQPR Row";
-        Ids: Text;
-    begin
-        Row.SetRange(Cell, 'KN2XF');
-        if Row.FindSet() then
-            repeat
-                Ids += Format(Row.Id) + ',';
-            until Row.Next() = 0;
-        exit('[' + Ids + ']');
+        Row.Cell := 'KN2XF';
+        Row.Id := 1;
+        Row.Insert();
+        Written.SetRange(Cell, 'KN2XF');
+        Written.FindFirst();
     end;
 
     [Test]
