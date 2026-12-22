@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-sourcetableview-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects: tables 95760-95761, codeunit 95762 (log), xmlports 95763-95764, test codeunit 95765.
+// Fixtures used: Probe Observer (codeunit 69160); own objects: tables 95760-95761, codeunit 53001 (log), xmlports 95763-95764, test codeunit 95765; SH Trace (codeunit 53001)
 // Probe: al-runner issue 6924 (Microsoft's PEPPOL 3.0 sales invoice port: the line-level AllowanceCharge table element over Integer, with
 //   SourceTableView = sorting(Number) where(Number = filter(1 ..)), sits inside the invoice line table element and sets SetRange(Number, 1, 1)
 //   in OnPreXmlItem at every line). A table element without LinkTable right below another table element, with a SourceTableView that has a
@@ -22,21 +22,6 @@
 //   (an Integer element with this view passed once), xmlports/shapes-properties/TsXpObjects.al (a view on a second export).
 // BC versions: all (CI)
 
-table 95760 "LT R6924x Head"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 table 95761 "LT R6924x Part"
 {
     DataClassification = SystemMetadata;
@@ -55,28 +40,6 @@ table 95761 "LT R6924x Part"
     }
 }
 
-codeunit 95762 "LT R6924x View Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 xmlport 95763 "LT R6924x Nested View"
 {
     Direction = Both;
@@ -88,7 +51,7 @@ xmlport 95763 "LT R6924x Nested View"
     {
         textelement(Root)
         {
-            tableelement(Head; "LT R6924x Head")
+            tableelement(Head; "LT EnT Session Rec")
             {
                 fieldattribute(No; Head."No.") { }
                 tableelement(Part; "LT R6924x Part")
@@ -145,7 +108,7 @@ xmlport 95763 "LT R6924x Nested View"
     }
 
     var
-        Log: Codeunit "LT R6924x View Log";
+        Log: Codeunit "SH Trace";
         Mode: Text;
 
     procedure SetMode(NewMode: Text)
@@ -165,7 +128,7 @@ xmlport 95764 "LT R6924x Integer View"
     {
         textelement(Root)
         {
-            tableelement(Head; "LT R6924x Head")
+            tableelement(Head; "LT EnT Session Rec")
             {
                 fieldattribute(No; Head."No.") { }
                 tableelement(ChargeLoop; Integer)
@@ -196,7 +159,7 @@ xmlport 95764 "LT R6924x Integer View"
     }
 
     var
-        Log: Codeunit "LT R6924x View Log";
+        Log: Codeunit "SH Trace";
         Grow: Boolean;
 
     procedure SetGrow(NewGrow: Boolean)
@@ -211,11 +174,11 @@ codeunit 95765 "LT R6924x Nested View Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT R6924x View Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Start()
     var
-        Head: Record "LT R6924x Head";
+        Head: Record "LT EnT Session Rec";
         Part: Record "LT R6924x Part";
     begin
         ClearLastError();
@@ -226,7 +189,7 @@ codeunit 95765 "LT R6924x Nested View Tests"
 
     local procedure Seed()
     var
-        Head: Record "LT R6924x Head";
+        Head: Record "LT EnT Session Rec";
         No: Integer;
     begin
         for No := 1 to 3 do begin
@@ -299,6 +262,7 @@ codeunit 95765 "LT R6924x Nested View Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Seed();
         ExportNested(Observer, '');
@@ -312,6 +276,7 @@ codeunit 95765 "LT R6924x Nested View Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Seed();
         ExportNested(Observer, 'each');
@@ -325,6 +290,7 @@ codeunit 95765 "LT R6924x Nested View Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Seed();
         ExportNested(Observer, 'first');
@@ -338,6 +304,7 @@ codeunit 95765 "LT R6924x Nested View Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Seed();
         ExportNested(Observer, 'key');
@@ -351,6 +318,7 @@ codeunit 95765 "LT R6924x Nested View Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Seed();
         ExportNested(Observer, 'desc');
@@ -364,6 +332,7 @@ codeunit 95765 "LT R6924x Nested View Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Seed();
         ExportNested(Observer, 'reset');
@@ -377,6 +346,7 @@ codeunit 95765 "LT R6924x Nested View Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Seed();
         ExportInteger(Observer, false);
@@ -390,6 +360,7 @@ codeunit 95765 "LT R6924x Nested View Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Start();
         Seed();
         ExportInteger(Observer, true);
@@ -404,12 +375,13 @@ codeunit 95765 "LT R6924x Nested View Tests"
         Observer: Codeunit "Probe Observer";
         XP: XmlPort "LT R6924x Nested View";
         TempBlob: Codeunit "Temp Blob";
-        Head: Record "LT R6924x Head";
+        Head: Record "LT EnT Session Rec";
         Part: Record "LT R6924x Part";
         OutS: OutStream;
         InS: InStream;
         Rows: Text;
     begin
+        Log.Reset();
         Start();
         TempBlob.CreateOutStream(OutS, TextEncoding::UTF8);
         OutS.WriteText('<Root><Head No="1"><Part Entry="1" Kind="B" Qty="1" /><Part Entry="3" Kind="A" Qty="0" /></Head><Head No="2"><Part Entry="2" Kind="A" Qty="2" /><Part Entry="4" Kind="C" Qty="-1" /></Head></Root>');

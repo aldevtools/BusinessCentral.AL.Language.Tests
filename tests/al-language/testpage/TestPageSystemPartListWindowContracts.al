@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-the-user-interface
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/controls/devenv-systempart-control
 // Scope: in-scope
-// Fixtures used: shared Assert (60021); self-contained table 68330, log codeunit 68331, pages 68332..68334
+// Fixtures used: shared Assert (60021); self-contained table 68330, log codeunit 53001, pages 68332..68334; SH Trace (codeunit 53001)
 //                and codeunit 68335
 // Probe: written against a real BC 27.5 service tier; every literal below is what that tier
 // produced. Other BC versions were not measured.
@@ -34,28 +34,6 @@ table 68330 "Probe Win Table"
     }
 }
 
-codeunit 68331 "Probe Win Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Log += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
-    end;
-}
-
 page 68332 "Probe Win List"
 {
     PageType = List;
@@ -76,7 +54,7 @@ page 68332 "Probe Win List"
     }
 
     var
-        WinLog: Codeunit "Probe Win Log";
+        WinLog: Codeunit "SH Trace";
 
     trigger OnAfterGetRecord()
     begin
@@ -140,7 +118,7 @@ codeunit 68335 "Probe Page Window"
 
     var
         Assert: Codeunit Assert;
-        WinLog: Codeunit "Probe Win Log";
+        WinLog: Codeunit "SH Trace";
 
     local procedure Seed(RowCount: Integer)
     var
@@ -163,6 +141,7 @@ codeunit 68335 "Probe Page Window"
         Card: TestPage "Probe SysPart Card";
         List: TestPage "Probe SysPart List";
     begin
+        WinLog.Reset();
         Seed(3);
 
         Card.OpenEdit();
@@ -195,6 +174,7 @@ codeunit 68335 "Probe Page Window"
     var
         AfterOpen: Text;
     begin
+        WinLog.Reset();
         Seed(60);
         Assert.AreEqual('19;20;21;22;23;24;25;26;27;28;29;30;31;32;33;34;35;36;37;38;39;40;39;40;41;42;43;44;45;46;47;48;49;50;51;52;53;54;55;56;57;58;59;60;found=Yes', RowsRead(45, AfterOpen), 'key 45');
         Assert.AreEqual('1;2;3;4;5;6;7;8;9;10;11;12;13;14;15;16;17;18;19;20;1;', AfterOpen, 'open');
@@ -211,6 +191,7 @@ codeunit 68335 "Probe Page Window"
     var
         AfterOpen: Text;
     begin
+        WinLog.Reset();
         Seed(25);
 
         Assert.AreEqual('19;20;21;22;23;24;25;found=Yes', RowsRead(24, AfterOpen), 'key 24');

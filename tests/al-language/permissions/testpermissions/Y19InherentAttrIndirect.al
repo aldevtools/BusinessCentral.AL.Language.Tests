@@ -27,7 +27,7 @@ table 97320 "LT IA Row"
 permissionset 97322 "LT IA None"
 {
     Assignable = true;
-    Permissions = tabledata "LT SLR Row" = R;
+    Permissions = tabledata "LT UJ Bg Row" = R;
 }
 
 // With Permissions = rimd on the table.

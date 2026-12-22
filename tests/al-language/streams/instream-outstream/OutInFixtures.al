@@ -4,22 +4,9 @@
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 29 (27 and 28 by CI)
 
-table 71751 "LT OutIn Rec"
-{
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Data; Blob) { }
-    }
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 codeunit 71752 "LT OutIn Helper"
 {
-    procedure Fresh(var Rec: Record "LT OutIn Rec")
+    procedure Fresh(var Rec: Record "LT PnE Stream Rec")
     begin
         Rec.DeleteAll();
         Rec.Init();
@@ -35,7 +22,7 @@ codeunit 71752 "LT OutIn Helper"
         exit(CopyStr(Digits, (B div 16) + 1, 1) + CopyStr(Digits, (B mod 16) + 1, 1));
     end;
 
-    procedure Dump(var Rec: Record "LT OutIn Rec"): Text
+    procedure Dump(var Rec: Record "LT PnE Stream Rec"): Text
     var
         Ins: InStream;
         B: Byte;

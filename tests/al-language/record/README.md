@@ -7,7 +7,7 @@ The Record type: insert, modify, delete, get and find; filters; keys and sorting
 - (area folder itself): 293 AL files that are about the area as a whole or were not given a topic yet.
 - `builtin-name-procedures/`: procedures named like built-in methods (2 AL files).
 - `captions/`: captions and CaptionClass of fields and records (2 AL files).
-- `crud/`: Insert, Modify, Delete, Rename, Get, Find*, TransferFields, Copy and Init (45 AL files).
+- `crud/`: Insert, Modify, Delete, Rename, Get, Find*, TransferFields, Copy and Init (49 AL files).
 - `curr-field-no/`: CurrFieldNo passed on (1 AL file).
 - `events/`: record and table events seen from the record (2 AL files).
 - `filters/`: SetRange, SetFilter, filter syntax and GetFilter(s) (72 AL files).
@@ -22,7 +22,7 @@ The Record type: insert, modify, delete, get and find; filters; keys and sorting
 - `temporary/`: temporary records and tables (6 AL files).
 - `testfield/`: TestField and FieldError (29 AL files).
 - `transferfields-cross-app/`: TransferFields between tables of different apps, and between fields of different apps (4 AL files).
-- `validate/`: Validate of a field with values of other types, through a Variant; the xRec a table or table extension procedure reads when the field trigger, a codeunit or an event subscriber calls it, whoever calls the Validate and with two subscribers on the event (5 AL files).
+- `validate/`: Validate of a field with values of other types, through a Variant; the xRec a table or table extension procedure reads when the field trigger, a codeunit or an event subscriber calls it, whoever calls the Validate and with two subscribers on the event (15 AL files).
 - `views/`: SetView and GetView (5 AL files).
 - `xrec-whole/`: the xRec a table procedure, a trigger or a subscriber reads, per operation, layout and record state; what happens when the own trigger, an extension trigger, a rename subscriber, a table procedure or a callee WRITES xRec (4 AL files).
 

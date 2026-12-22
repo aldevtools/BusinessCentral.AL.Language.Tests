@@ -97,7 +97,7 @@ permissionset 84945 "LT CO Perm User"
         tabledata "LT CO Perm Ledger" = R,
         codeunit "LT CO Sub NoPerm" = X,
         codeunit "LT CO Sub WithPerm" = X,
-        codeunit "SQFI Empty" = X;
+        codeunit "NTC Plain Codeunit" = X;
 }
 
 permissionset 84946 "LT CO Perm Wild"
@@ -422,7 +422,7 @@ codeunit 84950 "LT CO Permission Leads"
         TaskId: Guid;
         NullGuid: Guid;
     begin
-        TaskId := TaskScheduler.CreateTask(Codeunit::"SQFI Empty", 0);
+        TaskId := TaskScheduler.CreateTask(Codeunit::"NTC Plain Codeunit", 0);
         Error('%1 id_null=%2', DoneTok, TaskId = NullGuid);
     end;
 
