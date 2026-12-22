@@ -24,7 +24,7 @@
 //   and under another row's (P6); the Note is the writer's. In X1 to X4 the inserted record holds no content; the record OnPostXmlPort sees
 //   is the second row with two rows and the first with one.
 // PREDICTED, not measured yet: D1, D2 and E1 to E4. D1 and D2 keep the own content, E1 to E3 stay without content, E4 stores. HasValue
-//   before CalcFields is a guess (No) in every one; it is compared last.
+//   before CalcFields is predicted Yes in E1 to E3 and No in D1, D2 and E4; it is compared last.
 // BC versions: 27, 28, 29 by CI
 
 // local object: the rows, temporary everywhere except as the source of D1 and D2.
@@ -623,7 +623,7 @@ codeunit 73791 "LT PCM Tests"
         Observer.Observe('T9', Probe.Stored(A, 'T9'));
         Observer.Observe('T9 before CalcFields', Probe.HasBeforeCalc(A, 'T9'));
         Observer.Expect('T9', 'note=b hasValue=No text=[]');
-        Observer.Expect('T9 before CalcFields', 'No');
+        Observer.Expect('T9 before CalcFields', 'Yes');
         Observer.Verify();
     end;
 
@@ -647,7 +647,7 @@ codeunit 73791 "LT PCM Tests"
         Observer.Observe('T9', Probe.Stored(A, 'T9'));
         Observer.Observe('T9 before CalcFields', Probe.HasBeforeCalc(A, 'T9'));
         Observer.Expect('T9', 'note=a hasValue=No text=[]');
-        Observer.Expect('T9 before CalcFields', 'No');
+        Observer.Expect('T9 before CalcFields', 'Yes');
         Observer.Verify();
     end;
 
@@ -674,7 +674,7 @@ codeunit 73791 "LT PCM Tests"
         Observer.Observe('T9', Probe.Stored(A, 'T9'));
         Observer.Observe('T9 before CalcFields', Probe.HasBeforeCalc(A, 'T9'));
         Observer.Expect('T9', 'note=b hasValue=No text=[]');
-        Observer.Expect('T9 before CalcFields', 'No');
+        Observer.Expect('T9 before CalcFields', 'Yes');
         Observer.Verify();
     end;
 
