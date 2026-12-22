@@ -11,12 +11,13 @@
 //   Report_*: a temporary dataitem; OnAfterGetRecord of the first and of a later row, and OnPostDataItem.
 //   Page_*: a page with SourceTableTemporary driven by a TestPage; a page action on the row it opens on and after Next, Previous and Last.
 //   XmlPort_*: an export with a temporary table element; the row trigger for the first and a later row, and OnPostXmlPort.
-//   *_CalcFields_Control: the same with CalcFields on the source before the copy.
+//   *_CalcFields_*_Control: the same with CalcFields on the source before the copy.
 //   Record_*_Control: a plain FindSet, and FindSet with Next, as corpus PR 2436 measures them.
 //   SharedTable_*: A reads a row (Get, FindSet); B, sharing the temporary table, writes another Blob and Modifies; A changes another field
 //   and Modifies the same key. Which Blob does the row hold?
-// MEASURED in run 51042669156, the same on BC 27.5, 28.5 and 29.0: all 27 cells as written here. The platform reads answer as the reads by
-//   AL record methods do (no content travels), and in the SharedTable cells B's content stays.
+// MEASURED by the CI run of corpus PR 2451, the same on BC 27.5, 28.5 and 29.0: all 27 cells as written here. The platform reads answer as
+//   the reads by AL record methods do (no content travels), and in the SharedTable cells B's content stays.
+// That run measured the file before its tests were named by their outcome and before Initialize; nothing observed changed.
 // BC versions: 27, 28, 29
 
 // local object: the temporary rows.
@@ -315,13 +316,13 @@ codeunit 73789 "LT PFR Tests"
     TestPermissions = Disabled;
 
     [Test]
-    procedure Report_First_Copy()
+    procedure Report_First_Copy_NoContent()
     // CLAIM: in a temporary dataitem, OnAfterGetRecord of the first row: after C := Rec and C.Insert(), the inserted record holds no
     // content.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        ClearLog();
+        Initialize();
         RunReport('first-copy');
         ObserveLog(Observer);
         Observer.Expect('read', 'T1');
@@ -330,13 +331,13 @@ codeunit 73789 "LT PFR Tests"
     end;
 
     [Test]
-    procedure Report_First_Rekey()
+    procedure Report_First_Rekey_NoContent()
     // CLAIM: in a temporary dataitem, OnAfterGetRecord of the first row: after Rec given a new key and inserted, the inserted record holds
     // no content.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        ClearLog();
+        Initialize();
         RunReport('first-rekey');
         ObserveLog(Observer);
         Observer.Expect('read', 'T1');
@@ -345,13 +346,13 @@ codeunit 73789 "LT PFR Tests"
     end;
 
     [Test]
-    procedure Report_Later_Copy()
+    procedure Report_Later_Copy_NoContent()
     // CLAIM: in a temporary dataitem, OnAfterGetRecord of the second row: after C := Rec and C.Insert(), the inserted record holds no
     // content.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        ClearLog();
+        Initialize();
         RunReport('later-copy');
         ObserveLog(Observer);
         Observer.Expect('read', 'T2');
@@ -360,13 +361,13 @@ codeunit 73789 "LT PFR Tests"
     end;
 
     [Test]
-    procedure Report_Later_Rekey()
+    procedure Report_Later_Rekey_NoContent()
     // CLAIM: in a temporary dataitem, OnAfterGetRecord of the second row: after Rec given a new key and inserted, the inserted record holds
     // no content.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        ClearLog();
+        Initialize();
         RunReport('later-rekey');
         ObserveLog(Observer);
         Observer.Expect('read', 'T2');
@@ -375,12 +376,12 @@ codeunit 73789 "LT PFR Tests"
     end;
 
     [Test]
-    procedure Report_Post_Copy()
+    procedure Report_Post_Copy_NoContent()
     // CLAIM: in a temporary dataitem, OnPostDataItem: after C := Rec and C.Insert(), the inserted record holds no content.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        ClearLog();
+        Initialize();
         RunReport('post-copy');
         ObserveLog(Observer);
         Observer.Expect('read', 'T3');
@@ -389,12 +390,12 @@ codeunit 73789 "LT PFR Tests"
     end;
 
     [Test]
-    procedure Report_Post_Rekey()
+    procedure Report_Post_Rekey_NoContent()
     // CLAIM: in a temporary dataitem, OnPostDataItem: after Rec given a new key and inserted, the inserted record holds no content.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        ClearLog();
+        Initialize();
         RunReport('post-rekey');
         ObserveLog(Observer);
         Observer.Expect('read', 'T3');
@@ -403,12 +404,12 @@ codeunit 73789 "LT PFR Tests"
     end;
 
     [Test]
-    procedure Report_First_CalcFields_Control()
+    procedure Report_First_CalcFields_KeepsContent_Control()
     // CLAIM: in a temporary dataitem, with CalcFields on the source first, C := Rec and C.Insert() keeps the content.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        ClearLog();
+        Initialize();
         RunReport('first-calcfields');
         ObserveLog(Observer);
         Observer.Expect('read', 'T1');
@@ -417,14 +418,14 @@ codeunit 73789 "LT PFR Tests"
     end;
 
     [Test]
-    procedure Page_Open_Copy()
+    procedure Page_Open_Copy_NoContent()
     // CLAIM: on a page with a temporary source table, on the row the page opens on: after C := Rec and C.Insert(), the inserted record
     // holds no content.
     var
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT PFR Page";
     begin
-        ClearLog();
+        Initialize();
         Card.OpenView();
         Card.CopyRow.Invoke();
         Card.Close();
@@ -435,14 +436,14 @@ codeunit 73789 "LT PFR Tests"
     end;
 
     [Test]
-    procedure Page_Open_Rekey()
+    procedure Page_Open_Rekey_NoContent()
     // CLAIM: on a page with a temporary source table, on the row the page opens on: after Rec given a new key and inserted, the inserted
     // record holds no content.
     var
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT PFR Page";
     begin
-        ClearLog();
+        Initialize();
         Card.OpenView();
         Card.RekeyRow.Invoke();
         Card.Close();
@@ -453,13 +454,13 @@ codeunit 73789 "LT PFR Tests"
     end;
 
     [Test]
-    procedure Page_Next_Copy()
+    procedure Page_Next_Copy_NoContent()
     // CLAIM: on a page with a temporary source table, after Next: after C := Rec and C.Insert(), the inserted record holds no content.
     var
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT PFR Page";
     begin
-        ClearLog();
+        Initialize();
         Card.OpenView();
         Card.Next();
         Card.CopyRow.Invoke();
@@ -471,14 +472,14 @@ codeunit 73789 "LT PFR Tests"
     end;
 
     [Test]
-    procedure Page_Next_Rekey()
+    procedure Page_Next_Rekey_NoContent()
     // CLAIM: on a page with a temporary source table, after Next: after Rec given a new key and inserted, the inserted record holds no
     // content.
     var
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT PFR Page";
     begin
-        ClearLog();
+        Initialize();
         Card.OpenView();
         Card.Next();
         Card.RekeyRow.Invoke();
@@ -490,14 +491,14 @@ codeunit 73789 "LT PFR Tests"
     end;
 
     [Test]
-    procedure Page_Previous_Copy()
+    procedure Page_Previous_Copy_NoContent()
     // CLAIM: on a page with a temporary source table, after Next, Next and Previous: after C := Rec and C.Insert(), the inserted record
     // holds no content.
     var
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT PFR Page";
     begin
-        ClearLog();
+        Initialize();
         Card.OpenView();
         Card.Next();
         Card.Next();
@@ -511,14 +512,14 @@ codeunit 73789 "LT PFR Tests"
     end;
 
     [Test]
-    procedure Page_Previous_Rekey()
+    procedure Page_Previous_Rekey_NoContent()
     // CLAIM: on a page with a temporary source table, after Next, Next and Previous: after Rec given a new key and inserted, the inserted
     // record holds no content.
     var
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT PFR Page";
     begin
-        ClearLog();
+        Initialize();
         Card.OpenView();
         Card.Next();
         Card.Next();
@@ -532,13 +533,13 @@ codeunit 73789 "LT PFR Tests"
     end;
 
     [Test]
-    procedure Page_Last_Copy()
+    procedure Page_Last_Copy_NoContent()
     // CLAIM: on a page with a temporary source table, after Last: after C := Rec and C.Insert(), the inserted record holds no content.
     var
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT PFR Page";
     begin
-        ClearLog();
+        Initialize();
         Card.OpenView();
         Card.Last();
         Card.CopyRow.Invoke();
@@ -550,14 +551,14 @@ codeunit 73789 "LT PFR Tests"
     end;
 
     [Test]
-    procedure Page_Last_Rekey()
+    procedure Page_Last_Rekey_NoContent()
     // CLAIM: on a page with a temporary source table, after Last: after Rec given a new key and inserted, the inserted record holds no
     // content.
     var
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT PFR Page";
     begin
-        ClearLog();
+        Initialize();
         Card.OpenView();
         Card.Last();
         Card.RekeyRow.Invoke();
@@ -569,13 +570,13 @@ codeunit 73789 "LT PFR Tests"
     end;
 
     [Test]
-    procedure Page_Open_CalcFields_Control()
+    procedure Page_Open_CalcFields_KeepsContent_Control()
     // CLAIM: on a page with a temporary source table, with CalcFields on Rec first, C := Rec and C.Insert() keeps the content.
     var
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT PFR Page";
     begin
-        ClearLog();
+        Initialize();
         Card.OpenView();
         Card.CalcThenCopyRow.Invoke();
         Card.Close();
@@ -586,13 +587,13 @@ codeunit 73789 "LT PFR Tests"
     end;
 
     [Test]
-    procedure XmlPort_First_Copy()
+    procedure XmlPort_First_Copy_NoContent()
     // CLAIM: in an export with a temporary table element, the row trigger of the first row: after C := Rec and C.Insert(), the inserted
     // record holds no content.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        ClearLog();
+        Initialize();
         RunExport('first-copy');
         ObserveLog(Observer);
         Observer.Expect('read', 'T1');
@@ -601,13 +602,13 @@ codeunit 73789 "LT PFR Tests"
     end;
 
     [Test]
-    procedure XmlPort_First_Rekey()
+    procedure XmlPort_First_Rekey_NoContent()
     // CLAIM: in an export with a temporary table element, the row trigger of the first row: after Rec given a new key and inserted, the
     // inserted record holds no content.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        ClearLog();
+        Initialize();
         RunExport('first-rekey');
         ObserveLog(Observer);
         Observer.Expect('read', 'T1');
@@ -616,13 +617,13 @@ codeunit 73789 "LT PFR Tests"
     end;
 
     [Test]
-    procedure XmlPort_Later_Copy()
+    procedure XmlPort_Later_Copy_NoContent()
     // CLAIM: in an export with a temporary table element, the row trigger of the second row: after C := Rec and C.Insert(), the inserted
     // record holds no content.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        ClearLog();
+        Initialize();
         RunExport('later-copy');
         ObserveLog(Observer);
         Observer.Expect('read', 'T2');
@@ -631,13 +632,13 @@ codeunit 73789 "LT PFR Tests"
     end;
 
     [Test]
-    procedure XmlPort_Later_Rekey()
+    procedure XmlPort_Later_Rekey_NoContent()
     // CLAIM: in an export with a temporary table element, the row trigger of the second row: after Rec given a new key and inserted, the
     // inserted record holds no content.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        ClearLog();
+        Initialize();
         RunExport('later-rekey');
         ObserveLog(Observer);
         Observer.Expect('read', 'T2');
@@ -646,13 +647,13 @@ codeunit 73789 "LT PFR Tests"
     end;
 
     [Test]
-    procedure XmlPort_After_Copy()
+    procedure XmlPort_After_Copy_NoContent()
     // CLAIM: in an export with a temporary table element, OnPostXmlPort: after C := Rec and C.Insert(), the inserted record holds no
     // content.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        ClearLog();
+        Initialize();
         RunExport('after-copy');
         ObserveLog(Observer);
         Observer.Expect('read', 'T3');
@@ -661,13 +662,13 @@ codeunit 73789 "LT PFR Tests"
     end;
 
     [Test]
-    procedure XmlPort_After_Rekey()
+    procedure XmlPort_After_Rekey_NoContent()
     // CLAIM: in an export with a temporary table element, OnPostXmlPort: after Rec given a new key and inserted, the inserted record holds
     // no content.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        ClearLog();
+        Initialize();
         RunExport('after-rekey');
         ObserveLog(Observer);
         Observer.Expect('read', 'T3');
@@ -676,12 +677,12 @@ codeunit 73789 "LT PFR Tests"
     end;
 
     [Test]
-    procedure XmlPort_First_CalcFields_Control()
+    procedure XmlPort_First_CalcFields_KeepsContent_Control()
     // CLAIM: in an export with a temporary table element, with CalcFields on the source first, C := Rec and C.Insert() keeps the content.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        ClearLog();
+        Initialize();
         RunExport('first-calcfields');
         ObserveLog(Observer);
         Observer.Expect('read', 'T1');
@@ -690,14 +691,14 @@ codeunit 73789 "LT PFR Tests"
     end;
 
     [Test]
-    procedure Record_FindSet_Control()
+    procedure Record_FindSet_NoContent_Control()
     // CLAIM: after an AL FindSet, C := S and C.Insert(): the inserted record holds no content.
     var
         Observer: Codeunit "Probe Observer";
         S: Record "LT PFR Row" temporary;
         Probe: Codeunit "LT PFR Probe";
     begin
-        ClearLog();
+        Initialize();
         Probe.Seed(S);
         S.FindSet();
         Probe.CopyInsert(S);
@@ -708,14 +709,14 @@ codeunit 73789 "LT PFR Tests"
     end;
 
     [Test]
-    procedure Record_FindSetNext_Control()
+    procedure Record_FindSetNext_NoContent_Control()
     // CLAIM: after an AL FindSet and Next, C := S and C.Insert(): the inserted record holds no content.
     var
         Observer: Codeunit "Probe Observer";
         S: Record "LT PFR Row" temporary;
         Probe: Codeunit "LT PFR Probe";
     begin
-        ClearLog();
+        Initialize();
         Probe.Seed(S);
         S.FindSet();
         S.Next();
@@ -727,7 +728,7 @@ codeunit 73789 "LT PFR Tests"
     end;
 
     [Test]
-    procedure SharedTable_Get_StaleModify()
+    procedure SharedTable_Get_StaleModify_KeepsOtherContent()
     // CLAIM: A reads T1 by Get, B (sharing the table) writes other content and Modifies, then A changes Note and Modifies: the row holds
     // B's content and A's Note.
     var
@@ -737,6 +738,7 @@ codeunit 73789 "LT PFR Tests"
         Stored: Record "LT PFR Row" temporary;
         Probe: Codeunit "LT PFR Probe";
     begin
+        Initialize();
         Probe.Seed(A);
         A.Get('T1');
         B.Copy(A, true);
@@ -757,7 +759,7 @@ codeunit 73789 "LT PFR Tests"
     end;
 
     [Test]
-    procedure SharedTable_FindSet_StaleModify()
+    procedure SharedTable_FindSet_StaleModify_KeepsOtherContent()
     // CLAIM: A reads T1 by FindSet, B (sharing the table) writes other content and Modifies, then A changes Note and Modifies: the row
     // holds B's content and A's Note.
     var
@@ -767,6 +769,7 @@ codeunit 73789 "LT PFR Tests"
         Stored: Record "LT PFR Row" temporary;
         Probe: Codeunit "LT PFR Probe";
     begin
+        Initialize();
         Probe.Seed(A);
         A.FindSet();
         B.Copy(A, true);
@@ -786,7 +789,8 @@ codeunit 73789 "LT PFR Tests"
         Observer.Verify();
     end;
 
-    local procedure ClearLog()
+    // Every test starts here: the log of the triggers is empty. The rows are temporary, so nothing else is left over.
+    local procedure Initialize()
     var
         Entry: Record "LT PFR Log";
     begin
