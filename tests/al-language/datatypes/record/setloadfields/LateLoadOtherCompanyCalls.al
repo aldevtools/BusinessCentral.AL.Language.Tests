@@ -23,7 +23,8 @@
 //   session company it succeeds on the row there. Rename of a gone row with only the Blob left out raises DB:RecordNotFound.
 //   E to J are measured the same way, except that F1 and F2 raised where no error had been predicted. K the value of LoadFields(Name)
 //   used, and the statement and value forms of Delete and Rename that A to J do not have.
-// PREDICTED, not measured yet: the code and text of F1 and F2, and K.
+//   The code and text of F1 and F2 are measured. K: where the row is gone, LoadFields with its value used returns false; where it reaches
+//   another row (K4 to K6) it raises InconsistentRead all the same.
 // BC versions: 27, 28, 29 by CI
 
 // local object: the rows of the cells; a plain codeunit, so no state is shared between tests.
@@ -1247,51 +1248,54 @@ codeunit 64400 "LT SLC Calls Tests"
     end;
 
     [Test]
-    procedure LateLoad_K4_LoadFieldsUsed_ToOtherOtherId_ReturnsFalse()
-    // CLAIM: (K4) The same, the reached row with another SystemId.
+    procedure LateLoad_K4_LoadFieldsUsed_ToOtherOtherId_InconsistentSystemId()
+    // CLAIM: (K4) Ok := LoadFields(Name), the reached row with another SystemId: raises InconsistentRead on $systemId, its value used or
+    //   not.
     var
         Observer: Codeunit "Probe Observer";
     begin
         OtherName := Lib.Initialize(Observer);
         RunCell(Observer, 'LoadFieldsUsed', 'ToOther', 'OtherId');
         Observer.Expect('other company', 'Yes');
-        Observer.Expect('result', 'No|No');
-        Observer.Expect('code', '');
-        Observer.Expect('text', '');
+        Observer.Expect('result', 'No');
+        Observer.Expect('code', 'InconsistentRead');
+        Observer.Expect('text', InconsistentText('$systemId', 'Name'));
         Observer.Expect('own', 'own/10/Yes');
         Observer.Expect('other', 'other/200/Yes');
         Finish(Observer);
     end;
 
     [Test]
-    procedure LateLoad_K5_LoadFieldsUsed_ToOtherSameId_ReturnsFalse()
-    // CLAIM: (K5) The same, the reached row with the same SystemId and another creation time.
+    procedure LateLoad_K5_LoadFieldsUsed_ToOtherSameId_InconsistentSystemCreatedAt()
+    // CLAIM: (K5) Ok := LoadFields(Name), the reached row with the same SystemId and another creation time: raises InconsistentRead on
+    //   SystemCreatedAt, its value used or not.
     var
         Observer: Codeunit "Probe Observer";
     begin
         OtherName := Lib.Initialize(Observer);
         RunCell(Observer, 'LoadFieldsUsed', 'ToOther', 'SameId');
         Observer.Expect('other company', 'Yes');
-        Observer.Expect('result', 'No|No');
-        Observer.Expect('code', '');
-        Observer.Expect('text', '');
+        Observer.Expect('result', 'No');
+        Observer.Expect('code', 'InconsistentRead');
+        Observer.Expect('text', InconsistentText('SystemCreatedAt', 'Name'));
         Observer.Expect('own', 'own/10/Yes');
         Observer.Expect('other', 'other/200/Yes');
         Finish(Observer);
     end;
 
     [Test]
-    procedure LateLoad_K6_LoadFieldsUsed_OwnReinserted_ReturnsFalse()
-    // CLAIM: (K6) The same, row 1 deleted and inserted again with a new SystemId after the Get, no ChangeCompany.
+    procedure LateLoad_K6_LoadFieldsUsed_OwnReinserted_InconsistentSystemId()
+    // CLAIM: (K6) Ok := LoadFields(Name), row 1 deleted and inserted again with a new SystemId after the Get, no ChangeCompany: raises
+    //   InconsistentRead on $systemId, its value used or not.
     var
         Observer: Codeunit "Probe Observer";
     begin
         OtherName := Lib.Initialize(Observer);
         RunNewRow(Observer, 'LoadFieldsUsed', 'Own');
         Observer.Expect('other company', 'Yes');
-        Observer.Expect('result', 'No|No');
-        Observer.Expect('code', '');
-        Observer.Expect('text', '');
+        Observer.Expect('result', 'No');
+        Observer.Expect('code', 'InconsistentRead');
+        Observer.Expect('text', InconsistentText('$systemId', 'Name'));
         Observer.Expect('own', 'again/10/Yes');
         Observer.Expect('other', 'other/200/Yes');
         Finish(Observer);
