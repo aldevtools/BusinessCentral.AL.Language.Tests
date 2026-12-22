@@ -19,6 +19,7 @@
 //   L13 as L10 with the same SystemId in both companies' row 1.
 //   G1 the row deleted in the other company after the Get, still in the own one: read Name. G2 deleted in the own company, still in the
 //   other: read Name. G3 as G1 with Validate(Name). G4 as G1 with Rename.
+//   G5 as G4 in the session company, without ChangeCompany.
 //   B1 the Blob, not loaded: CalcFields and its text. RF1 RecordRef.Open in the other company, SetLoadFields, FindFirst, read Name. RF2
 //   RecordRef.GetTable of a partial record of the other company. C1 SetLoadFields(Name), read Name. C2 L1 in the session company.
 // record/system-fields/GetBySystemIdOtherCompanyEffects.al (F2) loads Name itself with GetBySystemId; the late load after it is L5 here.
@@ -26,7 +27,8 @@
 //   here (every later load reads the record's company; G1, G3, G4 and L12 raise the error of a later load whose row is gone, as
 //   LTPGJitLoadGone.Codeunit.al measured it, and the list of G4 does not name the Blob). L10 and L11, where the company changes between the
 //   fetch and the later load, raise InconsistentRead on $systemId.
-// PREDICTED, not measured yet: L13 reads the other company's Name, as nothing is inconsistent.
+// PREDICTED, not measured yet: L13 reads the other company's Name, as nothing is inconsistent; G5 names 'Name, Amount' as G4 did (the
+//   Rename cell of LTPGJitLoadGone.Codeunit.al has no Blob in its table).
 // BC versions: 27, 28, 29 by CI
 
 // local object: a per-company table that only these cells write.
@@ -432,6 +434,29 @@ codeunit 64404 "LT SLC Tests"
         Row.SetLoadFields(Id);
         Row.Get(1);
         Second.ChangeCompany(OtherName);
+        Second.Get(1);
+        Second.Delete();
+        asserterror Row.Rename(5);
+        Observer.ObserveError('gone');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('gone|text', 'JIT loading of field(s): ''Name, Amount'' failed for table: ''LT SLC Row'' identification values: ''Id=''1''''');
+        Observer.Expect('gone|code', 'JustInTimeFieldLoad');
+        Observer.Verify();
+        CleanUp(OtherName);
+    end;
+
+    [Test]
+    procedure LateLoad_G5_RenameAfterDeleteOwnCompany()
+    // CLAIM: (G5) As G4 in the session company, without ChangeCompany: the error names the unloaded fields, the Blob not among them.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT SLC Row";
+        Second: Record "LT SLC Row";
+        OtherName: Text;
+    begin
+        OtherName := Setup(Observer);
+        Row.SetLoadFields(Id);
+        Row.Get(1);
         Second.Get(1);
         Second.Delete();
         asserterror Row.Rename(5);
