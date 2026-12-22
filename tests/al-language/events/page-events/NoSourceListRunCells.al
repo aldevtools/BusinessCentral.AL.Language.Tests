@@ -22,7 +22,7 @@
 //     call and handler above.
 // BC versions: 27 to 29 (CI matrix)
 
-codeunit 74490 "LT R3 Log"
+codeunit 74541 "LT R3 Log"
 {
     SingleInstance = true;
 

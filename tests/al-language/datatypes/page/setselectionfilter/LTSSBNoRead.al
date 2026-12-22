@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-setselectionfilter-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 70927 70928, log 70929 (used only by test codeunit 70932), pages 70930 70931
+// Fixtures used: Probe Observer (codeunit 69160); own tables 70927 70928, log 70936 (used only by test codeunit 70937), pages 70930 70931
 // Probe: written against a local BC service tier (27.5, 28.5 and 29.0 gave the same values); every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: what the target record of SetSelectionFilter holds when the code does not read it afterwards (runner issue 10913). The call replaces
 //   the filters of the target by a filter on the key of the selected row and leaves the buffer as it was: an empty target stays empty (fields,
@@ -42,7 +42,7 @@ table 70928 "LT SSB Detail"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-codeunit 70929 "LT SSB Log"
+codeunit 70936 "LT SSB Log"
 {
     SingleInstance = true;
 
@@ -252,7 +252,7 @@ page 70931 "LT SSB Card"
     }
 }
 
-codeunit 70932 "LT SSB Buffer"
+codeunit 70937 "LT SSB Buffer"
 {
     Subtype = Test;
     TestPermissions = Disabled;

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-pagetype-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); this file defines the tables, pages and codeunits (objects 57900..57911)
+// Fixtures used: Probe Observer (codeunit 69160); this file defines the tables, pages and codeunits (objects 57900, 57901..57911 and 57965..57979)
 // local object: the page shape (source table, no source table, temporary source table, triggers) is what the tests vary
 // Probe (runner pull request 10794, page shapes it left unmeasured): a page of PageType ReportPreview opened by TestPage OpenEdit,
 //   OpenView and OpenNew, over eight shapes: a source table (no trigger; OnInit; OnOpenPage; OnInit, OnOpenPage, OnQueryClosePage and
@@ -24,7 +24,7 @@ table 57900 "PSP RP Row"
     }
 }
 
-codeunit 57901 "PSP RP Log"
+codeunit 57965 "PSP RP Log"
 {
     SingleInstance = true;
 
@@ -43,7 +43,7 @@ codeunit 57901 "PSP RP Log"
     end;
 }
 
-page 57902 "PSP RP Plain"
+page 57966 "PSP RP Plain"
 {
     PageType = ReportPreview;
     SourceTable = "PSP RP Row";
@@ -65,7 +65,7 @@ page 57902 "PSP RP Plain"
         Log: Codeunit "PSP RP Log";
 }
 
-page 57903 "PSP RP Init"
+page 57967 "PSP RP Init"
 {
     PageType = ReportPreview;
     SourceTable = "PSP RP Row";
@@ -92,7 +92,7 @@ page 57903 "PSP RP Init"
     end;
 }
 
-page 57904 "PSP RP Open"
+page 57968 "PSP RP Open"
 {
     PageType = ReportPreview;
     SourceTable = "PSP RP Row";
@@ -119,7 +119,7 @@ page 57904 "PSP RP Open"
     end;
 }
 
-page 57905 "PSP RP InitOpenClose"
+page 57969 "PSP RP InitOpenClose"
 {
     PageType = ReportPreview;
     SourceTable = "PSP RP Row";
@@ -162,7 +162,7 @@ page 57905 "PSP RP InitOpenClose"
     end;
 }
 
-page 57906 "PSP RP NoSrc"
+page 57974 "PSP RP NoSrc"
 {
     PageType = ReportPreview;
     ApplicationArea = All;
@@ -184,7 +184,7 @@ page 57906 "PSP RP NoSrc"
         Log: Codeunit "PSP RP Log";
 }
 
-page 57907 "PSP RP NoSrcInitOpen"
+page 57977 "PSP RP NoSrcInitOpen"
 {
     PageType = ReportPreview;
     ApplicationArea = All;
@@ -216,7 +216,7 @@ page 57907 "PSP RP NoSrcInitOpen"
     end;
 }
 
-page 57908 "PSP RP Temp"
+page 57978 "PSP RP Temp"
 {
     PageType = ReportPreview;
     SourceTable = "PSP RP Row";
@@ -239,7 +239,7 @@ page 57908 "PSP RP Temp"
         Log: Codeunit "PSP RP Log";
 }
 
-page 57909 "PSP RP TempInitOpen"
+page 57979 "PSP RP TempInitOpen"
 {
     PageType = ReportPreview;
     SourceTable = "PSP RP Row";
@@ -775,7 +775,7 @@ codeunit 57911 "PSP RP Open Tests"
         Observer.ObserveError('end');
         Observer.Observe('logEnd', Log.Take());
 #if BC29PLUS
-        Observer.Expect('end|text', 'Sorry, the current permissions prevented the action. (Page 57906 PSP RP NoSrc Insert: AL Language Coverage Tests)');
+        Observer.Expect('end|text', 'Sorry, the current permissions prevented the action. (Page 57974 PSP RP NoSrc Insert: AL Language Coverage Tests)');
         Observer.Expect('end|code', 'DB:ClientInsertDenied');
         Observer.Expect('logEnd', '');
 #else
@@ -873,7 +873,7 @@ codeunit 57911 "PSP RP Open Tests"
         Observer.ObserveError('end');
         Observer.Observe('logEnd', Log.Take());
 #if BC29PLUS
-        Observer.Expect('end|text', 'Sorry, the current permissions prevented the action. (Page 57907 PSP RP NoSrcInitOpen Insert: AL Language Coverage Tests)');
+        Observer.Expect('end|text', 'Sorry, the current permissions prevented the action. (Page 57977 PSP RP NoSrcInitOpen Insert: AL Language Coverage Tests)');
         Observer.Expect('end|code', 'DB:ClientInsertDenied');
         Observer.Expect('logEnd', 'I;O;');
 #else

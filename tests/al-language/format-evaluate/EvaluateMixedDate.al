@@ -11,7 +11,7 @@
 // Existing pins this file does not repeat: format-evaluate/EvalLastError.al (x, garbage), format-evaluate/EvalShortUsDate.al (US short dates).
 // BC versions: 27.5, 28.5, 29.0
 
-codeunit 74478 "LT Eval Mixed Date"
+codeunit 74502 "LT Eval Mixed Date"
 {
     Subtype = Test;
     TestPermissions = Disabled;
