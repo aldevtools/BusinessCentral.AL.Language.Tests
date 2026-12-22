@@ -11,7 +11,7 @@
 //   of the TryFunction) with "try text" and "try code".
 // A session started by the handler is not measured: a test of this app cannot start one (its test isolation is not Disabled). A RecordRef
 //   Insert in the handler's own body is Handler_RecRefInsert of corpus pull request 2494.
-// MEASURED by earlier CI runs of this pull request, the same on BC 27.5, 28.5 and 29.0: all 16 cells. A write of an isolated event's
+// MEASURED in run 51196455300, the same on BC 27.5, 28.5 and 29.0: every cell as written here. A write of an isolated event's
 //   subscriber is kept (not when it errors afterwards, and no error reaches the test); a write in a MessageHandler, ConfirmHandler or
 //   StrMenuHandler that the request page handler's call reaches raises DB:BWTMissing, and an asserterror in the handler reads that code; so
 //   do a write of the handler of an Update report, and under a used TryFunction of the test around the run (which then returns false); SaveAs
