@@ -1,10 +1,11 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-asserterror
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testisolation-property
-// Scope: what the later tests of a test codeunit read from a number sequence when a test between the draws and the reads fails, opens a
-//   TestPage, traps an error or runs a codeunit, when the drawing test has other counts and orders of Range and Next beside a trapped error, and
-//   when the trapped error is of another kind, under a test runner codeunit with TestIsolation = Function ("Isol Probe Runner Function", 61300).
+// Scope: what the later tests of a test codeunit read from a number sequence when a test between the draws and the reads fails (by an Error or at a
+//   TestPage OpenView), traps an error or runs a codeunit, when the drawing test has other counts and orders of Range and Next beside a trapped
+//   error, and when the trapped error is of another kind, under a test runner codeunit with TestIsolation = Function ("Isol Probe Runner Function",
+//   61300).
 // Fixtures used: the helpers "LT SQPR ..." of SqCodeunitRunFunction.al and "LT SQTE Errors" of SqTrappedErrorFunction.al; the helpers below
-//   (table 55778, codeunits 55794 and 55795, page 55781).
+//   (table 55778, codeunits 55794, 55795 and 55869, page 55781).
 // Probe (AL Runner issue 10628). The route, the form of a cell and the names of the values are those of SqCodeunitRunFunction.al. A trapped Error is an
 //   asserterror around a literal Error, where the cell says nothing else.
 // The last letter: C = company-specific, the overloads without CompanySpecific; F = CompanySpecific = false.
@@ -13,9 +14,9 @@
 //   M1 F: as M1 C.
 //   M3 C: A: Range(3), Next. B: only reads (the control).
 //   M4 F: A: Range(3), Next, a row, a trapped Error. B: reads, then fails.
-//   M2 C: A: Range(3), Next. B: reads, then a TestPage OpenView and Close.
+//   M2 C: A: Range(3), Next. B: reads, then fails at a TestPage OpenView: the page does not open.
 //   M2 F: as M2 C.
-//   M5 C: A: Range(3), Next, a row, a trapped Error. B: reads, then a TestPage OpenView and Close.
+//   M5 C: A: Range(3), Next, a row, a trapped Error. B: reads, then fails at a TestPage OpenView.
 //   M6 C: A: Range(3), Next, a row, a trapped Error. B: only reads (the control of the cells with a trap).
 //   M7 C: A: Range(3), Next. B: reads, then a trapped Error (asserterror).
 //   M8 F: A: Range(3), Next, a row, a trapped Error. B: reads, then a trapped Error.
@@ -35,20 +36,23 @@
 //   E3 C: an Insert of a row whose key exists.
 //   E4 F: an Evaluate without a return value that fails.
 //   E5 C: NumberSequence.Current of a sequence that does not exist.
-// Measured by CI run 51018954504 on BC 27.5, 28.5 and 29.0, the same on all three: no test in between, failed, with a TestPage, a trapped error or
+// Measured by an earlier CI run of this probe on BC 27.5, 28.5 and 29.0, the same on all three: no test in between, failed, a trapped error or
 //   a run, and no trapped error of any kind undoes a draw; a trapped error undoes the rows since the last Commit(), and the end of a test all
 //   rows. The code of E1 and E2 is Dialog, of E3 DB:RecordExists, of E4 (a failed Evaluate into an Integer) Evaluate, and of E5 AL, as
 //   tests/al-language/metadata/platform-tables/PlTNumberSequence.al:310 pins for Current of a sequence that does not exist.
 // M2 C, M2 F and M5 C each have a RunTests call of their own: a TestPage opened in a web-service session raises
-//   System.NotSupportedException (the same on 27.5, 28.5 and 29.0), so the B test of each is named ..._FailsOnPurpose,
-//   and the draws around it are asserted as before.
-// E3 C: its A test does the Insert of the row's key again and then reads the table in one local procedure, under one asserterror. Measured by
-//   the same run: the trapped code is DB:RecordExists, and the error undoes the rows since the last Commit(). That Insert returns without an
-//   error (the table has no OnInsert, no BLOB and no AutoIncrement, and the return value is not used), and the next read of the table raises
-//   DB:RecordExists. Read by an earlier form of this cell: an asserterror around Row.Insert() alone trapped nothing; the asserterror itself
-//   failed with 'an error was expected inside an ASSERTERROR statement'.
+//   System.NotSupportedException (the same on 27.5, 28.5 and 29.0), so the B test of each is named ..._FailsOnPurpose. The cells measure a test
+//   that fails at OpenView: the page does not open. What follows a page that did open is not measured here. The draws around the failing test
+//   are asserted as before.
+//   PREDICTED, not measured yet: Reader_TestPageDidNotOpen, the last test of each of the three, reads what the test runner recorded for test B.
+// E3 C: its A test does the Insert of the row's key again and then reads the table in one local procedure, under one asserterror, and notes
+//   'inserted' between the two. PREDICTED, not measured yet, in this form: the log holds 'inserted' (a variable of the test codeunit, which the
+//   rollback of the asserterror does not undo), and the trapped code is DB:RecordExists. Measured by an earlier CI run: that Insert returns
+//   without an error (the table has no OnInsert, no BLOB and no AutoIncrement, and the return value is not used), and the next read of the
+//   table raises DB:RecordExists; an asserterror around Row.Insert() alone trapped nothing: the asserterror itself failed with 'an error was
+//   expected inside an ASSERTERROR statement'.
 // Not measured: a report or an XMLport in between; a run that fails inside a run; another isolation than Function.
-// Object ids: table 55778, page 55781, codeunits 55794-55805 and 55856-55868 (the free ids of the app's ranges): the helpers first, then the
+// Object ids: table 55778, page 55781, codeunits 55794-55805 and 55856-55869 (the free ids of the app's ranges): the helpers first, then the
 //   cells in the order of the RunTests calls.
 // BC versions: 27.5, 28.5 and 29.0 by CI
 
@@ -127,6 +131,39 @@ page 55781 "LT SQBS Row Card"
     }
 }
 
+// What the test runner recorded for a test in table "Test Method Line" (Result and the first line of the error), as WsSessionTestPages.al of
+// the web-service probe reads it. "Test Runner - Mgt".PlatformAfterTestRun writes the line and commits, so a later test can read it. The
+// Windows nightly runs this app in a session with a client, where the TestPage opens: GuiAllowed() tells the two apart.
+codeunit 55869 "LT SQBS Runner Record"
+{
+    procedure CheckTestPageTest(CodeunitId: Integer; Method: Text)
+    var
+        TestMethodLine: Record "Test Method Line";
+        ErrorStream: InStream;
+        FirstLine: Text;
+        Got: Text;
+        Expected: Text;
+    begin
+        TestMethodLine.SetRange("Test Codeunit", CodeunitId);
+        TestMethodLine.SetRange("Line Type", TestMethodLine."Line Type"::"Function");
+        TestMethodLine.SetRange(Name, Method);
+        if not TestMethodLine.FindLast() then
+            Error('%1 %2: no line of the test runner', CodeunitId, Method);
+        TestMethodLine.CalcFields("Error Message");
+        if TestMethodLine."Error Message".HasValue() then begin
+            TestMethodLine."Error Message".CreateInStream(ErrorStream, TextEncoding::UTF16);
+            ErrorStream.ReadText(FirstLine);
+        end;
+        Got := Format(TestMethodLine.Result) + ': ' + FirstLine;
+        if GuiAllowed() then
+            Expected := 'Success: '
+        else
+            Expected := 'Failure: Unexpected CLR exception thrown.: System.NotSupportedException: Specified method is not supported.';
+        if Got <> Expected then
+            Error('%1 %2: the test runner recorded: %3', CodeunitId, Method, Got);
+    end;
+}
+
 // A: Range(3), Next. B: reads, then fails.
 codeunit 55796 "LT SQBS M1 C"
 {
@@ -166,6 +203,8 @@ codeunit 55796 "LT SQBS M1 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3; C: Current is S+3, Next gives S+4;
+    //   Z: Current is S+4; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('BSM1C', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
@@ -210,6 +249,8 @@ codeunit 55797 "LT SQBS M1 F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3; C: Current is S+3, Next gives S+4;
+    //   Z: Current is S+4; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('BSM1F', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
@@ -253,6 +294,8 @@ codeunit 55798 "LT SQBS M3 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3; C: Current is S+3, Next gives S+4;
+    //   Z: Current is S+4; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('BSM3C', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
@@ -300,6 +343,8 @@ codeunit 55799 "LT SQBS M4 F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3; C: Current is S+3, Next gives S+4;
+    //   Z: Current is S+4; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('BSM4F', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
@@ -347,6 +392,8 @@ codeunit 55800 "LT SQBS L1 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Range(3) starts at S+3, Next gives S+6, Current is S+6; B: Current is S+6, Next gives
+    //   S+7; C: Current is S+7; Z: Current is S+7; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('BSL1C', 'a:range(3)=S+0;range(3)=S+3;next=S+6;cur=S+6; | b:cur=S+6;next=S+7; | c:cur=S+7; | z:cur=S+7; # a=0 b=0 c=0 z=0');
     end;
@@ -393,6 +440,8 @@ codeunit 55801 "LT SQBS L2 F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Next gives S+0, Range(3) starts at S+1, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4;
+    //   Z: Current is S+4; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('BSL2F', 'a:next=S+0;range(3)=S+1;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
@@ -440,6 +489,8 @@ codeunit 55802 "LT SQBS L3 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Next gives S+4, Current is S+4; B: Current is S+4, Next gives S+5; C:
+    //   Current is S+5; Z: Current is S+5; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('BSL3C', 'a:range(3)=S+0;next=S+3;next=S+4;cur=S+4; | b:cur=S+4;next=S+5; | c:cur=S+5; | z:cur=S+5; # a=0 b=0 c=0 z=0');
     end;
@@ -486,6 +537,8 @@ codeunit 55803 "LT SQBS L4 F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(2) starts at S+0, Next gives S+2, Current is S+2; B: Current is S+2, Next gives S+3; C: Current is S+3;
+    //   Z: Current is S+3; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('BSL4F', 'a:range(2)=S+0;next=S+2;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3; | z:cur=S+3; # a=0 b=0 c=0 z=0');
     end;
@@ -536,6 +589,8 @@ codeunit 55804 "LT SQBS E1 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, the trapped error code is Dialog, Current is S+3; B: Current is S+3,
+    //   Next gives S+4; C: Current is S+4; Z: Current is S+4; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('BSE1C', 'a:range(3)=S+0;next=S+3;code=Dialog;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
@@ -585,6 +640,8 @@ codeunit 55805 "LT SQBS E2 F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, the trapped error code is Dialog, Current is S+3; B: Current is S+3,
+    //   Next gives S+4; C: Current is S+4; Z: Current is S+4; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('BSE2F', 'a:range(3)=S+0;next=S+3;code=Dialog;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
@@ -626,6 +683,7 @@ codeunit 55856 "LT SQBS E3 C"
         Row.Cell := 'BSE3C';
         Row.Id := 1;
         Row.Insert();
+        Cell.AddSteps('inserted;');
         Written.SetRange(Cell, 'BSE3C');
         Written.FindFirst();
     end;
@@ -644,8 +702,11 @@ codeunit 55856 "LT SQBS E3 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, the Insert of the existing key returns, the trapped error code is
+    //   DB:RecordExists, Current is S+3; B: Current is S+3, Next gives S+4; C: Current is S+4; Z: Current is S+4; rows a=0 b=0 c=0 z=0.
     begin
-        Cell.VerifyCell('BSE3C', 'a:range(3)=S+0;next=S+3;code=DB:RecordExists;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
+        Cell.VerifyCell('BSE3C', 'a:range(3)=S+0;next=S+3;inserted;code=DB:RecordExists;cur=S+3; | ' +
+            'b:cur=S+3;next=S+4; | c:cur=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
 }
 
@@ -692,6 +753,8 @@ codeunit 55857 "LT SQBS E4 F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, the trapped error code is Evaluate, Current is S+3; B: Current is S+3,
+    //   Next gives S+4; C: Current is S+4; Z: Current is S+4; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('BSE4F', 'a:range(3)=S+0;next=S+3;code=Evaluate;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
@@ -740,12 +803,14 @@ codeunit 55858 "LT SQBS E5 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, the trapped error code is AL, Current is S+3; B: Current is S+3, Next
+    //   gives S+4; C: Current is S+4; Z: Current is S+4; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('BSE5C', 'a:range(3)=S+0;next=S+3;code=AL;cur=S+3; | b:cur=S+3;next=S+4; | c:cur=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
 }
 
-// A: Range(3), Next. B: reads, then a TestPage OpenView and Close.
+// A: Range(3), Next. B: reads, then fails at a TestPage OpenView.
 codeunit 55859 "LT SQBS M2 C"
 {
     Subtype = Test;
@@ -787,12 +852,24 @@ codeunit 55859 "LT SQBS M2 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3; C: Current is S+3, Next gives S+4;
+    //   Z: Current is S+4; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('BSM2C', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
+
+    [Test]
+    procedure Reader_TestPageDidNotOpen()
+    // CLAIM: in a session without a client the test runner recorded test B as failed with System.NotSupportedException: OpenView did not open
+    //   the page. In a session with a client it recorded a success.
+    var
+        Recorded: Codeunit "LT SQBS Runner Record";
+    begin
+        Recorded.CheckTestPageTest(Codeunit::"LT SQBS M2 C", 'B_ReadsThenTestPage_FailsOnPurpose');
+    end;
 }
 
-// A: Range(3), Next. B: reads, then a TestPage OpenView and Close.
+// A: Range(3), Next. B: reads, then fails at a TestPage OpenView.
 codeunit 55860 "LT SQBS M2 F"
 {
     Subtype = Test;
@@ -834,12 +911,24 @@ codeunit 55860 "LT SQBS M2 F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3; C: Current is S+3, Next gives S+4;
+    //   Z: Current is S+4; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('BSM2F', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
+
+    [Test]
+    procedure Reader_TestPageDidNotOpen()
+    // CLAIM: in a session without a client the test runner recorded test B as failed with System.NotSupportedException: OpenView did not open
+    //   the page. In a session with a client it recorded a success.
+    var
+        Recorded: Codeunit "LT SQBS Runner Record";
+    begin
+        Recorded.CheckTestPageTest(Codeunit::"LT SQBS M2 F", 'B_ReadsThenTestPage_FailsOnPurpose');
+    end;
 }
 
-// A: Range(3), Next, a row, a trapped Error. B: reads, then a TestPage OpenView and Close.
+// A: Range(3), Next, a row, a trapped Error. B: reads, then fails at a TestPage OpenView.
 codeunit 55861 "LT SQBS M5 C"
 {
     Subtype = Test;
@@ -884,8 +973,20 @@ codeunit 55861 "LT SQBS M5 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3; C: Current is S+3, Next gives S+4;
+    //   Z: Current is S+4; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('BSM5C', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
+    end;
+
+    [Test]
+    procedure Reader_TestPageDidNotOpen()
+    // CLAIM: in a session without a client the test runner recorded test B as failed with System.NotSupportedException: OpenView did not open
+    //   the page. In a session with a client it recorded a success.
+    var
+        Recorded: Codeunit "LT SQBS Runner Record";
+    begin
+        Recorded.CheckTestPageTest(Codeunit::"LT SQBS M5 C", 'B_ReadsThenTestPage_FailsOnPurpose');
     end;
 }
 
@@ -931,6 +1032,8 @@ codeunit 55862 "LT SQBS M6 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3; C: Current is S+3, Next gives S+4;
+    //   Z: Current is S+4; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('BSM6C', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
@@ -977,6 +1080,8 @@ codeunit 55863 "LT SQBS M7 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3; C: Current is S+3, Next gives S+4;
+    //   Z: Current is S+4; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('BSM7C', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
@@ -1026,6 +1131,8 @@ codeunit 55864 "LT SQBS M8 F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3; C: Current is S+3, Next gives S+4;
+    //   Z: Current is S+4; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('BSM8F', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
@@ -1071,6 +1178,8 @@ codeunit 55865 "LT SQBS M9 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3; C: Current is S+3, Next gives S+4;
+    //   Z: Current is S+4; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('BSM9C', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
@@ -1119,6 +1228,8 @@ codeunit 55866 "LT SQBS M10 F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3; C: Current is S+3, Next gives S+4;
+    //   Z: Current is S+4; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('BSM10F', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
@@ -1164,6 +1275,8 @@ codeunit 55867 "LT SQBS M11 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3; C: Current is S+3, Next gives S+4;
+    //   Z: Current is S+4; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('BSM11C', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
@@ -1212,6 +1325,8 @@ codeunit 55868 "LT SQBS M12 F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the cell reads A: Range(3) starts at S+0, Next gives S+3, Current is S+3; B: Current is S+3; C: Current is S+3, Next gives S+4;
+    //   Z: Current is S+4; rows a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('BSM12F', 'a:range(3)=S+0;next=S+3;cur=S+3; | b:cur=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
