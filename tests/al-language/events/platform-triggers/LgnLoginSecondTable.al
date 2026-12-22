@@ -148,6 +148,8 @@ codeunit 84666 "LGN LTB Login Subs"
         i: Integer;
     begin
         RecRef.Open(TableNo);
+        // the rows of an earlier login stay in the database: the next session on it inserts the same keys
+        RecRef.DeleteAll();
         for i := 1 to 3 do begin
             RecRef.Init();
             RecRef.Field(1).Value := i;

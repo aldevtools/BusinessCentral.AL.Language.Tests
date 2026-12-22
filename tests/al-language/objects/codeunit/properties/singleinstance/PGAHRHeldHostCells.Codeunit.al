@@ -843,6 +843,7 @@ codeunit 64020 "HR Subs"
         EvMode: Integer;
         Slot: Integer;
         HoldBySubs: Boolean;
+        Armed: Boolean;
         OpKind: Integer;
         OpSlot: Integer;
         OpWhich: Integer;
@@ -866,6 +867,17 @@ codeunit 64020 "HR Subs"
         Result := '';
         Counter := 0;
         ForgetAll(NewKind, NewSlot);
+        Armed := true;
+    end;
+
+    // the subscribers, also those on Microsoft pages, act only between Setup() and Disarm()
+    procedure Disarm()
+    begin
+        Armed := false;
+        HoldBySubs := false;
+        QcMode := 0;
+        EvMode := 0;
+        OpKind := 0;
     end;
 
     procedure TailLast()
@@ -1031,6 +1043,8 @@ codeunit 64020 "HR Subs"
     [EventSubscriber(ObjectType::Page, Page::"HR Card", OnHostGotRecord, '', false, false)]
     local procedure H1Hold(sender: Page "HR Card")
     begin
+        if not Armed then
+            exit;
         Add('sub.hold');
         if not HoldBySubs then
             exit;
@@ -1043,24 +1057,32 @@ codeunit 64020 "HR Subs"
     [EventSubscriber(ObjectType::Page, Page::"HR Card", OnOpenPageEvent, '', false, false)]
     local procedure H1Open()
     begin
+        if not Armed then
+            exit;
         Add('sub.open');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"HR Card", OnQueryClosePageEvent, '', false, false)]
     local procedure H1Qc(var Rec: Record "HR Doc"; var AllowClose: Boolean)
     begin
+        if not Armed then
+            exit;
         EvAnswer(AllowClose);
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"HR Card", OnClosePageEvent, '', false, false)]
     local procedure H1Close()
     begin
+        if not Armed then
+            exit;
         Add('sub.close');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"HR Doc Host", OnHostGotRecord, '', false, false)]
     local procedure H2Hold(sender: Page "HR Doc Host")
     begin
+        if not Armed then
+            exit;
         Add('sub.hold');
         if not HoldBySubs then
             exit;
@@ -1073,24 +1095,32 @@ codeunit 64020 "HR Subs"
     [EventSubscriber(ObjectType::Page, Page::"HR Doc Host", OnOpenPageEvent, '', false, false)]
     local procedure H2Open()
     begin
+        if not Armed then
+            exit;
         Add('sub.open');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"HR Doc Host", OnQueryClosePageEvent, '', false, false)]
     local procedure H2Qc(var Rec: Record "HR Doc"; var AllowClose: Boolean)
     begin
+        if not Armed then
+            exit;
         EvAnswer(AllowClose);
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"HR Doc Host", OnClosePageEvent, '', false, false)]
     local procedure H2Close()
     begin
+        if not Armed then
+            exit;
         Add('sub.close');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"HR Bare0", OnHostGotRecord, '', false, false)]
     local procedure H3Hold(sender: Page "HR Bare0")
     begin
+        if not Armed then
+            exit;
         Add('sub.hold');
         if not HoldBySubs then
             exit;
@@ -1100,24 +1130,32 @@ codeunit 64020 "HR Subs"
     [EventSubscriber(ObjectType::Page, Page::"HR Bare0", OnOpenPageEvent, '', false, false)]
     local procedure H3Open()
     begin
+        if not Armed then
+            exit;
         Add('sub.open');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"HR Bare0", OnQueryClosePageEvent, '', false, false)]
     local procedure H3Qc(var Rec: Record "HR Doc"; var AllowClose: Boolean)
     begin
+        if not Armed then
+            exit;
         EvAnswer(AllowClose);
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"HR Bare0", OnClosePageEvent, '', false, false)]
     local procedure H3Close()
     begin
+        if not Armed then
+            exit;
         Add('sub.close');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"HR Bare1", OnHostGotRecord, '', false, false)]
     local procedure H4Hold(sender: Page "HR Bare1")
     begin
+        if not Armed then
+            exit;
         Add('sub.hold');
         if not HoldBySubs then
             exit;
@@ -1127,24 +1165,32 @@ codeunit 64020 "HR Subs"
     [EventSubscriber(ObjectType::Page, Page::"HR Bare1", OnOpenPageEvent, '', false, false)]
     local procedure H4Open()
     begin
+        if not Armed then
+            exit;
         Add('sub.open');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"HR Bare1", OnQueryClosePageEvent, '', false, false)]
     local procedure H4Qc(var Rec: Record "HR Doc"; var AllowClose: Boolean)
     begin
+        if not Armed then
+            exit;
         EvAnswer(AllowClose);
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"HR Bare1", OnClosePageEvent, '', false, false)]
     local procedure H4Close()
     begin
+        if not Armed then
+            exit;
         Add('sub.close');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"HR Bare2", OnHostGotRecord, '', false, false)]
     local procedure H5Hold(sender: Page "HR Bare2")
     begin
+        if not Armed then
+            exit;
         Add('sub.hold');
         if not HoldBySubs then
             exit;
@@ -1154,24 +1200,32 @@ codeunit 64020 "HR Subs"
     [EventSubscriber(ObjectType::Page, Page::"HR Bare2", OnOpenPageEvent, '', false, false)]
     local procedure H5Open()
     begin
+        if not Armed then
+            exit;
         Add('sub.open');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"HR Bare2", OnQueryClosePageEvent, '', false, false)]
     local procedure H5Qc(var Rec: Record "HR Doc"; var AllowClose: Boolean)
     begin
+        if not Armed then
+            exit;
         EvAnswer(AllowClose);
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"HR Bare2", OnClosePageEvent, '', false, false)]
     local procedure H5Close()
     begin
+        if not Armed then
+            exit;
         Add('sub.close');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"HR Bare3", OnHostGotRecord, '', false, false)]
     local procedure H6Hold(sender: Page "HR Bare3")
     begin
+        if not Armed then
+            exit;
         Add('sub.hold');
         if not HoldBySubs then
             exit;
@@ -1181,24 +1235,32 @@ codeunit 64020 "HR Subs"
     [EventSubscriber(ObjectType::Page, Page::"HR Bare3", OnOpenPageEvent, '', false, false)]
     local procedure H6Open()
     begin
+        if not Armed then
+            exit;
         Add('sub.open');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"HR Bare3", OnQueryClosePageEvent, '', false, false)]
     local procedure H6Qc(var Rec: Record "HR Doc"; var AllowClose: Boolean)
     begin
+        if not Armed then
+            exit;
         EvAnswer(AllowClose);
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"HR Bare3", OnClosePageEvent, '', false, false)]
     local procedure H6Close()
     begin
+        if not Armed then
+            exit;
         Add('sub.close');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"HR CardX", OnHostGotRecord, '', false, false)]
     local procedure H7Hold(sender: Page "HR CardX")
     begin
+        if not Armed then
+            exit;
         Add('sub.hold');
         if not HoldBySubs then
             exit;
@@ -1208,24 +1270,32 @@ codeunit 64020 "HR Subs"
     [EventSubscriber(ObjectType::Page, Page::"HR CardX", OnOpenPageEvent, '', false, false)]
     local procedure H7Open()
     begin
+        if not Armed then
+            exit;
         Add('sub.open');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"HR CardX", OnQueryClosePageEvent, '', false, false)]
     local procedure H7Qc(var Rec: Record "HR Doc"; var AllowClose: Boolean)
     begin
+        if not Armed then
+            exit;
         EvAnswer(AllowClose);
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"HR CardX", OnClosePageEvent, '', false, false)]
     local procedure H7Close()
     begin
+        if not Armed then
+            exit;
         Add('sub.close');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"Purchase Order", OnAfterOnAfterGetRecord, '', false, false)]
     local procedure H8Hold(sender: Page "Purchase Order"; var PurchaseHeader: Record "Purchase Header")
     begin
+        if not Armed then
+            exit;
         Add('sub.hold');
         if not HoldBySubs then
             exit;
@@ -1235,24 +1305,32 @@ codeunit 64020 "HR Subs"
     [EventSubscriber(ObjectType::Page, Page::"Purchase Order", OnOpenPageEvent, '', false, false)]
     local procedure H8Open()
     begin
+        if not Armed then
+            exit;
         Add('sub.open');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"Purchase Order", OnQueryClosePageEvent, '', false, false)]
     local procedure H8Qc(var Rec: Record "Purchase Header"; var AllowClose: Boolean)
     begin
+        if not Armed then
+            exit;
         EvAnswer(AllowClose);
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"Purchase Order", OnClosePageEvent, '', false, false)]
     local procedure H8Close()
     begin
+        if not Armed then
+            exit;
         Add('sub.close');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"Sales Order", OnAfterOnAfterGetRecord, '', false, false)]
     local procedure H9Hold(sender: Page "Sales Order"; var SalesHeader: Record "Sales Header")
     begin
+        if not Armed then
+            exit;
         Add('sub.hold');
         if not HoldBySubs then
             exit;
@@ -1262,24 +1340,32 @@ codeunit 64020 "HR Subs"
     [EventSubscriber(ObjectType::Page, Page::"Sales Order", OnOpenPageEvent, '', false, false)]
     local procedure H9Open()
     begin
+        if not Armed then
+            exit;
         Add('sub.open');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"Sales Order", OnQueryClosePageEvent, '', false, false)]
     local procedure H9Qc(var Rec: Record "Sales Header"; var AllowClose: Boolean)
     begin
+        if not Armed then
+            exit;
         EvAnswer(AllowClose);
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"Sales Order", OnClosePageEvent, '', false, false)]
     local procedure H9Close()
     begin
+        if not Armed then
+            exit;
         Add('sub.close');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"Purchase Invoice", OnAfterOnAfterGetRecord, '', false, false)]
     local procedure H10Hold(sender: Page "Purchase Invoice"; var PurchaseHeader: Record "Purchase Header")
     begin
+        if not Armed then
+            exit;
         Add('sub.hold');
         if not HoldBySubs then
             exit;
@@ -1289,24 +1375,32 @@ codeunit 64020 "HR Subs"
     [EventSubscriber(ObjectType::Page, Page::"Purchase Invoice", OnOpenPageEvent, '', false, false)]
     local procedure H10Open()
     begin
+        if not Armed then
+            exit;
         Add('sub.open');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"Purchase Invoice", OnQueryClosePageEvent, '', false, false)]
     local procedure H10Qc(var Rec: Record "Purchase Header"; var AllowClose: Boolean)
     begin
+        if not Armed then
+            exit;
         EvAnswer(AllowClose);
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"Purchase Invoice", OnClosePageEvent, '', false, false)]
     local procedure H10Close()
     begin
+        if not Armed then
+            exit;
         Add('sub.close');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"Sales Invoice", OnAfterOnAfterGetRecord, '', false, false)]
     local procedure H11Hold(sender: Page "Sales Invoice"; var SalesHeader: Record "Sales Header")
     begin
+        if not Armed then
+            exit;
         Add('sub.hold');
         if not HoldBySubs then
             exit;
@@ -1316,18 +1410,24 @@ codeunit 64020 "HR Subs"
     [EventSubscriber(ObjectType::Page, Page::"Sales Invoice", OnOpenPageEvent, '', false, false)]
     local procedure H11Open()
     begin
+        if not Armed then
+            exit;
         Add('sub.open');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"Sales Invoice", OnQueryClosePageEvent, '', false, false)]
     local procedure H11Qc(var Rec: Record "Sales Header"; var AllowClose: Boolean)
     begin
+        if not Armed then
+            exit;
         EvAnswer(AllowClose);
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"Sales Invoice", OnClosePageEvent, '', false, false)]
     local procedure H11Close()
     begin
+        if not Armed then
+            exit;
         Add('sub.close');
     end;
 }
@@ -1554,6 +1654,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S1_Card_open_Upd0');
     end;
 
+    // CLAIM: Card host, OpenView, held by a SingleInstance codeunit, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S1_Card_open_Upd0()
     var
@@ -1568,6 +1669,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'c.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;c.close(H1,1);sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -1595,6 +1697,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S1_Card_open_Upd1');
     end;
 
+    // CLAIM: Card host, OpenView, held by a SingleInstance codeunit, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Update(true) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S1_Card_open_Upd1()
     var
@@ -1609,6 +1712,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'c.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;c.close(H1,1);sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -1636,6 +1740,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S1_Card_open_SetRec');
     end;
 
+    // CLAIM: Card host, OpenView, held by a SingleInstance codeunit, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.SetRecord works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S1_Card_open_SetRec()
     var
@@ -1650,6 +1755,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'c.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;c.close(H1,1);sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -1677,6 +1783,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S1_Card_open_Save');
     end;
 
+    // CLAIM: Card host, OpenView, held by a SingleInstance codeunit, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.SaveRecord works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S1_Card_open_Save()
     var
@@ -1691,6 +1798,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'c.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;c.close(H1,1);sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -1718,6 +1826,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S1_Card_open_Close');
     end;
 
+    // CLAIM: Card host, OpenView, held by a SingleInstance codeunit, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Close works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S1_Card_open_Close()
     var
@@ -1732,6 +1841,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'c.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;c.close(H1,1);sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -1760,6 +1870,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S1_Card_close_Upd0');
     end;
 
+    // CLAIM: Card host, OpenView, held by a SingleInstance codeunit, closed with TestPage.Close(): nothing more runs at the test end; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S1_Card_close_Upd0()
     var
@@ -1774,6 +1885,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);c.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;c.close(H1,1);sub.close;T:end;');
         Observer.Expect('a.end', '');
         Observer.Expect('b.op', 'ok:H1');
@@ -1802,6 +1914,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S1_Card_close_Upd1');
     end;
 
+    // CLAIM: Card host, OpenView, held by a SingleInstance codeunit, closed with TestPage.Close(): nothing more runs at the test end; in the next test a part procedure that runs CurrPage.Update(true) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S1_Card_close_Upd1()
     var
@@ -1816,6 +1929,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);c.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;c.close(H1,1);sub.close;T:end;');
         Observer.Expect('a.end', '');
         Observer.Expect('b.op', 'ok:H1');
@@ -1844,6 +1958,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S1_Card_close_SetRec');
     end;
 
+    // CLAIM: Card host, OpenView, held by a SingleInstance codeunit, closed with TestPage.Close(): nothing more runs at the test end; in the next test a part procedure that runs CurrPage.SetRecord works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S1_Card_close_SetRec()
     var
@@ -1858,6 +1973,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);c.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;c.close(H1,1);sub.close;T:end;');
         Observer.Expect('a.end', '');
         Observer.Expect('b.op', 'ok:H1');
@@ -1886,6 +2002,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S1_Card_close_Save');
     end;
 
+    // CLAIM: Card host, OpenView, held by a SingleInstance codeunit, closed with TestPage.Close(): nothing more runs at the test end; in the next test a part procedure that runs CurrPage.SaveRecord works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S1_Card_close_Save()
     var
@@ -1900,6 +2017,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);c.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;c.close(H1,1);sub.close;T:end;');
         Observer.Expect('a.end', '');
         Observer.Expect('b.op', 'ok:H1');
@@ -1928,6 +2046,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S1_Card_close_Close');
     end;
 
+    // CLAIM: Card host, OpenView, held by a SingleInstance codeunit, closed with TestPage.Close(): nothing more runs at the test end; in the next test a part procedure that runs CurrPage.Close works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S1_Card_close_Close()
     var
@@ -1942,6 +2061,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);c.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;c.close(H1,1);sub.close;T:end;');
         Observer.Expect('a.end', '');
         Observer.Expect('b.op', 'ok:H1');
@@ -1969,6 +2089,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S1_Doc_open_Upd0');
     end;
 
+    // CLAIM: Document host, OpenView, held by a SingleInstance codeunit, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S1_Doc_open_Upd0()
     var
@@ -1983,6 +2104,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.getrec(H1);sub.hold;d.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'd.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;d.close(H1,1);sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -2010,6 +2132,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S1_Doc_open_Upd1');
     end;
 
+    // CLAIM: Document host, OpenView, held by a SingleInstance codeunit, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Update(true) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S1_Doc_open_Upd1()
     var
@@ -2024,6 +2147,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.getrec(H1);sub.hold;d.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'd.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;d.close(H1,1);sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -2051,6 +2175,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S1_Doc_open_SetRec');
     end;
 
+    // CLAIM: Document host, OpenView, held by a SingleInstance codeunit, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.SetRecord works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S1_Doc_open_SetRec()
     var
@@ -2065,6 +2190,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.getrec(H1);sub.hold;d.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'd.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;d.close(H1,1);sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -2092,6 +2218,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S1_Doc_open_Save');
     end;
 
+    // CLAIM: Document host, OpenView, held by a SingleInstance codeunit, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.SaveRecord works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S1_Doc_open_Save()
     var
@@ -2106,6 +2233,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.getrec(H1);sub.hold;d.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'd.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;d.close(H1,1);sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -2133,6 +2261,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S1_Doc_open_Close');
     end;
 
+    // CLAIM: Document host, OpenView, held by a SingleInstance codeunit, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Close works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S1_Doc_open_Close()
     var
@@ -2147,6 +2276,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.getrec(H1);sub.hold;d.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'd.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;d.close(H1,1);sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -2175,6 +2305,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S1_Doc_close_Upd0');
     end;
 
+    // CLAIM: Document host, OpenView, held by a SingleInstance codeunit, closed with TestPage.Close(): nothing more runs at the test end; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S1_Doc_close_Upd0()
     var
@@ -2189,6 +2320,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.getrec(H1);sub.hold;d.curr(H1,1);p.curr(H1,1);d.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;d.close(H1,1);sub.close;T:end;');
         Observer.Expect('a.end', '');
         Observer.Expect('b.op', 'ok:H1');
@@ -2217,6 +2349,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S1_Doc_close_Upd1');
     end;
 
+    // CLAIM: Document host, OpenView, held by a SingleInstance codeunit, closed with TestPage.Close(): nothing more runs at the test end; in the next test a part procedure that runs CurrPage.Update(true) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S1_Doc_close_Upd1()
     var
@@ -2231,6 +2364,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.getrec(H1);sub.hold;d.curr(H1,1);p.curr(H1,1);d.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;d.close(H1,1);sub.close;T:end;');
         Observer.Expect('a.end', '');
         Observer.Expect('b.op', 'ok:H1');
@@ -2259,6 +2393,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S1_Doc_close_SetRec');
     end;
 
+    // CLAIM: Document host, OpenView, held by a SingleInstance codeunit, closed with TestPage.Close(): nothing more runs at the test end; in the next test a part procedure that runs CurrPage.SetRecord works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S1_Doc_close_SetRec()
     var
@@ -2273,6 +2408,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.getrec(H1);sub.hold;d.curr(H1,1);p.curr(H1,1);d.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;d.close(H1,1);sub.close;T:end;');
         Observer.Expect('a.end', '');
         Observer.Expect('b.op', 'ok:H1');
@@ -2301,6 +2437,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S1_Doc_close_Save');
     end;
 
+    // CLAIM: Document host, OpenView, held by a SingleInstance codeunit, closed with TestPage.Close(): nothing more runs at the test end; in the next test a part procedure that runs CurrPage.SaveRecord works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S1_Doc_close_Save()
     var
@@ -2315,6 +2452,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.getrec(H1);sub.hold;d.curr(H1,1);p.curr(H1,1);d.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;d.close(H1,1);sub.close;T:end;');
         Observer.Expect('a.end', '');
         Observer.Expect('b.op', 'ok:H1');
@@ -2343,6 +2481,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S1_Doc_close_Close');
     end;
 
+    // CLAIM: Document host, OpenView, held by a SingleInstance codeunit, closed with TestPage.Close(): nothing more runs at the test end; in the next test a part procedure that runs CurrPage.Close works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S1_Doc_close_Close()
     var
@@ -2357,6 +2496,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.getrec(H1);sub.hold;d.curr(H1,1);p.curr(H1,1);d.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;d.close(H1,1);sub.close;T:end;');
         Observer.Expect('a.end', '');
         Observer.Expect('b.op', 'ok:H1');
@@ -2384,6 +2524,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S2_Card_sitry_open');
     end;
 
+    // CLAIM: Card host, OpenView, held by a SingleInstance codeunit, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S2_Card_sitry_open()
     var
@@ -2398,6 +2539,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'c.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;c.close(H1,1);sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -2426,6 +2568,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S2_Card_sitry_close');
     end;
 
+    // CLAIM: Card host, OpenView, held by a SingleInstance codeunit, closed with TestPage.Close(): nothing more runs at the test end; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S2_Card_sitry_close()
     var
@@ -2440,6 +2583,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);c.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;c.close(H1,1);sub.close;T:end;');
         Observer.Expect('a.end', '');
         Observer.Expect('b.op', 'ok:H1');
@@ -2472,6 +2616,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S2_Card_var_open');
     end;
 
+    // CLAIM: Card host, OpenView, held by a global Page variable of the test codeunit, left open at the test end: no close trigger or event runs at the test end; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S2_Card_var_open()
     var
@@ -2485,6 +2630,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);c.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;c.close(H1,1);sub.close;T:end;');
         Observer.Expect('a.end', '');
         Observer.Expect('b.op', 'ok:H1');
@@ -2521,6 +2667,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S2_Card_var_close');
     end;
 
+    // CLAIM: Card host, OpenView, held by a global Page variable of the test codeunit, closed with TestPage.Close(): nothing more runs at the test end; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S2_Card_var_close()
     var
@@ -2534,6 +2681,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);c.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;c.close(H1,1);sub.close;close.err=The TestPage is not open.;T:end;');
         Observer.Expect('a.end', '');
         Observer.Expect('b.op', 'ok:H1');
@@ -2563,6 +2711,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S2_Card_keeper_open');
     end;
 
+    // CLAIM: Card host, OpenView, held by a Manual subscriber codeunit instance the test codeunit keeps, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S2_Card_keeper_open()
     var
@@ -2576,6 +2725,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'c.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;c.close(H1,1);sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -2606,6 +2756,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S2_Card_keeper_close');
     end;
 
+    // CLAIM: Card host, OpenView, held by a Manual subscriber codeunit instance the test codeunit keeps, closed with TestPage.Close(): nothing more runs at the test end; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S2_Card_keeper_close()
     var
@@ -2619,6 +2770,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);c.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;c.close(H1,1);sub.close;T:end;');
         Observer.Expect('a.end', '');
         Observer.Expect('b.op', 'ok:H1');
@@ -2651,6 +2803,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S2_Doc_var_open');
     end;
 
+    // CLAIM: Document host, OpenView, held by a global Page variable of the test codeunit, left open at the test end: no close trigger or event runs at the test end; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S2_Doc_var_open()
     var
@@ -2664,6 +2817,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.getrec(H1);sub.hold;d.curr(H1,1);p.curr(H1,1);d.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;d.close(H1,1);sub.close;T:end;');
         Observer.Expect('a.end', '');
         Observer.Expect('b.op', 'ok:H1');
@@ -2700,6 +2854,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S2_Doc_var_close');
     end;
 
+    // CLAIM: Document host, OpenView, held by a global Page variable of the test codeunit, closed with TestPage.Close(): nothing more runs at the test end; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S2_Doc_var_close()
     var
@@ -2713,6 +2868,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.getrec(H1);sub.hold;d.curr(H1,1);p.curr(H1,1);d.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;d.close(H1,1);sub.close;close.err=The TestPage is not open.;T:end;');
         Observer.Expect('a.end', '');
         Observer.Expect('b.op', 'ok:H1');
@@ -2742,6 +2898,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S2_Doc_keeper_open');
     end;
 
+    // CLAIM: Document host, OpenView, held by a Manual subscriber codeunit instance the test codeunit keeps, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S2_Doc_keeper_open()
     var
@@ -2755,6 +2912,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.getrec(H1);sub.hold;d.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'd.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;d.close(H1,1);sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -2785,6 +2943,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S2_Doc_keeper_close');
     end;
 
+    // CLAIM: Document host, OpenView, held by a Manual subscriber codeunit instance the test codeunit keeps, closed with TestPage.Close(): nothing more runs at the test end; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S2_Doc_keeper_close()
     var
@@ -2798,6 +2957,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.getrec(H1);sub.hold;d.curr(H1,1);p.curr(H1,1);d.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;d.close(H1,1);sub.close;T:end;');
         Observer.Expect('a.end', '');
         Observer.Expect('b.op', 'ok:H1');
@@ -2825,6 +2985,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S3_Card_QcFalse');
     end;
 
+    // CLAIM: Card host, OpenView, held by a SingleInstance codeunit, OnQueryClosePage returns false, left open at the test end: the close stops after the close-query trigger and event, so no close trigger of part or host runs; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S3_Card_QcFalse()
     var
@@ -2839,6 +3000,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'c.qc(OK);qc=false;sub.qclose(allow=Yes);');
         Observer.Expect('b.op', 'ok:H1');
@@ -2866,6 +3028,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S3_Card_EvAllowFalse');
     end;
 
+    // CLAIM: Card host, OpenView, held by a SingleInstance codeunit, a subscriber sets AllowClose to false, left open at the test end: the close stops after the close-query trigger and event, so no close trigger of part or host runs; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S3_Card_EvAllowFalse()
     var
@@ -2880,6 +3043,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'c.qc(OK);qc=true;sub.qclose(allow=Yes);');
         Observer.Expect('b.op', 'ok:H1');
@@ -2907,6 +3071,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S3_Doc_QcFalse');
     end;
 
+    // CLAIM: Document host, OpenView, held by a SingleInstance codeunit, OnQueryClosePage returns false, left open at the test end: the close stops after the close-query trigger and event, so no close trigger of part or host runs; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S3_Doc_QcFalse()
     var
@@ -2921,6 +3086,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.getrec(H1);sub.hold;d.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'd.qc(OK);qc=false;sub.qclose(allow=Yes);');
         Observer.Expect('b.op', 'ok:H1');
@@ -2948,6 +3114,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S3_Doc_EvAllowFalse');
     end;
 
+    // CLAIM: Document host, OpenView, held by a SingleInstance codeunit, a subscriber sets AllowClose to false, left open at the test end: the close stops after the close-query trigger and event, so no close trigger of part or host runs; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S3_Doc_EvAllowFalse()
     var
@@ -2962,6 +3129,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.getrec(H1);sub.hold;d.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'd.qc(OK);qc=true;sub.qclose(allow=Yes);');
         Observer.Expect('b.op', 'ok:H1');
@@ -2989,6 +3157,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S5_Bare0');
     end;
 
+    // CLAIM: Card host with no close trigger of its own, extension with none, OpenView, held by a SingleInstance codeunit, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S5_Bare0()
     var
@@ -3003,6 +3172,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'b0.open;sub.hold;e.open;sub.open;p.open;b0.getrec(H1);sub.hold;b0.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'sub.qclose(allow=Yes);p.close;sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -3030,6 +3200,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S5_Bare1');
     end;
 
+    // CLAIM: Card host with no close trigger of its own, extension with OnClosePage, OpenView, held by a SingleInstance codeunit, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S5_Bare1()
     var
@@ -3044,6 +3215,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'b1.open;sub.hold;sub.open;p.open;b1.getrec(H1);sub.hold;b1.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'sub.qclose(allow=Yes);p.close;e.close;sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -3071,6 +3243,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S5_Bare2');
     end;
 
+    // CLAIM: Card host with no close trigger of its own, extension with OnQueryClosePage, OpenView, held by a SingleInstance codeunit, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S5_Bare2()
     var
@@ -3085,6 +3258,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'b2.open;sub.hold;sub.open;p.open;b2.getrec(H1);sub.hold;b2.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'e.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -3112,6 +3286,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S5_Bare2Veto');
     end;
 
+    // CLAIM: Card host with no close trigger of its own, extension with OnQueryClosePage, OpenView, held by a SingleInstance codeunit, OnQueryClosePage returns false, left open at the test end: the close stops after the close-query trigger and event, so no close trigger of part or host runs; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S5_Bare2Veto()
     var
@@ -3126,6 +3301,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'b2.open;sub.hold;sub.open;p.open;b2.getrec(H1);sub.hold;b2.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'e.qc(OK);qc=false;sub.qclose(allow=Yes);');
         Observer.Expect('b.op', 'ok:H1');
@@ -3153,6 +3329,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S5_Bare3');
     end;
 
+    // CLAIM: Card host with no close trigger of its own, extension with both close triggers, OpenView, held by a SingleInstance codeunit, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S5_Bare3()
     var
@@ -3167,6 +3344,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'b3.open;sub.hold;sub.open;p.open;b3.getrec(H1);sub.hold;b3.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'e.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;e.close;sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -3194,6 +3372,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S5_Bare3Veto');
     end;
 
+    // CLAIM: Card host with no close trigger of its own, extension with both close triggers, OpenView, held by a SingleInstance codeunit, OnQueryClosePage returns false, left open at the test end: the close stops after the close-query trigger and event, so no close trigger of part or host runs; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S5_Bare3Veto()
     var
@@ -3208,6 +3387,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'b3.open;sub.hold;sub.open;p.open;b3.getrec(H1);sub.hold;b3.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'e.qc(OK);qc=false;sub.qclose(allow=Yes);');
         Observer.Expect('b.op', 'ok:H1');
@@ -3235,6 +3415,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S5_CardX');
     end;
 
+    // CLAIM: Card host and page extension that both have both close triggers, OpenView, held by a SingleInstance codeunit, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S5_CardX()
     var
@@ -3249,6 +3430,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'x.open;sub.hold;sub.open;p.open;x.getrec(H1);sub.hold;x.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'x.qc(OK);qc=true;e.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;x.close(H1,1);e.close;sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -3276,6 +3458,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S5_CardXVeto');
     end;
 
+    // CLAIM: Card host and page extension that both have both close triggers, OpenView, held by a SingleInstance codeunit, OnQueryClosePage returns false, left open at the test end: the close stops after the close-query trigger and event, so no close trigger of part or host runs; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S5_CardXVeto()
     var
@@ -3290,6 +3473,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'x.open;sub.hold;sub.open;p.open;x.getrec(H1);sub.hold;x.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'x.qc(OK);qc=false;e.qc(OK);qc=false;sub.qclose(allow=Yes);');
         Observer.Expect('b.op', 'ok:H1');
@@ -3312,6 +3496,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S7_Card_empty_Upd0');
     end;
 
+    // CLAIM: Card host, OpenEdit, held by a SingleInstance codeunit, empty table, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" has no rows.
     [Test]
     procedure B_S7_Card_empty_Upd0()
     var
@@ -3326,6 +3511,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.curr(,0);p.curr(,0);T:end;');
         Observer.Expect('a.end', 'c.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;c.close(,0);sub.close;');
         Observer.Expect('b.op', 'ok:');
@@ -3348,6 +3534,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S7_Card_empty_Save');
     end;
 
+    // CLAIM: Card host, OpenEdit, held by a SingleInstance codeunit, empty table, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.SaveRecord works without error and runs no page trigger or event, and table "HR Doc" has no rows.
     [Test]
     procedure B_S7_Card_empty_Save()
     var
@@ -3362,6 +3549,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.curr(,0);p.curr(,0);T:end;');
         Observer.Expect('a.end', 'c.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;c.close(,0);sub.close;');
         Observer.Expect('b.op', 'ok:');
@@ -3389,6 +3577,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S7_Card_new_Upd0');
     end;
 
+    // CLAIM: Card host, OpenNew, held by a SingleInstance codeunit, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S7_Card_new_Upd0()
     var
@@ -3403,6 +3592,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.curr(,0);p.curr(,0);T:end;');
         Observer.Expect('a.end', 'c.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;c.close(,0);sub.close;');
         Observer.Expect('b.op', 'ok:');
@@ -3430,6 +3620,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S7_Card_new_Save');
     end;
 
+    // CLAIM: Card host, OpenNew, held by a SingleInstance codeunit, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.SaveRecord works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S7_Card_new_Save()
     var
@@ -3444,6 +3635,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.curr(,0);p.curr(,0);T:end;');
         Observer.Expect('a.end', 'c.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;c.close(,0);sub.close;');
         Observer.Expect('b.op', 'ok:');
@@ -3473,6 +3665,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S7_Card_newkey_Upd0');
     end;
 
+    // CLAIM: Card host, OpenNew, held by a SingleInstance codeunit, a new record keyed in, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1;N1=3.
     [Test]
     procedure B_S7_Card_newkey_Upd0()
     var
@@ -3487,6 +3680,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.curr(,0);p.curr(,0);p.curr(,0);p.curr(N1,0);T:end;');
         Observer.Expect('a.end', 'c.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;c.close(N1,3);sub.close;');
         Observer.Expect('b.op', 'ok:N1');
@@ -3516,6 +3710,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S7_Card_newkey_Save');
     end;
 
+    // CLAIM: Card host, OpenNew, held by a SingleInstance codeunit, a new record keyed in, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.SaveRecord works without error and runs no page trigger or event, and table "HR Doc" holds H1=1;N1=3.
     [Test]
     procedure B_S7_Card_newkey_Save()
     var
@@ -3530,6 +3725,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.curr(,0);p.curr(,0);p.curr(,0);p.curr(N1,0);T:end;');
         Observer.Expect('a.end', 'c.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;c.close(N1,3);sub.close;');
         Observer.Expect('b.op', 'ok:N1');
@@ -3558,6 +3754,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S7_Card_edit_Upd0');
     end;
 
+    // CLAIM: Card host, OpenEdit, held by a SingleInstance codeunit, the record edited, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=7.
     [Test]
     procedure B_S7_Card_edit_Upd0()
     var
@@ -3572,6 +3769,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'c.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;c.close(H1,7);sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -3600,6 +3798,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S7_Card_edit_Save');
     end;
 
+    // CLAIM: Card host, OpenEdit, held by a SingleInstance codeunit, the record edited, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.SaveRecord works without error and runs no page trigger or event, and table "HR Doc" holds H1=7.
     [Test]
     procedure B_S7_Card_edit_Save()
     var
@@ -3614,6 +3813,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'c.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;c.close(H1,7);sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -3643,6 +3843,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S7_Card_del_Upd0');
     end;
 
+    // CLAIM: Card host, OpenEdit, held by a SingleInstance codeunit, record deleted while the page is open, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" has no rows.
     [Test]
     procedure B_S7_Card_del_Upd0()
     var
@@ -3657,6 +3858,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'c.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;c.close(H1,1);sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -3686,6 +3888,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S7_Card_del_Save');
     end;
 
+    // CLAIM: Card host, OpenEdit, held by a SingleInstance codeunit, record deleted while the page is open, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.SaveRecord works without error and runs no page trigger or event, and table "HR Doc" has no rows.
     [Test]
     procedure B_S7_Card_del_Save()
     var
@@ -3700,6 +3903,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'c.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;c.close(H1,1);sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -3722,6 +3926,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S7_Doc_empty_Upd0');
     end;
 
+    // CLAIM: Document host, OpenEdit, held by a SingleInstance codeunit, empty table, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" has no rows.
     [Test]
     procedure B_S7_Doc_empty_Upd0()
     var
@@ -3736,6 +3941,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.curr(,0);p.curr(,0);T:end;');
         Observer.Expect('a.end', 'd.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;d.close(,0);sub.close;');
         Observer.Expect('b.op', 'ok:');
@@ -3758,6 +3964,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S7_Doc_empty_Save');
     end;
 
+    // CLAIM: Document host, OpenEdit, held by a SingleInstance codeunit, empty table, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.SaveRecord works without error and runs no page trigger or event, and table "HR Doc" has no rows.
     [Test]
     procedure B_S7_Doc_empty_Save()
     var
@@ -3772,6 +3979,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.curr(,0);p.curr(,0);T:end;');
         Observer.Expect('a.end', 'd.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;d.close(,0);sub.close;');
         Observer.Expect('b.op', 'ok:');
@@ -3799,6 +4007,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S7_Doc_new_Upd0');
     end;
 
+    // CLAIM: Document host, OpenNew, held by a SingleInstance codeunit, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S7_Doc_new_Upd0()
     var
@@ -3813,6 +4022,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.curr(,0);p.curr(,0);T:end;');
         Observer.Expect('a.end', 'd.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;d.close(,0);sub.close;');
         Observer.Expect('b.op', 'ok:');
@@ -3840,6 +4050,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S7_Doc_new_Save');
     end;
 
+    // CLAIM: Document host, OpenNew, held by a SingleInstance codeunit, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.SaveRecord works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_S7_Doc_new_Save()
     var
@@ -3854,6 +4065,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.curr(,0);p.curr(,0);T:end;');
         Observer.Expect('a.end', 'd.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;d.close(,0);sub.close;');
         Observer.Expect('b.op', 'ok:');
@@ -3883,6 +4095,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S7_Doc_newkey_Upd0');
     end;
 
+    // CLAIM: Document host, OpenNew, held by a SingleInstance codeunit, a new record keyed in, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1;N1=3.
     [Test]
     procedure B_S7_Doc_newkey_Upd0()
     var
@@ -3897,6 +4110,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.curr(,0);p.curr(,0);p.curr(,0);p.curr(N1,0);T:end;');
         Observer.Expect('a.end', 'd.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;d.close(N1,3);sub.close;');
         Observer.Expect('b.op', 'ok:N1');
@@ -3926,6 +4140,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S7_Doc_newkey_Save');
     end;
 
+    // CLAIM: Document host, OpenNew, held by a SingleInstance codeunit, a new record keyed in, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.SaveRecord works without error and runs no page trigger or event, and table "HR Doc" holds H1=1;N1=3.
     [Test]
     procedure B_S7_Doc_newkey_Save()
     var
@@ -3940,6 +4155,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.curr(,0);p.curr(,0);p.curr(,0);p.curr(N1,0);T:end;');
         Observer.Expect('a.end', 'd.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;d.close(N1,3);sub.close;');
         Observer.Expect('b.op', 'ok:N1');
@@ -3968,6 +4184,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S7_Doc_edit_Upd0');
     end;
 
+    // CLAIM: Document host, OpenEdit, held by a SingleInstance codeunit, the record edited, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=7.
     [Test]
     procedure B_S7_Doc_edit_Upd0()
     var
@@ -3982,6 +4199,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.getrec(H1);sub.hold;d.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'd.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;d.close(H1,7);sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -4010,6 +4228,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S7_Doc_edit_Save');
     end;
 
+    // CLAIM: Document host, OpenEdit, held by a SingleInstance codeunit, the record edited, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.SaveRecord works without error and runs no page trigger or event, and table "HR Doc" holds H1=7.
     [Test]
     procedure B_S7_Doc_edit_Save()
     var
@@ -4024,6 +4243,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.getrec(H1);sub.hold;d.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'd.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;d.close(H1,7);sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -4053,6 +4273,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S7_Doc_del_Upd0');
     end;
 
+    // CLAIM: Document host, OpenEdit, held by a SingleInstance codeunit, record deleted while the page is open, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" has no rows.
     [Test]
     procedure B_S7_Doc_del_Upd0()
     var
@@ -4067,6 +4288,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.getrec(H1);sub.hold;d.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'd.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;d.close(H1,1);sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -4096,6 +4318,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S7_Doc_del_Save');
     end;
 
+    // CLAIM: Document host, OpenEdit, held by a SingleInstance codeunit, record deleted while the page is open, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.SaveRecord works without error and runs no page trigger or event, and table "HR Doc" has no rows.
     [Test]
     procedure B_S7_Doc_del_Save()
     var
@@ -4110,6 +4333,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.getrec(H1);sub.hold;d.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'd.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;d.close(H1,1);sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -4133,6 +4357,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S9_PO_open');
     end;
 
+    // CLAIM: Purchase Order, OpenView, held by a SingleInstance codeunit, header without lines, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event.
     [Test]
     procedure B_S9_PO_open()
     var
@@ -4147,6 +4372,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'sub.open;p.open;sub.hold;p.curr(106001);sub.hold;p.curr(HRPO1);T:end;');
         Observer.Expect('a.end', 'sub.qclose(allow=Yes);p.close;sub.close;');
         Observer.Expect('b.op', 'ok:HRPO1');
@@ -4171,6 +4397,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S9_PO_close');
     end;
 
+    // CLAIM: Purchase Order, OpenView, held by a SingleInstance codeunit, header without lines, closed with TestPage.Close(): nothing more runs at the test end; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event.
     [Test]
     procedure B_S9_PO_close()
     var
@@ -4185,6 +4412,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'sub.open;p.open;sub.hold;p.curr(106001);sub.hold;p.curr(HRPO1);sub.qclose(allow=Yes);p.close;sub.close;T:end;');
         Observer.Expect('a.end', '');
         Observer.Expect('b.op', 'ok:HRPO1');
@@ -4208,6 +4436,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S9_SO_open');
     end;
 
+    // CLAIM: Sales Order, OpenView, held by a SingleInstance codeunit, header without lines, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event.
     [Test]
     procedure B_S9_SO_open()
     var
@@ -4222,6 +4451,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'sub.open;p.open;sub.hold;p.curr(101001);sub.hold;p.curr(HRSO1);T:end;');
         Observer.Expect('a.end', 'sub.qclose(allow=Yes);p.close;sub.close;');
         Observer.Expect('b.op', 'ok:HRSO1');
@@ -4246,6 +4476,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S9_SO_close');
     end;
 
+    // CLAIM: Sales Order, OpenView, held by a SingleInstance codeunit, header without lines, closed with TestPage.Close(): nothing more runs at the test end; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event.
     [Test]
     procedure B_S9_SO_close()
     var
@@ -4260,6 +4491,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'sub.open;p.open;sub.hold;p.curr(101001);sub.hold;p.curr(HRSO1);sub.qclose(allow=Yes);p.close;sub.close;T:end;');
         Observer.Expect('a.end', '');
         Observer.Expect('b.op', 'ok:HRSO1');
@@ -4283,6 +4515,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S9_PI_open');
     end;
 
+    // CLAIM: Purchase Invoice, OpenView, held by a SingleInstance codeunit, header without lines, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event.
     [Test]
     procedure B_S9_PI_open()
     var
@@ -4297,6 +4530,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'sub.open;p.open;sub.hold;p.curr(107209);sub.hold;p.curr(HRPI1);T:end;');
         Observer.Expect('a.end', 'sub.qclose(allow=Yes);p.close;sub.close;');
         Observer.Expect('b.op', 'ok:HRPI1');
@@ -4321,6 +4555,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S9_PI_close');
     end;
 
+    // CLAIM: Purchase Invoice, OpenView, held by a SingleInstance codeunit, header without lines, closed with TestPage.Close(): nothing more runs at the test end; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event.
     [Test]
     procedure B_S9_PI_close()
     var
@@ -4335,6 +4570,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'sub.open;p.open;sub.hold;p.curr(107209);sub.hold;p.curr(HRPI1);sub.qclose(allow=Yes);p.close;sub.close;T:end;');
         Observer.Expect('a.end', '');
         Observer.Expect('b.op', 'ok:HRPI1');
@@ -4358,6 +4594,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S9_SI_open');
     end;
 
+    // CLAIM: Sales Invoice, OpenView, held by a SingleInstance codeunit, header without lines, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event.
     [Test]
     procedure B_S9_SI_open()
     var
@@ -4372,6 +4609,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'sub.open;p.open;sub.hold;p.curr(102199);sub.hold;p.curr(HRSI1);T:end;');
         Observer.Expect('a.end', 'sub.qclose(allow=Yes);p.close;sub.close;');
         Observer.Expect('b.op', 'ok:HRSI1');
@@ -4396,6 +4634,7 @@ codeunit 64023 "HR Held Host"
         Subs.Save('S9_SI_close');
     end;
 
+    // CLAIM: Sales Invoice, OpenView, held by a SingleInstance codeunit, header without lines, closed with TestPage.Close(): nothing more runs at the test end; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event.
     [Test]
     procedure B_S9_SI_close()
     var
@@ -4410,6 +4649,7 @@ codeunit 64023 "HR Held Host"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'sub.open;p.open;sub.hold;p.curr(102199);sub.hold;p.curr(HRSI1);sub.qclose(allow=Yes);p.close;sub.close;T:end;');
         Observer.Expect('a.end', '');
         Observer.Expect('b.op', 'ok:HRSI1');
@@ -4798,8 +5038,10 @@ codeunit 64026 "HR Held Host Sz"
         Subs: Codeunit "HR Subs";
     begin
         Subs.TailLast();
+        Subs.Disarm();
     end;
 
+    // CLAIM: Card host with a CardPart, left open by a test of another codeunit (holder codeunit isolation Disabled): BC closes it at the test end and the part and host close steps run; in a later test codeunit a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event.
     [Test]
     procedure Z_S6_Card_Disabled()
     var
@@ -4813,6 +5055,7 @@ codeunit 64026 "HR Held Host Sz"
         else
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'c.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;c.close(H1,1);sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -4820,6 +5063,7 @@ codeunit 64026 "HR Held Host Sz"
         Observer.Verify();
     end;
 
+    // CLAIM: Card host with a CardPart, left open by a test of another codeunit (holder codeunit isolation Codeunit): BC closes it at the test end and the part and host close steps run; in a later test codeunit a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event.
     [Test]
     procedure Z_S6_Card_Codeunit()
     var
@@ -4833,6 +5077,7 @@ codeunit 64026 "HR Held Host Sz"
         else
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'c.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;c.close(H1,1);sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -4840,6 +5085,7 @@ codeunit 64026 "HR Held Host Sz"
         Observer.Verify();
     end;
 
+    // CLAIM: Document host with a CardPart, left open by a test of another codeunit (holder codeunit isolation Disabled): BC closes it at the test end and the part and host close steps run; in a later test codeunit a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event.
     [Test]
     procedure Z_S6_Doc_Disabled()
     var
@@ -4853,6 +5099,7 @@ codeunit 64026 "HR Held Host Sz"
         else
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.getrec(H1);sub.hold;d.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'd.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;d.close(H1,1);sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -4860,6 +5107,7 @@ codeunit 64026 "HR Held Host Sz"
         Observer.Verify();
     end;
 
+    // CLAIM: Document host with a CardPart, left open by a test of another codeunit (holder codeunit isolation Codeunit): BC closes it at the test end and the part and host close steps run; in a later test codeunit a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event.
     [Test]
     procedure Z_S6_Doc_Codeunit()
     var
@@ -4873,6 +5121,7 @@ codeunit 64026 "HR Held Host Sz"
         else
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.getrec(H1);sub.hold;d.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'd.qc(OK);qc=true;sub.qclose(allow=Yes);p.close;d.close(H1,1);sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -5043,6 +5292,7 @@ codeunit 64027 "HR Own 01"
         Subs.Save('R_Card_EvErrVeto');
     end;
 
+    // CLAIM: Card host, OpenView, held by a SingleInstance codeunit, OnQueryClosePage returns false, a subscriber raises an Error, left open at the test end: the close stops after the close-query trigger and event, so no close trigger of part or host runs; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_R_Card_EvErrVeto()
     var
@@ -5057,6 +5307,7 @@ codeunit 64027 "HR Own 01"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'c.qc(OK);qc=false;sub.qclose(allow=Yes);');
         Observer.Expect('b.op', 'ok:H1');
@@ -5228,6 +5479,7 @@ codeunit 64028 "HR Own 02"
         Subs.Save('R_Card_EvErrNoVeto');
     end;
 
+    // CLAIM: Card host, OpenView, held by a SingleInstance codeunit, a subscriber raises an Error, left open at the test end: the close stops after the close-query trigger and event, so no close trigger of part or host runs; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_R_Card_EvErrNoVeto()
     var
@@ -5242,6 +5494,7 @@ codeunit 64028 "HR Own 02"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'c.qc(OK);qc=true;sub.qclose(allow=Yes);');
         Observer.Expect('b.op', 'ok:H1');
@@ -5413,6 +5666,7 @@ codeunit 64029 "HR Own 03"
         Subs.Save('R_Card_QcErr');
     end;
 
+    // CLAIM: Card host, OpenView, held by a SingleInstance codeunit, OnQueryClosePage raises an Error, left open at the test end: the close ends inside the close-query trigger, the test still passes and nothing after it runs; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_R_Card_QcErr()
     var
@@ -5427,6 +5681,7 @@ codeunit 64029 "HR Own 03"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'c.qc(OK);');
         Observer.Expect('b.op', 'ok:H1');
@@ -5598,6 +5853,7 @@ codeunit 64030 "HR Own 04"
         Subs.Save('R_Card_QcConfirmNone');
     end;
 
+    // CLAIM: Card host, OpenView, held by a SingleInstance codeunit, OnQueryClosePage asks a Confirm, no ConfirmHandler, left open at the test end: the close ends inside the close-query trigger, the test still passes and nothing after it runs; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_R_Card_QcConfirmNone()
     var
@@ -5612,6 +5868,7 @@ codeunit 64030 "HR Own 04"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'c.qc(OK);');
         Observer.Expect('b.op', 'ok:H1');
@@ -5783,6 +6040,7 @@ codeunit 64031 "HR Own 05"
         Subs.Save('R_Card_EvConfirmNoneNoVeto');
     end;
 
+    // CLAIM: Card host, OpenView, held by a SingleInstance codeunit, a subscriber asks a Confirm, no ConfirmHandler, left open at the test end: the close stops after the close-query trigger and event, so no close trigger of part or host runs; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_R_Card_EvConfirmNoneNoVeto()
     var
@@ -5797,6 +6055,7 @@ codeunit 64031 "HR Own 05"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'c.qc(OK);qc=true;sub.qclose(allow=Yes);');
         Observer.Expect('b.op', 'ok:H1');
@@ -5968,6 +6227,7 @@ codeunit 64032 "HR Own 06"
         Subs.Save('R_Card_EvConfirmNoneVeto');
     end;
 
+    // CLAIM: Card host, OpenView, held by a SingleInstance codeunit, OnQueryClosePage returns false, a subscriber asks a Confirm, no ConfirmHandler, left open at the test end: the close stops after the close-query trigger and event, so no close trigger of part or host runs; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_R_Card_EvConfirmNoneVeto()
     var
@@ -5982,6 +6242,7 @@ codeunit 64032 "HR Own 06"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'c.qc(OK);qc=false;sub.qclose(allow=Yes);');
         Observer.Expect('b.op', 'ok:H1');
@@ -6153,6 +6414,7 @@ codeunit 64033 "HR Own 07"
         Subs.Save('R_Doc_EvErrVeto');
     end;
 
+    // CLAIM: Document host, OpenView, held by a SingleInstance codeunit, OnQueryClosePage returns false, a subscriber raises an Error, left open at the test end: the close stops after the close-query trigger and event, so no close trigger of part or host runs; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_R_Doc_EvErrVeto()
     var
@@ -6167,6 +6429,7 @@ codeunit 64033 "HR Own 07"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.getrec(H1);sub.hold;d.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'd.qc(OK);qc=false;sub.qclose(allow=Yes);');
         Observer.Expect('b.op', 'ok:H1');
@@ -6338,6 +6601,7 @@ codeunit 64034 "HR Own 08"
         Subs.Save('R_Doc_EvErrNoVeto');
     end;
 
+    // CLAIM: Document host, OpenView, held by a SingleInstance codeunit, a subscriber raises an Error, left open at the test end: the close stops after the close-query trigger and event, so no close trigger of part or host runs; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_R_Doc_EvErrNoVeto()
     var
@@ -6352,6 +6616,7 @@ codeunit 64034 "HR Own 08"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.getrec(H1);sub.hold;d.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'd.qc(OK);qc=true;sub.qclose(allow=Yes);');
         Observer.Expect('b.op', 'ok:H1');
@@ -6523,6 +6788,7 @@ codeunit 64035 "HR Own 09"
         Subs.Save('R_Doc_QcErr');
     end;
 
+    // CLAIM: Document host, OpenView, held by a SingleInstance codeunit, OnQueryClosePage raises an Error, left open at the test end: the close ends inside the close-query trigger, the test still passes and nothing after it runs; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_R_Doc_QcErr()
     var
@@ -6537,6 +6803,7 @@ codeunit 64035 "HR Own 09"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.getrec(H1);sub.hold;d.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'd.qc(OK);');
         Observer.Expect('b.op', 'ok:H1');
@@ -6708,6 +6975,7 @@ codeunit 64036 "HR Own 10"
         Subs.Save('R_Doc_QcConfirmNone');
     end;
 
+    // CLAIM: Document host, OpenView, held by a SingleInstance codeunit, OnQueryClosePage asks a Confirm, no ConfirmHandler, left open at the test end: the close ends inside the close-query trigger, the test still passes and nothing after it runs; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_R_Doc_QcConfirmNone()
     var
@@ -6722,6 +6990,7 @@ codeunit 64036 "HR Own 10"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.getrec(H1);sub.hold;d.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'd.qc(OK);');
         Observer.Expect('b.op', 'ok:H1');
@@ -6893,6 +7162,7 @@ codeunit 64037 "HR Own 11"
         Subs.Save('R_Doc_EvConfirmNoneNoVeto');
     end;
 
+    // CLAIM: Document host, OpenView, held by a SingleInstance codeunit, a subscriber asks a Confirm, no ConfirmHandler, left open at the test end: the close stops after the close-query trigger and event, so no close trigger of part or host runs; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_R_Doc_EvConfirmNoneNoVeto()
     var
@@ -6907,6 +7177,7 @@ codeunit 64037 "HR Own 11"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.getrec(H1);sub.hold;d.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'd.qc(OK);qc=true;sub.qclose(allow=Yes);');
         Observer.Expect('b.op', 'ok:H1');
@@ -7078,6 +7349,7 @@ codeunit 64038 "HR Own 12"
         Subs.Save('R_Doc_EvConfirmNoneVeto');
     end;
 
+    // CLAIM: Document host, OpenView, held by a SingleInstance codeunit, OnQueryClosePage returns false, a subscriber asks a Confirm, no ConfirmHandler, left open at the test end: the close stops after the close-query trigger and event, so no close trigger of part or host runs; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_R_Doc_EvConfirmNoneVeto()
     var
@@ -7092,6 +7364,7 @@ codeunit 64038 "HR Own 12"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.getrec(H1);sub.hold;d.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'd.qc(OK);qc=false;sub.qclose(allow=Yes);');
         Observer.Expect('b.op', 'ok:H1');
@@ -7264,6 +7537,7 @@ codeunit 64039 "HR Own 13"
         Subs.Save('R_Card_QcConfirmNo');
     end;
 
+    // CLAIM: Card host, OpenView, held by a SingleInstance codeunit, OnQueryClosePage asks a Confirm, the Confirm answered No, left open at the test end: the close stops after the close-query trigger and event, so no close trigger of part or host runs; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_R_Card_QcConfirmNo()
     var
@@ -7278,6 +7552,7 @@ codeunit 64039 "HR Own 13"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'c.qc(OK);handler.confirm(qc confirm?)=No;qc.confirm=No;sub.qclose(allow=Yes);');
         Observer.Expect('b.op', 'ok:H1');
@@ -7450,6 +7725,7 @@ codeunit 64040 "HR Own 14"
         Subs.Save('R_Card_QcConfirmYes');
     end;
 
+    // CLAIM: Card host, OpenView, held by a SingleInstance codeunit, OnQueryClosePage asks a Confirm, the Confirm answered Yes, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_R_Card_QcConfirmYes()
     var
@@ -7464,6 +7740,7 @@ codeunit 64040 "HR Own 14"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'c.qc(OK);handler.confirm(qc confirm?)=Yes;qc.confirm=Yes;sub.qclose(allow=Yes);p.close;c.close(H1,1);sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -7636,6 +7913,7 @@ codeunit 64041 "HR Own 15"
         Subs.Save('R_Doc_QcConfirmNo');
     end;
 
+    // CLAIM: Document host, OpenView, held by a SingleInstance codeunit, OnQueryClosePage asks a Confirm, the Confirm answered No, left open at the test end: the close stops after the close-query trigger and event, so no close trigger of part or host runs; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_R_Doc_QcConfirmNo()
     var
@@ -7650,6 +7928,7 @@ codeunit 64041 "HR Own 15"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'd.open;sub.hold;sub.open;p.open;d.getrec(H1);sub.hold;d.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'd.qc(OK);handler.confirm(qc confirm?)=No;qc.confirm=No;sub.qclose(allow=Yes);');
         Observer.Expect('b.op', 'ok:H1');
@@ -7822,6 +8101,7 @@ codeunit 64042 "HR Own 16"
         Subs.Save('R_Card_EvConfirmNoVetoYes');
     end;
 
+    // CLAIM: Card host, OpenView, held by a SingleInstance codeunit, a subscriber asks a Confirm, the Confirm answered Yes, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event, and table "HR Doc" holds H1=1.
     [Test]
     procedure B_R_Card_EvConfirmNoVetoYes()
     var
@@ -7836,6 +8116,7 @@ codeunit 64042 "HR Own 16"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'c.open;sub.hold;sub.open;p.open;c.getrec(H1);sub.hold;c.curr(H1,1);p.curr(H1,1);T:end;');
         Observer.Expect('a.end', 'c.qc(OK);qc=true;sub.qclose(allow=Yes);handler.confirm(ev confirm?)=Yes;ev.confirm=Yes;p.close;c.close(H1,1);sub.close;');
         Observer.Expect('b.op', 'ok:H1');
@@ -8003,6 +8284,7 @@ codeunit 64043 "HR Own 17"
         Subs.Save('R_PO_LinesNone');
     end;
 
+    // CLAIM: Purchase Order, OpenView, held by a SingleInstance codeunit, header with one line, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event.
     [Test]
     procedure B_R_PO_LinesNone()
     var
@@ -8017,6 +8299,7 @@ codeunit 64043 "HR Own 17"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'sub.open;p.open;sub.hold;p.curr(106001);sub.hold;p.curr(HRPO2);T:end;');
         Observer.Expect('a.end', 'sub.qclose(allow=Yes);p.close;sub.close;');
         Observer.Expect('b.op', 'ok:HRPO2');
@@ -8184,6 +8467,7 @@ codeunit 64044 "HR Own 18"
         Subs.Save('R_SO_LinesNone');
     end;
 
+    // CLAIM: Sales Order, OpenView, held by a SingleInstance codeunit, header with one line, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event.
     [Test]
     procedure B_R_SO_LinesNone()
     var
@@ -8198,6 +8482,7 @@ codeunit 64044 "HR Own 18"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'sub.open;p.open;sub.hold;p.curr(101001);sub.hold;p.curr(HRSO2);T:end;');
         Observer.Expect('a.end', 'sub.qclose(allow=Yes);p.close;sub.close;');
         Observer.Expect('b.op', 'ok:HRSO2');
@@ -8365,6 +8650,7 @@ codeunit 64045 "HR Own 19"
         Subs.Save('R_PI_LinesNone');
     end;
 
+    // CLAIM: Purchase Invoice, OpenView, held by a SingleInstance codeunit, header with one line, left open at the test end: no close trigger or event runs at the test end; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event.
     [Test]
     procedure B_R_PI_LinesNone()
     var
@@ -8379,6 +8665,7 @@ codeunit 64045 "HR Own 19"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'sub.open;p.open;sub.hold;p.curr(107209);sub.hold;p.curr(HRPI2);T:end;');
         Observer.Expect('a.end', '');
         Observer.Expect('b.op', 'ok:HRPI2');
@@ -8546,6 +8833,7 @@ codeunit 64046 "HR Own 20"
         Subs.Save('R_SI_LinesNone');
     end;
 
+    // CLAIM: Sales Invoice, OpenView, held by a SingleInstance codeunit, header with one line, left open at the test end: no close trigger or event runs at the test end; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event.
     [Test]
     procedure B_R_SI_LinesNone()
     var
@@ -8560,6 +8848,7 @@ codeunit 64046 "HR Own 20"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'sub.open;p.open;sub.hold;p.curr(102199);sub.hold;p.curr(HRSI2);T:end;');
         Observer.Expect('a.end', '');
         Observer.Expect('b.op', 'ok:HRSI2');
@@ -8728,6 +9017,7 @@ codeunit 64047 "HR Own 21"
         Subs.Save('R_PI_LinesNo');
     end;
 
+    // CLAIM: Purchase Invoice, OpenView, held by a SingleInstance codeunit, header with one line, the Confirm answered No, left open at the test end: the close stops after the close-query trigger and event, so no close trigger of part or host runs; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event.
     [Test]
     procedure B_R_PI_LinesNo()
     var
@@ -8742,6 +9032,7 @@ codeunit 64047 "HR Own 21"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'sub.open;p.open;sub.hold;p.curr(107209);sub.hold;p.curr(HRPI2);T:end;');
         Observer.Expect('a.end', 'handler.confirm(The document has been saved but is not yet posted.\\Are you sure you want to exit?)=No;sub.qclose(allow=Yes);');
         Observer.Expect('b.op', 'ok:HRPI2');
@@ -8910,6 +9201,7 @@ codeunit 64048 "HR Own 22"
         Subs.Save('R_PI_LinesYes');
     end;
 
+    // CLAIM: Purchase Invoice, OpenView, held by a SingleInstance codeunit, header with one line, the Confirm answered Yes, left open at the test end: BC closes it at the test end and the part and host close steps run; in the next test a part procedure that runs CurrPage.Update(false) works without error and runs no page trigger or event.
     [Test]
     procedure B_R_PI_LinesYes()
     var
@@ -8924,6 +9216,7 @@ codeunit 64048 "HR Own 22"
             Observer.ObserveError('b.op');
         Observer.Observe('b.log', Subs.TakeLog());
         Observer.Observe('b.rows', Rows());
+        Subs.Disarm();
         Observer.Expect('a.open', 'sub.open;p.open;sub.hold;p.curr(107209);sub.hold;p.curr(HRPI2);T:end;');
         Observer.Expect('a.end', 'handler.confirm(The document has been saved but is not yet posted.\\Are you sure you want to exit?)=Yes;sub.qclose(allow=Yes);p.close;sub.close;');
         Observer.Expect('b.op', 'ok:HRPI2');

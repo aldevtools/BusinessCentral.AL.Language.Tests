@@ -1025,6 +1025,7 @@ codeunit 80654 "PGA HD Subs"
         HeldKind: Integer;
         Gated: Boolean;
         Enabled: Boolean;
+        Armed: Boolean;
         Counter: Integer;
         Log: Text;
         Saved: Text;
@@ -1046,6 +1047,16 @@ codeunit 80654 "PGA HD Subs"
         Counter := 0;
         Log := '';
         Saved := '';
+        Armed := true;
+    end;
+
+    // the subscribers, also those on Microsoft pages, act only between Setup() and Disarm()
+    procedure Disarm()
+    begin
+        Armed := false;
+        HeldKind := 0;
+        Gated := false;
+        Enabled := false;
     end;
 
     procedure IsEnabled(): Boolean
@@ -1129,6 +1140,8 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc QC", OnHostGotRecord, '', false, false)]
     local procedure Held1Hold(sender: Page "PGA HD Doc QC")
     begin
+        if not Armed then
+            exit;
         Add('sub.hold');
         Held1 := sender;
     end;
@@ -1136,6 +1149,8 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc QC", OnOpenPageEvent, '', false, false)]
     local procedure Held1Open()
     begin
+        if not Armed then
+            exit;
         Add('sub.open');
         Enabled := true;
     end;
@@ -1143,6 +1158,8 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc QC", OnAfterGetCurrRecordEvent, '', false, false)]
     local procedure Held1Curr()
     begin
+        if not Armed then
+            exit;
         Add('sub.curr');
         Enabled := true;
     end;
@@ -1150,6 +1167,8 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc QC", OnQueryClosePageEvent, '', false, false)]
     local procedure Held1QueryClose()
     begin
+        if not Armed then
+            exit;
         Add('sub.qclose');
         Enabled := false;
     end;
@@ -1157,12 +1176,16 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc QC", OnClosePageEvent, '', false, false)]
     local procedure Held1Close()
     begin
+        if not Armed then
+            exit;
         Add('sub.close');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc QC Only", OnHostGotRecord, '', false, false)]
     local procedure Held2Hold(sender: Page "PGA HD Doc QC Only")
     begin
+        if not Armed then
+            exit;
         Add('sub.hold');
         Held2 := sender;
     end;
@@ -1170,6 +1193,8 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc QC Only", OnOpenPageEvent, '', false, false)]
     local procedure Held2Open()
     begin
+        if not Armed then
+            exit;
         Add('sub.open');
         Enabled := true;
     end;
@@ -1177,6 +1202,8 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc QC Only", OnAfterGetCurrRecordEvent, '', false, false)]
     local procedure Held2Curr()
     begin
+        if not Armed then
+            exit;
         Add('sub.curr');
         Enabled := true;
     end;
@@ -1184,6 +1211,8 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc QC Only", OnQueryClosePageEvent, '', false, false)]
     local procedure Held2QueryClose()
     begin
+        if not Armed then
+            exit;
         Add('sub.qclose');
         Enabled := false;
     end;
@@ -1191,12 +1220,16 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc QC Only", OnClosePageEvent, '', false, false)]
     local procedure Held2Close()
     begin
+        if not Armed then
+            exit;
         Add('sub.close');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc Close Only", OnHostGotRecord, '', false, false)]
     local procedure Held3Hold(sender: Page "PGA HD Doc Close Only")
     begin
+        if not Armed then
+            exit;
         Add('sub.hold');
         Held3 := sender;
     end;
@@ -1204,6 +1237,8 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc Close Only", OnOpenPageEvent, '', false, false)]
     local procedure Held3Open()
     begin
+        if not Armed then
+            exit;
         Add('sub.open');
         Enabled := true;
     end;
@@ -1211,6 +1246,8 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc Close Only", OnAfterGetCurrRecordEvent, '', false, false)]
     local procedure Held3Curr()
     begin
+        if not Armed then
+            exit;
         Add('sub.curr');
         Enabled := true;
     end;
@@ -1218,6 +1255,8 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc Close Only", OnQueryClosePageEvent, '', false, false)]
     local procedure Held3QueryClose()
     begin
+        if not Armed then
+            exit;
         Add('sub.qclose');
         Enabled := false;
     end;
@@ -1225,12 +1264,16 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc Close Only", OnClosePageEvent, '', false, false)]
     local procedure Held3Close()
     begin
+        if not Armed then
+            exit;
         Add('sub.close');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc Plain", OnHostGotRecord, '', false, false)]
     local procedure Held4Hold(sender: Page "PGA HD Doc Plain")
     begin
+        if not Armed then
+            exit;
         Add('sub.hold');
         Held4 := sender;
     end;
@@ -1238,6 +1281,8 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc Plain", OnOpenPageEvent, '', false, false)]
     local procedure Held4Open()
     begin
+        if not Armed then
+            exit;
         Add('sub.open');
         Enabled := true;
     end;
@@ -1245,6 +1290,8 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc Plain", OnAfterGetCurrRecordEvent, '', false, false)]
     local procedure Held4Curr()
     begin
+        if not Armed then
+            exit;
         Add('sub.curr');
         Enabled := true;
     end;
@@ -1252,6 +1299,8 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc Plain", OnQueryClosePageEvent, '', false, false)]
     local procedure Held4QueryClose()
     begin
+        if not Armed then
+            exit;
         Add('sub.qclose');
         Enabled := false;
     end;
@@ -1259,12 +1308,16 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc Plain", OnClosePageEvent, '', false, false)]
     local procedure Held4Close()
     begin
+        if not Armed then
+            exit;
         Add('sub.close');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc QC L", OnHostGotRecord, '', false, false)]
     local procedure Held5Hold(sender: Page "PGA HD Doc QC L")
     begin
+        if not Armed then
+            exit;
         Add('sub.hold');
         Held5 := sender;
     end;
@@ -1272,6 +1325,8 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc QC L", OnOpenPageEvent, '', false, false)]
     local procedure Held5Open()
     begin
+        if not Armed then
+            exit;
         Add('sub.open');
         Enabled := true;
     end;
@@ -1279,6 +1334,8 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc QC L", OnAfterGetCurrRecordEvent, '', false, false)]
     local procedure Held5Curr()
     begin
+        if not Armed then
+            exit;
         Add('sub.curr');
         Enabled := true;
     end;
@@ -1286,6 +1343,8 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc QC L", OnQueryClosePageEvent, '', false, false)]
     local procedure Held5QueryClose()
     begin
+        if not Armed then
+            exit;
         Add('sub.qclose');
         Enabled := false;
     end;
@@ -1293,12 +1352,16 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc QC L", OnClosePageEvent, '', false, false)]
     local procedure Held5Close()
     begin
+        if not Armed then
+            exit;
         Add('sub.close');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc Plain L", OnHostGotRecord, '', false, false)]
     local procedure Held6Hold(sender: Page "PGA HD Doc Plain L")
     begin
+        if not Armed then
+            exit;
         Add('sub.hold');
         Held6 := sender;
     end;
@@ -1306,6 +1369,8 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc Plain L", OnOpenPageEvent, '', false, false)]
     local procedure Held6Open()
     begin
+        if not Armed then
+            exit;
         Add('sub.open');
         Enabled := true;
     end;
@@ -1313,6 +1378,8 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc Plain L", OnAfterGetCurrRecordEvent, '', false, false)]
     local procedure Held6Curr()
     begin
+        if not Armed then
+            exit;
         Add('sub.curr');
         Enabled := true;
     end;
@@ -1320,6 +1387,8 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc Plain L", OnQueryClosePageEvent, '', false, false)]
     local procedure Held6QueryClose()
     begin
+        if not Armed then
+            exit;
         Add('sub.qclose');
         Enabled := false;
     end;
@@ -1327,12 +1396,16 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"PGA HD Doc Plain L", OnClosePageEvent, '', false, false)]
     local procedure Held6Close()
     begin
+        if not Armed then
+            exit;
         Add('sub.close');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"PGA HD List QC", OnHostGotRecord, '', false, false)]
     local procedure Held7Hold(sender: Page "PGA HD List QC")
     begin
+        if not Armed then
+            exit;
         Add('sub.hold');
         Held7 := sender;
     end;
@@ -1340,6 +1413,8 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"PGA HD List QC", OnOpenPageEvent, '', false, false)]
     local procedure Held7Open()
     begin
+        if not Armed then
+            exit;
         Add('sub.open');
         Enabled := true;
     end;
@@ -1347,6 +1422,8 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"PGA HD List QC", OnAfterGetCurrRecordEvent, '', false, false)]
     local procedure Held7Curr()
     begin
+        if not Armed then
+            exit;
         Add('sub.curr');
         Enabled := true;
     end;
@@ -1354,6 +1431,8 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"PGA HD List QC", OnQueryClosePageEvent, '', false, false)]
     local procedure Held7QueryClose()
     begin
+        if not Armed then
+            exit;
         Add('sub.qclose');
         Enabled := false;
     end;
@@ -1361,12 +1440,16 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"PGA HD List QC", OnClosePageEvent, '', false, false)]
     local procedure Held7Close()
     begin
+        if not Armed then
+            exit;
         Add('sub.close');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"Purchase Invoice", OnAfterOnAfterGetRecord, '', false, false)]
     local procedure HeldPIHold(sender: Page "Purchase Invoice"; var PurchaseHeader: Record "Purchase Header")
     begin
+        if not Armed then
+            exit;
         Add('sub.hold');
         HeldPI := sender;
     end;
@@ -1374,6 +1457,8 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"Purchase Invoice", OnOpenPageEvent, '', false, false)]
     local procedure HeldPIOpen()
     begin
+        if not Armed then
+            exit;
         Add('sub.open');
         Enabled := true;
     end;
@@ -1381,6 +1466,8 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"Purchase Invoice", OnAfterGetCurrRecordEvent, '', false, false)]
     local procedure HeldPICurr()
     begin
+        if not Armed then
+            exit;
         Add('sub.curr');
         Enabled := true;
     end;
@@ -1388,6 +1475,8 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"Purchase Invoice", OnQueryClosePageEvent, '', false, false)]
     local procedure HeldPIQueryClose()
     begin
+        if not Armed then
+            exit;
         Add('sub.qclose');
         Enabled := false;
     end;
@@ -1395,12 +1484,16 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"Purchase Invoice", OnClosePageEvent, '', false, false)]
     local procedure HeldPIClose()
     begin
+        if not Armed then
+            exit;
         Add('sub.close');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"Sales Invoice", OnAfterOnAfterGetRecord, '', false, false)]
     local procedure HeldSIHold(sender: Page "Sales Invoice"; var SalesHeader: Record "Sales Header")
     begin
+        if not Armed then
+            exit;
         Add('sub.hold');
         HeldSI := sender;
     end;
@@ -1408,6 +1501,8 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"Sales Invoice", OnOpenPageEvent, '', false, false)]
     local procedure HeldSIOpen()
     begin
+        if not Armed then
+            exit;
         Add('sub.open');
         Enabled := true;
     end;
@@ -1415,6 +1510,8 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"Sales Invoice", OnAfterGetCurrRecordEvent, '', false, false)]
     local procedure HeldSICurr()
     begin
+        if not Armed then
+            exit;
         Add('sub.curr');
         Enabled := true;
     end;
@@ -1422,6 +1519,8 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"Sales Invoice", OnQueryClosePageEvent, '', false, false)]
     local procedure HeldSIQueryClose()
     begin
+        if not Armed then
+            exit;
         Add('sub.qclose');
         Enabled := false;
     end;
@@ -1429,30 +1528,40 @@ codeunit 80654 "PGA HD Subs"
     [EventSubscriber(ObjectType::Page, Page::"Sales Invoice", OnClosePageEvent, '', false, false)]
     local procedure HeldSIClose()
     begin
+        if not Armed then
+            exit;
         Add('sub.close');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"PGA HD Card Fact", OnFactRecord, '', false, false)]
     local procedure OnCardFact()
     begin
+        if not Armed then
+            exit;
         OnFact();
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"PGA HD List Fact", OnFactRecord, '', false, false)]
     local procedure OnListFact()
     begin
+        if not Armed then
+            exit;
         OnFact();
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"PGA HD PH Fact", OnFactRecord, '', false, false)]
     local procedure OnPHFact()
     begin
+        if not Armed then
+            exit;
         OnFact();
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"PGA HD SH Fact", OnFactRecord, '', false, false)]
     local procedure OnSHFact()
     begin
+        if not Armed then
+            exit;
         OnFact();
     end;
 }
@@ -1533,6 +1642,7 @@ codeunit 80655 "PGA HD Held Document Host"
         Direct(Subs);
         Other.Close();
         Observer.Observe('b.second.close', Subs.Take());
+        Subs.Disarm();
     end;
 
     local procedure SecondList()
@@ -1547,6 +1657,7 @@ codeunit 80655 "PGA HD Held Document Host"
         Direct(Subs);
         Other.Close();
         Observer.Observe('b.second.close', Subs.Take());
+        Subs.Disarm();
     end;
 
     local procedure SecondPO()
@@ -1562,6 +1673,7 @@ codeunit 80655 "PGA HD Held Document Host"
         Direct(Subs);
         Other.Close();
         Observer.Observe('b.second.close', Subs.Take());
+        Subs.Disarm();
     end;
 
     local procedure SecondSO()
@@ -1577,6 +1689,7 @@ codeunit 80655 "PGA HD Held Document Host"
         Direct(Subs);
         Other.Close();
         Observer.Observe('b.second.close', Subs.Take());
+        Subs.Disarm();
     end;
 
     [Test]
