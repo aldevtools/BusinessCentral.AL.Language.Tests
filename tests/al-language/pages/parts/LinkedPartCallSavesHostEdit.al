@@ -36,8 +36,8 @@
 //   - OtherAndMatchRow, content area: OpenEdit_HostRow; Value().
 //   - OtherRows, FactBoxes: OpenNew and OpenEdit_HostRow; Visible().
 // Not measured: more than one part; a part with a Provider, a SubPageView or other link fields; more than one row that matches
-//   the link; other row counts or keys; with rows in the part table, the cells the list above leaves out (Close only among
-//   them); in the FactBoxes, calls other than Visible(); host or part page triggers; a host opened in another way (OpenView,
+//   the link; other row counts or keys; with rows in the part table, Close with no part call and every combination not listed
+//   above; in the FactBoxes, calls other than Visible(); host or part page triggers; a host opened in another way (OpenView,
 //   Page.Run under Trap, RunModal); host page types other than ListPlus, Card and Document; a second call on the part; a
 //   failing save at the call; page extensions and subscribers.
 // BC versions: 27-29
@@ -2987,7 +2987,8 @@ codeunit 62950 "LPS Tests"
         Log.Reset();
         Initialize();
         AddHost();
-        AddOtherLines();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
         AddLine('H1', 30000);
         P.OpenEdit();
         Observer.Observe('open', '[' + Log.Take() + ']');
@@ -3435,7 +3436,8 @@ codeunit 62950 "LPS Tests"
         Log.Reset();
         Initialize();
         AddHost();
-        AddOtherLines();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
         AddLine('H1', 30000);
         P.OpenEdit();
         Observer.Observe('open', '[' + Log.Take() + ']');
@@ -3883,7 +3885,8 @@ codeunit 62950 "LPS Tests"
         Log.Reset();
         Initialize();
         AddHost();
-        AddOtherLines();
+        AddLine('A', 10000);
+        AddLine('A', 20000);
         AddLine('H1', 30000);
         P.OpenEdit();
         Observer.Observe('open', '[' + Log.Take() + ']');
