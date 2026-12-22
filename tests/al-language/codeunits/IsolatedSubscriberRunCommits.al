@@ -24,9 +24,12 @@
 //   S cells: the subscriber starts a session that runs X30, waits until it ended, and goes on. As in
 //   session-system/background-session/BgSessionBoundaries.al: StartSession needs TestIsolation = Disabled, and BC 27 refuses it in this
 //   harness (TestStartSessionNotAllowed).
-// PREDICTED, not measured yet: every commit is durable, the one of a used Codeunit.Run, a used import and an Update report too, and an
-//   error undoes only the writes since the last one. In R10, R11, XI3, XI4 and RP3 nothing has committed, so everything the subscriber did
-//   is undone. In RP4 BC refuses the report with its own error.
+// MEASURED by a CI run of an earlier head, the same on BC 27.5, 28.5 and 29.0: the R, K, XI, XK, RP and RK cells as written here. Every
+//   commit is durable, the one of a used Codeunit.Run, a used import and an Update report too, and an error undoes only the writes since the
+//   last one. In R10, R11, XI3, XI4 and RP3 nothing has committed, so everything the subscriber did is undone. In RP4 BC refuses the report
+//   with its own error.
+// The S cells are still to be confirmed: that run read their rows as written (row 30 stays on BC 28.5 and 29.0; BC 27.5 has no row 30), but
+//   their tests expected the observations in another order than they observe them.
 // Not here: a used Codeunit.Run with a write pending before it, which raises an error of its own.
 // BC versions: 27.5, 28.5, 29.0
 
@@ -808,15 +811,15 @@ codeunit 69642 "TxB Run Session Tests"
         Seen.Report(Observer);
         Observer.Expect('last error', 'txb run subscriber fails');
 #if BC28PLUS
+        Observer.Expect('rows', '1=caller,2=caller,3=caller,30=run');
         Observer.Expect('start_ok', 'Yes');
         Observer.Expect('session_ended', 'Yes');
         Observer.Expect('start|code', '');
-        Observer.Expect('rows', '1=caller,2=caller,3=caller,30=run');
 #else
+        Observer.Expect('rows', '1=caller,2=caller,3=caller');
         Observer.Expect('start_ok', 'No');
         Observer.Expect('session_ended', 'not started');
         Observer.Expect('start|code', 'TestStartSessionNotAllowed');
-        Observer.Expect('rows', '1=caller,2=caller,3=caller');
 #endif
         Observer.Verify();
     end;
@@ -833,15 +836,15 @@ codeunit 69642 "TxB Run Session Tests"
         Seen.Report(Observer);
         Observer.Expect('last error', 'txb run subscriber fails');
 #if BC28PLUS
+        Observer.Expect('rows', '1=caller,2=caller,3=caller,10=subscriber,30=run');
         Observer.Expect('start_ok', 'Yes');
         Observer.Expect('session_ended', 'Yes');
         Observer.Expect('start|code', '');
-        Observer.Expect('rows', '1=caller,2=caller,3=caller,10=subscriber,30=run');
 #else
+        Observer.Expect('rows', '1=caller,2=caller,3=caller,10=subscriber');
         Observer.Expect('start_ok', 'No');
         Observer.Expect('session_ended', 'not started');
         Observer.Expect('start|code', 'TestStartSessionNotAllowed');
-        Observer.Expect('rows', '1=caller,2=caller,3=caller,10=subscriber');
 #endif
         Observer.Verify();
     end;
@@ -858,15 +861,15 @@ codeunit 69642 "TxB Run Session Tests"
         Seen.Report(Observer);
         Observer.Expect('last error', '');
 #if BC28PLUS
+        Observer.Expect('rows', '1=caller,2=caller,3=caller,30=run');
         Observer.Expect('start_ok', 'Yes');
         Observer.Expect('session_ended', 'Yes');
         Observer.Expect('start|code', '');
-        Observer.Expect('rows', '1=caller,2=caller,3=caller,30=run');
 #else
+        Observer.Expect('rows', '1=caller,2=caller,3=caller');
         Observer.Expect('start_ok', 'No');
         Observer.Expect('session_ended', 'not started');
         Observer.Expect('start|code', 'TestStartSessionNotAllowed');
-        Observer.Expect('rows', '1=caller,2=caller,3=caller');
 #endif
         Observer.Verify();
     end;
