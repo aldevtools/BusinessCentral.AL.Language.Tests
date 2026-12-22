@@ -565,6 +565,11 @@ jobs:
       bc_country:             "w1"
       app_dirs: |
         tests/al-language-internals-fixture
+        tests/al-language-xapp-o
+        tests/al-language-xapp-s
+        tests/al-language-xapp-x
+        tests/al-language-xapp-w
+        tests/al-language-xapp-y
         tests/al-language-xapp-a
         tests/al-language-xapp-d
         tests/al-language-xapp-b
@@ -575,6 +580,8 @@ jobs:
         tests/al-language-xapp-p
         tests/al-language-xapp-q
         tests/al-language-xapp-r
+        tests/al-language-xapp-u
+        tests/al-language-xapp-v
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -634,6 +641,11 @@ jobs:
       # al-language lists them, in this order.
       app_dirs: |
         tests/al-language-internals-fixture
+        tests/al-language-xapp-o
+        tests/al-language-xapp-s
+        tests/al-language-xapp-x
+        tests/al-language-xapp-w
+        tests/al-language-xapp-y
         tests/al-language-xapp-a
         tests/al-language-xapp-d
         tests/al-language-xapp-b
@@ -644,6 +656,8 @@ jobs:
         tests/al-language-xapp-p
         tests/al-language-xapp-q
         tests/al-language-xapp-r
+        tests/al-language-xapp-u
+        tests/al-language-xapp-v
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -746,6 +760,11 @@ jobs:
       # published only in this job, after E and before M and F: nothing depends on them and no other job reads them.
       app_dirs: |
         tests/al-language-internals-fixture
+        tests/al-language-xapp-o
+        tests/al-language-xapp-s
+        tests/al-language-xapp-x
+        tests/al-language-xapp-w
+        tests/al-language-xapp-y
         tests/al-language-xapp-a
         tests/al-language-xapp-d
         tests/al-language-xapp-b
@@ -760,6 +779,8 @@ jobs:
         tests/al-language-xapp-p
         tests/al-language-xapp-q
         tests/al-language-xapp-r
+        tests/al-language-xapp-u
+        tests/al-language-xapp-v
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -803,6 +824,11 @@ jobs:
       bc_country:           "w1"
       app_dirs: |
         tests/al-language-internals-fixture
+        tests/al-language-xapp-o
+        tests/al-language-xapp-s
+        tests/al-language-xapp-x
+        tests/al-language-xapp-w
+        tests/al-language-xapp-y
         tests/al-language-xapp-a
         tests/al-language-xapp-d
         tests/al-language-xapp-b
@@ -813,6 +839,8 @@ jobs:
         tests/al-language-xapp-p
         tests/al-language-xapp-q
         tests/al-language-xapp-r
+        tests/al-language-xapp-u
+        tests/al-language-xapp-v
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -879,6 +907,11 @@ jobs:
       # app may run for the test codeunits of other apps, so the other jobs must not install them.
       app_dirs: |
         tests/al-language-internals-fixture
+        tests/al-language-xapp-o
+        tests/al-language-xapp-s
+        tests/al-language-xapp-x
+        tests/al-language-xapp-w
+        tests/al-language-xapp-y
         tests/al-language-xhandler-lib
         tests/al-language-xhandler-a
         tests/al-language-xhandler-c
@@ -893,6 +926,8 @@ jobs:
         tests/al-language-xapp-p
         tests/al-language-xapp-q
         tests/al-language-xapp-r
+        tests/al-language-xapp-u
+        tests/al-language-xapp-v
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -940,6 +975,11 @@ jobs:
       # The test app depends on the support app (Probe Observer, LT CU Row), not on al-language: al-language is not published here.
       app_dirs: |
         tests/al-language-internals-fixture
+        tests/al-language-xapp-o
+        tests/al-language-xapp-s
+        tests/al-language-xapp-x
+        tests/al-language-xapp-w
+        tests/al-language-xapp-y
         tests/al-language-xapp-a
         tests/al-language-xapp-d
         tests/al-language-xapp-b
@@ -950,6 +990,8 @@ jobs:
         tests/al-language-xapp-p
         tests/al-language-xapp-q
         tests/al-language-xapp-r
+        tests/al-language-xapp-u
+        tests/al-language-xapp-v
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -1426,6 +1468,11 @@ jobs:
       # login subscriber (IsXaLoginSeen.al). Same publish order as the test job, then the test app.
       app_dirs: |
         tests/al-language-internals-fixture
+        tests/al-language-xapp-o
+        tests/al-language-xapp-s
+        tests/al-language-xapp-x
+        tests/al-language-xapp-w
+        tests/al-language-xapp-y
         tests/al-language-xapp-a
         tests/al-language-xapp-d
         tests/al-language-xapp-b
@@ -1436,6 +1483,8 @@ jobs:
         tests/al-language-xapp-p
         tests/al-language-xapp-q
         tests/al-language-xapp-r
+        tests/al-language-xapp-u
+        tests/al-language-xapp-v
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -1481,6 +1530,11 @@ jobs:
       # Same publish order as test-install-session (al-language holds Probe Observer), then the six login-matrix fixture apps.
       app_dirs: |
         tests/al-language-internals-fixture
+        tests/al-language-xapp-o
+        tests/al-language-xapp-s
+        tests/al-language-xapp-x
+        tests/al-language-xapp-w
+        tests/al-language-xapp-y
         tests/al-language-xapp-a
         tests/al-language-xapp-d
         tests/al-language-xapp-b
@@ -1491,6 +1545,8 @@ jobs:
         tests/al-language-xapp-p
         tests/al-language-xapp-q
         tests/al-language-xapp-r
+        tests/al-language-xapp-u
+        tests/al-language-xapp-v
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -1515,7 +1571,7 @@ jobs:
   # The test app tests/al-language-implied-app, in a job of its own: the implied Application dependency probe (al-runner issue 10121,
   # review matrix of al-runner PR 10138). Its fixture apps tests/al-language-implied-a .. -e2b set `platform` and `application` in
   # shapes no other app has (System Application plus corpus apps, no Base Application); they hold no global subscriber, but only this
-  # job publishes them so that the other jobs' app sets stay as they are. Objects in 62750..62829 (fixtures 62750..62819, test app
+  # job publishes them so that the other jobs' app sets stay as they are. Objects in 62750..62854 (fixtures 62750..62819 and 62830..62854, test app
   # 62820..62829).
   #
   # Not a required status check: its checks are named "BC Implied App <ver> / test".
@@ -1544,6 +1600,11 @@ jobs:
       # probe's standalone runs published them.
       app_dirs: |
         tests/al-language-internals-fixture
+        tests/al-language-xapp-o
+        tests/al-language-xapp-s
+        tests/al-language-xapp-x
+        tests/al-language-xapp-w
+        tests/al-language-xapp-y
         tests/al-language-xapp-a
         tests/al-language-xapp-d
         tests/al-language-xapp-b
@@ -1554,6 +1615,8 @@ jobs:
         tests/al-language-xapp-p
         tests/al-language-xapp-q
         tests/al-language-xapp-r
+        tests/al-language-xapp-u
+        tests/al-language-xapp-v
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -1574,6 +1637,9 @@ jobs:
         tests/al-language-implied-e2b
         tests/al-language-implied-h4
         tests/al-language-implied-p4
+        tests/al-language-implied-s
+        tests/al-language-implied-t
+        tests/al-language-implied-u
       test_app_dirs:        "tests/al-language-implied-app"
       codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-implied-app'] || '62820..62829' }}
       preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
