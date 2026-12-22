@@ -4,7 +4,7 @@
 //   OnCompanyOpenCompleted into fixture O's table. No install code. App id, name, publisher and codeunit id and name are fixed on purpose.
 // BC versions: 27 - 29
 
-codeunit 74493 "LT IO Ord Delta"
+codeunit 50290 "LT IO Ord Delta"
 {
     var
         Writer: Codeunit "LT IO Writer";

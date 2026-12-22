@@ -6,7 +6,7 @@
 // Install code must never fail (check-install-triggers.py): the writer only does `if Insert() then;` into a DataPerCompany = false table.
 // BC versions: 27 - 29
 
-codeunit 74485 "LT IE XB Install"
+codeunit 50282 "LT IE XB Install"
 {
     Subtype = Install;
 

@@ -17,7 +17,7 @@
 // No install code here. Every write is `if Insert() then;`.
 // BC versions: 27 - 29
 
-table 74479 "LT IE Log"
+table 50276 "LT IE Log"
 {
     DataClassification = SystemMetadata;
     DataPerCompany = false;
@@ -38,7 +38,7 @@ table 74479 "LT IE Log"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-table 74480 "LT IE Login Rows"
+table 50277 "LT IE Login Rows"
 {
     DataClassification = SystemMetadata;
     DataPerCompany = true;
@@ -54,7 +54,7 @@ table 74480 "LT IE Login Rows"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-codeunit 74481 "LT IE XA State"
+codeunit 50278 "LT IE XA State"
 {
     SingleInstance = true;
 
@@ -78,7 +78,7 @@ codeunit 74481 "LT IE XA State"
     end;
 }
 
-codeunit 74482 "LT IE Writer"
+codeunit 50279 "LT IE Writer"
 {
     procedure InInstall(): Boolean
     begin
@@ -200,7 +200,7 @@ codeunit 74482 "LT IE Writer"
     end;
 }
 
-codeunit 74483 "LT IE XA Subs"
+codeunit 50280 "LT IE XA Subs"
 {
     var
         Writer: Codeunit "LT IE Writer";

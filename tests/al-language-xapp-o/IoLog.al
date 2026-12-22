@@ -5,7 +5,7 @@
 //   subscribers of the apps installed after this one.
 // BC versions: 27 - 29
 
-table 74494 "LT IO Log"
+table 50291 "LT IO Log"
 {
     DataClassification = SystemMetadata;
     DataPerCompany = false;
@@ -22,7 +22,7 @@ table 74494 "LT IO Log"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-codeunit 74495 "LT IO Writer"
+codeunit 50292 "LT IO Writer"
 {
     procedure Write(AppLetter: Text; Kind: Text)
     var

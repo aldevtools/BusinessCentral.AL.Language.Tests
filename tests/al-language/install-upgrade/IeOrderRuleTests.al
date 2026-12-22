@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/codeunit/codeunit-company-triggers
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); XApp O "LT IO Log" (74494, read through a RecordRef), "LT IO Writer" (tests/al-language-xapp-o/IoLog.al); XApp U, V, W, Y
+// Fixtures used: Probe Observer (69160); XApp O "LT IO Log" (50291, read through a RecordRef), "LT IO Writer" (tests/al-language-xapp-o/IoLog.al); XApp U, V, W, Y
 //   "LT IO Ord Delta", "Bravo", "Alpha", "Charlie" (tests/al-language-xapp-u .. -y, IoUSubs.al .. IoYSubs.al).
 // Probe: al-runner issue 10774. IeInstallSessionTests.al pins that the subscribers of several apps run in a later app's install session in
 //   the order A, D, E, T, which is neither ascending codeunit id nor install order. Which property of the app or the subscriber decides it?
@@ -13,7 +13,7 @@
 //     app id as text (first group 1a.., 2a.., 3a.., 4a..)  V Y U W
 //     app id by SQL Server rules (last group)           U Y V W
 //     app id by the bytes of the Guid (last byte of the first group)  V W U Y
-//     subscriber codeunit id (74490 .. 74493)           W Y V U
+//     subscriber codeunit id (50287 .. 50290)           W Y V U
 //     subscriber codeunit name (Alpha .. Delta)         W V Y U
 //     publish order                                     U V W Y
 //   and each of them as a walk with dependencies first (Y after U): name U Y W V, publisher unchanged, id as text unchanged, SQL unchanged,
@@ -29,7 +29,7 @@
 // Not measured here: apps whose dependencies form a longer chain, a dependency declared on a lower id after a higher one, equal app ids
 //   with another version.
 // BC versions: 27 - 29
-codeunit 74489 "LT IE Order Rule Tests"
+codeunit 50286 "LT IE Order Rule Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -42,7 +42,7 @@ codeunit 74489 "LT IE Order Rule Tests"
     end;
 
     // The app letters of one event in one company, per install session (sessions in write order), each session's letters in write order.
-    // The test app does not depend on XApp O (its dependency count is asserted elsewhere), so the table 74494 is read through a RecordRef.
+    // The test app does not depend on XApp O (its dependency count is asserted elsewhere), so the table 50291 is read through a RecordRef.
     local procedure OrdersOf(Kind: Text; CompanyTag: Text): Text
     var
         RecRef: RecordRef;
@@ -51,7 +51,7 @@ codeunit 74489 "LT IE Order Rule Tests"
         SessionNo: Integer;
         Text: Text;
     begin
-        RecRef.Open(74494);
+        RecRef.Open(50291);
         RecRef.Field(3).SetRange(Kind);
         if RecRef.FindSet() then
             repeat

@@ -4,12 +4,12 @@
 // Fixtures of cross-app fixture T for al-runner issue 9470 (tests: tests/al-language/install-upgrade/IeInstallSessionTests.al).
 // T has ONLY per-database install code (no OnInstallAppPerCompany) and two "Company Triggers" subscribers. T does not depend on the
 //   System Application, so it cannot subscribe to OnAfterInitialization or OnAfterLogin (XApp A's subscribers record those). Every
-//   call writes one row into XApp A's "LT IE Log" (table 74479, tests/al-language-xapp-a/IeXaInstallSessions.al) through a RecordRef,
+//   call writes one row into XApp A's "LT IE Log" (table 50276, tests/al-language-xapp-a/IeXaInstallSessions.al) through a RecordRef,
 //   because T does not depend on A; only in an Install or Upgrade context, and only when AllObj has the table.
 // Install code must never fail (check-install-triggers.py): it only does `if RecRef.Insert() then;` into a DataPerCompany = false table.
 // BC versions: 27 - 29
 
-codeunit 74486 "LT IE XT Install"
+codeunit 50283 "LT IE XT Install"
 {
     Subtype = Install;
 
@@ -21,7 +21,7 @@ codeunit 74486 "LT IE XT Install"
     end;
 }
 
-codeunit 74487 "LT IE XT Subs"
+codeunit 50284 "LT IE XT Subs"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Company Triggers", 'OnCompanyOpen', '', false, false)]
     local procedure CompanyOpen()
@@ -42,9 +42,9 @@ codeunit 74487 "LT IE XT Subs"
     begin
         if not (Session.GetExecutionContext() in [ExecutionContext::Install, ExecutionContext::Upgrade]) then
             exit;
-        if not AllObj.Get(AllObj."Object Type"::Table, 74479) then
+        if not AllObj.Get(AllObj."Object Type"::Table, 50276) then
             exit;
-        RecRef.Open(74479);
+        RecRef.Open(50276);
         RecRef.Init();
         RecRef.Field(2).Value := 'T';
         RecRef.Field(3).Value := CopyStr(Kind, 1, 40);

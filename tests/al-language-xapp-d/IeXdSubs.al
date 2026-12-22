@@ -4,7 +4,7 @@
 //   another app run in the main app's install session, and in D's own and C's? No install code, no other writes.
 // BC versions: 27 - 29
 
-codeunit 74484 "LT IE XD Subs"
+codeunit 50281 "LT IE XD Subs"
 {
     var
         Writer: Codeunit "LT IE Writer";

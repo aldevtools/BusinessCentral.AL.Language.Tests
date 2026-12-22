@@ -2,12 +2,12 @@
 // Scope: in-scope
 // Fixture of cross-app fixture E for al-runner issue 9470 (tests: tests/al-language/install-upgrade/IeInstallSessionTests.al).
 // E has NO install code. It subscribes to the four login and company-open events; every call writes one row into XApp A's "LT IE Log"
-//   (table 74479, tests/al-language-xapp-a/IeXaInstallSessions.al) through a RecordRef, because E does not depend on A; only in an
+//   (table 50276, tests/al-language-xapp-a/IeXaInstallSessions.al) through a RecordRef, because E does not depend on A; only in an
 //   Install or Upgrade context, and only when AllObj has the table. Does E's own install session raise these events, and do E's
 //   subscribers run in the main app's install session (no dependency path between E and the main app)?
 // BC versions: 27 - 29
 
-codeunit 74488 "LT IE XE Subs"
+codeunit 50285 "LT IE XE Subs"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Company Triggers", 'OnCompanyOpen', '', false, false)]
     local procedure CompanyOpen()
@@ -40,9 +40,9 @@ codeunit 74488 "LT IE XE Subs"
     begin
         if not (Session.GetExecutionContext() in [ExecutionContext::Install, ExecutionContext::Upgrade]) then
             exit;
-        if not AllObj.Get(AllObj."Object Type"::Table, 74479) then
+        if not AllObj.Get(AllObj."Object Type"::Table, 50276) then
             exit;
-        RecRef.Open(74479);
+        RecRef.Open(50276);
         RecRef.Init();
         RecRef.Field(2).Value := 'E';
         RecRef.Field(3).Value := CopyStr(Kind, 1, 40);

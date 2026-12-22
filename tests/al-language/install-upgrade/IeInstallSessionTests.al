@@ -42,7 +42,7 @@
 //   fail the publish of a CI fixture), a subscriber codeunit id below 151 (extension ids cannot be that low), apps installed by a
 //   company data recipe.
 // BC versions: 27 - 29
-codeunit 74478 "LT IE Install Session Tests"
+codeunit 50275 "LT IE Install Session Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

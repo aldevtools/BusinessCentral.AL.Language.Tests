@@ -138,8 +138,8 @@ ALLOWED = {
     # al-runner issue 9470: install sessions of cross-app fixtures B (both parts) and T (per-database part only). Each part writes one row
     # with `if Insert() then;` into XApp A's DataPerCompany = false log (T through a RecordRef, after AllObj.Get finds the table); nothing else.
     # (IeXbInstall.al, IeXtInstall.al, IeInstallSessionTests.al)
-    'tests/al-language-xapp-b codeunit 74485',  # "LT IE XB Install"
-    'tests/al-language-xapp-t codeunit 74486',  # "LT IE XT Install"
+    'tests/al-language-xapp-b codeunit 50282',  # "LT IE XB Install"
+    'tests/al-language-xapp-t codeunit 50283',  # "LT IE XT Install"
 }
 PATTERN = re.compile(r'^\s*Subtype\s*=\s*(Install|Upgrade)\s*;', re.M | re.I)
 # The object a Subtype line belongs to is the last object header above it.
