@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/fieldref/fieldref-testfield-method
 // Scope: in-scope
-// Fixtures used: TestFieldTypedFixture.al (table 70955 "LT TFT Rec", enum 70954 "LT TFT Kind")
+// Fixtures used: TestFieldTypedFixture.al (table 70955 "LT TFT Rec", enum 72002 "LT RcB TF Kind")
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: FieldRef.TestField(Value) where the variable type differs from the field type (runtime check): result, error text and code; type pairs on a Text, Integer, Date, DateTime, Boolean, Guid, Enum, Decimal and BigInteger field.
 // BC versions: 29 (27 and 28 by CI)
@@ -71,13 +71,13 @@ codeunit 70974 "LT TFT FRef Mismatch"
     end;
 
     [TryFunction]
-    local procedure TryKnd(var Fld: FieldRef; V: Enum "LT TFT Kind")
+    local procedure TryKnd(var Fld: FieldRef; V: Enum "LT RcB TF Kind")
     begin
         Fld.TestField(V);
     end;
 
     [TryFunction]
-    local procedure TryInfoKnd(var Fld: FieldRef; V: Enum "LT TFT Kind"; Info: ErrorInfo)
+    local procedure TryInfoKnd(var Fld: FieldRef; V: Enum "LT RcB TF Kind"; Info: ErrorInfo)
     begin
         Fld.TestField(V, Info);
     end;
@@ -167,7 +167,7 @@ codeunit 70974 "LT TFT FRef Mismatch"
         VGd: Guid;
         VBool: Boolean;
         VDt: Date;
-        VKnd: Enum "LT TFT Kind";
+        VKnd: Enum "LT RcB TF Kind";
         VInt: Integer;
         VDtTm: DateTime;
     begin
@@ -245,7 +245,7 @@ codeunit 70974 "LT TFT FRef Mismatch"
         VBool: Boolean;
         VCode: Code[20];
         VTxt: Text;
-        VKnd: Enum "LT TFT Kind";
+        VKnd: Enum "LT RcB TF Kind";
         VDt: Date;
         VGd: Guid;
         VByt: Byte;

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-report-object
 // Scope: in-scope
-// Fixtures used: none; shared by the test codeunits of report/lt-cj-report-leads (corpus issue 667, items 145-158)
+// Fixtures used: none; shared by the test codeunits of report/lt-cj-report-leads (corpus issue 667, items 145-158); SH Trace (codeunit 53001)
 // Facts: the table, table extension, log and helper the LT CJ report tests use.
 // BC versions: 27-29
 
@@ -32,29 +32,6 @@ tableextension 84641 "LT CJ Row Ext" extends "LT CJ Row"
     {
         field(84640; "LT CJ Ext Code"; Code[10]) { DataClassification = SystemMetadata; }
     }
-}
-
-// Used only by the reports of CjDataset.al and its test codeunit 84650 (SingleInstance: one test codeunit per log).
-codeunit 84642 "LT CJ Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 codeunit 84643 "LT CJ Helper"

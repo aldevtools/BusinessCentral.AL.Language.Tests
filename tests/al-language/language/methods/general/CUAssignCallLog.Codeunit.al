@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-al-methods
 // Scope: in-scope (Cloud-compatible)
-// Fixtures used: Probe Observer (codeunit 69160); own objects 96400 to 96412
+// Fixtures used: Probe Observer (codeunit 69160); own objects 96400 to 96412; SH Trace (codeunit 53001)
 // BC versions: 27.5+
 // Probe (al-runner 7597): `X := v` where X is a procedure written in AL with exactly one parameter. The compiler accepts the statement
 // (this file compiles); every test records what the assignment form does next to the call form `X(v)`: the log line a procedure
@@ -20,29 +20,6 @@
 // local object: every object below is the subject of the probe (the kind of object that declares the procedure is the question), and the
 // log codeunit 96400 must be SingleInstance so a page, a table and a subscriber write to the log the test reads.
 
-codeunit 96400 "CU AssignCall Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Line: Text)
-    begin
-        Log += Line + ';';
-    end;
-
-    // The log so far; the log is empty afterwards.
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
-    end;
-}
-
 table 96403 "CU AssignCall Row"
 {
     DataClassification = SystemMetadata;
@@ -60,7 +37,7 @@ table 96403 "CU AssignCall Row"
 
     procedure TableProc(V: Integer)
     var
-        Log: Codeunit "CU AssignCall Log";
+        Log: Codeunit "SH Trace";
     begin
         Val := V;
         Log.Add('TableProc(' + Format(V) + ') on ' + Format(Id));
@@ -80,7 +57,7 @@ table 96403 "CU AssignCall Row"
 codeunit 96401 "CU AssignCall Target"
 {
     var
-        Log: Codeunit "CU AssignCall Log";
+        Log: Codeunit "SH Trace";
 
     procedure P1(V: Integer)
     begin
@@ -190,7 +167,7 @@ codeunit 96402 "CU AssignCall Sub"
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"CU AssignCall Target", OnEv, '', false, false)]
     local procedure OnEvHandler(V: Integer)
     var
-        Log: Codeunit "CU AssignCall Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('subscriber(' + Format(V) + ')');
     end;
@@ -213,7 +190,7 @@ page 96405 "CU AssignCall Card"
 
     procedure PageProc(V: Integer)
     var
-        Log: Codeunit "CU AssignCall Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('PageProc(' + Format(V) + ')');
     end;
@@ -238,7 +215,7 @@ page 96408 "CU AssignCall Part"
 
     procedure SetX(V: Integer)
     var
-        Log: Codeunit "CU AssignCall Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('Part.SetX(' + Format(V) + ')');
     end;
@@ -312,7 +289,7 @@ xmlport 96404 "CU AssignCall Xp Plain"
     end;
 
     var
-        Log: Codeunit "CU AssignCall Log";
+        Log: Codeunit "SH Trace";
 }
 
 xmlport 96406 "CU AssignCall Xp Assign"
@@ -347,7 +324,7 @@ xmlport 96406 "CU AssignCall Xp Assign"
     end;
 
     var
-        Log: Codeunit "CU AssignCall Log";
+        Log: Codeunit "SH Trace";
 }
 
 xmlport 96412 "CU AssignCall Xp Call"
@@ -382,7 +359,7 @@ xmlport 96412 "CU AssignCall Xp Call"
     end;
 
     var
-        Log: Codeunit "CU AssignCall Log";
+        Log: Codeunit "SH Trace";
 }
 
 interface "CU AssignCall IFace"
@@ -394,7 +371,7 @@ codeunit 96407 "CU AssignCall Impl A" implements "CU AssignCall IFace"
 {
     procedure IProc(V: Integer)
     var
-        Log: Codeunit "CU AssignCall Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('A.IProc(' + Format(V) + ')');
     end;
@@ -404,7 +381,7 @@ codeunit 96411 "CU AssignCall Impl B" implements "CU AssignCall IFace"
 {
     procedure IProc(V: Integer)
     var
-        Log: Codeunit "CU AssignCall Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('B.IProc(' + Format(V) + ')');
     end;
@@ -416,7 +393,7 @@ codeunit 96410 "CU AssignCall Rule"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "CU AssignCall Log";
+        Log: Codeunit "SH Trace";
         Targets: array[2] of Codeunit "CU AssignCall Target";
 
     local procedure Bump(var V: Integer)
@@ -443,6 +420,7 @@ codeunit 96410 "CU AssignCall Rule"
         Target: Codeunit "CU AssignCall Target";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         Target.RunLocal();
         Observer.Observe('assign then call', Log.Take());
@@ -457,6 +435,7 @@ codeunit 96410 "CU AssignCall Rule"
         Observer: Codeunit "Probe Observer";
         I: Integer;
     begin
+        Log.Reset();
         Log.Take();
         I := 1;
         Bump := I;
@@ -478,6 +457,7 @@ codeunit 96410 "CU AssignCall Rule"
         Observer: Codeunit "Probe Observer";
         I: Integer;
     begin
+        Log.Reset();
         Log.Take();
         I := 1;
         Target.BumpVar := I;
@@ -524,6 +504,7 @@ codeunit 96410 "CU AssignCall Rule"
         Observer: Codeunit "Probe Observer";
         Ok: Boolean;
     begin
+        Log.Reset();
         Log.Take();
         Ok := TrySetAssign(1);
         Observer.Observe('assign passes', Outcome(Ok));
@@ -561,6 +542,7 @@ codeunit 96410 "CU AssignCall Rule"
         Sub: Codeunit "CU AssignCall Sub";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         BindSubscription(Sub);
         Target.OnEv := 7;
@@ -586,6 +568,7 @@ codeunit 96410 "CU AssignCall Rule"
         Row: Record "CU AssignCall Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         Row.Id := 1;
         Row.TableProc := 5;
@@ -610,6 +593,7 @@ codeunit 96410 "CU AssignCall Rule"
         Card: Page "CU AssignCall Card";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         Card.PageProc := 5;
         Observer.Observe('assign', Log.Take());
@@ -629,6 +613,7 @@ codeunit 96410 "CU AssignCall Rule"
         IFace: Interface "CU AssignCall IFace";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         IFace := ImplA;
         IFace.IProc := 5;
@@ -651,6 +636,7 @@ codeunit 96410 "CU AssignCall Rule"
         Target: Codeunit "CU AssignCall Target";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         Target.RunThis();
         Observer.Observe('assign then call', Log.Take());
@@ -665,6 +651,7 @@ codeunit 96410 "CU AssignCall Rule"
         Target: Codeunit "CU AssignCall Target";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         Observer.Observe('local variable', Format(Target.RunShadow()));
         Observer.Observe('local variable log', Log.Take());
@@ -695,6 +682,7 @@ codeunit 96410 "CU AssignCall Rule"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         Targets[Index()].P1 := NextValue();
         Observer.Observe('assign', Log.Take());
@@ -744,6 +732,7 @@ codeunit 96410 "CU AssignCall Rule"
         Observer: Codeunit "Probe Observer";
         Ok: Boolean;
     begin
+        Log.Reset();
         Log.Take();
         Ok := ShortAssign('abcde');
         Observer.Observe('fits assign', Outcome(Ok) + ' ' + Log.Take());
@@ -765,6 +754,7 @@ codeunit 96410 "CU AssignCall Rule"
         Observer: Codeunit "Probe Observer";
         Ok: Boolean;
     begin
+        Log.Reset();
         Log.Take();
         Ok := DecimalAssign(3);
         Observer.Observe('whole decimal assign', Outcome(Ok) + ' ' + Log.Take());
@@ -798,6 +788,7 @@ codeunit 96410 "CU AssignCall Rule"
         Row: Record "CU AssignCall Row";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         Row.Id := 3;
         Row.Val := 1;
@@ -824,6 +815,7 @@ codeunit 96410 "CU AssignCall Rule"
         Target: Codeunit "CU AssignCall Target";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         Observer.Observe('result', Format(Target.CountDown(3)));
         Observer.Observe('log', Log.Take());
@@ -840,6 +832,7 @@ codeunit 96410 "CU AssignCall Rule"
         Host: TestPage "CU AssignCall Host";
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Row.DeleteAll();
         Row.Id := 1;
         Row.Insert();
@@ -907,6 +900,7 @@ codeunit 96410 "CU AssignCall Rule"
         Content: array[3] of Text;
         I: Integer;
     begin
+        Log.Reset();
         XpSeedRows();
         Names[1] := 'plain';
         Names[2] := 'assign';
@@ -943,6 +937,7 @@ codeunit 96410 "CU AssignCall Rule"
         Observer: Codeunit "Probe Observer";
         Out: OutStream;
     begin
+        Log.Reset();
         XpSeedRows();
         Log.Take();
         TempBlob.CreateOutStream(Out, TextEncoding::UTF8);

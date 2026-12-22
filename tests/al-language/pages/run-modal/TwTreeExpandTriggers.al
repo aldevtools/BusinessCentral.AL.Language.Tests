@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-expand-method
 // Scope: in-scope
-// Fixtures used: own objects 90159 - 90162 (writer TW); Assert (60021)
+// Fixtures used: own objects 90159 - 90162 (writer TW); Assert (60021); SH Trace (codeunit 53001)
 // Probe: al-runner issue 6119 (reporter's real-BC 29.0 run, 3/3 green), objects renamed. A List page over a TableType = Temporary table,
 //   Editable = false, SourceTableView = sorting(Id); the repeater has ShowAsTree, IndentationColumn = Rec.Indentation,
 //   IndentationControls = Kind, TreeInitialState = ExpandAll. OnOpenPage inserts 1 ROOT1 (level 0), 2 PARENT (0), 3 CHILD (1), 4 ROOT2 (0).
@@ -28,25 +28,6 @@ table 90159 "LT TW Tree Row"
     {
         key(PK; Id) { Clustered = true; }
     }
-}
-
-codeunit 90160 "LT TW Tree Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
 }
 
 page 90161 "LT TW Tree List"
@@ -105,7 +86,7 @@ page 90161 "LT TW Tree List"
     end;
 
     var
-        Log: Codeunit "LT TW Tree Log";
+        Log: Codeunit "SH Trace";
         RowLabel: Text;
 }
 
@@ -116,7 +97,7 @@ codeunit 90162 "LT TW Tree Expand Tests"
 
     var
         Assert: Codeunit Assert;
-        Log: Codeunit "LT TW Tree Log";
+        Log: Codeunit "SH Trace";
         HandlerObserved: Text;
 
     [Test]
@@ -125,6 +106,7 @@ codeunit 90162 "LT TW Tree Expand Tests"
         P: TestPage "LT TW Tree List";
         Observed: Text;
     begin
+        Log.Reset();
         Log.Take();
         P.OpenView();
         Observed := 'open=' + Row(P);
@@ -139,6 +121,7 @@ codeunit 90162 "LT TW Tree Expand Tests"
         P: TestPage "LT TW Tree List";
         Observed: Text;
     begin
+        Log.Reset();
         Log.Take();
         P.OpenView();
         Observed := 'open=' + Row(P);
@@ -165,6 +148,7 @@ codeunit 90162 "LT TW Tree Expand Tests"
     [HandlerFunctions('WalkHandler')]
     procedure ExpandInModalHandler()
     begin
+        Log.Reset();
         Log.Take();
         HandlerObserved := '';
         Page.RunModal(Page::"LT TW Tree List");

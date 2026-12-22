@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160), System Application codeunit "Temp Blob"; own tables 75193-75194, xmlports
 //   75195-75196, test codeunit 75197; ROZL_*: xmlports 75207-75209 on tables 75184-75185 (XpNestedMinOnceExport.al);
-//   ROZE_*: tables 75211-75213, xmlports 75214-75215.
+//   ROZE_*: tables 75211-75212, 82949, xmlports 75214-75215.
 // local object: the root table element's MaxOccurs = Once and MinOccurs = Zero, the text element set in OnAfterGetRecord and the
 //   ports' schemas are what is under test.
 // Probe: al-runner issue 6924, the reporter's two export ports as he described them (issue comment 6821117559): Format = Xml,
@@ -520,8 +520,8 @@ codeunit 75197 "XP ROZ Tests"
     var
         Head: Record "XP ROZE Head";
         Line: Record "XP ROZE Line";
-        Source1: Record "XP ROZE Source";
-        Source2: Record "XP ROZE Source";
+        Source1: Record "TNX Dt Zulu";
+        Source2: Record "TNX Dt Zulu";
     begin
         Head.DeleteAll();
         Line.DeleteAll();
@@ -896,22 +896,6 @@ table 75212 "XP ROZE Line"
     }
 }
 
-table 75213 "XP ROZE Source"
-{
-    // local object: the third table the line trigger reads by SystemId (the posted document of the partner ports).
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 xmlport 75214 "XP ROZE Utf16"
 {
     // local object: the partner EDI export port as written, on local tables, no Encoding (UTF-16).
@@ -974,7 +958,7 @@ xmlport 75214 "XP ROZE Utf16"
 
                 trigger OnAfterGetRecord()
                 var
-                    SourceDoc: Record "XP ROZE Source";
+                    SourceDoc: Record "TNX Dt Zulu";
                 begin
                     Clear(SourceDoc);
                     SourceDoc.GetBySystemId(Line."Source SystemId");
@@ -1060,7 +1044,7 @@ xmlport 75215 "XP ROZE Utf8"
 
                 trigger OnAfterGetRecord()
                 var
-                    SourceDoc: Record "XP ROZE Source";
+                    SourceDoc: Record "TNX Dt Zulu";
                 begin
                     Clear(SourceDoc);
                     SourceDoc.GetBySystemId(Line."Source SystemId");

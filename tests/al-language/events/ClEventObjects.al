@@ -15,6 +15,8 @@ table 84760 "LT CL Row"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
+// Must stay private (never replace by a shared table): BC asks the Global Triggers setup subscribers once per table and session, so a table that
+//   an earlier test of the same session already used gives no setup event here.
 table 84761 "LT CL GT Reg"
 {
     DataClassification = SystemMetadata;

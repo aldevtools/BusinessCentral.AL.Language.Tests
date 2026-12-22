@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-consistent-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/codeunit/codeunit-run-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 97436-97444 (ERR Consist Row, ERR Consist Other, six inner codeunits,
+// Fixtures used: Probe Observer (codeunit 69160); own objects 97436-97439, 97441-97444, 67568 (ERR Consist Row, ERR Consist Other, six inner codeunits,
 //   ERR Consist Run Tests)
 // Probe: from al-runner issue 7586 item 4 (Consistent(false), then a guarded Codeunit.Run, then Consistent(true); met in Microsoft's
 //   test apps).
@@ -78,13 +78,6 @@ codeunit 97439 "ERR Consist Insert Other"
         Other.Init();
         Other.Id := 1;
         Other.Insert();
-    end;
-}
-
-codeunit 97440 "ERR Consist Nothing"
-{
-    trigger OnRun()
-    begin
     end;
 }
 
@@ -211,7 +204,7 @@ codeunit 97444 "ERR Consist Run Tests"
         Row.Consistent(false);
         // BC 27.5, 28.5 and 29.0 (CI batch runs 42826078233, 42826192322, 42826312960): this guarded Codeunit.Run does not return;
         // it raises the inconsistency error of ERR Consist Row, and the Ok := form does not catch it.
-        asserterror Ok := Codeunit.Run(Codeunit::"ERR Consist Nothing");
+        asserterror Ok := Codeunit.Run(Codeunit::"NTC Plain Codeunit");
         Observer.Observe('guarded run', GetLastErrorText());
         Observer.Expect('guarded run', 'The transaction cannot be completed because it will cause inconsistencies in the ERR Consist Row table. Check where and how the CONSISTENT function is used in the transaction to find the reason for the error.\\Contact your system administrator.\\Tables can be marked as inconsistent during comprehensive tasks, such as posting. This prevents data from being updated incorrectly.');
         Observer.Verify();

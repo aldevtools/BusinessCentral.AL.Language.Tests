@@ -14,22 +14,6 @@
 //   XmlReadFromUntouchedInStream.al (SShadowS) are not repeated here except as part of a wider form matrix.
 // BC versions: 27, 28, 29
 // local object: a record with a Blob field, so a stream can come from a Blob that holds no value.
-table 77580 "XML StreamState Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Data; Blob) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 codeunit 77581 "XML ReadFrom States"
 {
     Subtype = Test;
@@ -47,7 +31,7 @@ codeunit 77581 "XML ReadFrom States"
     local procedure Cell(Name: Text; State: Integer; Form: Integer; Prefill: Boolean)
     var
         TempBlob: Codeunit "Temp Blob";
-        Row: Record "XML StreamState Row";
+        Row: Record "LT Y71 Blob Row";
         Source: InStream;
         InS: InStream;
         OutS: OutStream;

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-sourcetabletemporary-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects 88266 - 88269 (writer RM)
+// Fixtures used: Probe Observer (69160); own objects 88266 - 88269 (writer RM); SH Trace (codeunit 53001)
 // Probe: observed on the corpus CI matrix; every literal asserted below is what the BC service tier produced.
 // Facts: a Worksheet over a temporary source (Insert/Modify/DeleteAllowed false, the shape of page 5530 "Item Availability by Event") that
 //   empties and refills Rec (Reset, DeleteAll, insert numbered from 1, FindFirst) from a filter field's OnValidate and from an action, with
@@ -110,7 +110,7 @@ page 88267 "LT RM Refill Worksheet"
     end;
 
     var
-        Log: Codeunit "LT RM Refill Log";
+        Log: Codeunit "SH Trace";
         GroupFilter: Text;
         NameText: Text;
         IsGroupA: Boolean;
@@ -142,30 +142,6 @@ page 88267 "LT RM Refill Worksheet"
     end;
 }
 
-codeunit 88268 "LT RM Refill Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Reset()
-    begin
-        Entries := '';
-    end;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
-}
-
 codeunit 88269 "LT RM Refill Tests"
 {
     Subtype = Test;
@@ -173,7 +149,7 @@ codeunit 88269 "LT RM Refill Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT RM Refill Log";
+        Log: Codeunit "SH Trace";
         TdShortLog: Boolean;
 
     local procedure OpenByRun(var Ws: TestPage "LT RM Refill Worksheet")
@@ -217,6 +193,7 @@ codeunit 88269 "LT RM Refill Tests"
     var
         Ws: TestPage "LT RM Refill Worksheet";
     begin
+        Log.Reset();
         OpenByRun(Ws);
         Observer.Observe('open shown', Ws.Name.Value());
         Log.Take();
@@ -238,6 +215,7 @@ codeunit 88269 "LT RM Refill Tests"
         Ws: TestPage "LT RM Refill Worksheet";
     begin
         Log.Reset();
+        Log.Reset();
         Ws.OpenEdit();
         Log.Take();
         Ws.GroupFilter.SetValue('B');
@@ -256,6 +234,7 @@ codeunit 88269 "LT RM Refill Tests"
     var
         Ws: TestPage "LT RM Refill Worksheet";
     begin
+        Log.Reset();
         OpenByRun(Ws);
         GoToRow(Ws, 23);
         Observer.Observe('before', Ws.Name.Value());
@@ -281,6 +260,7 @@ codeunit 88269 "LT RM Refill Tests"
     var
         Ws: TestPage "LT RM Refill Worksheet";
     begin
+        Log.Reset();
         OpenByRun(Ws);
         GoToRow(Ws, 2);
         Log.Take();
@@ -304,6 +284,7 @@ codeunit 88269 "LT RM Refill Tests"
     var
         Ws: TestPage "LT RM Refill Worksheet";
     begin
+        Log.Reset();
         OpenByRun(Ws);
         Ws.GroupFilter.SetValue('B');
         Log.Take();
@@ -325,6 +306,7 @@ codeunit 88269 "LT RM Refill Tests"
     var
         Ws: TestPage "LT RM Refill Worksheet";
     begin
+        Log.Reset();
         OpenByRun(Ws);
         GoToRow(Ws, 23);
         Observer.Observe('before', Ws.Name.Value());
@@ -346,6 +328,7 @@ codeunit 88269 "LT RM Refill Tests"
     var
         Ws: TestPage "LT RM Refill Worksheet";
     begin
+        Log.Reset();
         OpenByRun(Ws);
         GoToRow(Ws, 23);
         Ws.Recalculate.Invoke();
@@ -369,6 +352,7 @@ codeunit 88269 "LT RM Refill Tests"
     var
         Ws: TestPage "LT RM Refill Worksheet";
     begin
+        Log.Reset();
         OpenByRun(Ws);
         GoToRow(Ws, 23);
         Log.Take();
@@ -390,6 +374,7 @@ codeunit 88269 "LT RM Refill Tests"
     var
         Ws: TestPage "LT RM Refill Worksheet";
     begin
+        Log.Reset();
         OpenByRun(Ws);
         GoToRow(Ws, 2);
         Log.Take();
@@ -409,6 +394,7 @@ codeunit 88269 "LT RM Refill Tests"
     var
         Ws: TestPage "LT RM Refill Worksheet";
     begin
+        Log.Reset();
         OpenByRun(Ws);
         Ws.GroupFilter.SetValue('B');
         GoToRow(Ws, 2);
@@ -489,6 +475,7 @@ codeunit 88269 "LT RM Refill Tests"
     [Test]
     procedure SH_RefillFewer_WithCurrRecord_3To1()
     begin
+        Log.Reset();
         ShRunCur(3, 1);
         Observer.Expect('before', 'R1');
         Observer.Expect('action log', 'R:R1;R:R1;R:R1;R:R1;C:R1;');
@@ -500,6 +487,7 @@ codeunit 88269 "LT RM Refill Tests"
     [Test]
     procedure SH_RefillFewer_WithCurrRecord_25To1()
     begin
+        Log.Reset();
         ShRunCur(25, 1);
         Observer.Expect('before', 'R1');
         Observer.Expect('action log', 'R:R1;R:R1;R:R1;R:R1;C:R1;');
@@ -511,6 +499,7 @@ codeunit 88269 "LT RM Refill Tests"
     [Test]
     procedure SH_RefillFewer_WithCurrRecord_25To1_FromRow23()
     begin
+        Log.Reset();
         ShRunCur(25, 23);
         Observer.Expect('before', 'R23');
         Observer.Expect('action log', 'R:R23;R:R1;R:R1;R:R1;C:R1;');
@@ -522,6 +511,7 @@ codeunit 88269 "LT RM Refill Tests"
     [Test]
     procedure SH_RefillFewer_NoCurrRecord_3To1()
     begin
+        Log.Reset();
         ShRunNoCur(3, 1);
         Observer.Expect('before', 'R1');
         Observer.Expect('action log', 'R:R1;R:R1;R:R1;');
@@ -533,6 +523,7 @@ codeunit 88269 "LT RM Refill Tests"
     [Test]
     procedure SH_RefillFewer_NoCurrRecord_25To1()
     begin
+        Log.Reset();
         ShRunNoCur(25, 1);
         Observer.Expect('before', 'R1');
         Observer.Expect('action log', 'R:R1;R:R1;R:R1;');
@@ -615,6 +606,7 @@ codeunit 88269 "LT RM Refill Tests"
     [Test]
     procedure TD_RefillFewer_WithCurrRecord_3To2()
     begin
+        Log.Reset();
         TdRunCur(3, 1, 2);
         Observer.Expect('before', 'R1');
         Observer.Expect('action log', 'R:R1;R:R1;R:R1;R:R2;R:R1;R:R1;C:R1;');
@@ -628,6 +620,7 @@ codeunit 88269 "LT RM Refill Tests"
     [Test]
     procedure TD_RefillFewer_WithCurrRecord_25To2()
     begin
+        Log.Reset();
         TdRunCur(25, 1, 2);
         Observer.Expect('before', 'R1');
         Observer.Expect('action log', 'R:R1;R:R1;R:R1;R:R2;R:R1;R:R1;C:R1;');
@@ -641,6 +634,7 @@ codeunit 88269 "LT RM Refill Tests"
     [Test]
     procedure TD_RefillFewer_WithCurrRecord_25To3()
     begin
+        Log.Reset();
         TdRunCur(25, 1, 3);
         Observer.Expect('before', 'R1');
         Observer.Expect('action log', 'R:R1;R:R1;R:R1;R:R2;R:R3;R:R1;R:R1;C:R1;');
@@ -654,6 +648,7 @@ codeunit 88269 "LT RM Refill Tests"
     [Test]
     procedure TD_RefillFewer_WithCurrRecord_3To0()
     begin
+        Log.Reset();
         TdRunCur(3, 1, 0);
         Observer.Expect('before', 'R1');
         Observer.Expect('action log', 'R:R1;C:;');
@@ -667,6 +662,7 @@ codeunit 88269 "LT RM Refill Tests"
     [Test]
     procedure TD_RefillFewer_WithCurrRecord_25To0()
     begin
+        Log.Reset();
         TdRunCur(25, 1, 0);
         Observer.Expect('before', 'R1');
         Observer.Expect('action log', 'R:R1;C:;');
@@ -680,6 +676,7 @@ codeunit 88269 "LT RM Refill Tests"
     [Test]
     procedure TD_RefillFewer_WithCurrRecord_25To2_FromRow23()
     begin
+        Log.Reset();
         TdRunCur(25, 23, 2);
         Observer.Expect('before', 'R23');
         Observer.Expect('action log', 'R:R23;R:R1;R:R1;R:R2;R:R1;R:R1;C:R1;');
@@ -693,6 +690,7 @@ codeunit 88269 "LT RM Refill Tests"
     [Test]
     procedure TD_RefillFewer_WithCurrRecord_3To2_FromRow3()
     begin
+        Log.Reset();
         TdRunCur(3, 3, 2);
         Observer.Expect('before', 'R3');
         Observer.Expect('action log', 'R:R3;R:R1;R:R1;R:R2;R:R1;R:R1;C:R1;');
@@ -706,6 +704,7 @@ codeunit 88269 "LT RM Refill Tests"
     [Test]
     procedure TD_RefillFewer_NoCurrRecord_3To2()
     begin
+        Log.Reset();
         TdRunNoCur(3, 1, 2);
         Observer.Expect('before', 'R1');
         Observer.Expect('action log', 'R:R1;R:R1;R:R1;R:R2;R:R1;');
@@ -719,6 +718,7 @@ codeunit 88269 "LT RM Refill Tests"
     [Test]
     procedure TD_RefillFewer_NoCurrRecord_25To2()
     begin
+        Log.Reset();
         TdRunNoCur(25, 1, 2);
         Observer.Expect('before', 'R1');
         Observer.Expect('action log', 'R:R1;R:R1;R:R1;R:R2;R:R1;');
@@ -732,6 +732,7 @@ codeunit 88269 "LT RM Refill Tests"
     [Test]
     procedure TD_RefillFewer_NoCurrRecord_25To3()
     begin
+        Log.Reset();
         TdRunNoCur(25, 1, 3);
         Observer.Expect('before', 'R1');
         Observer.Expect('action log', 'R:R1;R:R1;R:R1;R:R2;R:R3;R:R1;');
@@ -745,6 +746,7 @@ codeunit 88269 "LT RM Refill Tests"
     [Test]
     procedure TD_RefillFewer_NoCurrRecord_3To0()
     begin
+        Log.Reset();
         TdRunNoCur(3, 1, 0);
         Observer.Expect('before', 'R1');
         Observer.Expect('action log', 'R:R1;');
@@ -758,6 +760,7 @@ codeunit 88269 "LT RM Refill Tests"
     [Test]
     procedure TD_RefillFewer_NoCurrRecord_25To0()
     begin
+        Log.Reset();
         TdRunNoCur(25, 1, 0);
         Observer.Expect('before', 'R1');
         Observer.Expect('action log', 'R:R1;');
@@ -771,6 +774,7 @@ codeunit 88269 "LT RM Refill Tests"
     [Test]
     procedure TD_RefillFewer_NoCurrRecord_25To2_FromRow23()
     begin
+        Log.Reset();
         TdRunNoCur(25, 23, 2);
         Observer.Expect('before', 'R23');
         Observer.Expect('action log', 'R:R23;R:R23;R:R1;R:R1;R:R2;R:R1;');
@@ -784,6 +788,7 @@ codeunit 88269 "LT RM Refill Tests"
     [Test]
     procedure TD_RefillFewer_NoCurrRecord_3To2_FromRow3()
     begin
+        Log.Reset();
         TdRunNoCur(3, 3, 2);
         Observer.Expect('before', 'R3');
         Observer.Expect('action log', 'R:R3;R:R3;R:R1;R:R1;R:R2;R:R1;');
@@ -797,6 +802,7 @@ codeunit 88269 "LT RM Refill Tests"
     [Test]
     procedure TD_RefillMany_WithCurrRecord_3To25()
     begin
+        Log.Reset();
         TdShortLog := true;
         TdRunCur(3, 1, 25);
         Observer.Expect('before', 'R1');
@@ -811,6 +817,7 @@ codeunit 88269 "LT RM Refill Tests"
     [Test]
     procedure TD_RefillMany_WithCurrRecord_25To22()
     begin
+        Log.Reset();
         TdShortLog := true;
         TdRunCur(25, 1, 22);
         Observer.Expect('before', 'R1');
@@ -825,6 +832,7 @@ codeunit 88269 "LT RM Refill Tests"
     [Test]
     procedure TD_RefillMany_WithCurrRecord_30To21_FromRow25()
     begin
+        Log.Reset();
         TdShortLog := true;
         TdRunCur(30, 25, 21);
         Observer.Expect('before', 'R25');
@@ -839,6 +847,7 @@ codeunit 88269 "LT RM Refill Tests"
     [Test]
     procedure TD_RefillMany_NoCurrRecord_3To25()
     begin
+        Log.Reset();
         TdShortLog := true;
         TdRunNoCur(3, 1, 25);
         Observer.Expect('before', 'R1');
@@ -853,6 +862,7 @@ codeunit 88269 "LT RM Refill Tests"
     [Test]
     procedure TD_RefillMany_NoCurrRecord_25To22()
     begin
+        Log.Reset();
         TdShortLog := true;
         TdRunNoCur(25, 1, 22);
         Observer.Expect('before', 'R1');
@@ -867,6 +877,7 @@ codeunit 88269 "LT RM Refill Tests"
     [Test]
     procedure TD_RefillMany_NoCurrRecord_30To21_FromRow25()
     begin
+        Log.Reset();
         TdShortLog := true;
         TdRunNoCur(30, 25, 21);
         Observer.Expect('before', 'R25');
@@ -932,6 +943,7 @@ codeunit 88269 "LT RM Refill Tests"
     var
         Ws: TestPage "LT Y34 Refill Tree";
     begin
+        Log.Reset();
         Y34Open(Ws, 'AB', false);
         Observer.Observe('open log', Log.Take());
         Y34Refill(Ws, 'B');
@@ -952,6 +964,7 @@ codeunit 88269 "LT RM Refill Tests"
     var
         Ws: TestPage "LT Y34 Refill Tree";
     begin
+        Log.Reset();
         Y34Open(Ws, 'AB', false);
         Ws.First();
         Ws.Next();
@@ -972,6 +985,7 @@ codeunit 88269 "LT RM Refill Tests"
     var
         Ws: TestPage "LT Y34 Refill Tree";
     begin
+        Log.Reset();
         Y34Open(Ws, 'D', false);
         Y34Refill(Ws, 'AB');
         Ws.Close();
@@ -990,6 +1004,7 @@ codeunit 88269 "LT RM Refill Tests"
     var
         Ws: TestPage "LT Y34 Refill Tree";
     begin
+        Log.Reset();
         Y34Open(Ws, 'AB', false);
         Ws.First();
         Ws.Next();
@@ -1010,6 +1025,7 @@ codeunit 88269 "LT RM Refill Tests"
     var
         Ws: TestPage "LT Y34 Refill Tree";
     begin
+        Log.Reset();
         Y34Open(Ws, 'A', false);
         Y34Refill(Ws, 'ABC');
         Ws.Close();
@@ -1028,6 +1044,7 @@ codeunit 88269 "LT RM Refill Tests"
     var
         Ws: TestPage "LT Y34 Refill Tree";
     begin
+        Log.Reset();
         Y34Open(Ws, 'AB', false);
         Y34Refill(Ws, 'aBc');
         Ws.Close();
@@ -1046,6 +1063,7 @@ codeunit 88269 "LT RM Refill Tests"
     var
         Ws: TestPage "LT Y34 Refill Tree";
     begin
+        Log.Reset();
         Y34Open(Ws, 'A', false);
         Y34Refill(Ws, '*B');
         Ws.Close();
@@ -1064,6 +1082,7 @@ codeunit 88269 "LT RM Refill Tests"
     var
         Ws: TestPage "LT Y34 Refill Tree";
     begin
+        Log.Reset();
         Y34Open(Ws, 'AB', false);
         Ws.First();
         Ws.Expand(true);
@@ -1087,6 +1106,7 @@ codeunit 88269 "LT RM Refill Tests"
     var
         Ws: TestPage "LT Y34 Refill Tree";
     begin
+        Log.Reset();
         Y34Open(Ws, 'AB', false);
         Ws.First();
         Ws.Next();
@@ -1111,6 +1131,7 @@ codeunit 88269 "LT RM Refill Tests"
     var
         Ws: TestPage "LT Y34 Refill Tree";
     begin
+        Log.Reset();
         Y34Open(Ws, 'A', true);
         Observer.Observe('open log', Log.Take());
         Y34Refill(Ws, 'AB');
@@ -1131,6 +1152,7 @@ codeunit 88269 "LT RM Refill Tests"
     var
         Ws: TestPage "LT Y34 Refill Tree";
     begin
+        Log.Reset();
         Y34Open(Ws, 'AB', false);
         Y34Refill(Ws, '');
         Ws.Close();
@@ -1148,6 +1170,7 @@ codeunit 88269 "LT RM Refill Tests"
     var
         Ws: TestPage "LT Y34 Refill Tree";
     begin
+        Log.Reset();
         Y34Open(Ws, 'D', false);
         Ws.GroupFilterField.SetValue('AB');
         Ws.First();
@@ -1168,6 +1191,7 @@ codeunit 88269 "LT RM Refill Tests"
     var
         Ws: TestPage "LT Y34 Refill Tree";
     begin
+        Log.Reset();
         // The client stands on key 4 (root B); after the refill key 4 is the child row B-2.
         Y34Open(Ws, 'AB', false);
         Ws.First();
@@ -1189,6 +1213,7 @@ codeunit 88269 "LT RM Refill Tests"
     var
         Ws: TestPage "LT Y34 Refill Tree";
     begin
+        Log.Reset();
         // Root A (key 1) is expanded; after the refill key 1 is the root a without children.
         Y34Open(Ws, 'AB', false);
         Ws.First();
@@ -1262,7 +1287,7 @@ page 89437 "LT SH Refill Fewer Cur"
     end;
 
     var
-        Log: Codeunit "LT RM Refill Log";
+        Log: Codeunit "SH Trace";
         RowsAtOpen: Integer;
 
     procedure SetRowsAtOpen(NewRows: Integer)
@@ -1337,7 +1362,7 @@ page 89438 "LT SH Refill Fewer NoCur"
     end;
 
     var
-        Log: Codeunit "LT RM Refill Log";
+        Log: Codeunit "SH Trace";
         RowsAtOpen: Integer;
 
     procedure SetRowsAtOpen(NewRows: Integer)
@@ -1417,7 +1442,7 @@ page 89810 "LT TD Refill Cur"
     end;
 
     var
-        Log: Codeunit "LT RM Refill Log";
+        Log: Codeunit "SH Trace";
         RowsAtOpen: Integer;
         RefillCount: Integer;
 
@@ -1494,7 +1519,7 @@ page 89811 "LT TD Refill NoCur"
     end;
 
     var
-        Log: Codeunit "LT RM Refill Log";
+        Log: Codeunit "SH Trace";
         RowsAtOpen: Integer;
         RefillCount: Integer;
 
@@ -1523,27 +1548,10 @@ page 89811 "LT TD Refill NoCur"
 
 // ---- Writer Y34 objects (al-runner issue 6550): a collapsed tree Worksheet over a temporary source that a filter field refills.
 
-table 92560 "LT Y34 Tree Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-        field(3; Indent; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 page 92561 "LT Y34 Refill Tree"
 {
     PageType = Worksheet;
-    SourceTable = "LT Y34 Tree Row";
+    SourceTable = "LT Y28 Tree Row";
     SourceTableTemporary = true;
     InsertAllowed = false;
     ModifyAllowed = false;
@@ -1598,7 +1606,7 @@ page 92561 "LT Y34 Refill Tree"
     end;
 
     var
-        Log: Codeunit "LT RM Refill Log";
+        Log: Codeunit "SH Trace";
         GroupFilter: Text[10];
         NameText: Text;
         IsChild: Boolean;

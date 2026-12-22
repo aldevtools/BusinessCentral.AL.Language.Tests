@@ -1,28 +1,6 @@
 // Probe: BelowxRec passed to OnNewRecord and OnInsertRecord of a list when the new row is not added at the end.
 // Settles: md:377 (row added in the middle; the end case is pinned by handlers/TestPageRuntimeContracts.al:208).
 
-codeunit 68723 "W2 Below Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 page 68724 "W2 Below List"
 {
     PageType = List;
@@ -44,14 +22,14 @@ page 68724 "W2 Below List"
 
     trigger OnNewRecord(BelowxRec: Boolean)
     var
-        Log: Codeunit "W2 Below Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnNewRecord(below=' + Format(BelowxRec) + ',xRec=' + Format(xRec.Id) + ')');
     end;
 
     trigger OnInsertRecord(BelowxRec: Boolean): Boolean
     var
-        Log: Codeunit "W2 Below Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnInsertRecord(below=' + Format(BelowxRec) + ',id=' + Format(Rec.Id) + ',xRec=' + Format(xRec.Id) + ')');
         exit(true);
@@ -66,7 +44,7 @@ codeunit 68725 "W2 Below Tests"
     local procedure Seed()
     var
         Row: Record "ALT Shape 01";
-        Log: Codeunit "W2 Below Log";
+        Log: Codeunit "SH Trace";
     begin
         Row.DeleteAll();
         Row.Id := 10;
@@ -94,9 +72,10 @@ codeunit 68725 "W2 Below Tests"
     procedure NewAtTheEnd_ForComparison()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Below Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Below List";
     begin
+        Log.Reset();
         Seed();
         Pg.OpenEdit();
         Pg.Last();
@@ -119,9 +98,10 @@ codeunit 68725 "W2 Below Tests"
     procedure NewInTheMiddle_CursorOnFirstRow_KeyBetween()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Below Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Below List";
     begin
+        Log.Reset();
         Seed();
         Pg.OpenEdit();
         Pg.GoToKey(10);
@@ -144,9 +124,10 @@ codeunit 68725 "W2 Below Tests"
     procedure NewInTheMiddle_CursorOnMiddleRow_KeyBefore()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Below Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Below List";
     begin
+        Log.Reset();
         Seed();
         Pg.OpenEdit();
         Pg.GoToKey(20);
@@ -169,9 +150,10 @@ codeunit 68725 "W2 Below Tests"
     procedure NewInTheMiddle_SavedByMovingToAnotherRow()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Below Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Below List";
     begin
+        Log.Reset();
         Seed();
         Pg.OpenEdit();
         Pg.GoToKey(10);
@@ -193,9 +175,10 @@ codeunit 68725 "W2 Below Tests"
     procedure NewTwice_InTheMiddle()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "W2 Below Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "W2 Below List";
     begin
+        Log.Reset();
         Seed();
         Pg.OpenEdit();
         Pg.GoToKey(10);

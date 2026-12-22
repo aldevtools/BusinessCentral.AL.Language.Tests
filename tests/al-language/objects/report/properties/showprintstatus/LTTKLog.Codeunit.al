@@ -1,34 +1,11 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-showprintstatus-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), layout copies LtTkLayout_T/F/U.rdlc of this folder
+// Fixtures used: Probe Observer (codeunit 69160), layout copies LtTkLayout_T/F/U.rdlc of this folder; SH Trace (codeunit 53001)
 // What a report with ShowPrintStatus = true, false and unset does when a test runs it: processing-only without request page,
 // processing-only with request page (RequestPageHandler), and a report with an RDLC layout. Report.Run, RunModal, Execute, SaveAs.
 // Is a handler needed, is a message or confirm raised, which triggers fire in which order, what is the result.
 // Property metadata is pinned in metadata/lt-report-metadata-columns/ReportMetadata.al.
 // BC versions: 27 - 29
-
-codeunit 89940 "LT TK Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 
 report 89941 "LT TK Proc T"
 {
@@ -70,7 +47,7 @@ report 89941 "LT TK Proc T"
     end;
 
     var
-        TkLog: Codeunit "LT TK Log";
+        TkLog: Codeunit "SH Trace";
 }
 
 
@@ -114,7 +91,7 @@ report 89942 "LT TK Proc F"
     end;
 
     var
-        TkLog: Codeunit "LT TK Log";
+        TkLog: Codeunit "SH Trace";
 }
 
 
@@ -158,7 +135,7 @@ report 89943 "LT TK Proc U"
     end;
 
     var
-        TkLog: Codeunit "LT TK Log";
+        TkLog: Codeunit "SH Trace";
 }
 
 
@@ -228,7 +205,7 @@ report 89944 "LT TK Req T"
     end;
 
     var
-        TkLog: Codeunit "LT TK Log";
+        TkLog: Codeunit "SH Trace";
         TkOpt: Text[30];
 }
 
@@ -299,7 +276,7 @@ report 89945 "LT TK Req F"
     end;
 
     var
-        TkLog: Codeunit "LT TK Log";
+        TkLog: Codeunit "SH Trace";
         TkOpt: Text[30];
 }
 
@@ -370,7 +347,7 @@ report 89946 "LT TK Req U"
     end;
 
     var
-        TkLog: Codeunit "LT TK Log";
+        TkLog: Codeunit "SH Trace";
         TkOpt: Text[30];
 }
 
@@ -424,7 +401,7 @@ report 89947 "LT TK Layout T"
     end;
 
     var
-        TkLog: Codeunit "LT TK Log";
+        TkLog: Codeunit "SH Trace";
 }
 
 
@@ -477,7 +454,7 @@ report 89948 "LT TK Layout F"
     end;
 
     var
-        TkLog: Codeunit "LT TK Log";
+        TkLog: Codeunit "SH Trace";
 }
 
 
@@ -530,7 +507,7 @@ report 89949 "LT TK Layout U"
     end;
 
     var
-        TkLog: Codeunit "LT TK Log";
+        TkLog: Codeunit "SH Trace";
 }
 
 
@@ -541,7 +518,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
 
     var
         Observer: Codeunit "Probe Observer";
-        TkLog: Codeunit "LT TK Log";
+        TkLog: Codeunit "SH Trace";
         CancelRequest: Boolean;
 
     [TryFunction]
@@ -593,6 +570,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Proc_T_Run()
     begin
+        TkLog.Reset();
         Probe(1, 89941);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'PT OnPreReport;PT OnPreDataItem;PT row 1;PT row 2;PT OnPostDataItem;PT OnPostReport;');
@@ -602,6 +580,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Proc_T_RunModal()
     begin
+        TkLog.Reset();
         Probe(2, 89941);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'PT OnPreReport;PT OnPreDataItem;PT row 1;PT row 2;PT OnPostDataItem;PT OnPostReport;');
@@ -611,6 +590,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Proc_T_Execute()
     begin
+        TkLog.Reset();
         Probe(3, 89941);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'PT OnPreReport;PT OnPreDataItem;PT row 1;PT row 2;PT OnPostDataItem;PT OnPostReport;');
@@ -620,6 +600,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Proc_T_SaveAsPdf()
     begin
+        TkLog.Reset();
         Probe(4, 89941);
         Observer.Expect('saved', 'No');
         Observer.Expect('bytes_nonzero', 'No');
@@ -631,6 +612,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Proc_T_SaveAsXml()
     begin
+        TkLog.Reset();
         Probe(5, 89941);
         Observer.Expect('saved', 'No');
         Observer.Expect('bytes_nonzero', 'No');
@@ -642,6 +624,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Proc_F_Run()
     begin
+        TkLog.Reset();
         Probe(1, 89942);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'PF OnPreReport;PF OnPreDataItem;PF row 1;PF row 2;PF OnPostDataItem;PF OnPostReport;');
@@ -651,6 +634,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Proc_F_RunModal()
     begin
+        TkLog.Reset();
         Probe(2, 89942);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'PF OnPreReport;PF OnPreDataItem;PF row 1;PF row 2;PF OnPostDataItem;PF OnPostReport;');
@@ -660,6 +644,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Proc_F_Execute()
     begin
+        TkLog.Reset();
         Probe(3, 89942);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'PF OnPreReport;PF OnPreDataItem;PF row 1;PF row 2;PF OnPostDataItem;PF OnPostReport;');
@@ -669,6 +654,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Proc_F_SaveAsPdf()
     begin
+        TkLog.Reset();
         Probe(4, 89942);
         Observer.Expect('saved', 'No');
         Observer.Expect('bytes_nonzero', 'No');
@@ -680,6 +666,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Proc_F_SaveAsXml()
     begin
+        TkLog.Reset();
         Probe(5, 89942);
         Observer.Expect('saved', 'No');
         Observer.Expect('bytes_nonzero', 'No');
@@ -691,6 +678,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Proc_U_Run()
     begin
+        TkLog.Reset();
         Probe(1, 89943);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'PU OnPreReport;PU OnPreDataItem;PU row 1;PU row 2;PU OnPostDataItem;PU OnPostReport;');
@@ -700,6 +688,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Proc_U_RunModal()
     begin
+        TkLog.Reset();
         Probe(2, 89943);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'PU OnPreReport;PU OnPreDataItem;PU row 1;PU row 2;PU OnPostDataItem;PU OnPostReport;');
@@ -709,6 +698,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Proc_U_Execute()
     begin
+        TkLog.Reset();
         Probe(3, 89943);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'PU OnPreReport;PU OnPreDataItem;PU row 1;PU row 2;PU OnPostDataItem;PU OnPostReport;');
@@ -718,6 +708,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Proc_U_SaveAsPdf()
     begin
+        TkLog.Reset();
         Probe(4, 89943);
         Observer.Expect('saved', 'No');
         Observer.Expect('bytes_nonzero', 'No');
@@ -729,6 +720,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Proc_U_SaveAsXml()
     begin
+        TkLog.Reset();
         Probe(5, 89943);
         Observer.Expect('saved', 'No');
         Observer.Expect('bytes_nonzero', 'No');
@@ -741,6 +733,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [HandlerFunctions('OkTHandler')]
     procedure Req_T_Run()
     begin
+        TkLog.Reset();
         Probe(1, 89944);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'RT req OnOpenPage;handler OkT;RT req OnQueryClosePage;RT OnPreReport;RT OnPreDataItem;RT row 1;RT row 2;RT OnPostDataItem;RT OnPostReport;');
@@ -751,6 +744,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [HandlerFunctions('CancelTHandler')]
     procedure Req_T_Run_Cancel()
     begin
+        TkLog.Reset();
         Probe(1, 89944);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'RT req OnOpenPage;handler CancelT;RT req OnQueryClosePage;');
@@ -761,6 +755,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [HandlerFunctions('OkTHandler')]
     procedure Req_T_RunModal()
     begin
+        TkLog.Reset();
         Probe(2, 89944);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'RT req OnOpenPage;handler OkT;RT req OnQueryClosePage;RT OnPreReport;RT OnPreDataItem;RT row 1;RT row 2;RT OnPostDataItem;RT OnPostReport;');
@@ -771,6 +766,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [HandlerFunctions('CancelTHandler')]
     procedure Req_T_RunModal_Cancel()
     begin
+        TkLog.Reset();
         Probe(2, 89944);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'RT req OnOpenPage;handler CancelT;RT req OnQueryClosePage;');
@@ -780,6 +776,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Req_T_Execute()
     begin
+        TkLog.Reset();
         Probe(3, 89944);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'RT OnPreReport;RT OnPreDataItem;RT row 1;RT row 2;RT OnPostDataItem;RT OnPostReport;');
@@ -789,6 +786,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Req_T_SaveAsPdf()
     begin
+        TkLog.Reset();
         Probe(4, 89944);
         Observer.Expect('saved', 'No');
         Observer.Expect('bytes_nonzero', 'No');
@@ -800,6 +798,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Req_T_SaveAsXml()
     begin
+        TkLog.Reset();
         Probe(5, 89944);
         Observer.Expect('saved', 'No');
         Observer.Expect('bytes_nonzero', 'No');
@@ -812,6 +811,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [HandlerFunctions('OkFHandler')]
     procedure Req_F_Run()
     begin
+        TkLog.Reset();
         Probe(1, 89945);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'RF req OnOpenPage;handler OkF;RF req OnQueryClosePage;RF OnPreReport;RF OnPreDataItem;RF row 1;RF row 2;RF OnPostDataItem;RF OnPostReport;');
@@ -822,6 +822,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [HandlerFunctions('CancelFHandler')]
     procedure Req_F_Run_Cancel()
     begin
+        TkLog.Reset();
         Probe(1, 89945);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'RF req OnOpenPage;handler CancelF;RF req OnQueryClosePage;');
@@ -832,6 +833,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [HandlerFunctions('OkFHandler')]
     procedure Req_F_RunModal()
     begin
+        TkLog.Reset();
         Probe(2, 89945);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'RF req OnOpenPage;handler OkF;RF req OnQueryClosePage;RF OnPreReport;RF OnPreDataItem;RF row 1;RF row 2;RF OnPostDataItem;RF OnPostReport;');
@@ -842,6 +844,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [HandlerFunctions('CancelFHandler')]
     procedure Req_F_RunModal_Cancel()
     begin
+        TkLog.Reset();
         Probe(2, 89945);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'RF req OnOpenPage;handler CancelF;RF req OnQueryClosePage;');
@@ -851,6 +854,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Req_F_Execute()
     begin
+        TkLog.Reset();
         Probe(3, 89945);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'RF OnPreReport;RF OnPreDataItem;RF row 1;RF row 2;RF OnPostDataItem;RF OnPostReport;');
@@ -860,6 +864,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Req_F_SaveAsPdf()
     begin
+        TkLog.Reset();
         Probe(4, 89945);
         Observer.Expect('saved', 'No');
         Observer.Expect('bytes_nonzero', 'No');
@@ -871,6 +876,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Req_F_SaveAsXml()
     begin
+        TkLog.Reset();
         Probe(5, 89945);
         Observer.Expect('saved', 'No');
         Observer.Expect('bytes_nonzero', 'No');
@@ -883,6 +889,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [HandlerFunctions('OkUHandler')]
     procedure Req_U_Run()
     begin
+        TkLog.Reset();
         Probe(1, 89946);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'RU req OnOpenPage;handler OkU;RU req OnQueryClosePage;RU OnPreReport;RU OnPreDataItem;RU row 1;RU row 2;RU OnPostDataItem;RU OnPostReport;');
@@ -893,6 +900,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [HandlerFunctions('CancelUHandler')]
     procedure Req_U_Run_Cancel()
     begin
+        TkLog.Reset();
         Probe(1, 89946);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'RU req OnOpenPage;handler CancelU;RU req OnQueryClosePage;');
@@ -903,6 +911,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [HandlerFunctions('OkUHandler')]
     procedure Req_U_RunModal()
     begin
+        TkLog.Reset();
         Probe(2, 89946);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'RU req OnOpenPage;handler OkU;RU req OnQueryClosePage;RU OnPreReport;RU OnPreDataItem;RU row 1;RU row 2;RU OnPostDataItem;RU OnPostReport;');
@@ -913,6 +922,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [HandlerFunctions('CancelUHandler')]
     procedure Req_U_RunModal_Cancel()
     begin
+        TkLog.Reset();
         Probe(2, 89946);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'RU req OnOpenPage;handler CancelU;RU req OnQueryClosePage;');
@@ -922,6 +932,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Req_U_Execute()
     begin
+        TkLog.Reset();
         Probe(3, 89946);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'RU OnPreReport;RU OnPreDataItem;RU row 1;RU row 2;RU OnPostDataItem;RU OnPostReport;');
@@ -931,6 +942,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Req_U_SaveAsPdf()
     begin
+        TkLog.Reset();
         Probe(4, 89946);
         Observer.Expect('saved', 'No');
         Observer.Expect('bytes_nonzero', 'No');
@@ -942,6 +954,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Req_U_SaveAsXml()
     begin
+        TkLog.Reset();
         Probe(5, 89946);
         Observer.Expect('saved', 'No');
         Observer.Expect('bytes_nonzero', 'No');
@@ -959,6 +972,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Layout_T_Run()
     begin
+        TkLog.Reset();
         Probe(1, 89947);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'LT OnPreReport;LT OnPreDataItem;LT row 1;LT row 2;LT OnPostDataItem;LT OnPostReport;');
@@ -968,6 +982,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Layout_T_RunModal()
     begin
+        TkLog.Reset();
         Probe(2, 89947);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'LT OnPreReport;LT OnPreDataItem;LT row 1;LT row 2;LT OnPostDataItem;LT OnPostReport;');
@@ -977,6 +992,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Layout_T_Execute()
     begin
+        TkLog.Reset();
         Probe(3, 89947);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'LT OnPreReport;LT OnPreDataItem;LT row 1;LT row 2;LT OnPostDataItem;LT OnPostReport;');
@@ -986,6 +1002,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Layout_T_SaveAsPdf()
     begin
+        TkLog.Reset();
         Probe(4, 89947);
         Observer.Expect('saved', 'Yes');
         Observer.Expect('bytes_nonzero', 'Yes');
@@ -997,6 +1014,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Layout_T_SaveAsXml()
     begin
+        TkLog.Reset();
         Probe(5, 89947);
         Observer.Expect('saved', 'Yes');
         Observer.Expect('bytes_nonzero', 'Yes');
@@ -1008,6 +1026,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Layout_F_Run()
     begin
+        TkLog.Reset();
         Probe(1, 89948);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'LF OnPreReport;LF OnPreDataItem;LF row 1;LF row 2;LF OnPostDataItem;LF OnPostReport;');
@@ -1017,6 +1036,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Layout_F_RunModal()
     begin
+        TkLog.Reset();
         Probe(2, 89948);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'LF OnPreReport;LF OnPreDataItem;LF row 1;LF row 2;LF OnPostDataItem;LF OnPostReport;');
@@ -1026,6 +1046,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Layout_F_Execute()
     begin
+        TkLog.Reset();
         Probe(3, 89948);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'LF OnPreReport;LF OnPreDataItem;LF row 1;LF row 2;LF OnPostDataItem;LF OnPostReport;');
@@ -1035,6 +1056,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Layout_F_SaveAsPdf()
     begin
+        TkLog.Reset();
         Probe(4, 89948);
         Observer.Expect('saved', 'Yes');
         Observer.Expect('bytes_nonzero', 'Yes');
@@ -1046,6 +1068,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Layout_F_SaveAsXml()
     begin
+        TkLog.Reset();
         Probe(5, 89948);
         Observer.Expect('saved', 'Yes');
         Observer.Expect('bytes_nonzero', 'Yes');
@@ -1057,6 +1080,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Layout_U_Run()
     begin
+        TkLog.Reset();
         Probe(1, 89949);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'LU OnPreReport;LU OnPreDataItem;LU row 1;LU row 2;LU OnPostDataItem;LU OnPostReport;');
@@ -1066,6 +1090,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Layout_U_RunModal()
     begin
+        TkLog.Reset();
         Probe(2, 89949);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'LU OnPreReport;LU OnPreDataItem;LU row 1;LU row 2;LU OnPostDataItem;LU OnPostReport;');
@@ -1075,6 +1100,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Layout_U_Execute()
     begin
+        TkLog.Reset();
         Probe(3, 89949);
         Observer.Expect('ok', 'Yes');
         Observer.Expect('log', 'LU OnPreReport;LU OnPreDataItem;LU row 1;LU row 2;LU OnPostDataItem;LU OnPostReport;');
@@ -1084,6 +1110,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Layout_U_SaveAsPdf()
     begin
+        TkLog.Reset();
         Probe(4, 89949);
         Observer.Expect('saved', 'Yes');
         Observer.Expect('bytes_nonzero', 'Yes');
@@ -1095,6 +1122,7 @@ codeunit 89950 "LT TK ShowPrintStatus Test"
     [Test]
     procedure Layout_U_SaveAsXml()
     begin
+        TkLog.Reset();
         Probe(5, 89949);
         Observer.Expect('saved', 'Yes');
         Observer.Expect('bytes_nonzero', 'Yes');

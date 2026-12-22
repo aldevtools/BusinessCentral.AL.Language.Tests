@@ -1,39 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-app-area
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); shared table 50000 "ALT Shape 00"; self-contained: SingleInstance log 74551 (used only by test codeunit 74558), part pages 74552-74554, host pages 74555-74557
+// Fixtures used: Probe Observer (codeunit 69160); shared table 50000 "ALT Shape 00"; self-contained: SingleInstance log 74551 (used only by test codeunit 74558), part pages 74552-74554, host pages 74555-74557; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 29 (27 and 28 by CI)
-
-codeunit 74551 "LT P142 Part Log"
-{
-    SingleInstance = true;
-
-    var
-        Lines: List of [Text];
-
-    procedure Reset()
-    begin
-        Clear(Lines);
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        Lines.Add(Line);
-    end;
-
-    procedure Dump(): Text
-    var
-        Line: Text;
-        Result: Text;
-    begin
-        foreach Line in Lines do begin
-            if Result <> '' then
-                Result += ' | ';
-            Result += Line;
-        end;
-        exit('[' + Result + ']');
-    end;
-}
 
 page 74552 "LT P142 Part A"
 {
@@ -55,7 +24,7 @@ page 74552 "LT P142 Part A"
 
     procedure Ping(): Text
     var
-        Log: Codeunit "LT P142 Part Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('A-Ping(rec=' + Format(Rec.Id) + ',count=' + Format(Rec.Count()) + ')');
         exit('A-pong');
@@ -63,14 +32,14 @@ page 74552 "LT P142 Part A"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT P142 Part Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('A-OnOpenPage(count=' + Format(Rec.Count()) + ')');
     end;
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT P142 Part Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('A-OnAfterGetRecord:' + Format(Rec.Id));
     end;
@@ -96,7 +65,7 @@ page 74553 "LT P142 Part B"
 
     procedure Ping(): Text
     var
-        Log: Codeunit "LT P142 Part Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('B-Ping(rec=' + Format(Rec.Id) + ',count=' + Format(Rec.Count()) + ')');
         exit('B-pong');
@@ -104,14 +73,14 @@ page 74553 "LT P142 Part B"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT P142 Part Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('B-OnOpenPage(count=' + Format(Rec.Count()) + ')');
     end;
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT P142 Part Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('B-OnAfterGetRecord:' + Format(Rec.Id));
     end;
@@ -137,7 +106,7 @@ page 74554 "LT P142 Part C"
 
     procedure Ping(): Text
     var
-        Log: Codeunit "LT P142 Part Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('C-Ping(rec=' + Format(Rec.Id) + ',count=' + Format(Rec.Count()) + ')');
         exit('C-pong');
@@ -145,14 +114,14 @@ page 74554 "LT P142 Part C"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT P142 Part Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('C-OnOpenPage(count=' + Format(Rec.Count()) + ')');
     end;
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT P142 Part Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('C-OnAfterGetRecord:' + Format(Rec.Id));
     end;
@@ -179,7 +148,7 @@ page 74555 "LT P142 Host A"
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT P142 Part Log";
+        Log: Codeunit "SH Trace";
         Pong: Text;
     begin
         Log.Add('host-OnAfterGetCurrRecord');
@@ -209,7 +178,7 @@ page 74556 "LT P142 Host B"
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT P142 Part Log";
+        Log: Codeunit "SH Trace";
         Pong: Text;
     begin
         Log.Add('host-OnAfterGetCurrRecord');
@@ -239,7 +208,7 @@ page 74557 "LT P142 Host C"
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT P142 Part Log";
+        Log: Codeunit "SH Trace";
         Pong: Text;
     begin
         Log.Add('host-OnAfterGetCurrRecord');
@@ -256,7 +225,7 @@ codeunit 74558 "LT P142 Hidden Part Tests"
     local procedure Seed()
     var
         R: Record "ALT Shape 00";
-        Log: Codeunit "LT P142 Part Log";
+        Log: Codeunit "SH Trace";
     begin
         R.DeleteAll();
         R.Id := 1;
@@ -264,6 +233,7 @@ codeunit 74558 "LT P142 Hidden Part Tests"
         R.Id := 2;
         R.Insert();
         Log.Reset();
+        Log.SetSeparator(' | ', true);
     end;
 
     [TryFunction]
@@ -306,25 +276,28 @@ codeunit 74558 "LT P142 Hidden Part Tests"
     procedure P142_ServiceAreaPartRemoved()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P142 Part Log";
+        Log: Codeunit "SH Trace";
         Host: TestPage "LT P142 Host A";
         Previous: Text;
         Vis: Boolean;
         Opened: Boolean;
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Previous := ApplicationArea();
         ApplicationArea('#Basic,#Suite');
         Opened := TryOpenA(Host);
         Observer.Observe('opened', Format(Opened));
         Observer.Observe('error', CopyStr(GetLastErrorText(), 1, 300) + '|' + GetLastErrorCode());
-        Observer.Observe('log', Log.Dump());
+        Observer.Observe('log', '[' + Log.Dump() + ']');
         Observer.Observe('part_found', Format(TryPartVisibleA(Host, Vis)) + '|' + Format(Vis));
         Observer.Observe('part_error', CopyStr(GetLastErrorText(), 1, 300));
         if Opened then begin
             Log.Reset();
+            Log.SetSeparator(' | ', true);
             Observer.Observe('next', Format(Host.Next()));
-            Observer.Observe('log_after_next', Log.Dump());
+            Observer.Observe('log_after_next', '[' + Log.Dump() + ']');
             Host.Close();
         end;
         ApplicationArea(Previous);
@@ -342,24 +315,27 @@ codeunit 74558 "LT P142 Hidden Part Tests"
     procedure P142_BasicAreaPartKept()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P142 Part Log";
+        Log: Codeunit "SH Trace";
         Host: TestPage "LT P142 Host B";
         Previous: Text;
         Vis: Boolean;
         Opened: Boolean;
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Previous := ApplicationArea();
         ApplicationArea('#Basic,#Suite');
         Opened := TryOpenB(Host);
         Observer.Observe('opened', Format(Opened));
         Observer.Observe('error', CopyStr(GetLastErrorText(), 1, 300) + '|' + GetLastErrorCode());
-        Observer.Observe('log', Log.Dump());
+        Observer.Observe('log', '[' + Log.Dump() + ']');
         Observer.Observe('part_found', Format(TryPartVisibleB(Host, Vis)) + '|' + Format(Vis));
         if Opened then begin
             Log.Reset();
+            Log.SetSeparator(' | ', true);
             Observer.Observe('next', Format(Host.Next()));
-            Observer.Observe('log_after_next', Log.Dump());
+            Observer.Observe('log_after_next', '[' + Log.Dump() + ']');
             Host.Close();
         end;
         ApplicationArea(Previous);
@@ -376,24 +352,27 @@ codeunit 74558 "LT P142 Hidden Part Tests"
     procedure P142_NoAreaPart()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P142 Part Log";
+        Log: Codeunit "SH Trace";
         Host: TestPage "LT P142 Host C";
         Previous: Text;
         Vis: Boolean;
         Opened: Boolean;
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Previous := ApplicationArea();
         ApplicationArea('#Basic,#Suite');
         Opened := TryOpenC(Host);
         Observer.Observe('opened', Format(Opened));
         Observer.Observe('error', CopyStr(GetLastErrorText(), 1, 300) + '|' + GetLastErrorCode());
-        Observer.Observe('log', Log.Dump());
+        Observer.Observe('log', '[' + Log.Dump() + ']');
         Observer.Observe('part_found', Format(TryPartVisibleC(Host, Vis)) + '|' + Format(Vis));
         if Opened then begin
             Log.Reset();
+            Log.SetSeparator(' | ', true);
             Observer.Observe('next', Format(Host.Next()));
-            Observer.Observe('log_after_next', Log.Dump());
+            Observer.Observe('log_after_next', '[' + Log.Dump() + ']');
             Host.Close();
         end;
         ApplicationArea(Previous);
@@ -410,18 +389,20 @@ codeunit 74558 "LT P142 Hidden Part Tests"
     procedure P142_ServiceAreaPart_AllAreasEnabled()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P142 Part Log";
+        Log: Codeunit "SH Trace";
         Host: TestPage "LT P142 Host A";
         Previous: Text;
         Opened: Boolean;
     begin
+        Log.Reset();
+        Log.SetSeparator(' | ', true);
         Seed();
         Previous := ApplicationArea();
         ApplicationArea('');
         Opened := TryOpenA(Host);
         Observer.Observe('opened', Format(Opened));
         Observer.Observe('error', CopyStr(GetLastErrorText(), 1, 300) + '|' + GetLastErrorCode());
-        Observer.Observe('log', Log.Dump());
+        Observer.Observe('log', '[' + Log.Dump() + ']');
         if Opened then
             Host.Close();
         ApplicationArea(Previous);

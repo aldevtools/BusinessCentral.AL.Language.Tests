@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-report-handlers
 // Scope: in-scope
-// Fixtures used: reports 78215 and 78218 and log codeunit 78214 (AeFixtureH.al, copies of reports 73841 and 73843 and of log 73840 of lt-report-requestpage), table 73806 (RptFixtures.al); Probe Observer (69160). Log 78214 is Taken at the start of each test.
+// Fixtures used: reports 78215 and 78218 and log codeunit 78214 (AeFixtureH.al, copies of reports 73841 and 73843 and of log 73840 of lt-report-requestpage), table 73806 (RptFixtures.al); Probe Observer (69160). Log 78214 is Taken at the start of each test; SH Trace (codeunit 53001)
 // Probe: al-runtime-rs corpus topic 206 items 9 and 11 (corpus issue 632): [ReportHandler] functions for a report run from a test (Run, RunModal, Execute, SaveAs,
 //   RunRequestPage, a handler of another report, ReportHandler and RequestPageHandler on the same test), and SetFilter(Field, '') on a data item filter of a TestRequestPage.
 // A [HandlerFunctions] entry that the test never executes fails the test: "The following UI handlers were not executed: <name>" (seen for every handler of a run that does not call it; not assertable from AL).
@@ -13,7 +13,7 @@ codeunit 78200 "LT AE Report Handler"
 
     var
         Observer: Codeunit "Probe Observer";
-        L: Codeunit "LT AE Log H";
+        L: Codeunit "SH Trace";
 
     local procedure Seed()
     var
@@ -34,6 +34,7 @@ codeunit 78200 "LT AE Report Handler"
     [HandlerFunctions('PlainHandler')]
     procedure Run_StaticCall()
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"LT AE Request H");
         Observer.Observe('log', L.Take());
@@ -53,6 +54,7 @@ codeunit 78200 "LT AE Report Handler"
     var
         Rpt: Report "LT AE Request H";
     begin
+        L.Reset();
         Seed();
         Rpt.Run();
         Observer.Observe('log', L.Take());
@@ -66,6 +68,7 @@ codeunit 78200 "LT AE Report Handler"
     var
         Rpt: Report "LT AE Request H";
     begin
+        L.Reset();
         Seed();
         Rpt.RunModal();
         Observer.Observe('log', L.Take());
@@ -78,6 +81,7 @@ codeunit 78200 "LT AE Report Handler"
     var
         Rpt: Report "LT AE Request H";
     begin
+        L.Reset();
         Seed();
         Rpt.UseRequestPage(false);
         Rpt.Run();
@@ -92,6 +96,7 @@ codeunit 78200 "LT AE Report Handler"
     var
         Rpt: Report "LT AE Request H";
     begin
+        L.Reset();
         Seed();
         Rpt.UseRequestPage(true);
         Rpt.Run();
@@ -104,6 +109,7 @@ codeunit 78200 "LT AE Report Handler"
     [HandlerFunctions('PlainHandler')]
     procedure Run_Twice_HandlerCalledTwice()
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"LT AE Request H");
         Report.Run(Report::"LT AE Request H");
@@ -115,6 +121,7 @@ codeunit 78200 "LT AE Report Handler"
     [Test]
     procedure Execute_WithReportHandler()
     begin
+        L.Reset();
         Seed();
         Report.Execute(Report::"LT AE Request H", '');
         Observer.Observe('log', L.Take());
@@ -129,6 +136,7 @@ codeunit 78200 "LT AE Report Handler"
         OutS: OutStream;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         TempBlob.CreateOutStream(OutS);
         Ok := Report.SaveAs(Report::"LT AE Request H", '', ReportFormat::Xml, OutS);
@@ -147,6 +155,7 @@ codeunit 78200 "LT AE Report Handler"
     var
         Params: Text;
     begin
+        L.Reset();
         Seed();
         Params := Report.RunRequestPage(Report::"LT AE Request H");
         Observer.Observe('params', Params);
@@ -161,6 +170,7 @@ codeunit 78200 "LT AE Report Handler"
     var
         Rpt: Report "LT AE Request Skipped H";
     begin
+        L.Reset();
         Seed();
         Rpt.Run();
         Observer.Observe('log', L.Take());
@@ -172,6 +182,7 @@ codeunit 78200 "LT AE Report Handler"
     [HandlerFunctions('SetFilterHandler')]
     procedure TestRequestPage_SetFilterEmpty_ClearsFilter()
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"LT AE Request H");
         Observer.Observe('log', L.Take());
@@ -198,6 +209,7 @@ codeunit 78200 "LT AE Report Handler"
     [HandlerFunctions('SetFilterOnlyEmptyHandler')]
     procedure TestRequestPage_SetFilterEmpty_OnUntouchedFilter()
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"LT AE Request H");
         Observer.Observe('log', L.Take());
@@ -217,6 +229,7 @@ codeunit 78200 "LT AE Report Handler"
     [HandlerFunctions('SetFilterTextHandler')]
     procedure TestRequestPage_SetFilterEmpty_ThenReportRows()
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"LT AE Request H");
         Observer.Observe('log', L.Take());
@@ -236,6 +249,7 @@ codeunit 78200 "LT AE Report Handler"
     [HandlerFunctions('RdlcHandler')]
     procedure Report_RunModal_RdlcReportCallsRegisteredHandler()
     begin
+        L.Reset();
         Initialize();
         Report.RunModal(Report::"Assembly Order", false, false);
         Observer.Observe('log', L.Take());

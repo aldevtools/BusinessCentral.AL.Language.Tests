@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-subpageview-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 94202 - 94214
+// Fixtures used: Probe Observer (codeunit 69160); own objects 94202 - 94214; SH Trace (codeunit 53001)
 // Probe (writer Y80, from the runtime lane rt-pages-1102c): a SubPageView condition on the field the SubPageLink also names, with a condition other
 //   than const: filter('H1|H2'), filter('<>H1'), a single value filter, a range filter. field("Code") is a compile error (AL0489, must-not-compile case 2765). pages/lt-part-reads/PartReadsOpen.al pins const('ZZZ') on the
 //   linked field (part Same) and filter('>10000') on a field outside the link (part Filtered). Here every part has its own host (a Document page
@@ -20,36 +20,6 @@ table 94203 "LT Y80 SV Line"
         field(3; Descr; Text[50]) { }
     }
     keys { key(PK; "Head Code", "Line No.") { Clustered = true; } }
-}
-
-// SingleInstance log of this topic; used by the test codeunit 94214 only.
-codeunit 94204 "LT Y80 SV Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Reset()
-    begin
-        Entries := '';
-    end;
-
-    procedure Add(Entry: Text)
-    begin
-        if Entries <> '' then
-            Entries += ';';
-        Entries += Entry;
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 page 94205 "LT Y80 SV Part F1"
@@ -73,21 +43,21 @@ page 94205 "LT Y80 SV Part F1"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT Y80 SV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('F1.open(' + Rec.GetFilter("Head Code") + ')');
     end;
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT Y80 SV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('F1.agr(' + Rec."Head Code" + '/' + Format(Rec."Line No.") + ')');
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT Y80 SV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('F1.agcr(' + Rec."Head Code" + '/' + Format(Rec."Line No.") + ')');
     end;
@@ -114,21 +84,21 @@ page 94206 "LT Y80 SV Part F2"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT Y80 SV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('F2.open(' + Rec.GetFilter("Head Code") + ')');
     end;
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT Y80 SV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('F2.agr(' + Rec."Head Code" + '/' + Format(Rec."Line No.") + ')');
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT Y80 SV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('F2.agcr(' + Rec."Head Code" + '/' + Format(Rec."Line No.") + ')');
     end;
@@ -155,21 +125,21 @@ page 94207 "LT Y80 SV Part F3"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT Y80 SV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('F3.open(' + Rec.GetFilter("Head Code") + ')');
     end;
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT Y80 SV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('F3.agr(' + Rec."Head Code" + '/' + Format(Rec."Line No.") + ')');
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT Y80 SV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('F3.agcr(' + Rec."Head Code" + '/' + Format(Rec."Line No.") + ')');
     end;
@@ -196,21 +166,21 @@ page 94208 "LT Y80 SV Part F4"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT Y80 SV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('F4.open(' + Rec.GetFilter("Head Code") + ')');
     end;
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT Y80 SV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('F4.agr(' + Rec."Head Code" + '/' + Format(Rec."Line No.") + ')');
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT Y80 SV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('F4.agcr(' + Rec."Head Code" + '/' + Format(Rec."Line No.") + ')');
     end;
@@ -239,7 +209,7 @@ page 94209 "LT Y80 SV Host F1"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT Y80 SV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('host.agr(' + Rec."Code" + ')');
     end;
@@ -268,7 +238,7 @@ page 94210 "LT Y80 SV Host F2"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT Y80 SV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('host.agr(' + Rec."Code" + ')');
     end;
@@ -297,7 +267,7 @@ page 94211 "LT Y80 SV Host F3"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT Y80 SV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('host.agr(' + Rec."Code" + ')');
     end;
@@ -326,7 +296,7 @@ page 94212 "LT Y80 SV Host F4"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT Y80 SV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('host.agr(' + Rec."Code" + ')');
     end;
@@ -373,7 +343,7 @@ page 94213 "LT Y80 SV Host All"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT Y80 SV Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('host.agr(' + Rec."Code" + ')');
     end;

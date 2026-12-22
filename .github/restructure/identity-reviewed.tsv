@@ -4,3 +4,6 @@ tests/al-language/datatypes/report/saveas/RXLayoutSelectionTests.Codeunit.al	RX 
 tests/al-language/metadata/session-system/AllObjNamespace.al	LT P163 PM Row	compares the package ids of the table's own Table Data row with its own AllObj row (the same table), not with another app
 tests/al-language/platform/system-tables/LTPTCloudTables.Codeunit.al	LT PT Ops	filters layouts on the module id of the current app; the helper codeunit is only called
 tests/al-language/record/TestAllObjVirtualTable.al	ALT CRM Entity	reads only its TableType; the module-id and package-id asserts of the file use own tables, pages and codeunits that stay
+tests/al-language/language/properties/obsoletestate/LTXObsLog.Codeunit.al	SH Trace	filters the profile tables on the module id of the current app (its own profiles); SH Trace only records lines and its app is never compared
+tests/al-language/session-system/TestEnvironmentUserTenantContracts.al	SH Trace	asserts the name and publisher of the current module; SH Trace only records lines and its app is never compared
+tests/al-language/testpage/PnBPages.al	SH Trace 2	reads the package ids of its own table and page and of a platform table; SH Trace 2 only records lines and its app is never compared

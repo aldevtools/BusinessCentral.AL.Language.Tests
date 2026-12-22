@@ -33,7 +33,7 @@ codeunit 97690 "LT PNS Events"
 
     local procedure Initialize()
     var
-        Row: Record "LT PNS Row";
+        Row: Record "LT UJ Bg Row";
     begin
         Row.DeleteAll();
         Log.ClearAll();
@@ -3110,7 +3110,7 @@ codeunit 97690 "LT PNS Events"
     var
         Observer: Codeunit "Probe Observer";
         Pg: TestPage "LT PNS RoleCenter";
-        Row: Record "LT PNS Row";
+        Row: Record "LT UJ Bg Row";
     begin
         Initialize();
         Row.Id := 7;
@@ -3151,7 +3151,7 @@ codeunit 97690 "LT PNS Events"
     var
         Observer: Codeunit "Probe Observer";
         Pg: TestPage "LT PNS RoleCenter";
-        Row: Record "LT PNS Row";
+        Row: Record "LT UJ Bg Row";
     begin
         Initialize();
         Row.Id := 7;

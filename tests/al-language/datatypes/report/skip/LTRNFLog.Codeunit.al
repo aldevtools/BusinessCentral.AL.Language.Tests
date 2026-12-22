@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/reportinstance-skip-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); W3 Dataset (codeunit 67703); own table 96610, codeunit 96611, reports 96612-96613,
+// Fixtures used: Probe Observer (codeunit 69160); W3 Dataset (codeunit 67703); own table 90397, codeunit 96611, reports 96612-96613,
 //   codeunit 96614.
 // Probe: from the code-sweep issue al-runner 7621 (Skip, Break, Quit and UseRequestPage do not check which report asks; PrintOnlyIfDetail
 //   after a nested run). The expected values are what the corpus CI legs (BC 27.5, 28.5, 29.0) returned.
@@ -12,21 +12,6 @@
 //   - Outer's PrintOnlyIfDetail data item after a nested run of Inner (Inner's data item has PrintOnlyIfDetail = false).
 //   Each case logs the triggers that ran and the rows Outer read, and for SaveAs the column lines of Outer's dataset.
 // BC versions: 27.5, 28.5, 29.0 (to be measured by the corpus CI)
-
-table 96610 "LT RNF Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
 
 codeunit 96611 "LT RNF Log"
 {
@@ -67,7 +52,7 @@ report 96612 "LT RNF Outer"
 
     dataset
     {
-        dataitem(Row; "LT RNF Row")
+        dataitem(Row; "LT UJ Bg Row")
         {
             PrintOnlyIfDetail = true;
             column(RowId; Id) { }
@@ -138,7 +123,7 @@ report 96613 "LT RNF Inner"
 
     dataset
     {
-        dataitem(IRow; "LT RNF Row")
+        dataitem(IRow; "LT UJ Bg Row")
         {
             PrintOnlyIfDetail = false;
 
@@ -204,7 +189,7 @@ codeunit 96614 "LT RNF Tests"
 
     local procedure SeedRows()
     var
-        R: Record "LT RNF Row";
+        R: Record "LT UJ Bg Row";
         I: Integer;
     begin
         R.DeleteAll();

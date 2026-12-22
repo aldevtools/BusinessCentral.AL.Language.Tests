@@ -1,25 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-clearall-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained table 73362, codeunits 73363 (log, SingleInstance, used only by test codeunit 73367), 73364 (SingleInstance state), 73365 (plain state), report 73366, test codeunit 73367
+// Fixtures used: Probe Observer (codeunit 69160); self-contained table 74880, codeunits 73363 (log, SingleInstance, used only by test codeunit 73367), 73364 (SingleInstance state), 73365 (plain state), report 73366, test codeunit 73367
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: ClearAll() called in OnPostReport of a report that holds globals of Integer, Text, Boolean, Record (with a filter), a plain Codeunit and a SingleInstance Codeunit type, a request page variable and a data item: which globals are reset, whether the SingleInstance state is kept, whether the data item record keeps its row and filters, and how the data item loop continues (rows read, triggers run).
 // BC versions: 29 (27 and 28 by CI)
-
-table 73362 "LT CAR Post Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[20]) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
 
 codeunit 73363 "LT CAR Post Log"
 {
@@ -96,7 +80,7 @@ report 73366 "LT CAR Post Report"
 
     dataset
     {
-        dataitem(Item; "LT CAR Post Row")
+        dataitem(Item; "LT THR Row")
         {
             trigger OnPreDataItem()
             var
@@ -152,7 +136,7 @@ report 73366 "LT CAR Post Report"
         Title: Text;
         Flag: Boolean;
         ReqText: Text;
-        Extra: Record "LT CAR Post Row";
+        Extra: Record "LT THR Row";
         PlainCu: Codeunit "LT CAR Post Plain";
         SingleCu: Codeunit "LT CAR Post Single";
 
@@ -229,7 +213,7 @@ codeunit 73367 "LT CAR Post Tests"
 
     local procedure Seed(Mode: Integer)
     var
-        Row: Record "LT CAR Post Row";
+        Row: Record "LT THR Row";
         Log: Codeunit "LT CAR Post Log";
         SingleCu: Codeunit "LT CAR Post Single";
         i: Integer;
