@@ -13,8 +13,13 @@
 //     A commit of an insert of another row does not hide anything (the reported shape: 'missing').
 //   - After a first read of a missing K, an UNCOMMITTED insert of K stays invisible to the worker ('missing'); with no first
 //     read the worker sees it (control tests NoRead_*).
-//   - Every other cell gives the same value as its NoRead control: uncommitted modify and delete of a committed K are not seen;
-//     committed modify, delete, ModifyAll and DeleteAll of K are seen.
+//   - Every other cell gives the same value as its NoRead control: committed modify, delete, ModifyAll and DeleteAll of K are
+//     seen. Uncommitted modify and delete of a committed K are not seen, but only because the step reads K (Row.Get) before it
+//     writes, while the table is still unwritten, and that read answers the worker. Without such a read a first worker read
+//     does see an uncommitted change (BgQueryCache_Page_TestWriteOnly_FirstReadSeesIt).
+//     Master's datatypes/page/enqueuebackgroundtask/BQMode.Codeunit.al (codeunit 97506) already claims what the W/M/insK_nc and
+//     W/F/modK_nc cells repeat (BgQueryCache_Run_GetMissing_InsertedRow_FirstAnswer, BgQueryCache_Page_Get_ChangedRow_FirstAnswer);
+//     those cells stay as controls of this matrix.
 //   - KUncommitted: the worker sees the caller's own uncommitted insert of K before and after the commit.
 // Get and FindFirst give the same value in every cell. Names: <first read>_<state of K>_<step>_<worker read>.
 
