@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-ext-object
 // Scope: in-scope
-// Fixtures used: own tables 71860-71861, SingleInstance log 71862 (used only by test codeunit 71866), pages 71863-71864, page extension 71865, Probe Observer 69160
+// Fixtures used: own tables 71860-71861, SingleInstance log 71862 (used only by test codeunit 71866), pages 71863-71864, page extension 71865, Probe Observer 69160; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: OnAfterLookup, OnLookup, OnAssistEdit and OnDrillDown of fields on a page and of fields ADDED by a page extension, through TestPage field Lookup(), AssistEdit() and DrillDown() with a modal handler for the lookup page: which trigger runs, what it sees, and the value afterwards
 // BC versions: 29 (27 and 28 by CI)
@@ -36,28 +36,6 @@ table 71861 "LT P112 Card Row"
     {
         key(PK; "No.") { Clustered = true; }
     }
-}
-
-codeunit 71862 "LT P112 Pg Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 page 71863 "LT P112 Grp List"
@@ -115,7 +93,7 @@ page 71864 "LT P112 Card"
     }
 
     var
-        Log: Codeunit "LT P112 Pg Log";
+        Log: Codeunit "SH Trace";
 }
 
 pageextension 71865 "LT P112 Card Ext" extends "LT P112 Card"
@@ -162,7 +140,7 @@ pageextension 71865 "LT P112 Card Ext" extends "LT P112 Card"
     }
 
     var
-        Log: Codeunit "LT P112 Pg Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 71866 "LT P112 Pg Tests"
@@ -171,7 +149,7 @@ codeunit 71866 "LT P112 Pg Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT P112 Pg Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed()
     var
@@ -216,6 +194,7 @@ codeunit 71866 "LT P112 Pg Tests"
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT P112 Card";
     begin
+        Log.Reset();
         Seed();
         Card.OpenEdit();
         Card.GoToKey('R1');
@@ -237,6 +216,7 @@ codeunit 71866 "LT P112 Pg Tests"
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT P112 Card";
     begin
+        Log.Reset();
         Seed();
         Card.OpenEdit();
         Card.GoToKey('R1');
@@ -258,6 +238,7 @@ codeunit 71866 "LT P112 Pg Tests"
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT P112 Card";
     begin
+        Log.Reset();
         Seed();
         Card.OpenEdit();
         Card.GoToKey('R1');
@@ -277,6 +258,7 @@ codeunit 71866 "LT P112 Pg Tests"
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT P112 Card";
     begin
+        Log.Reset();
         Seed();
         Card.OpenEdit();
         Card.GoToKey('R1');
@@ -296,6 +278,7 @@ codeunit 71866 "LT P112 Pg Tests"
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT P112 Card";
     begin
+        Log.Reset();
         Seed();
         Card.OpenView();
         Card.GoToKey('R1');
@@ -314,6 +297,7 @@ codeunit 71866 "LT P112 Pg Tests"
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT P112 Card";
     begin
+        Log.Reset();
         Seed();
         Card.OpenEdit();
         Card.GoToKey('R1');
@@ -333,6 +317,7 @@ codeunit 71866 "LT P112 Pg Tests"
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT P112 Card";
     begin
+        Log.Reset();
         Seed();
         Card.OpenView();
         Card.GoToKey('R1');
@@ -349,6 +334,7 @@ codeunit 71866 "LT P112 Pg Tests"
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT P112 Card";
     begin
+        Log.Reset();
         Seed();
         Card.OpenEdit();
         Card.GoToKey('R1');
@@ -376,6 +362,7 @@ codeunit 71866 "LT P112 Pg Tests"
         Observer: Codeunit "Probe Observer";
         Card: TestPage "LT P112 Card";
     begin
+        Log.Reset();
         Seed();
         Card.OpenEdit();
         Card.GoToKey('R1');

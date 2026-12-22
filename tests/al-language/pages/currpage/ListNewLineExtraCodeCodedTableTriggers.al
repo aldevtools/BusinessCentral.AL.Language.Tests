@@ -3,7 +3,7 @@
 // local object: a List page with page code, a Notes part and three CardPart FactBoxes (one enqueues a page background task)
 //   over a table that declares OnInsert and OnDelete, whose table field's OnValidate inserts the page's new line, and the code
 //   around CurrPage.SaveRecord() and CurrPage.Update in the control's OnValidate, are what is under test
-// Fixtures used: own tables 96502, 96503 and 96504, pages 96510 to 96517, codeunits 96505 to 96509, test codeunit 96518
+// Fixtures used: own tables 96502, 96503 and 96504, pages 96510 to 96517, codeunits 96506 to 96509, 53002, 53003, test codeunit 96518; SH Trace 2 (codeunit 53002); SH Trace 3 (codeunit 53003)
 // Probe (al-runner issue 8835): the page of ListNewLineExtraCodeCodedPage.al's repro, with a Notes system part, over a table
 //   whose OnInsert sets a field and whose OnDelete deletes the line's detail rows; the SetValue on Name runs the table field's
 //   OnValidate, which inserts the row (Insert(true), an AutoIncrement key field, which runs OnInsert) and two rows of another
@@ -359,7 +359,7 @@ table 96504 "LT NE2 Var Line"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT NE2 Log";
+        Log: Codeunit "SH Trace 2";
         Defaults: Codeunit "LT NE2 Defaults";
         Last: Record "LT NE2 Var Line";
         Detail: Record "LT NE2 Detail";
@@ -392,7 +392,7 @@ table 96504 "LT NE2 Var Line"
 
     trigger OnDelete()
     var
-        Log: Codeunit "LT NE2 Log";
+        Log: Codeunit "SH Trace 2";
     begin
         Log.Add('T.DEL(' + Name + ')');
     end;
@@ -409,36 +409,6 @@ table 96504 "LT NE2 Var Line"
             Detail.Text := Name + Format(Index);
             Detail.Insert();
         end;
-    end;
-}
-
-codeunit 96505 "LT NE2 Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-        Mode: Integer;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Get(): Text
-    begin
-        exit(Entries);
-    end;
-
-    procedure Reset(NewMode: Integer)
-    begin
-        Entries := '';
-        Mode := NewMode;
-    end;
-
-    procedure GetMode(): Integer
-    begin
-        exit(Mode);
     end;
 }
 
@@ -745,7 +715,7 @@ codeunit 96518 "LT NE2 Tests"
     [HandlerFunctions('VarErrorHandler')]
     procedure NewLine_OnInsertRaisesAnError_TheSetValueFails()
     var
-        LogCu: Codeunit "LT NE2 Log";
+        LogCu: Codeunit "SH Trace 2";
         Opener: Codeunit "LT NE2 Var Opener";
     begin
         Initialize();
@@ -794,7 +764,7 @@ codeunit 96518 "LT NE2 Tests"
         Line: Record "LT NE2 Line";
         VarLine: Record "LT NE2 Var Line";
         Detail: Record "LT NE2 Detail";
-        LogCu: Codeunit "LT NE2 Log";
+        LogCu: Codeunit "SH Trace 2";
     begin
         Line.DeleteAll();
         VarLine.DeleteAll();
@@ -806,7 +776,7 @@ codeunit 96518 "LT NE2 Tests"
 
     local procedure RunVar(M: Integer)
     var
-        LogCu: Codeunit "LT NE2 Log";
+        LogCu: Codeunit "SH Trace 2";
         Opener: Codeunit "LT NE2 Var Opener";
     begin
         LogCu.Reset(M);
@@ -815,7 +785,7 @@ codeunit 96518 "LT NE2 Tests"
 
     local procedure Log(): Text
     var
-        LogCu: Codeunit "LT NE2 Log";
+        LogCu: Codeunit "SH Trace 2";
     begin
         exit(LogCu.Get());
     end;
@@ -885,38 +855,6 @@ codeunit 96518 "LT NE2 Tests"
     end;
 }
 
-// The cells of errors of the first SetValue other than OnInsert's (review of al-runner PR 8840, 01:32Z), with a log
-// of their own, so that no SingleInstance codeunit is shared with the earlier tests.
-codeunit 96437 "LT NE4 Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-        Mode: Integer;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Get(): Text
-    begin
-        exit(Entries);
-    end;
-
-    procedure Reset(NewMode: Integer)
-    begin
-        Entries := '';
-        Mode := NewMode;
-    end;
-
-    procedure GetMode(): Integer
-    begin
-        exit(Mode);
-    end;
-}
-
 // A copy of the variation table whose Name OnValidate raises before the insert (mode 11, TestField) or after it
 // (mode 12).
 table 96430 "LT NE4 Line"
@@ -931,7 +869,7 @@ table 96430 "LT NE4 Line"
         {
             trigger OnValidate()
             var
-                Log: Codeunit "LT NE4 Log";
+                Log: Codeunit "SH Trace 3";
             begin
                 if Log.GetMode() = 11 then
                     TestField(Note);
@@ -956,7 +894,7 @@ table 96430 "LT NE4 Line"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT NE4 Log";
+        Log: Codeunit "SH Trace 3";
         Defaults: Codeunit "LT NE2 Defaults";
         Last: Record "LT NE4 Line";
         Detail: Record "LT NE2 Detail";
@@ -989,7 +927,7 @@ table 96430 "LT NE4 Line"
 
     trigger OnDelete()
     var
-        Log: Codeunit "LT NE4 Log";
+        Log: Codeunit "SH Trace 3";
     begin
         Log.Add('T.DEL(' + Name + ')');
     end;
@@ -1130,7 +1068,7 @@ page 96434 "LT NE4 Lines"
 
                     trigger OnValidate()
                     var
-                        Log: Codeunit "LT NE4 Log";
+                        Log: Codeunit "SH Trace 3";
                     begin
                         if Log.GetMode() = 13 then
                             Error('Control failed');
@@ -1286,7 +1224,7 @@ codeunit 96436 "LT NE4 Tests"
     var
         Line: Record "LT NE4 Line";
         Detail: Record "LT NE2 Detail";
-        LogCu: Codeunit "LT NE4 Log";
+        LogCu: Codeunit "SH Trace 3";
         Opener: Codeunit "LT NE4 Opener";
     begin
         Line.DeleteAll();

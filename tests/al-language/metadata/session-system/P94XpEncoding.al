@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/xmlport/xmlport-data-type
 // Scope: in-scope
-// Fixtures used: P94Fixtures.al (tables 73057-73059, xmlports 73060-73061, 73067, helper 73071), Probe Observer 69160
+// Fixtures used: P94Fixtures.al (tables 73057-73058, 72526, xmlports 73060-73061, 73067, helper 73071), Probe Observer 69160
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: Xmlport.TextEncoding get and set on an instance and in OnPreXmlPort, effect on the bytes of a variable text export
 // BC versions: 29 (27 and 28 by CI)
@@ -14,7 +14,7 @@ codeunit 73074 "LT P94 Xp Encoding"
         Observer: Codeunit "Probe Observer";
         Helper: Codeunit "LT P94 Helper";
 
-    local procedure ExportLen(var Xp: XmlPort "LT P94 Csv Plain"; var Row: Record "LT P94 Blob" temporary): Integer
+    local procedure ExportLen(var Xp: XmlPort "LT P94 Csv Plain"; var Row: Record "LT PnE Stream Rec" temporary): Integer
     var
         OutS: OutStream;
     begin
@@ -65,10 +65,10 @@ codeunit 73074 "LT P94 Xp Encoding"
         Xp2: XmlPort "LT P94 Csv Plain";
         Xp3: XmlPort "LT P94 Csv Plain";
         Xp4: XmlPort "LT P94 Csv Plain";
-        Row1: Record "LT P94 Blob" temporary;
-        Row2: Record "LT P94 Blob" temporary;
-        Row3: Record "LT P94 Blob" temporary;
-        Row4: Record "LT P94 Blob" temporary;
+        Row1: Record "LT PnE Stream Rec" temporary;
+        Row2: Record "LT PnE Stream Rec" temporary;
+        Row3: Record "LT PnE Stream Rec" temporary;
+        Row4: Record "LT PnE Stream Rec" temporary;
     begin
         Helper.Wipe();
         Helper.Seed();
@@ -102,10 +102,10 @@ codeunit 73074 "LT P94 Xp Encoding"
         Xp2: XmlPort "LT P94 Csv Plain";
         Xp3: XmlPort "LT P94 Csv Plain";
         Xp4: XmlPort "LT P94 Csv Plain";
-        Row1: Record "LT P94 Blob" temporary;
-        Row2: Record "LT P94 Blob" temporary;
-        Row3: Record "LT P94 Blob" temporary;
-        Row4: Record "LT P94 Blob" temporary;
+        Row1: Record "LT PnE Stream Rec" temporary;
+        Row2: Record "LT PnE Stream Rec" temporary;
+        Row3: Record "LT PnE Stream Rec" temporary;
+        Row4: Record "LT PnE Stream Rec" temporary;
         Name: Text;
     begin
         Helper.Wipe();
@@ -142,9 +142,9 @@ codeunit 73074 "LT P94 Xp Encoding"
         Xp1: XmlPort "LT P94 Csv Plain";
         Xp2: XmlPort "LT P94 Csv Plain";
         Xp3: XmlPort "LT P94 Csv Plain";
-        Row1: Record "LT P94 Blob" temporary;
-        Row2: Record "LT P94 Blob" temporary;
-        Row3: Record "LT P94 Blob" temporary;
+        Row1: Record "LT PnE Stream Rec" temporary;
+        Row2: Record "LT PnE Stream Rec" temporary;
+        Row3: Record "LT PnE Stream Rec" temporary;
         Name: Text;
     begin
         Helper.Wipe();
@@ -172,7 +172,7 @@ codeunit 73074 "LT P94 Xp Encoding"
     procedure Export_DeclaredUtf8_ThenOverrideUtf16()
     var
         Plain: XmlPort "LT P94 Csv Declared";
-        Row: Record "LT P94 Blob" temporary;
+        Row: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
         LenUtf8: Integer;
         LenUtf16: Integer;
@@ -205,7 +205,7 @@ codeunit 73074 "LT P94 Xp Encoding"
     procedure InTrigger_SetEncoding()
     var
         Xp: XmlPort "LT P94 Csv Props Trig";
-        Row: Record "LT P94 Blob" temporary;
+        Row: Record "LT PnE Stream Rec" temporary;
         OutS: OutStream;
     begin
         Helper.Wipe();

@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-last-method
 // Scope: in-scope (Cloud). TestPage; ModalPageHandler with a TestPage.
 // local object: the row count against the client's window of rows, the lookup mode and the tree repeater are what is under test
-// Fixtures used: Probe Observer (codeunit 69160); own table 63430, log codeunit 63431, pages 63432 and 63433, test codeunit 63439
+// Fixtures used: Probe Observer (codeunit 69160); own table 92270, log codeunit 63431, pages 63432 and 63433, test codeunit 63439
 // Probe (al-runner issues 7475 and 7421): lists that hold more rows than the test client reads when the page opens.
 //   7475: TestPage.Last() on a list of 41, 61 and 100 rows: opened with OpenView and OpenEdit, run modally from a Page variable with
 //   Editable(false) and LookupMode(true) (then GetRecord), and with Page.RunModal(Page::X, Rec). The reading is the result of Last(), the row
@@ -12,20 +12,6 @@
 //   (Last over 30 rows), testpage/Y72TreeDefaultState.al (a tree of 6 rows), testpage/TwBlockEdge.al (GoToRecord in a lookup of 45 rows).
 //   Log: the Id of every OnAfterGetRecord, written as runs (1..20 means the rows 1 to 20 in this order), with the number of reads in front.
 // BC versions: 27, 28, 29
-
-table 63430 "PNL LL Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-        field(3; Indent; Integer) { }
-    }
-
-    keys { key(PK; Id) { Clustered = true; } }
-}
 
 codeunit 63431 "PNL LL Log"
 {
@@ -92,7 +78,7 @@ codeunit 63431 "PNL LL Log"
 page 63432 "PNL LL List"
 {
     PageType = List;
-    SourceTable = "PNL LL Row";
+    SourceTable = "LT Y28 Tree Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -120,7 +106,7 @@ page 63432 "PNL LL List"
 page 63433 "PNL LL Tree"
 {
     PageType = List;
-    SourceTable = "PNL LL Row";
+    SourceTable = "LT Y28 Tree Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -179,7 +165,7 @@ codeunit 63439 "PNL Last On Long List"
 
     local procedure Initialize()
     var
-        Row: Record "PNL LL Row";
+        Row: Record "LT Y28 Tree Row";
     begin
         Row.DeleteAll();
         Observer.Discard();
@@ -188,7 +174,7 @@ codeunit 63439 "PNL Last On Long List"
 
     local procedure Seed(Count: Integer)
     var
-        Row: Record "PNL LL Row";
+        Row: Record "LT Y28 Tree Row";
         i: Integer;
     begin
         for i := 1 to Count do begin
@@ -312,7 +298,7 @@ codeunit 63439 "PNL Last On Long List"
 
     local procedure LookupVariableLast(Count: Integer)
     var
-        Row: Record "PNL LL Row";
+        Row: Record "LT Y28 Tree Row";
         List: Page "PNL LL List";
         Result: Action;
     begin
@@ -394,7 +380,7 @@ codeunit 63439 "PNL Last On Long List"
     [HandlerFunctions('LastThenOkHandler')]
     procedure StaticRunModal_100Rows_Last_RecAfter()
     var
-        Row: Record "PNL LL Row";
+        Row: Record "LT Y28 Tree Row";
         Result: Action;
     begin
         Initialize();
