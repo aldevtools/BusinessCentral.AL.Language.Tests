@@ -238,7 +238,7 @@ codeunit 64400 "LT SLC Calls Tests"
         Observer.Expect('text', InconsistentText('$systemId', 'Name'));
         Observer.Expect('own', 'own/10/Yes');
         Observer.Expect('other', 'other/200/Yes');
-        Finish(Observer);
+        Dump(Observer);
     end;
 
     [Test]
@@ -256,7 +256,7 @@ codeunit 64400 "LT SLC Calls Tests"
         Observer.Expect('text', InconsistentText('SystemCreatedAt', 'Name'));
         Observer.Expect('own', 'own/10/Yes');
         Observer.Expect('other', 'other/200/Yes');
-        Finish(Observer);
+        Dump(Observer);
     end;
 
     [Test]
@@ -274,7 +274,7 @@ codeunit 64400 "LT SLC Calls Tests"
         Observer.Expect('text', JitText('Name'));
         Observer.Expect('own', 'own/10/Yes');
         Observer.Expect('other', 'gone');
-        Finish(Observer);
+        Dump(Observer);
     end;
 
     [Test]
@@ -292,7 +292,7 @@ codeunit 64400 "LT SLC Calls Tests"
         Observer.Expect('text', InconsistentText('$systemId', 'Name'));
         Observer.Expect('own', 'own/10/Yes');
         Observer.Expect('other', 'other/200/Yes');
-        Finish(Observer);
+        Dump(Observer);
     end;
 
     [Test]
@@ -310,7 +310,7 @@ codeunit 64400 "LT SLC Calls Tests"
         Observer.Expect('text', InconsistentText('SystemCreatedAt', 'Name'));
         Observer.Expect('own', 'own/10/Yes');
         Observer.Expect('other', 'other/200/Yes');
-        Finish(Observer);
+        Dump(Observer);
     end;
 
     [Test]
@@ -328,7 +328,7 @@ codeunit 64400 "LT SLC Calls Tests"
         Observer.Expect('text', JitText('Name'));
         Observer.Expect('own', 'gone');
         Observer.Expect('other', 'other/200/Yes');
-        Finish(Observer);
+        Dump(Observer);
     end;
 
     [Test]
@@ -562,7 +562,7 @@ codeunit 64400 "LT SLC Calls Tests"
         Observer.Expect('text', '');
         Observer.Expect('own', 'own/10/Yes');
         Observer.Expect('other', 'gone');
-        Finish(Observer);
+        Dump(Observer);
     end;
 
     [Test]
@@ -580,7 +580,7 @@ codeunit 64400 "LT SLC Calls Tests"
         Observer.Expect('text', '');
         Observer.Expect('own', 'own/10/Yes');
         Observer.Expect('other', 'gone');
-        Finish(Observer);
+        Dump(Observer);
     end;
 
     [Test]
@@ -598,7 +598,7 @@ codeunit 64400 "LT SLC Calls Tests"
         Observer.Expect('text', '');
         Observer.Expect('own', 'own/10/Yes');
         Observer.Expect('other', 'gone');
-        Finish(Observer);
+        Dump(Observer);
     end;
 
     [Test]
@@ -616,7 +616,7 @@ codeunit 64400 "LT SLC Calls Tests"
         Observer.Expect('text', '');
         Observer.Expect('own', 'gone');
         Observer.Expect('other', 'other/200/Yes');
-        Finish(Observer);
+        Dump(Observer);
     end;
 
     [Test]
@@ -634,7 +634,7 @@ codeunit 64400 "LT SLC Calls Tests"
         Observer.Expect('text', '');
         Observer.Expect('own', 'gone');
         Observer.Expect('other', 'other/200/Yes');
-        Finish(Observer);
+        Dump(Observer);
     end;
 
     [Test]
@@ -652,7 +652,7 @@ codeunit 64400 "LT SLC Calls Tests"
         Observer.Expect('text', '');
         Observer.Expect('own', 'gone');
         Observer.Expect('other', 'other/200/Yes');
-        Finish(Observer);
+        Dump(Observer);
     end;
 
     [Test]
@@ -669,7 +669,7 @@ codeunit 64400 "LT SLC Calls Tests"
         Observer.Expect('text', '');
         Observer.Expect('own', 'own/10/Yes');
         Observer.Expect('other', 'gone');
-        Finish(Observer);
+        Dump(Observer);
     end;
 
     [Test]
@@ -686,7 +686,7 @@ codeunit 64400 "LT SLC Calls Tests"
         Observer.Expect('text', '');
         Observer.Expect('own', 'own/10/Yes');
         Observer.Expect('other', 'gone');
-        Finish(Observer);
+        Dump(Observer);
     end;
 
     [Test]
@@ -703,7 +703,7 @@ codeunit 64400 "LT SLC Calls Tests"
         Observer.Expect('text', '');
         Observer.Expect('own', 'gone');
         Observer.Expect('other', 'gone');
-        Finish(Observer);
+        Dump(Observer);
     end;
 
     [Test]
@@ -720,7 +720,7 @@ codeunit 64400 "LT SLC Calls Tests"
         Observer.Expect('text', '');
         Observer.Expect('own', 'gone');
         Observer.Expect('other', 'other/200/Yes');
-        Finish(Observer);
+        Dump(Observer);
     end;
 
     [Test]
@@ -792,7 +792,7 @@ codeunit 64400 "LT SLC Calls Tests"
         Observer.Expect('text', JitText('Data'));
         Observer.Expect('own', 'own/10/Yes');
         Observer.Expect('other', 'gone');
-        Finish(Observer);
+        Dump(Observer);
     end;
 
     [Test]
@@ -809,7 +809,7 @@ codeunit 64400 "LT SLC Calls Tests"
         Observer.Expect('text', JitText('Data'));
         Observer.Expect('own', 'gone');
         Observer.Expect('other', 'gone');
-        Finish(Observer);
+        Dump(Observer);
     end;
 
     [Test]
@@ -826,7 +826,7 @@ codeunit 64400 "LT SLC Calls Tests"
         Observer.Expect('text', JitText('Data'));
         Observer.Expect('own', 'gone');
         Observer.Expect('other', 'other/200/Yes');
-        Finish(Observer);
+        Dump(Observer);
     end;
 
     [Test]
@@ -1010,6 +1010,14 @@ codeunit 64400 "LT SLC Calls Tests"
         Lib.CleanUp(OtherName);
         Commit();
         Observer.Verify();
+    end;
+
+    // For a cell whose first run differed from its prediction: the failure message carries every value BC produced.
+    local procedure Dump(var Observer: Codeunit "Probe Observer")
+    begin
+        Lib.CleanUp(OtherName);
+        Commit();
+        Observer.Finish();
     end;
 
     local procedure JitText(Fields: Text): Text

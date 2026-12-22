@@ -534,7 +534,7 @@ codeunit 64404 "LT SLC Tests"
         Observer.Expect('same id', 'No');
         Observer.Expect('has blob', 'Yes|No');
         Observer.Expect('result', 'No||InconsistentRead|The field ''$systemId'' on table ''LT SLC Row'' has changed in the database between initial and JIT load. The fields causing the JIT load are: ''Name''.\\The error may be transient if multiple users are editing the same record or permanent if the same user edits the record while keeping an old record.\\Identification values: ''Id=''1''''\    ');
-        Observer.Verify();
+        Observer.Finish();
         CleanUp(OtherName);
     end;
 
