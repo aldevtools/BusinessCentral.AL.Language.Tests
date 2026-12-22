@@ -133,8 +133,8 @@ page 55781 "LT SQBS Row Card"
 }
 
 // What the test runner recorded for a test in table "Test Method Line" (Result and the first line of the error), as WsSessionTestPages.al of
-// the web-service probe reads it. "Test Runner - Mgt".PlatformAfterTestRun writes the line and commits, so a later test can read it. The
-// Windows nightly runs this app in a session with a client, where the TestPage opens: GuiAllowed() tells the two apart.
+// the web-service probe reads it. "Test Runner - Mgt".PlatformAfterTestRun writes the line and commits, so a later test can read it. Only the
+// web-service session is measured, where the TestPage does not open.
 codeunit 62970 "LT SQBS Runner Record"
 {
     procedure CheckTestPageTest(CodeunitId: Integer; Method: Text)
@@ -156,10 +156,7 @@ codeunit 62970 "LT SQBS Runner Record"
             ErrorStream.ReadText(FirstLine);
         end;
         Got := Format(TestMethodLine.Result) + ': ' + FirstLine;
-        if GuiAllowed() then
-            Expected := 'Success: '
-        else
-            Expected := 'Failure: Unexpected CLR exception thrown.: System.NotSupportedException: Specified method is not supported.';
+        Expected := 'Failure: Unexpected CLR exception thrown.: System.NotSupportedException: Specified method is not supported.';
         if Got <> Expected then
             Error('%1 %2: the test runner recorded: %3', CodeunitId, Method, Got);
     end;
@@ -862,7 +859,7 @@ codeunit 62960 "LT SQBS M2 C"
     [Test]
     procedure Reader_TestPageDidNotOpen()
     // CLAIM: in a session without a client the test runner recorded test B as failed with System.NotSupportedException: OpenView did not open
-    //   the page. In a session with a client it recorded a success.
+    //   the page.
     var
         Recorded: Codeunit "LT SQBS Runner Record";
     begin
@@ -921,7 +918,7 @@ codeunit 62961 "LT SQBS M2 F"
     [Test]
     procedure Reader_TestPageDidNotOpen()
     // CLAIM: in a session without a client the test runner recorded test B as failed with System.NotSupportedException: OpenView did not open
-    //   the page. In a session with a client it recorded a success.
+    //   the page.
     var
         Recorded: Codeunit "LT SQBS Runner Record";
     begin
@@ -983,7 +980,7 @@ codeunit 62962 "LT SQBS M5 C"
     [Test]
     procedure Reader_TestPageDidNotOpen()
     // CLAIM: in a session without a client the test runner recorded test B as failed with System.NotSupportedException: OpenView did not open
-    //   the page. In a session with a client it recorded a success.
+    //   the page.
     var
         Recorded: Codeunit "LT SQBS Runner Record";
     begin
