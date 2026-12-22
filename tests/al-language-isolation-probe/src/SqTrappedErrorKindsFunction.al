@@ -21,18 +21,18 @@
 //   N2X F: A: Range(3), Next, a row, a trapped Insert of the row's key again, a trapped division by zero.
 //   NM C: A: Range(3), Next, a row, four trapped errors: an Error, a TestField, a Get without a row, a FieldError.
 //   NMK F: A: Range(3), Next, a row, Commit(), the four trapped errors of NM C.
-// PREDICTED (not measured yet), as in SqTrappedErrorFunction.al: no trapped error undoes a draw, for each kind and count in the cells above;
-//   a trapped error undoes the rows since the last Commit(), and the end of a test all rows. Each kind runs in the flavor (C or F) its cell
-//   names only. A Modify without a row (E3, C) and a FindSet without rows (E4, F) are read in one flavor, and a FieldError alone in C
-//   (E1; in F only among the four errors of NMK), so a claim for another flavor needs its own cell.
+// Measured by CI run 51019015815 on BC 27.5, 28.5 and 29.0, the same on all three: no trapped error undoes a draw, for each kind and count in
+//   the cells above; a trapped error undoes the rows since the last Commit(), and the end of a test all rows. Each kind runs in the flavor
+//   (C or F) its cell names only. A Modify without a row (E3, C) and a FindSet without rows (E4, F) are read in one flavor, and a FieldError
+//   alone in C (E1; in F only among the four errors of NMK), so a claim for another flavor needs its own cell.
 // Not measured: a trapped error in a TestPage, a report or an XMLport; a nested asserterror; a collectible error; another isolation than Function.
 // Object ids 55819-55829 (a free block of the app's range 55800-55899; 55750-55799 is full with corpus PRs 2342 and 2346): the cells in
 //   the order above.
-// E2 F, E6 C and N2X F are PREDICTED, not measured yet, in this form: their A test does the Insert of the row's key again and then reads the table
-//   in one local procedure, under one asserterror. Predicted: the trapped code is DB:RecordExists, and the error undoes the rows since the last
-//   Commit(), so a=0. Measured on 27.5, 28.5 and 29.0: that Insert returns without an error (the table has no OnInsert, no BLOB and no
-//   AutoIncrement, and the return value is not used), and the next read of the table raises DB:RecordExists. An asserterror around Row.Insert()
-//   alone trapped nothing: the asserterror itself failed with 'an error was expected inside an ASSERTERROR statement'.
+// E2 F, E6 C and N2X F: their A test does the Insert of the row's key again and then reads the table in one local procedure, under one
+//   asserterror. Measured by the same run: the trapped code is DB:RecordExists, and the error undoes the rows since the last Commit(). That
+//   Insert returns without an error (the table has no OnInsert, no BLOB and no AutoIncrement, and the return value is not used), and the next
+//   read of the table raises DB:RecordExists. Read by an earlier form of these three cells: an asserterror around Row.Insert() alone trapped
+//   nothing; the asserterror itself failed with 'an error was expected inside an ASSERTERROR statement'.
 // BC versions: 27.5, 28.5 and 29.0 by CI
 
 // A: Range(3), Next, a row, a trapped FieldError.
