@@ -28,6 +28,11 @@
 // Not measured: more than one part; a part with a Provider, a SubPageView or other link fields; a part that shows rows; host or part
 //   page triggers; a host opened in another way (OpenView, Page.Run under Trap, RunModal); host page types other than ListPlus,
 //   Card and Document; a second call on the part; a failing save at the call; page extensions and subscribers.
+// Second round (observe only, values not asserted yet): the content-area cells above ran with an empty part table. The cells
+//   named *_OtherRows_* put two rows of another document in it, so the link leaves the part without a row; *_MatchRow_* put
+//   one row that matches the link (Doc No. = the host's "No.": blank on OpenNew, H1 on OpenEdit); *_OtherAndMatchRow_* both.
+//   Routes OpenNew and OpenEdit_HostRow, calls Visible(), First(), New() of the part, Value() of a part field; the FactBoxes
+//   part with rows of another document only for Visible(). Each cell also records the part table's rows after Close.
 // BC versions: 27-29
 
 table 62940 "LPS Host"
@@ -275,6 +280,34 @@ codeunit 62950 "LPS Tests"
         if Value then
             exit('true');
         exit('false');
+    end;
+
+    local procedure AddLine(DocNo: Code[20]; LineNo: Integer)
+    var
+        Line: Record "LPS Line";
+    begin
+        Line."Doc No." := DocNo;
+        Line."Line No." := LineNo;
+        Line.Insert();
+    end;
+
+    local procedure AddOtherLines()
+    begin
+        AddLine('OTHER', 10000);
+        AddLine('OTHER', 20000);
+    end;
+
+    local procedure LineRows(): Text
+    var
+        Line: Record "LPS Line";
+        Result: Text;
+    begin
+        Result := Format(Line.Count());
+        if Line.FindSet() then
+            repeat
+                Result += '|' + Line."Doc No." + '/' + Format(Line."Line No.", 0, 9);
+            until Line.Next() = 0;
+        exit(Result);
     end;
 
     [Test]
@@ -2563,4 +2596,1347 @@ codeunit 62950 "LPS Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure ListPlus_Linked_OpenNew_OtherRows_PartVisible()
+    var
+        P: TestPage "LPS Linked ListPlus";
+    begin
+        Log.Reset();
+        Initialize();
+        AddOtherLines();
+        P.OpenNew();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenNew_OtherRows_PartFirst()
+    var
+        P: TestPage "LPS Linked ListPlus";
+    begin
+        Log.Reset();
+        Initialize();
+        AddOtherLines();
+        P.OpenNew();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.First()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenNew_OtherRows_PartNew()
+    var
+        P: TestPage "LPS Linked ListPlus";
+    begin
+        Log.Reset();
+        Initialize();
+        AddOtherLines();
+        P.OpenNew();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        P.Lines.New();
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenNew_OtherRows_ColumnValue()
+    var
+        P: TestPage "LPS Linked ListPlus";
+    begin
+        Log.Reset();
+        Initialize();
+        AddOtherLines();
+        P.OpenNew();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', P.Lines."Line No.".Value());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenEdit_HostRow_OtherRows_PartVisible()
+    var
+        P: TestPage "LPS Linked ListPlus";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenEdit_HostRow_OtherRows_PartFirst()
+    var
+        P: TestPage "LPS Linked ListPlus";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.First()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenEdit_HostRow_OtherRows_PartNew()
+    var
+        P: TestPage "LPS Linked ListPlus";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        P.Lines.New();
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenEdit_HostRow_OtherRows_ColumnValue()
+    var
+        P: TestPage "LPS Linked ListPlus";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', P.Lines."Line No.".Value());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenNew_MatchRow_PartVisible()
+    var
+        P: TestPage "LPS Linked ListPlus";
+    begin
+        Log.Reset();
+        Initialize();
+        AddLine('', 30000);
+        P.OpenNew();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenNew_MatchRow_PartFirst()
+    var
+        P: TestPage "LPS Linked ListPlus";
+    begin
+        Log.Reset();
+        Initialize();
+        AddLine('', 30000);
+        P.OpenNew();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.First()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenNew_MatchRow_PartNew()
+    var
+        P: TestPage "LPS Linked ListPlus";
+    begin
+        Log.Reset();
+        Initialize();
+        AddLine('', 30000);
+        P.OpenNew();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        P.Lines.New();
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenNew_MatchRow_ColumnValue()
+    var
+        P: TestPage "LPS Linked ListPlus";
+    begin
+        Log.Reset();
+        Initialize();
+        AddLine('', 30000);
+        P.OpenNew();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', P.Lines."Line No.".Value());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenEdit_HostRow_MatchRow_PartVisible()
+    var
+        P: TestPage "LPS Linked ListPlus";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('H1', 30000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenEdit_HostRow_MatchRow_PartFirst()
+    var
+        P: TestPage "LPS Linked ListPlus";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('H1', 30000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.First()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenEdit_HostRow_MatchRow_PartNew()
+    var
+        P: TestPage "LPS Linked ListPlus";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('H1', 30000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        P.Lines.New();
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenEdit_HostRow_MatchRow_ColumnValue()
+    var
+        P: TestPage "LPS Linked ListPlus";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('H1', 30000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', P.Lines."Line No.".Value());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_Linked_OpenEdit_HostRow_OtherAndMatchRow_ColumnValue()
+    var
+        P: TestPage "LPS Linked ListPlus";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddOtherLines();
+        AddLine('H1', 30000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', P.Lines."Line No.".Value());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_FactBoxLinked_OpenNew_OtherRows_PartVisible()
+    var
+        P: TestPage "LPS FactBoxLinked ListPlus";
+    begin
+        Log.Reset();
+        Initialize();
+        AddOtherLines();
+        P.OpenNew();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ListPlus_FactBoxLinked_OpenEdit_HostRow_OtherRows_PartVisible()
+    var
+        P: TestPage "LPS FactBoxLinked ListPlus";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenNew_OtherRows_PartVisible()
+    var
+        P: TestPage "LPS Linked Card";
+    begin
+        Log.Reset();
+        Initialize();
+        AddOtherLines();
+        P.OpenNew();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenNew_OtherRows_PartFirst()
+    var
+        P: TestPage "LPS Linked Card";
+    begin
+        Log.Reset();
+        Initialize();
+        AddOtherLines();
+        P.OpenNew();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.First()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenNew_OtherRows_PartNew()
+    var
+        P: TestPage "LPS Linked Card";
+    begin
+        Log.Reset();
+        Initialize();
+        AddOtherLines();
+        P.OpenNew();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        P.Lines.New();
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenNew_OtherRows_ColumnValue()
+    var
+        P: TestPage "LPS Linked Card";
+    begin
+        Log.Reset();
+        Initialize();
+        AddOtherLines();
+        P.OpenNew();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', P.Lines."Line No.".Value());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenEdit_HostRow_OtherRows_PartVisible()
+    var
+        P: TestPage "LPS Linked Card";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenEdit_HostRow_OtherRows_PartFirst()
+    var
+        P: TestPage "LPS Linked Card";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.First()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenEdit_HostRow_OtherRows_PartNew()
+    var
+        P: TestPage "LPS Linked Card";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        P.Lines.New();
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenEdit_HostRow_OtherRows_ColumnValue()
+    var
+        P: TestPage "LPS Linked Card";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', P.Lines."Line No.".Value());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenNew_MatchRow_PartVisible()
+    var
+        P: TestPage "LPS Linked Card";
+    begin
+        Log.Reset();
+        Initialize();
+        AddLine('', 30000);
+        P.OpenNew();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenNew_MatchRow_PartFirst()
+    var
+        P: TestPage "LPS Linked Card";
+    begin
+        Log.Reset();
+        Initialize();
+        AddLine('', 30000);
+        P.OpenNew();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.First()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenNew_MatchRow_PartNew()
+    var
+        P: TestPage "LPS Linked Card";
+    begin
+        Log.Reset();
+        Initialize();
+        AddLine('', 30000);
+        P.OpenNew();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        P.Lines.New();
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenNew_MatchRow_ColumnValue()
+    var
+        P: TestPage "LPS Linked Card";
+    begin
+        Log.Reset();
+        Initialize();
+        AddLine('', 30000);
+        P.OpenNew();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', P.Lines."Line No.".Value());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenEdit_HostRow_MatchRow_PartVisible()
+    var
+        P: TestPage "LPS Linked Card";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('H1', 30000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenEdit_HostRow_MatchRow_PartFirst()
+    var
+        P: TestPage "LPS Linked Card";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('H1', 30000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.First()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenEdit_HostRow_MatchRow_PartNew()
+    var
+        P: TestPage "LPS Linked Card";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('H1', 30000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        P.Lines.New();
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenEdit_HostRow_MatchRow_ColumnValue()
+    var
+        P: TestPage "LPS Linked Card";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('H1', 30000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', P.Lines."Line No.".Value());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_Linked_OpenEdit_HostRow_OtherAndMatchRow_ColumnValue()
+    var
+        P: TestPage "LPS Linked Card";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddOtherLines();
+        AddLine('H1', 30000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', P.Lines."Line No.".Value());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_FactBoxLinked_OpenNew_OtherRows_PartVisible()
+    var
+        P: TestPage "LPS FactBoxLinked Card";
+    begin
+        Log.Reset();
+        Initialize();
+        AddOtherLines();
+        P.OpenNew();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Card_FactBoxLinked_OpenEdit_HostRow_OtherRows_PartVisible()
+    var
+        P: TestPage "LPS FactBoxLinked Card";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenNew_OtherRows_PartVisible()
+    var
+        P: TestPage "LPS Linked Document";
+    begin
+        Log.Reset();
+        Initialize();
+        AddOtherLines();
+        P.OpenNew();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenNew_OtherRows_PartFirst()
+    var
+        P: TestPage "LPS Linked Document";
+    begin
+        Log.Reset();
+        Initialize();
+        AddOtherLines();
+        P.OpenNew();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.First()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenNew_OtherRows_PartNew()
+    var
+        P: TestPage "LPS Linked Document";
+    begin
+        Log.Reset();
+        Initialize();
+        AddOtherLines();
+        P.OpenNew();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        P.Lines.New();
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenNew_OtherRows_ColumnValue()
+    var
+        P: TestPage "LPS Linked Document";
+    begin
+        Log.Reset();
+        Initialize();
+        AddOtherLines();
+        P.OpenNew();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', P.Lines."Line No.".Value());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenEdit_HostRow_OtherRows_PartVisible()
+    var
+        P: TestPage "LPS Linked Document";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenEdit_HostRow_OtherRows_PartFirst()
+    var
+        P: TestPage "LPS Linked Document";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.First()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenEdit_HostRow_OtherRows_PartNew()
+    var
+        P: TestPage "LPS Linked Document";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        P.Lines.New();
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenEdit_HostRow_OtherRows_ColumnValue()
+    var
+        P: TestPage "LPS Linked Document";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', P.Lines."Line No.".Value());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenNew_MatchRow_PartVisible()
+    var
+        P: TestPage "LPS Linked Document";
+    begin
+        Log.Reset();
+        Initialize();
+        AddLine('', 30000);
+        P.OpenNew();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenNew_MatchRow_PartFirst()
+    var
+        P: TestPage "LPS Linked Document";
+    begin
+        Log.Reset();
+        Initialize();
+        AddLine('', 30000);
+        P.OpenNew();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.First()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenNew_MatchRow_PartNew()
+    var
+        P: TestPage "LPS Linked Document";
+    begin
+        Log.Reset();
+        Initialize();
+        AddLine('', 30000);
+        P.OpenNew();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        P.Lines.New();
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenNew_MatchRow_ColumnValue()
+    var
+        P: TestPage "LPS Linked Document";
+    begin
+        Log.Reset();
+        Initialize();
+        AddLine('', 30000);
+        P.OpenNew();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', P.Lines."Line No.".Value());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenEdit_HostRow_MatchRow_PartVisible()
+    var
+        P: TestPage "LPS Linked Document";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('H1', 30000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenEdit_HostRow_MatchRow_PartFirst()
+    var
+        P: TestPage "LPS Linked Document";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('H1', 30000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.First()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenEdit_HostRow_MatchRow_PartNew()
+    var
+        P: TestPage "LPS Linked Document";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('H1', 30000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        P.Lines.New();
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenEdit_HostRow_MatchRow_ColumnValue()
+    var
+        P: TestPage "LPS Linked Document";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddLine('H1', 30000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', P.Lines."Line No.".Value());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_Linked_OpenEdit_HostRow_OtherAndMatchRow_ColumnValue()
+    var
+        P: TestPage "LPS Linked Document";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddOtherLines();
+        AddLine('H1', 30000);
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', P.Lines."Line No.".Value());
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_FactBoxLinked_OpenNew_OtherRows_PartVisible()
+    var
+        P: TestPage "LPS FactBoxLinked Document";
+    begin
+        Log.Reset();
+        Initialize();
+        AddOtherLines();
+        P.OpenNew();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Document_FactBoxLinked_OpenEdit_HostRow_OtherRows_PartVisible()
+    var
+        P: TestPage "LPS FactBoxLinked Document";
+    begin
+        Log.Reset();
+        Initialize();
+        AddHost();
+        AddOtherLines();
+        P.OpenEdit();
+        Observer.Observe('open', '[' + Log.Take() + ']');
+        P.Name.SetValue('N1');
+        Observer.Observe('typed_log', '[' + Log.Take() + ']');
+        Observer.Observe('typed_rows', Rows());
+        Observer.Observe('read', Answer(P.Lines.Visible()));
+        Observer.Observe('read_log', '[' + Log.Take() + ']');
+        Observer.Observe('read_rows', Rows());
+        P.Close();
+        Observer.Observe('close_log', '[' + Log.Take() + ']');
+        Observer.Observe('close_rows', Rows());
+        Observer.Observe('close_lines', LineRows());
+        Observer.Finish();
+    end;
 }
