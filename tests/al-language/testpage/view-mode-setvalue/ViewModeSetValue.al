@@ -8,7 +8,7 @@
 // Each cell asserts one string: page and control Editable(), whether the SetValue failed, its error text, the value the control reads
 //   after it, the OnValidate log (t = table field, p = page control) and either how Close ended (temporary) or the rows before and after
 //   Close (stored).
-// Not measured: a SetValue on a control of the part.
+// Not measured here: a SetValue on a control of the part (ViewModeSetValueKey.al).
 
 table 69913 "TVM Row"
 {

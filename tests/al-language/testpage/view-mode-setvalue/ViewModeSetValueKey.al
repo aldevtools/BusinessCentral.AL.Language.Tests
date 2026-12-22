@@ -908,8 +908,29 @@ codeunit 69309 "TVM Key Tests"
         Seen += ';ok=' + Format(TrySetStoredCardHostNo(P, 'K'));
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
         Seen += ';rows=' + Rows();
-        P.Close();
-        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseStoredCard(P)) + '/' + GetLastErrorText();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure D_EditNew_HostNo_Other()
+    var
+        P: TestPage "TVM Stored Card";
+        Seen: Text;
+    begin
+        Initialize();
+        Fill();
+        P.OpenEdit();
+        P.New();
+        Seen := 'ed=' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetStoredCardHostNo(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseStoredCard(P)) + '/' + GetLastErrorText();
         if Seen <> '' then
             Error('%1', Seen);
     end;
@@ -946,8 +967,29 @@ codeunit 69309 "TVM Key Tests"
         Seen += ';ok=' + Format(TrySetStoredCardHostNo(P, 'ABCDEFGHIJK'));
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
         Seen += ';rows=' + Rows();
-        P.Close();
-        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseStoredCard(P)) + '/' + GetLastErrorText();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure D_EditNew_HostNo_Long()
+    var
+        P: TestPage "TVM Stored Card";
+        Seen: Text;
+    begin
+        Initialize();
+        Fill();
+        P.OpenEdit();
+        P.New();
+        Seen := 'ed=' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetStoredCardHostNo(P, 'ABCDEFGHIJK'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseStoredCard(P)) + '/' + GetLastErrorText();
         if Seen <> '' then
             Error('%1', Seen);
     end;
@@ -1059,6 +1101,12 @@ codeunit 69309 "TVM Key Tests"
     local procedure TrySetTempCardWithPartNoCtlPart(var P: TestPage "TVM Temp Card With Part"; Value: Text)
     begin
         P.Lines.NoCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TryCloseStoredCard(var P: TestPage "TVM Stored Card")
+    begin
+        P.Close();
     end;
 
     [TryFunction]
