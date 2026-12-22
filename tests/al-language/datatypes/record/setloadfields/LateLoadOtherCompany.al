@@ -14,7 +14,8 @@
 //   L8 Modify after setting Amount, Name never read.
 //   L9 a row that is only in the other company.
 //   L10 to L12 change the company after the fetch: L10 Get in the session company, then ChangeCompany(other); L11 the reverse, back to the
-//   session company; L12 as L10 with the row deleted in the other company. The read is in a TryFunction: its result, Name and the error.
+//   session company; L12 as L10 with the row deleted in the other company. The read is in a TryFunction: its result, Name,
+//   error code and text, in one observation.
 //   G1 the row deleted in the other company after the Get, still in the own one: read Name. G2 deleted in the own company, still in the
 //   other: read Name. G3 as G1 with Validate(Name). G4 as G1 with Rename.
 //   B1 the Blob, not loaded: CalcFields and its text. RF1 RecordRef.Open in the other company, SetLoadFields, FindFirst, read Name. RF2
@@ -246,6 +247,7 @@ codeunit 64404 "LT SLC Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT SLC Row";
         Value: Text;
+        Read: Boolean;
         OtherName: Text;
     begin
         OtherName := Setup(Observer);
@@ -253,14 +255,10 @@ codeunit 64404 "LT SLC Tests"
         Row.Get(1);
         Row.ChangeCompany(OtherName);
         ClearLastError();
-        Observer.Observe('read', Format(TryReadName(Row, Value)));
-        Observer.Observe('name', Value);
-        Observer.ObserveError('error');
+        Read := TryReadName(Row, Value);
+        Observer.Observe('result', Format(Read) + '|' + Value + '|' + GetLastErrorCode() + '|' + GetLastErrorText());
         Observer.Expect('other company', 'Yes');
-        Observer.Expect('read', 'Yes');
-        Observer.Expect('name', 'other');
-        Observer.Expect('error|text', '');
-        Observer.Expect('error|code', '');
+        Observer.Expect('result', 'Yes|other||');
         Observer.Verify();
         CleanUp(OtherName);
     end;
@@ -273,6 +271,7 @@ codeunit 64404 "LT SLC Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT SLC Row";
         Value: Text;
+        Read: Boolean;
         OtherName: Text;
     begin
         OtherName := Setup(Observer);
@@ -281,14 +280,10 @@ codeunit 64404 "LT SLC Tests"
         Row.Get(1);
         Row.ChangeCompany(CompanyName());
         ClearLastError();
-        Observer.Observe('read', Format(TryReadName(Row, Value)));
-        Observer.Observe('name', Value);
-        Observer.ObserveError('error');
+        Read := TryReadName(Row, Value);
+        Observer.Observe('result', Format(Read) + '|' + Value + '|' + GetLastErrorCode() + '|' + GetLastErrorText());
         Observer.Expect('other company', 'Yes');
-        Observer.Expect('read', 'Yes');
-        Observer.Expect('name', 'own');
-        Observer.Expect('error|text', '');
-        Observer.Expect('error|code', '');
+        Observer.Expect('result', 'Yes|own||');
         Observer.Verify();
         CleanUp(OtherName);
     end;
@@ -301,6 +296,7 @@ codeunit 64404 "LT SLC Tests"
         Row: Record "LT SLC Row";
         Second: Record "LT SLC Row";
         Value: Text;
+        Read: Boolean;
         OtherName: Text;
     begin
         OtherName := Setup(Observer);
@@ -311,14 +307,10 @@ codeunit 64404 "LT SLC Tests"
         Second.Delete();
         Row.ChangeCompany(OtherName);
         ClearLastError();
-        Observer.Observe('read', Format(TryReadName(Row, Value)));
-        Observer.Observe('name', Value);
-        Observer.ObserveError('error');
+        Read := TryReadName(Row, Value);
+        Observer.Observe('result', Format(Read) + '|' + Value + '|' + GetLastErrorCode() + '|' + GetLastErrorText());
         Observer.Expect('other company', 'Yes');
-        Observer.Expect('read', 'No');
-        Observer.Expect('name', '');
-        Observer.Expect('error|text', 'JIT loading of field(s): ''Name'' failed for table: ''LT SLC Row'' identification values: ''Id=''1''''');
-        Observer.Expect('error|code', 'JustInTimeFieldLoad');
+        Observer.Expect('result', 'No||JustInTimeFieldLoad|JIT loading of field(s): ''Name'' failed for table: ''LT SLC Row'' identification values: ''Id=''1''''');
         Observer.Verify();
         CleanUp(OtherName);
     end;
