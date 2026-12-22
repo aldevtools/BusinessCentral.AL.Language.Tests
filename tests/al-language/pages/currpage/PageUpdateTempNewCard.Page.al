@@ -12,7 +12,7 @@
 page 60974 "ALT Page Update Temp New Card"
 {
     PageType = Card;
-    SourceTable = "ALT Page Update Temp New Row";
+    SourceTable = "ALT Page Update New Row";
     SourceTableTemporary = true;
     DelayedInsert = true;
     UsageCategory = None;

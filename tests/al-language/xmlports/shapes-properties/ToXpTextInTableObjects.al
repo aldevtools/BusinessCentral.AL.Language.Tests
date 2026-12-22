@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/xmlport/devenv-onbeforepassvariable-xmlport-trigger
 // Scope: in-scope
-// Fixtures used: own table 90000, xmlports 90001-90003, runner codeunit 90004 (writer TO); the temporary blob table 87279 (QrXpContainerOccurs.al);
+// Fixtures used: own table 90000, xmlports 90001-90003, runner codeunit 90004 (writer TO); the temporary blob table 93805 (QrXpContainerOccurs.al);
 //   tests TO_* in codeunit 87280 (QrXpContainerOccurs.al)
 // Probe: observed on a BC 29.0 service tier (online sandbox); every literal asserted in the TO_* tests is what that tier produced. Other versions: corpus CI matrix.
 // Facts (BC 29): export writes `<item option_value="1">REQUIRED</item>` per row, the element's OnBeforePassVariable runs before its attribute's
@@ -356,7 +356,7 @@ codeunit 90004 "LT TO XP Runner"
 
     trigger OnRun()
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         Trig: XmlPort "LT TO XP Attr Item Trigger";
         Plain: XmlPort "LT TO XP Attr Item Plain";
         Content: XmlPort "LT TO XP Text Content";

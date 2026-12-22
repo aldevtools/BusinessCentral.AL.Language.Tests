@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-setvalue-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); enum 94589, table 94590, pages 94591-94594, test codeunit 94595
+// Fixtures used: Probe Observer (69160); enum 94589, table 90397, pages 94591-94594, test codeunit 94595
 // Probe (writer Y86, al-runtime-rs assumptions testpage-setvalue-blank-enum-member, testpage-setvalue-blank-option-member and
 // testpage-assertequals-integer-on-text-control): controls bound to page variables. (1) An Enum variable control (value 0 " ", caption ' ')
 // on a page without a source table, on a list with rows and on a list without rows: SetValue(0), SetValue(' '), SetValue of the member name,
@@ -15,18 +15,6 @@ enum 94589 "LT Y86 Blank Enum"
     value(0; " ") { Caption = ' '; }
     value(1; Alpha) { Caption = 'Alpha'; }
     value(2; Beta) { Caption = 'Beta'; }
-}
-
-table 94590 "LT Y86 Src"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-
-    keys { key(PK; Id) { Clustered = true; } }
 }
 
 page 94591 "LT Y86 NoSource Card"
@@ -62,7 +50,7 @@ page 94591 "LT Y86 NoSource Card"
 page 94592 "LT Y86 Src List"
 {
     PageType = List;
-    SourceTable = "LT Y86 Src";
+    SourceTable = "LT UJ Bg Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -239,7 +227,7 @@ codeunit 94595 "LT Y86 TestPage Values"
     var
         Obs: Codeunit "Probe Observer";
         TP: TestPage "LT Y86 Src List";
-        R: Record "LT Y86 Src";
+        R: Record "LT UJ Bg Row";
     begin
         R.DeleteAll();
         R.Id := 1;
@@ -279,7 +267,7 @@ codeunit 94595 "LT Y86 TestPage Values"
     var
         Obs: Codeunit "Probe Observer";
         TP: TestPage "LT Y86 Src List";
-        R: Record "LT Y86 Src";
+        R: Record "LT UJ Bg Row";
     begin
         R.DeleteAll();
         TP.OpenEdit();

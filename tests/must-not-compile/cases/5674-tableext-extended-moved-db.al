@@ -1,5 +1,5 @@
 // @expect AL0797 | Table 'MNC Host 5674' is moved. Reason: Moved to another app.. Tag: 1.0.
-// A table extension: the OnAfterValidate trigger of a modify of a base field (extended table with ObsoleteState = Moved) holds `Database::` of the Moved table.
+// A table extension: the OnAfterValidate trigger of a modify of a base field (extended table with ObsoleteState = Moved) holds `Database::` of the Moved table. Only the AL0797 of the host table is reported: the `Database::` site of the Moved table gets no AL0797 (5653 with a Record variable gets both).
 // Found for al-runner issue 10956 (the compiler checks every site that names a Moved table, not only TableRelation).
 table 51594 "MNC Moved 5674"
 {

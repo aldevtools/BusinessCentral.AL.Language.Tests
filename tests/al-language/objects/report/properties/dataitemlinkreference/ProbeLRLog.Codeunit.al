@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-dataitemlinkreference-property
 // Scope: in-scope
-// Fixtures used: shared Assert (60021); self-contained tables 69060 and 69061, report 69062, codeunits 69063 (log) and 69064 (tests)
+// Fixtures used: shared Assert (60021); self-contained tables 69060 and 69061, report 69062, codeunits 53001 (log) and 69064 (tests); SH Trace (codeunit 53001)
 // Probe: written against a real BC 27.5 service tier; every literal below is what that tier
 // produced. Other BC versions were not measured.
 //
@@ -40,28 +40,6 @@ table 69061 "Probe LR Child"
     {
         key(PK; Id) { Clustered = true; }
     }
-}
-
-codeunit 69063 "Probe LR Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Log += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
-    end;
 }
 
 report 69062 "Probe LR Report"
@@ -119,7 +97,7 @@ report 69062 "Probe LR Report"
     }
 
     var
-        LrLog: Codeunit "Probe LR Log";
+        LrLog: Codeunit "SH Trace";
 }
 
 codeunit 69064 "Probe DataItemLinkReference"
@@ -135,10 +113,11 @@ codeunit 69064 "Probe DataItemLinkReference"
     var
         LrParent: Record "Probe LR Parent";
         LrChild: Record "Probe LR Child";
-        LrLog: Codeunit "Probe LR Log";
+        LrLog: Codeunit "SH Trace";
         TempBlob: Codeunit "Temp Blob";
         OutStr: OutStream;
     begin
+        LrLog.Reset();
         LrChild.DeleteAll();
         LrParent.DeleteAll();
         LrParent.Id := 1;

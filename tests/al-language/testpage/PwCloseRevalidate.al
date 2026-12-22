@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testpage-class
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own table 86153, pages 86154 and 86155, SingleInstance log 86156 (used only by test codeunit 86157)
+// Fixtures used: Probe Observer (69160); own table 86153, pages 86154 and 86155, SingleInstance log 86156 (used only by test codeunit 86157); SH Trace (codeunit 53001)
 // Probe (writer PW, from al-runtime-rs PR 324): (a) a card whose field OnValidate logs each run: SetValue that OnValidate refuses, then Close.
 //   Is OnValidate run again at Close, and how often? (AhPageTests.al Close_AfterRefusedOnValidate shows the error text at Close, not the count.)
 //   (b) a list with an entry OnValidate refused, then Close (or a move to another row first): what is stored for that row afterwards?
@@ -16,7 +16,7 @@ table 86153 "LT PW CR Row"
         {
             trigger OnValidate()
             var
-                Log: Codeunit "LT PW CR Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('VT:' + Txt);
             end;
@@ -25,7 +25,7 @@ table 86153 "LT PW CR Row"
         {
             trigger OnValidate()
             var
-                Log: Codeunit "LT PW CR Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('VG:' + Guard);
                 if Guard = 'bad' then
@@ -37,14 +37,14 @@ table 86153 "LT PW CR Row"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT PW CR Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('I:' + Id);
     end;
 
     trigger OnModify()
     var
-        Log: Codeunit "LT PW CR Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('M:' + Id + '/' + Txt + '/' + Guard);
     end;
@@ -89,35 +89,13 @@ page 86155 "LT PW CR List"
     }
 }
 
-codeunit 86156 "LT PW CR Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        R: Text;
-    begin
-        R := Entries;
-        Entries := '';
-        exit(R);
-    end;
-}
-
 codeunit 86157 "LT PW Close Revalidate"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT PW CR Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed()
     var
@@ -182,6 +160,7 @@ codeunit 86157 "LT PW Close Revalidate"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT PW CR Card";
     begin
+        Log.Reset();
         Seed();
         P.OpenEdit();
         P.GoToKey('R1');
@@ -208,6 +187,7 @@ codeunit 86157 "LT PW Close Revalidate"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT PW CR Card";
     begin
+        Log.Reset();
         Seed();
         P.OpenEdit();
         P.GoToKey('R1');
@@ -233,6 +213,7 @@ codeunit 86157 "LT PW Close Revalidate"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT PW CR Card";
     begin
+        Log.Reset();
         Seed();
         P.OpenEdit();
         P.GoToKey('R1');
@@ -256,6 +237,7 @@ codeunit 86157 "LT PW Close Revalidate"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT PW CR List";
     begin
+        Log.Reset();
         Seed();
         P.OpenEdit();
         P.GoToKey('R1');
@@ -280,6 +262,7 @@ codeunit 86157 "LT PW Close Revalidate"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT PW CR List";
     begin
+        Log.Reset();
         Seed();
         P.OpenEdit();
         P.GoToKey('R1');
@@ -310,6 +293,7 @@ codeunit 86157 "LT PW Close Revalidate"
         Observer: Codeunit "Probe Observer";
         P: TestPage "LT PW CR List";
     begin
+        Log.Reset();
         Seed();
         P.OpenEdit();
         P.New();
