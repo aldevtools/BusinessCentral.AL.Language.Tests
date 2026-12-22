@@ -9,9 +9,10 @@
 //   a Guid with braces, a Guid without braces, a Guid with braces in lower case, a Guid with braces and a blank at each end, the letters XY, and
 //   the empty text. Filter texts: '%1' and '<>%1'; one cell per source with '%1|%2' and two values (null Guid and Guid). Each cell runs in a
 //   TryFunction on a fresh Record or RecordRef and records "ok: <GetFilter of G> n=<Count>" or "E: <GetLastErrorText> | <GetLastErrorCode>".
-// Existing pins: corpus pull request 1977 (open at the time of writing) measures the Text and Code[50] variable cells with braces, the no-braces
-//   Text cells, and the letters and the empty text. This file repeats them so that the literal, no-braces Code, blank and lower-case cells sit
-//   next to their variable twins.
+// Existing pins, not repeated here: SFKProbe.Codeunit.al Gsf_* (datatypes/fieldref/setrange) has the Text and Code[50] parameter cells with
+//   braces, the no-braces, letters and empty Text cells and the two-value Text cell; GuidFieldTextFilter.al has the Text[100], Code[50] and
+//   literal values on Record.SetFilter and on FieldRef.SetFilter '<>%1' and '>%1'. This file holds the rest: the cells with a blank at each end, FieldRef.SetFilter
+//   '%1' with a Code value, a literal and a lower-case Text value, and the two-value cells.
 // Facts (measured; the same for Record.SetFilter and FieldRef.SetFilter, for a Text variable, a Code[50] variable and a text literal): the
 //   null Guid, a Guid with braces, without braces, in lower case, and with a blank at each end are all taken as the Guid: GetFilter shows the
 //   Guid in upper case with braces and no blank, '<>%1' shows it as <>{Guid}, and the filter selects the same rows. The letters XY and the empty text
@@ -299,62 +300,6 @@ codeunit 94002 "GSL Record Tests"
 {
     Subtype = Test;
     [Test]
-    procedure Rec_Txt_Null()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('eq', Helper.RecTxt('%1', '{00000000-0000-0000-0000-000000000000}'));
-        Probe.Observe('ne', Helper.RecTxt('<>%1', '{00000000-0000-0000-0000-000000000000}'));
-        Probe.Expect('eq', 'ok: {00000000-0000-0000-0000-000000000000} n=1');
-        Probe.Expect('ne', 'ok: <>{00000000-0000-0000-0000-000000000000} n=1');
-        Probe.Verify();
-    end;
-
-    [Test]
-    procedure Rec_Txt_Guid()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('eq', Helper.RecTxt('%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
-        Probe.Observe('ne', Helper.RecTxt('<>%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
-        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Verify();
-    end;
-
-    [Test]
-    procedure Rec_Txt_NoBraces()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('eq', Helper.RecTxt('%1', '1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9'));
-        Probe.Observe('ne', Helper.RecTxt('<>%1', '1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9'));
-        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Verify();
-    end;
-
-    [Test]
-    procedure Rec_Txt_Lower()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('eq', Helper.RecTxt('%1', '{1f2e3d4c-5b6a-4978-8695-a4b3c2d1e0f9}'));
-        Probe.Observe('ne', Helper.RecTxt('<>%1', '{1f2e3d4c-5b6a-4978-8695-a4b3c2d1e0f9}'));
-        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Verify();
-    end;
-
-    [Test]
     procedure Rec_Txt_Padded()
     var
         Probe: Codeunit "Probe Observer";
@@ -363,90 +308,6 @@ codeunit 94002 "GSL Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Helper.RecTxt('%1', ' {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} '));
         Probe.Observe('ne', Helper.RecTxt('<>%1', ' {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} '));
-        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Verify();
-    end;
-
-    [Test]
-    procedure Rec_Txt_Letters()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('eq', Helper.RecTxt('%1', 'XY'));
-        Probe.Observe('ne', Helper.RecTxt('<>%1', 'XY'));
-        Probe.Expect('eq', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
-        Probe.Expect('ne', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
-        Probe.Verify();
-    end;
-
-    [Test]
-    procedure Rec_Txt_Empty()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('eq', Helper.RecTxt('%1', ''));
-        Probe.Observe('ne', Helper.RecTxt('<>%1', ''));
-        Probe.Expect('eq', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
-        Probe.Expect('ne', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
-        Probe.Verify();
-    end;
-
-    [Test]
-    procedure Rec_Code_Null()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('eq', Helper.RecCode('%1', '{00000000-0000-0000-0000-000000000000}'));
-        Probe.Observe('ne', Helper.RecCode('<>%1', '{00000000-0000-0000-0000-000000000000}'));
-        Probe.Expect('eq', 'ok: {00000000-0000-0000-0000-000000000000} n=1');
-        Probe.Expect('ne', 'ok: <>{00000000-0000-0000-0000-000000000000} n=1');
-        Probe.Verify();
-    end;
-
-    [Test]
-    procedure Rec_Code_Guid()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('eq', Helper.RecCode('%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
-        Probe.Observe('ne', Helper.RecCode('<>%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
-        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Verify();
-    end;
-
-    [Test]
-    procedure Rec_Code_NoBraces()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('eq', Helper.RecCode('%1', '1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9'));
-        Probe.Observe('ne', Helper.RecCode('<>%1', '1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9'));
-        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Verify();
-    end;
-
-    [Test]
-    procedure Rec_Code_Lower()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('eq', Helper.RecCode('%1', '{1f2e3d4c-5b6a-4978-8695-a4b3c2d1e0f9}'));
-        Probe.Observe('ne', Helper.RecCode('<>%1', '{1f2e3d4c-5b6a-4978-8695-a4b3c2d1e0f9}'));
         Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
         Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
         Probe.Verify();
@@ -467,90 +328,6 @@ codeunit 94002 "GSL Record Tests"
     end;
 
     [Test]
-    procedure Rec_Code_Letters()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('eq', Helper.RecCode('%1', 'XY'));
-        Probe.Observe('ne', Helper.RecCode('<>%1', 'XY'));
-        Probe.Expect('eq', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
-        Probe.Expect('ne', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
-        Probe.Verify();
-    end;
-
-    [Test]
-    procedure Rec_Code_Empty()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('eq', Helper.RecCode('%1', ''));
-        Probe.Observe('ne', Helper.RecCode('<>%1', ''));
-        Probe.Expect('eq', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
-        Probe.Expect('ne', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
-        Probe.Verify();
-    end;
-
-    [Test]
-    procedure Rec_Lit_Null()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('eq', Helper.RecLit(1));
-        Probe.Observe('ne', Helper.RecLit(2));
-        Probe.Expect('eq', 'ok: {00000000-0000-0000-0000-000000000000} n=1');
-        Probe.Expect('ne', 'ok: <>{00000000-0000-0000-0000-000000000000} n=1');
-        Probe.Verify();
-    end;
-
-    [Test]
-    procedure Rec_Lit_Guid()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('eq', Helper.RecLit(3));
-        Probe.Observe('ne', Helper.RecLit(4));
-        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Verify();
-    end;
-
-    [Test]
-    procedure Rec_Lit_NoBraces()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('eq', Helper.RecLit(5));
-        Probe.Observe('ne', Helper.RecLit(6));
-        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Verify();
-    end;
-
-    [Test]
-    procedure Rec_Lit_Lower()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('eq', Helper.RecLit(7));
-        Probe.Observe('ne', Helper.RecLit(8));
-        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Verify();
-    end;
-
-    [Test]
     procedure Rec_Lit_Padded()
     var
         Probe: Codeunit "Probe Observer";
@@ -561,46 +338,6 @@ codeunit 94002 "GSL Record Tests"
         Probe.Observe('ne', Helper.RecLit(10));
         Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
         Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Verify();
-    end;
-
-    [Test]
-    procedure Rec_Lit_Letters()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('eq', Helper.RecLit(11));
-        Probe.Observe('ne', Helper.RecLit(12));
-        Probe.Expect('eq', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
-        Probe.Expect('ne', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
-        Probe.Verify();
-    end;
-
-    [Test]
-    procedure Rec_Lit_Empty()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('eq', Helper.RecLit(13));
-        Probe.Observe('ne', Helper.RecLit(14));
-        Probe.Expect('eq', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
-        Probe.Expect('ne', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
-        Probe.Verify();
-    end;
-
-    [Test]
-    procedure Rec_Txt_TwoValuesOr()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('or', Helper.RecTwoTxt('{00000000-0000-0000-0000-000000000000}', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
-        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
         Probe.Verify();
     end;
 
@@ -633,48 +370,6 @@ codeunit 94003 "GSL FieldRef Tests"
 {
     Subtype = Test;
     [Test]
-    procedure Fr_Txt_Null()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('eq', Helper.FrTxt('%1', '{00000000-0000-0000-0000-000000000000}'));
-        Probe.Observe('ne', Helper.FrTxt('<>%1', '{00000000-0000-0000-0000-000000000000}'));
-        Probe.Expect('eq', 'ok: {00000000-0000-0000-0000-000000000000} n=1');
-        Probe.Expect('ne', 'ok: <>{00000000-0000-0000-0000-000000000000} n=1');
-        Probe.Verify();
-    end;
-
-    [Test]
-    procedure Fr_Txt_Guid()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('eq', Helper.FrTxt('%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
-        Probe.Observe('ne', Helper.FrTxt('<>%1', '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}'));
-        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Verify();
-    end;
-
-    [Test]
-    procedure Fr_Txt_NoBraces()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('eq', Helper.FrTxt('%1', '1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9'));
-        Probe.Observe('ne', Helper.FrTxt('<>%1', '1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9'));
-        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Verify();
-    end;
-
-    [Test]
     procedure Fr_Txt_Lower()
     var
         Probe: Codeunit "Probe Observer";
@@ -699,34 +394,6 @@ codeunit 94003 "GSL FieldRef Tests"
         Probe.Observe('ne', Helper.FrTxt('<>%1', ' {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} '));
         Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
         Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Verify();
-    end;
-
-    [Test]
-    procedure Fr_Txt_Letters()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('eq', Helper.FrTxt('%1', 'XY'));
-        Probe.Observe('ne', Helper.FrTxt('<>%1', 'XY'));
-        Probe.Expect('eq', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
-        Probe.Expect('ne', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
-        Probe.Verify();
-    end;
-
-    [Test]
-    procedure Fr_Txt_Empty()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('eq', Helper.FrTxt('%1', ''));
-        Probe.Observe('ne', Helper.FrTxt('<>%1', ''));
-        Probe.Expect('eq', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
-        Probe.Expect('ne', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
         Probe.Verify();
     end;
 
