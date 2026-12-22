@@ -13,6 +13,7 @@ The TestPage and TestPart API: opening, navigating, fields and actions, filters,
 - `parts/`: page parts and subpages (49 AL files).
 - `control-value-line-breaks/`: Value() of a text control (field, Text variable, MultiLine, RichContent) holding line breaks and markup, and the SetValue round trip (2 AL files).
 - `no-source-controls/`: SetValue and Value on controls of a page with no source table bound to global record fields (1 AL file).
+- `view-mode-setvalue/`: SetValue on controls of a page opened with OpenView, by source, field, part and route (1 AL file).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 

@@ -1,0 +1,1967 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-setvalue-method
+// Scope: in-scope
+// Fixtures used: none (own table 69913, pages 69713 - 69723, codeunits 69307 and 69308)
+//   (writer TVM)
+// local object: the pages' own source, part, mode and control properties are under test; the log must be a SingleInstance codeunit of its own
+// Probe: al-runner issue 10754: what SetValue on a TestPage opened with OpenView does, by source (temporary or stored), field
+//   (primary key, other field, variable), part, page type, trigger, value and route.
+// Each cell asserts one string: page and control Editable(), whether the SetValue failed, its error text, the value the control reads
+//   after it, the OnValidate log (t = table field, p = page control) and, for a stored table, the rows before and after Close.
+
+table 69913 "TVM Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[10]) { }
+        field(2; Name; Text[30]) { }
+        field(3; Code2; Code[10]) { }
+        field(4; Trig; Code[10])
+        {
+            trigger OnValidate()
+            var
+                Log: Codeunit "TVM Log";
+            begin
+                Log.Add('t');
+            end;
+        }
+        field(5; Ro; Code[10]) { }
+        field(6; Num; Integer) { }
+    }
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+codeunit 69307 "TVM Log"
+{
+    SingleInstance = true;
+
+    var
+        Entries: Text;
+
+    procedure Clear()
+    begin
+        Entries := '';
+    end;
+
+    procedure Add(Entry: Text)
+    begin
+        Entries += Entry;
+    end;
+
+    procedure Dump(): Text
+    begin
+        exit(Entries);
+    end;
+
+    procedure Fill(var Row: Record "TVM Row")
+    begin
+        Row.Init();
+        Row."No." := 'H';
+        Row.Name := 'name';
+        Row.Code2 := 'c';
+        Row.Trig := 't';
+        Row.Ro := 'r';
+        Row.Num := 1;
+        Row.Insert();
+    end;
+}
+
+page 69722 "TVM Part"
+{
+    PageType = ListPart;
+    SourceTable = "TVM Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(NoCtl; Rec."No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "TVM Log";
+    begin
+        Log.Fill(Rec);
+    end;
+
+    procedure UpdateNoSave()
+    begin
+        CurrPage.Update(false);
+    end;
+}
+
+page 69713 "TVM Temp Host Part Asked"
+{
+    PageType = Card;
+    SourceTable = "TVM Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            field(PartUpdate; AskPartUpdate()) { ApplicationArea = All; Caption = 'Part Update'; }
+            part(Lines; "TVM Part") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "TVM Log";
+    begin
+        Log.Fill(Rec);
+    end;
+
+    local procedure AskPartUpdate(): Text
+    begin
+        CurrPage.Lines.Page.UpdateNoSave();
+        exit('U');
+    end;
+}
+
+page 69714 "TVM Temp Card"
+{
+    PageType = Card;
+    SourceTable = "TVM Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            field(CodeCtl; Rec.Code2) { ApplicationArea = All; }
+            field(TrigCtl; Rec.Trig)
+                {
+                    ApplicationArea = All;
+
+                trigger OnValidate()
+                var
+                    Log: Codeunit "TVM Log";
+                begin
+                    Log.Add('p');
+                end;
+                }
+            field(RoCtl; Rec.Ro) { ApplicationArea = All; Editable = false; }
+            field(NumCtl; Rec.Num) { ApplicationArea = All; }
+            field(NoteCtl; Note) { ApplicationArea = All; Caption = 'Note'; }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "TVM Log";
+    begin
+        Log.Fill(Rec);
+    end;
+
+    var
+        Note: Code[10];
+}
+
+page 69715 "TVM Temp Card With Part"
+{
+    PageType = Card;
+    SourceTable = "TVM Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            field(CodeCtl; Rec.Code2) { ApplicationArea = All; }
+            field(TrigCtl; Rec.Trig)
+                {
+                    ApplicationArea = All;
+
+                trigger OnValidate()
+                var
+                    Log: Codeunit "TVM Log";
+                begin
+                    Log.Add('p');
+                end;
+                }
+            field(RoCtl; Rec.Ro) { ApplicationArea = All; Editable = false; }
+            field(NumCtl; Rec.Num) { ApplicationArea = All; }
+            field(NoteCtl; Note) { ApplicationArea = All; Caption = 'Note'; }
+            part(Lines; "TVM Part") { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "TVM Log";
+    begin
+        Log.Fill(Rec);
+    end;
+
+    var
+        Note: Code[10];
+}
+
+page 69716 "TVM Stored Card"
+{
+    PageType = Card;
+    SourceTable = "TVM Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            field(CodeCtl; Rec.Code2) { ApplicationArea = All; }
+            field(TrigCtl; Rec.Trig)
+                {
+                    ApplicationArea = All;
+
+                trigger OnValidate()
+                var
+                    Log: Codeunit "TVM Log";
+                begin
+                    Log.Add('p');
+                end;
+                }
+            field(RoCtl; Rec.Ro) { ApplicationArea = All; Editable = false; }
+            field(NumCtl; Rec.Num) { ApplicationArea = All; }
+            field(NoteCtl; Note) { ApplicationArea = All; Caption = 'Note'; }
+        }
+    }
+
+    var
+        Note: Code[10];
+}
+
+page 69717 "TVM Stored Card With Part"
+{
+    PageType = Card;
+    SourceTable = "TVM Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            field(CodeCtl; Rec.Code2) { ApplicationArea = All; }
+            field(TrigCtl; Rec.Trig)
+                {
+                    ApplicationArea = All;
+
+                trigger OnValidate()
+                var
+                    Log: Codeunit "TVM Log";
+                begin
+                    Log.Add('p');
+                end;
+                }
+            field(RoCtl; Rec.Ro) { ApplicationArea = All; Editable = false; }
+            field(NumCtl; Rec.Num) { ApplicationArea = All; }
+            field(NoteCtl; Note) { ApplicationArea = All; Caption = 'Note'; }
+            part(Lines; "TVM Part") { ApplicationArea = All; }
+        }
+    }
+
+    var
+        Note: Code[10];
+}
+
+page 69718 "TVM Temp List"
+{
+    PageType = List;
+    SourceTable = "TVM Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            field(NoteCtl; Note) { ApplicationArea = All; Caption = 'Note'; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "TVM Log";
+    begin
+        Log.Fill(Rec);
+    end;
+
+    var
+        Note: Code[10];
+}
+
+page 69719 "TVM Stored List"
+{
+    PageType = List;
+    SourceTable = "TVM Row";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            field(NameCtl; Rec.Name) { ApplicationArea = All; }
+            field(NoteCtl; Note) { ApplicationArea = All; Caption = 'Note'; }
+            }
+        }
+    }
+
+    var
+        Note: Code[10];
+}
+
+page 69720 "TVM Temp Card Key Trigger"
+{
+    PageType = Card;
+    SourceTable = "TVM Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.")
+                {
+                    ApplicationArea = All;
+
+                trigger OnValidate()
+                var
+                    Log: Codeunit "TVM Log";
+                begin
+                    Log.Add('p');
+                end;
+                }
+            field(NameCtl; Rec.Name) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "TVM Log";
+    begin
+        Log.Fill(Rec);
+    end;
+}
+
+page 69721 "TVM Temp Card Not Editable"
+{
+    PageType = Card;
+    SourceTable = "TVM Row";
+    SourceTableTemporary = true;
+    Editable = false;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            field(HostNo; Rec."No.") { ApplicationArea = All; }
+            field(NameCtl; Rec.Name) { ApplicationArea = All; }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "TVM Log";
+    begin
+        Log.Fill(Rec);
+    end;
+}
+
+page 69723 "TVM Launcher"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    actions
+    {
+        area(Processing)
+        {
+            action(ViewTemp)
+            {
+                ApplicationArea = All;
+                RunObject = page "TVM Temp Card";
+                RunPageMode = View;
+            }
+            action(ViewStored)
+            {
+                ApplicationArea = All;
+                RunObject = page "TVM Stored Card";
+                RunPageMode = View;
+            }
+        }
+    }
+}
+
+codeunit 69308 "TVM Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Log: Codeunit "TVM Log";
+
+    local procedure Initialize()
+    var
+        Row: Record "TVM Row";
+    begin
+        Row.DeleteAll();
+        Log.Clear();
+    end;
+
+    local procedure Rows(): Text
+    var
+        Row: Record "TVM Row";
+        Result: Text;
+    begin
+        if Row.FindSet() then
+            repeat
+                Result += Row."No." + '/' + Row.Name + '/' + Row.Code2 + '/' + Row.Trig + '/' + Row.Ro + '/' + Format(Row.Num) + ',';
+            until Row.Next() = 0;
+        exit(Result);
+    end;
+
+    [Test]
+    procedure A_OpenView_Reopen_HostNo_Other()
+    var
+        P: TestPage "TVM Temp Host Part Asked";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        P.Close();
+        Log.Clear();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetAHostNo(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure A_OpenView_Reopen_HostNo_Long()
+    var
+        P: TestPage "TVM Temp Host Part Asked";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        P.Close();
+        Log.Clear();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetAHostNo(P, 'ABCDEFGHIJK'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure A_OpenView_Reopen_HostNo_Same()
+    var
+        P: TestPage "TVM Temp Host Part Asked";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        P.Close();
+        Log.Clear();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetAHostNo(P, 'H'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure A_OpenView_Reopen_HostNo_Empty()
+    var
+        P: TestPage "TVM Temp Host Part Asked";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        P.Close();
+        Log.Clear();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetAHostNo(P, ''));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure A_OpenView_HostNo_Other()
+    var
+        P: TestPage "TVM Temp Host Part Asked";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetAHostNo(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure A_OpenView_Reopen_NameCtl_Other()
+    var
+        P: TestPage "TVM Temp Host Part Asked";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        P.Close();
+        Log.Clear();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.NameCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetANameCtl(P, 'Other'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure A_OpenView_Reopen_NameCtl_Long()
+    var
+        P: TestPage "TVM Temp Host Part Asked";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        P.Close();
+        Log.Clear();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.NameCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetANameCtl(P, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ01234'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure A_OpenEdit_Reopen_HostNo_Other()
+    var
+        P: TestPage "TVM Temp Host Part Asked";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenEdit();
+        P.Close();
+        Log.Clear();
+        P.OpenEdit();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetAHostNo(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure B_OpenView_HostNo_Other()
+    var
+        P: TestPage "TVM Temp Card";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetBHostNo(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure B_OpenView_NameCtl_Other()
+    var
+        P: TestPage "TVM Temp Card";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.NameCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetBNameCtl(P, 'Other'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure B_OpenView_CodeCtl_Other()
+    var
+        P: TestPage "TVM Temp Card";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.CodeCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetBCodeCtl(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.CodeCtl.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure B_OpenView_TrigCtl_Other()
+    var
+        P: TestPage "TVM Temp Card";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.TrigCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetBTrigCtl(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.TrigCtl.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure B_OpenView_RoCtl_Other()
+    var
+        P: TestPage "TVM Temp Card";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.RoCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetBRoCtl(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.RoCtl.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure B_OpenView_NumCtl_Other()
+    var
+        P: TestPage "TVM Temp Card";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.NumCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetBNumCtl(P, '7'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NumCtl.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure B_OpenView_NoteCtl_Other()
+    var
+        P: TestPage "TVM Temp Card";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.NoteCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetBNoteCtl(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NoteCtl.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure B_OpenView_HostNo_Long()
+    var
+        P: TestPage "TVM Temp Card";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetBHostNo(P, 'ABCDEFGHIJK'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure B_OpenView_Reopen_HostNo_Other()
+    var
+        P: TestPage "TVM Temp Card";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        P.Close();
+        Log.Clear();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetBHostNo(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure B_OpenEdit_HostNo_Other()
+    var
+        P: TestPage "TVM Temp Card";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenEdit();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetBHostNo(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure B_RunView_HostNo_Other()
+    var
+        P: TestPage "TVM Temp Card";
+        Launcher: TestPage "TVM Launcher";
+        Seen: Text;
+    begin
+        Initialize();
+        Launcher.OpenEdit();
+        P.Trap();
+        Launcher.ViewTemp.Invoke();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetBHostNo(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure B_OpenView_NameCtl_Long()
+    var
+        P: TestPage "TVM Temp Card";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.NameCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetBNameCtl(P, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ01234'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure B_OpenView_Reopen_NameCtl_Other()
+    var
+        P: TestPage "TVM Temp Card";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        P.Close();
+        Log.Clear();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.NameCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetBNameCtl(P, 'Other'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure B_OpenEdit_NameCtl_Other()
+    var
+        P: TestPage "TVM Temp Card";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenEdit();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.NameCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetBNameCtl(P, 'Other'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure B_RunView_NameCtl_Other()
+    var
+        P: TestPage "TVM Temp Card";
+        Launcher: TestPage "TVM Launcher";
+        Seen: Text;
+    begin
+        Initialize();
+        Launcher.OpenEdit();
+        P.Trap();
+        Launcher.ViewTemp.Invoke();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.NameCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetBNameCtl(P, 'Other'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure B_OpenView_NumCtl_Long()
+    var
+        P: TestPage "TVM Temp Card";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.NumCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetBNumCtl(P, 'abc'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NumCtl.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure B_OpenView_HostNo_Empty()
+    var
+        P: TestPage "TVM Temp Card";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetBHostNo(P, ''));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure B_OpenView_HostNo_Same()
+    var
+        P: TestPage "TVM Temp Card";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetBHostNo(P, 'H'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure D_OpenView_HostNo_Other()
+    var
+        P: TestPage "TVM Stored Card";
+        Row: Record "TVM Row";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetDHostNo(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure D_OpenView_NameCtl_Other()
+    var
+        P: TestPage "TVM Stored Card";
+        Row: Record "TVM Row";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.NameCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetDNameCtl(P, 'Other'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure D_OpenView_CodeCtl_Other()
+    var
+        P: TestPage "TVM Stored Card";
+        Row: Record "TVM Row";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.CodeCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetDCodeCtl(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.CodeCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure D_OpenView_TrigCtl_Other()
+    var
+        P: TestPage "TVM Stored Card";
+        Row: Record "TVM Row";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.TrigCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetDTrigCtl(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.TrigCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure D_OpenView_RoCtl_Other()
+    var
+        P: TestPage "TVM Stored Card";
+        Row: Record "TVM Row";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.RoCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetDRoCtl(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.RoCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure D_OpenView_NumCtl_Other()
+    var
+        P: TestPage "TVM Stored Card";
+        Row: Record "TVM Row";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.NumCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetDNumCtl(P, '7'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NumCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure D_OpenView_NoteCtl_Other()
+    var
+        P: TestPage "TVM Stored Card";
+        Row: Record "TVM Row";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.NoteCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetDNoteCtl(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NoteCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure D_OpenView_HostNo_Long()
+    var
+        P: TestPage "TVM Stored Card";
+        Row: Record "TVM Row";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetDHostNo(P, 'ABCDEFGHIJK'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure D_OpenView_Reopen_HostNo_Other()
+    var
+        P: TestPage "TVM Stored Card";
+        Row: Record "TVM Row";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenView();
+        P.Close();
+        Log.Clear();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetDHostNo(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure D_OpenEdit_HostNo_Other()
+    var
+        P: TestPage "TVM Stored Card";
+        Row: Record "TVM Row";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenEdit();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetDHostNo(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure D_RunView_HostNo_Other()
+    var
+        P: TestPage "TVM Stored Card";
+        Launcher: TestPage "TVM Launcher";
+        Row: Record "TVM Row";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        Launcher.OpenEdit();
+        P.Trap();
+        Launcher.ViewStored.Invoke();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetDHostNo(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure D_OpenView_NameCtl_Long()
+    var
+        P: TestPage "TVM Stored Card";
+        Row: Record "TVM Row";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.NameCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetDNameCtl(P, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ01234'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure D_OpenView_Reopen_NameCtl_Other()
+    var
+        P: TestPage "TVM Stored Card";
+        Row: Record "TVM Row";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenView();
+        P.Close();
+        Log.Clear();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.NameCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetDNameCtl(P, 'Other'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure D_OpenEdit_NameCtl_Other()
+    var
+        P: TestPage "TVM Stored Card";
+        Row: Record "TVM Row";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenEdit();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.NameCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetDNameCtl(P, 'Other'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure D_RunView_NameCtl_Other()
+    var
+        P: TestPage "TVM Stored Card";
+        Launcher: TestPage "TVM Launcher";
+        Row: Record "TVM Row";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        Launcher.OpenEdit();
+        P.Trap();
+        Launcher.ViewStored.Invoke();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.NameCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetDNameCtl(P, 'Other'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure D_OpenView_NumCtl_Long()
+    var
+        P: TestPage "TVM Stored Card";
+        Row: Record "TVM Row";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.NumCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetDNumCtl(P, 'abc'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NumCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure D_OpenView_HostNo_Empty()
+    var
+        P: TestPage "TVM Stored Card";
+        Row: Record "TVM Row";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetDHostNo(P, ''));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure D_OpenView_HostNo_Same()
+    var
+        P: TestPage "TVM Stored Card";
+        Row: Record "TVM Row";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetDHostNo(P, 'H'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure C_OpenView_HostNo_Other()
+    var
+        P: TestPage "TVM Temp Card With Part";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetCHostNo(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure C_OpenView_NameCtl_Other()
+    var
+        P: TestPage "TVM Temp Card With Part";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.NameCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetCNameCtl(P, 'Other'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure C_OpenView_NoteCtl_Other()
+    var
+        P: TestPage "TVM Temp Card With Part";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.NoteCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetCNoteCtl(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NoteCtl.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure C_OpenView_HostNo_Long()
+    var
+        P: TestPage "TVM Temp Card With Part";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetCHostNo(P, 'ABCDEFGHIJK'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure E_OpenView_HostNo_Other()
+    var
+        P: TestPage "TVM Stored Card With Part";
+        Row: Record "TVM Row";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetEHostNo(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure E_OpenView_NameCtl_Other()
+    var
+        P: TestPage "TVM Stored Card With Part";
+        Row: Record "TVM Row";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.NameCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetENameCtl(P, 'Other'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure E_OpenView_NoteCtl_Other()
+    var
+        P: TestPage "TVM Stored Card With Part";
+        Row: Record "TVM Row";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.NoteCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetENoteCtl(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NoteCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure E_OpenView_HostNo_Long()
+    var
+        P: TestPage "TVM Stored Card With Part";
+        Row: Record "TVM Row";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetEHostNo(P, 'ABCDEFGHIJK'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure F_OpenView_HostNo_Other()
+    var
+        P: TestPage "TVM Temp List";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetFHostNo(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure F_OpenView_NameCtl_Other()
+    var
+        P: TestPage "TVM Temp List";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.NameCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetFNameCtl(P, 'Other'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure F_OpenView_NoteCtl_Other()
+    var
+        P: TestPage "TVM Temp List";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.NoteCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetFNoteCtl(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NoteCtl.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure F_OpenView_HostNo_Long()
+    var
+        P: TestPage "TVM Temp List";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetFHostNo(P, 'ABCDEFGHIJK'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure F_OpenEdit_HostNo_Other()
+    var
+        P: TestPage "TVM Temp List";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenEdit();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetFHostNo(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure G_OpenView_HostNo_Other()
+    var
+        P: TestPage "TVM Stored List";
+        Row: Record "TVM Row";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetGHostNo(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure G_OpenView_NameCtl_Other()
+    var
+        P: TestPage "TVM Stored List";
+        Row: Record "TVM Row";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.NameCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetGNameCtl(P, 'Other'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure G_OpenView_NoteCtl_Other()
+    var
+        P: TestPage "TVM Stored List";
+        Row: Record "TVM Row";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.NoteCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetGNoteCtl(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NoteCtl.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure G_OpenView_HostNo_Long()
+    var
+        P: TestPage "TVM Stored List";
+        Row: Record "TVM Row";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetGHostNo(P, 'ABCDEFGHIJK'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure G_OpenEdit_HostNo_Other()
+    var
+        P: TestPage "TVM Stored List";
+        Row: Record "TVM Row";
+        Seen: Text;
+    begin
+        Initialize();
+        Log.Fill(Row);
+        P.OpenEdit();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetGHostNo(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + Rows();
+        P.Close();
+        Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure H_OpenView_HostNo_Other()
+    var
+        P: TestPage "TVM Temp Card Key Trigger";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetHHostNo(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure H_OpenView_HostNo_Long()
+    var
+        P: TestPage "TVM Temp Card Key Trigger";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetHHostNo(P, 'ABCDEFGHIJK'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure H_OpenView_NameCtl_Other()
+    var
+        P: TestPage "TVM Temp Card Key Trigger";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.NameCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetHNameCtl(P, 'Other'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure I_OpenView_HostNo_Other()
+    var
+        P: TestPage "TVM Temp Card Not Editable";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetIHostNo(P, 'K'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure I_OpenView_HostNo_Long()
+    var
+        P: TestPage "TVM Temp Card Not Editable";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetIHostNo(P, 'ABCDEFGHIJK'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure I_OpenView_NameCtl_Other()
+    var
+        P: TestPage "TVM Temp Card Not Editable";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Editable()) + '/' + Format(P.NameCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetINameCtl(P, 'Other'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
+        P.Close();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [TryFunction]
+    local procedure TrySetAHostNo(var P: TestPage "TVM Temp Host Part Asked"; Value: Text)
+    begin
+        P.HostNo.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetANameCtl(var P: TestPage "TVM Temp Host Part Asked"; Value: Text)
+    begin
+        P.NameCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetBCodeCtl(var P: TestPage "TVM Temp Card"; Value: Text)
+    begin
+        P.CodeCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetBHostNo(var P: TestPage "TVM Temp Card"; Value: Text)
+    begin
+        P.HostNo.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetBNameCtl(var P: TestPage "TVM Temp Card"; Value: Text)
+    begin
+        P.NameCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetBNoteCtl(var P: TestPage "TVM Temp Card"; Value: Text)
+    begin
+        P.NoteCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetBNumCtl(var P: TestPage "TVM Temp Card"; Value: Text)
+    begin
+        P.NumCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetBRoCtl(var P: TestPage "TVM Temp Card"; Value: Text)
+    begin
+        P.RoCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetBTrigCtl(var P: TestPage "TVM Temp Card"; Value: Text)
+    begin
+        P.TrigCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetCHostNo(var P: TestPage "TVM Temp Card With Part"; Value: Text)
+    begin
+        P.HostNo.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetCNameCtl(var P: TestPage "TVM Temp Card With Part"; Value: Text)
+    begin
+        P.NameCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetCNoteCtl(var P: TestPage "TVM Temp Card With Part"; Value: Text)
+    begin
+        P.NoteCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetDCodeCtl(var P: TestPage "TVM Stored Card"; Value: Text)
+    begin
+        P.CodeCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetDHostNo(var P: TestPage "TVM Stored Card"; Value: Text)
+    begin
+        P.HostNo.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetDNameCtl(var P: TestPage "TVM Stored Card"; Value: Text)
+    begin
+        P.NameCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetDNoteCtl(var P: TestPage "TVM Stored Card"; Value: Text)
+    begin
+        P.NoteCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetDNumCtl(var P: TestPage "TVM Stored Card"; Value: Text)
+    begin
+        P.NumCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetDRoCtl(var P: TestPage "TVM Stored Card"; Value: Text)
+    begin
+        P.RoCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetDTrigCtl(var P: TestPage "TVM Stored Card"; Value: Text)
+    begin
+        P.TrigCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetEHostNo(var P: TestPage "TVM Stored Card With Part"; Value: Text)
+    begin
+        P.HostNo.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetENameCtl(var P: TestPage "TVM Stored Card With Part"; Value: Text)
+    begin
+        P.NameCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetENoteCtl(var P: TestPage "TVM Stored Card With Part"; Value: Text)
+    begin
+        P.NoteCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetFHostNo(var P: TestPage "TVM Temp List"; Value: Text)
+    begin
+        P.HostNo.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetFNameCtl(var P: TestPage "TVM Temp List"; Value: Text)
+    begin
+        P.NameCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetFNoteCtl(var P: TestPage "TVM Temp List"; Value: Text)
+    begin
+        P.NoteCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetGHostNo(var P: TestPage "TVM Stored List"; Value: Text)
+    begin
+        P.HostNo.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetGNameCtl(var P: TestPage "TVM Stored List"; Value: Text)
+    begin
+        P.NameCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetGNoteCtl(var P: TestPage "TVM Stored List"; Value: Text)
+    begin
+        P.NoteCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetHHostNo(var P: TestPage "TVM Temp Card Key Trigger"; Value: Text)
+    begin
+        P.HostNo.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetHNameCtl(var P: TestPage "TVM Temp Card Key Trigger"; Value: Text)
+    begin
+        P.NameCtl.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetIHostNo(var P: TestPage "TVM Temp Card Not Editable"; Value: Text)
+    begin
+        P.HostNo.SetValue(Value);
+    end;
+
+    [TryFunction]
+    local procedure TrySetINameCtl(var P: TestPage "TVM Temp Card Not Editable"; Value: Text)
+    begin
+        P.NameCtl.SetValue(Value);
+    end;
+}
