@@ -40,7 +40,7 @@
 //     DateSecond (datesecond): the table of FieldIndexTwo in corpus pull request 2321: the Date, its key, is field 2
 // Cells Write_, on "LT FKS Second Row": FieldIndexTwo (write2): the Number of FieldIndex(2), then 1 is written through it in a used TryFunction;
 //     BooleanByNumber (writebool): the same write through RR.Field(1), a Boolean. Readings: _number, _try, _after (Format(FR.Value, 0, 9)), _date (field 2).
-// MEASURED before TableTypeTemporary was added, the same on 27.5, 28.5 and 29.0: the key fields in the order of the key, then the other fields in the order they are
+// MEASURED in run 51057980778, the same on 27.5, 28.5 and 29.0: the key fields in the order of the key, then the other fields in the order they are
 //   declared (not by number), then the FlowFilters, then the FlowFields, each in the declared order (FlowDeclared: 1, 7, 5, 2, 6, 3). The fields of table
 //   extensions follow those of the table: ExtensionDeclared 1, 59275, 59274, 59273; TwoExtensions 1, 59274, 59273; ThreeExtensions 1, 59287, 59286,
 //   59288, so the extensions of one file by their place in it (by id 59286, 59288, 59287, by name 59288, 59287, 59286, by number 59286, 59287, 59288).
@@ -50,6 +50,8 @@
 //   FieldIndex(2) of "LT FKS Second Row" is the Boolean, and a 1 written into it is Yes.
 //   ThreeFiles 1, 59297, 59296, 59299, 59298, so by the name of the file and then the place in it (by id 59298, 59296, 59299,
 //   59297, by the name of the extension 59299, 59298, 59296, 59297, by number 59296, 59297, 59298, 59299).
+//   A TableType does not change the order: TableTypeTemporary, TableTypeTemporaryFlag and TableTypeTemporaryGetTable give 3, 1, 2, and
+//   TableTypeCRM, TableTypeCDS and TableTypeNormal 2, 3, 1: the key first.
 // Not measured: table extensions of two apps or in files of different folders, KeyRef.FieldIndex, disabled and Removed fields, system fields.
 // BC versions: 27, 28, 29 by CI
 table 59266 "LT FIX Key Last"
@@ -551,7 +553,6 @@ codeunit 59266 "LT FIX Field Index Tests"
     end;
 
     // A table with TableType = Temporary whose key is its last field, opened without the temporary flag: the table property alone.
-    // Predicted: the key first, as KeyLast.
     [Test]
     procedure Order_TableTypeTemporary()
     var
@@ -561,7 +562,7 @@ codeunit 59266 "LT FIX Field Index Tests"
         CheckOrder(RR, 'tabletypetemp', '3', '3,1,2');
     end;
 
-    // The same table opened with the temporary flag, as KeyLastTemporary opens a normal table. Predicted: the key first.
+    // The same table opened with the temporary flag, as KeyLastTemporary opens a normal table.
     [Test]
     procedure Order_TableTypeTemporaryFlag()
     var
@@ -571,7 +572,7 @@ codeunit 59266 "LT FIX Field Index Tests"
         CheckOrder(RR, 'tabletypetempflag', '3', '3,1,2');
     end;
 
-    // The same table by RR.GetTable of a Record variable, as KeyLastGetTable. Predicted: the key first.
+    // The same table by RR.GetTable of a Record variable, as KeyLastGetTable.
     [Test]
     procedure Order_TableTypeTemporaryGetTable()
     var
