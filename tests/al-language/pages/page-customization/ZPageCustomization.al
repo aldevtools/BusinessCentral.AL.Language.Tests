@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-customization-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), table 76000 (pages/lt-z-page-props/ZFixtures.al); pages 76200-76219, codeunits 76220-76221
+// Fixtures used: Probe Observer (codeunit 69160), table 76000 (pages/lt-z-page-props/ZFixtures.al); pages 76200-76219, codeunits 76220-76221; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Settles corpus issue 618: page customization object properties ClearActions, ClearLayout, ClearViews, DeleteAllowed, InsertAllowed, ModifyAllowed,
 //   PromotedActionCategories, and the control properties Editable, Importance, MaskType, QuickEntry and Width of modify() in a page customization.
@@ -18,7 +18,7 @@ page 76200 "LT Z CA Base"
 
     layout { area(Content) { field(Id; Rec.Id) { ApplicationArea = All; } field(Name; Rec.Name) { ApplicationArea = All; } } }
 
-    actions { area(Processing) { action(ActA) { ApplicationArea = All; trigger OnAction() var Log: Codeunit "LT Z Cust Log"; begin Log.Add('ActA'); end; } } }
+    actions { area(Processing) { action(ActA) { ApplicationArea = All; trigger OnAction() var Log: Codeunit "SH Trace"; begin Log.Add('ActA'); end; } } }
 }
 
 pagecustomization "LT Z CA Cust" customizes "LT Z CA Base"
@@ -35,7 +35,7 @@ page 76201 "LT Z CL Base"
 
     layout { area(Content) { field(Id; Rec.Id) { ApplicationArea = All; } field(Name; Rec.Name) { ApplicationArea = All; } } }
 
-    actions { area(Processing) { action(ActB) { ApplicationArea = All; trigger OnAction() var Log: Codeunit "LT Z Cust Log"; begin Log.Add('ActB'); end; } } }
+    actions { area(Processing) { action(ActB) { ApplicationArea = All; trigger OnAction() var Log: Codeunit "SH Trace"; begin Log.Add('ActB'); end; } } }
 }
 
 pagecustomization "LT Z CL Cust" customizes "LT Z CL Base"
@@ -52,7 +52,7 @@ page 76202 "LT Z CV Base"
 
     layout { area(Content) { repeater(R) { field(Id; Rec.Id) { ApplicationArea = All; } field(Name; Rec.Name) { ApplicationArea = All; } } } }
 
-    actions { area(Processing) { action(ActC) { ApplicationArea = All; trigger OnAction() var Log: Codeunit "LT Z Cust Log"; begin Log.Add('ActC'); end; } } }
+    actions { area(Processing) { action(ActC) { ApplicationArea = All; trigger OnAction() var Log: Codeunit "SH Trace"; begin Log.Add('ActC'); end; } } }
 
     views { view(V1) { Filters = where(Id = const(1)); } }
 }
@@ -122,7 +122,7 @@ page 76206 "LT Z CP Base"
 
     layout { area(Content) { field(Id; Rec.Id) { ApplicationArea = All; } field(Name; Rec.Name) { ApplicationArea = All; } } }
 
-    actions { area(Processing) { action(A1) { ApplicationArea = All; Promoted = true; PromotedCategory = Category4; trigger OnAction() var Log: Codeunit "LT Z Cust Log"; begin Log.Add('A1'); end; } } }
+    actions { area(Processing) { action(A1) { ApplicationArea = All; Promoted = true; PromotedCategory = Category4; trigger OnAction() var Log: Codeunit "SH Trace"; begin Log.Add('A1'); end; } } }
 }
 
 pagecustomization "LT Z CP Cust" customizes "LT Z CP Base"
@@ -229,10 +229,11 @@ codeunit 76220 "LT Z Page Customization Tests"
     [Test]
     procedure ZClearActions_ActionList()
     var
-        Log: Codeunit "LT Z Cust Log";
+        Log: Codeunit "SH Trace";
         P: TestPage "LT Z CA Base";
         Visible: Text;
     begin
+        Log.Reset();
         Seed();
         Log.Take();
         P.OpenView();
@@ -261,7 +262,9 @@ codeunit 76220 "LT Z Page Customization Tests"
     var
         P: TestPage "LT Z CL Base";
         Value: Text;
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Seed();
         P.OpenView();
         ClearLastError();
@@ -282,7 +285,9 @@ codeunit 76220 "LT Z Page Customization Tests"
     procedure ZClearViews_ListRunsUnchanged()
     var
         P: TestPage "LT Z CV Base";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Seed();
         P.OpenView();
         P.First();
@@ -309,7 +314,9 @@ codeunit 76220 "LT Z Page Customization Tests"
     var
         R: Record "LT Z Row";
         P: TestPage "LT Z CD1 Base";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Seed();
         Meta(Page::"LT Z CD1 Base", 'page');
         P.OpenEdit();
@@ -342,7 +349,9 @@ codeunit 76220 "LT Z Page Customization Tests"
     var
         R: Record "LT Z Row";
         P: TestPage "LT Z CI1 Base";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Seed();
         Meta(Page::"LT Z CI1 Base", 'page');
         P.OpenEdit();
@@ -373,7 +382,9 @@ codeunit 76220 "LT Z Page Customization Tests"
     var
         R: Record "LT Z Row";
         P: TestPage "LT Z CM1 Base";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Seed();
         Meta(Page::"LT Z CM1 Base", 'page');
         P.OpenEdit();
@@ -399,9 +410,10 @@ codeunit 76220 "LT Z Page Customization Tests"
     [Test]
     procedure ZCustPromotedActionCategories_ActionUnchanged()
     var
-        Log: Codeunit "LT Z Cust Log";
+        Log: Codeunit "SH Trace";
         P: TestPage "LT Z CP Base";
     begin
+        Log.Reset();
         Seed();
         Log.Take();
         P.OpenView();
@@ -437,7 +449,9 @@ codeunit 76220 "LT Z Page Customization Tests"
         R: Record "LT Z Row";
         P: TestPage "LT Z CF Base";
         Field: Integer;
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Seed();
         P.OpenEdit();
         P.First();
@@ -488,7 +502,9 @@ codeunit 76220 "LT Z Page Customization Tests"
     procedure ZCustImportanceValues_CompileAndRun()
     var
         P: TestPage "LT Z CG Base";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Seed();
         P.OpenView();
         Observer.Observe('std', Format(P.Std.Visible()));
@@ -506,24 +522,3 @@ codeunit 76220 "LT Z Page Customization Tests"
     end;
 }
 
-codeunit 76221 "LT Z Cust Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}

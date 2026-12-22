@@ -53,21 +53,25 @@ codeunit 75433 "LT IS9 Install Session Tests"
     var
         Observer: Codeunit "Probe Observer";
         Log: Record "LT IS9 Log";
+        Identity: Codeunit "LT Session Identity";
         Sessions: List of [Integer];
         Companies: List of [Text];
         Sequence: Text;
+        LastRowWritten: DateTime;
     begin
         Log.SetCurrentKey(Id);
         if Log.FindSet() then
             repeat
                 Sequence += Log.Kind + '|' + CompanyNo(Companies, Log.Company) + '|' + Log.Context + '|' + SessionNo(Sessions, Log."Session Id") + ';';
+                if Log.SystemCreatedAt > LastRowWritten then
+                    LastRowWritten := Log.SystemCreatedAt;
             until Log.Next() = 0;
         Observer.Observe('sequence', Sequence);
         Observer.Observe('sessions', Format(Sessions.Count()));
-        Observer.Observe('test session among them', Format(Sessions.Contains(SessionId())));
+        Observer.Observe('test session logged in after the install rows were written', Identity.TestSessionLoggedInAfter(LastRowWritten));
         Observer.Expect('sequence', 'OnAfterInitialization|C1|Install|S1;OnCompanyOpen|C1|Install|S1;OnAfterLogin|C1|Install|S1;OnCompanyOpenCompleted|C1|Install|S1;install per company|C1|Install|S1;OnAfterInitialization|C2|Install|S1;OnCompanyOpen|C2|Install|S1;OnAfterLogin|C2|Install|S1;OnCompanyOpenCompleted|C2|Install|S1;install per company|C2|Install|S1;install per database|blank|Install|S1;');
         Observer.Expect('sessions', '1');
-        Observer.Expect('test session among them', 'No');
+        Observer.Expect('test session logged in after the install rows were written', 'Yes');
         Observer.Verify();
     end;
 

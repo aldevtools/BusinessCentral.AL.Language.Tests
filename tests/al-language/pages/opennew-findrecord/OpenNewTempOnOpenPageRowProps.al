@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-opennew-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-sourcetabletemporary-property
 // Scope: in-scope (Cloud). TestPage.
-// Fixtures used: Probe Observer (codeunit 69160); own tables 64870 to 64874, log codeunit 64875, pages 64876 to 64886 and
+// Fixtures used: Probe Observer (codeunit 69160); own tables 64870 to 64874, log codeunit 64875, pages 64876 to 64886 and; SH Trace (codeunit 53001)
 //   64890 to 64895, page extension 64887, table extension 64888, subscriber codeunit 64889, test codeunit 64899
 // Probe: written against a local BC on Linux (27.5, 28.5, 29.0, legs as in CI); every literal asserted below is what those
 //   tiers produced. The corpus CI matrix checks the versions again.
@@ -26,25 +26,6 @@
 //   of OpenNew: Close fails with "already exists" (TestWrapped).
 // local object: the page properties, page types and table triggers are what the test checks
 // BC versions: 27, 28, 29
-
-codeunit 64875 "PGOP Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ' ';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
-}
 
 table 64870 "PGOP Plain"
 {
@@ -113,7 +94,7 @@ table 64871 "PGOP Account"
     end;
 
     var
-        Log: Codeunit "PGOP Log";
+        Log: Codeunit "SH Trace";
 }
 
 table 64872 "PGOP Account Full"
@@ -168,7 +149,7 @@ table 64872 "PGOP Account Full"
     end;
 
     var
-        Log: Codeunit "PGOP Log";
+        Log: Codeunit "SH Trace";
 }
 
 table 64873 "PGOP Account Sub"
@@ -213,7 +194,7 @@ table 64873 "PGOP Account Sub"
     end;
 
     var
-        Log: Codeunit "PGOP Log";
+        Log: Codeunit "SH Trace";
 }
 
 table 64874 "PGOP Account Ext"
@@ -258,7 +239,7 @@ table 64874 "PGOP Account Ext"
     end;
 
     var
-        Log: Codeunit "PGOP Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 64876 "PGOP Nav Props"
@@ -386,7 +367,7 @@ page 64879 "PGOP Nav Wizard Ctl"
     end;
 
     var
-        Log: Codeunit "PGOP Log";
+        Log: Codeunit "SH Trace";
         Step1Visible: Boolean;
 }
 
@@ -762,7 +743,7 @@ tableextension 64888 "PGOP Account Ext Ext" extends "PGOP Account Ext"
     }
 
     var
-        Log: Codeunit "PGOP Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 64889 "PGOP Account Sub Events"
@@ -786,7 +767,7 @@ codeunit 64889 "PGOP Account Sub Events"
     end;
 
     var
-        Log: Codeunit "PGOP Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 64899 "PGOP OpenNew Props Test"
@@ -795,7 +776,7 @@ codeunit 64899 "PGOP OpenNew Props Test"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "PGOP Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Initialize()
     var
@@ -841,6 +822,8 @@ codeunit 64899 "PGOP OpenNew Props Test"
     var
         P: TestPage "PGOP Nav Props";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -895,6 +878,8 @@ codeunit 64899 "PGOP OpenNew Props Test"
     var
         P: TestPage "PGOP Nav Trig";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -949,6 +934,8 @@ codeunit 64899 "PGOP OpenNew Props Test"
     var
         P: TestPage "PGOP Nav Wizard";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -991,6 +978,8 @@ codeunit 64899 "PGOP OpenNew Props Test"
     var
         P: TestPage "PGOP Nav Wizard";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenEdit();
         Observer.Observe('editable', Format(P.Editable()));
@@ -1033,6 +1022,8 @@ codeunit 64899 "PGOP OpenNew Props Test"
     var
         P: TestPage "PGOP Nav Wizard";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenView();
         Observer.Observe('editable', Format(P.Editable()));
@@ -1087,6 +1078,8 @@ codeunit 64899 "PGOP OpenNew Props Test"
     var
         P: TestPage "PGOP Nav Wizard Ctl";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -1141,6 +1134,8 @@ codeunit 64899 "PGOP OpenNew Props Test"
     var
         P: TestPage "PGOP Nav Full";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -1195,6 +1190,8 @@ codeunit 64899 "PGOP OpenNew Props Test"
     var
         P: TestPage "PGOP Nav ReadOnly";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -1249,6 +1246,8 @@ codeunit 64899 "PGOP OpenNew Props Test"
     var
         P: TestPage "PGOP Nav Preset";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -1303,6 +1302,8 @@ codeunit 64899 "PGOP OpenNew Props Test"
     var
         P: TestPage "PGOP Card Wizard";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -1358,6 +1359,8 @@ codeunit 64899 "PGOP OpenNew Props Test"
     var
         P: TestPage "PGOP Nav Sub";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -1412,6 +1415,8 @@ codeunit 64899 "PGOP OpenNew Props Test"
     var
         P: TestPage "PGOP Nav Ext";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -1466,6 +1471,8 @@ codeunit 64899 "PGOP OpenNew Props Test"
     var
         P: TestPage "PGOP Nav PageExt";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -1520,6 +1527,8 @@ codeunit 64899 "PGOP OpenNew Props Test"
     var
         P: TestPage "PGOP Nav Only Caption";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -1574,6 +1583,8 @@ codeunit 64899 "PGOP OpenNew Props Test"
     var
         P: TestPage "PGOP Nav Only Permissions";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -1628,6 +1639,8 @@ codeunit 64899 "PGOP OpenNew Props Test"
     var
         P: TestPage "PGOP Nav Only Extensible";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -1682,6 +1695,8 @@ codeunit 64899 "PGOP OpenNew Props Test"
     var
         P: TestPage "PGOP Nav Only Editable";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -1736,6 +1751,8 @@ codeunit 64899 "PGOP OpenNew Props Test"
     var
         P: TestPage "PGOP Nav Only AppArea";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));
@@ -1790,6 +1807,8 @@ codeunit 64899 "PGOP OpenNew Props Test"
     var
         P: TestPage "PGOP Nav Only UsageCat";
     begin
+        Log.Reset();
+        Log.SetSeparator(' ', false);
         Initialize();
         P.OpenNew();
         Observer.Observe('editable', Format(P.Editable()));

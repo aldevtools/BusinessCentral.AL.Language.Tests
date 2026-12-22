@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/query/query-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), Temp Blob (Base Application); own table 84520, queries 84521 and 84522, log codeunit 84523, test codeunit 84524
+// Fixtures used: Probe Observer (codeunit 69160), Temp Blob (Base Application); own table 84520, queries 84521 and 84522, log codeunit 53002, test codeunit 84524; SH Trace 2 (codeunit 53002)
 // Probe: written against BC on the corpus test loop and CI; every literal asserted below is what the tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts (corpus issue 667, items 113, 114 and 116):
 //   Clear: Clear(Query) on a query that is open and partly read, then a new SetRange, Open and Read: the rows the second cycle returns and the filters after Clear.
@@ -80,38 +80,8 @@ query 84522 "LT CH Q Self"
     end;
 
     var
-        Log: Codeunit "LT CH Q Log";
+        Log: Codeunit "SH Trace 2";
         Depth: Integer;
-}
-
-codeunit 84523 "LT CH Q Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-        CurrentMode: Integer;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
-
-    procedure SetMode(NewMode: Integer)
-    begin
-        CurrentMode := NewMode;
-    end;
-
-    procedure Mode(): Integer
-    begin
-        exit(CurrentMode);
-    end;
 }
 
 codeunit 84524 "LT CH Query Leads"
@@ -121,7 +91,7 @@ codeunit 84524 "LT CH Query Leads"
 
     var
         Obs: Codeunit "Probe Observer";
-        Log: Codeunit "LT CH Q Log";
+        Log: Codeunit "SH Trace 2";
         Q: Query "LT CH Q Rows";
         Rows: Text;
 
@@ -177,6 +147,7 @@ codeunit 84524 "LT CH Query Leads"
     [Test]
     procedure Clear_WhileOpen_SecondCycleReturnsTheSecondFilter()
     begin
+        Log.Reset(0);
         Seed();
         Q.SetRange(Grp, 'A');
         Q.Open();
@@ -207,6 +178,7 @@ codeunit 84524 "LT CH Query Leads"
     [Test]
     procedure Close_SecondCycleWithoutClear()
     begin
+        Log.Reset(0);
         Seed();
         Q.SetRange(Grp, 'A');
         Q.Open();
@@ -258,6 +230,7 @@ codeunit 84524 "LT CH Query Leads"
     [Test]
     procedure OnBeforeOpen_CallsOpen()
     begin
+        Log.Reset(0);
         SelfOpen(1);
         Obs.Expect('open', 'It is not possible to execute the current query from within the ''OnBeforeOpen'' trigger.');
         Obs.Expect('open code', 'QueryIllegalCallInTrigger');
@@ -270,6 +243,7 @@ codeunit 84524 "LT CH Query Leads"
     [Test]
     procedure OnBeforeOpen_CallsSaveAsXml()
     begin
+        Log.Reset(0);
         SelfOpen(2);
         Obs.Expect('open', 'ok');
         Obs.Expect('rows', '1,2,3,4,');
@@ -281,6 +255,7 @@ codeunit 84524 "LT CH Query Leads"
     [Test]
     procedure OnBeforeOpen_CallsClose()
     begin
+        Log.Reset(0);
         SelfOpen(3);
         Obs.Expect('open', 'It is not possible to execute the current query from within the ''OnBeforeOpen'' trigger.');
         Obs.Expect('open code', 'QueryIllegalCallInTrigger');
@@ -293,6 +268,7 @@ codeunit 84524 "LT CH Query Leads"
     [Test]
     procedure OnBeforeOpen_CallsRead()
     begin
+        Log.Reset(0);
         SelfOpen(4);
         Obs.Expect('open', 'ok');
         Obs.Expect('rows', '1,2,3,4,');
@@ -333,6 +309,7 @@ codeunit 84524 "LT CH Query Leads"
     [Test]
     procedure SaveAsXml_AfterOpenAndOneRead_ThenRead()
     begin
+        Log.Reset(0);
         Seed();
         Q.SetRange(Grp, 'B');
         Q.Open();
@@ -359,6 +336,7 @@ codeunit 84524 "LT CH Query Leads"
     [Test]
     procedure SaveAsXml_WithoutOpen_ThenRead()
     begin
+        Log.Reset(0);
         Seed();
         Q.SetRange(Grp, 'A');
         ObserveSave('save');
@@ -376,6 +354,7 @@ codeunit 84524 "LT CH Query Leads"
     [Test]
     procedure SaveAsXml_Twice()
     begin
+        Log.Reset(0);
         Seed();
         Q.SetRange(Grp, 'A');
         Q.Open();

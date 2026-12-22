@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/variant/variant-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), LT VaT Helper (71026), table LT VaT Rec (71027)
+// Fixtures used: Probe Observer (69160), LT VaT Helper (71026), table LT GUB Int Row (71881)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 29 (27 and 28 by CI)
 
@@ -39,8 +39,8 @@ codeunit 71036 "LT VaT Collections"
     procedure Variant_Holds_Copy_Of_Record_And_Container()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT VaT Rec";
-        Back: Record "LT VaT Rec";
+        Rec: Record "LT GUB Int Row";
+        Back: Record "LT GUB Int Row";
         V: Variant;
         L: List of [Text];
         BackL: List of [Text];
