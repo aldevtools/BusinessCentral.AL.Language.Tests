@@ -17,10 +17,10 @@
 //     statement Xmlport.Import, N3 a page action invoked on a TestPage, N4 a report, N5 no platform operation, N6 a used Codeunit.Run,
 //     N7 no platform operation, but Commit() after row 20, then row 21 before the Error.
 // An error of BC's own is observed as the last error, not trapped away. reports/W3ReportTransactions.al pins the refusal text for an Insert.
-// MEASURED by a CI run of an earlier head, before the tests were named by their outcome, the same on BC 27.5, 28.5 and 29.0: all 25 cells as
-//   written here. I1, Q3 and Q4 leave row 30 and I2 does not; Q1, Q2, Q5 and Q6 raise the refusal of a write for the transaction type and
-//   leave the rows unchanged; under TransactionModel::None N1 to N5 leave neither row 20 nor row 30 after the Error (N5: row 20), N6 leaves
-//   the row of its used Codeunit.Run, N7 the row committed by Commit().
+// MEASURED in run 51099812863, the same on BC 27.5, 28.5 and 29.0: all 25 cells as written here. I1, Q3 and Q4 leave row 30 and I2 does
+//   not; Q1, Q2, Q5 and Q6 raise the refusal of a write for the transaction type and leave the rows unchanged; under TransactionModel::None
+//   N1 to N5 leave neither row 20 nor row 30 after the Error (N5: row 20), N6 leaves the row of its used Codeunit.Run, N7 the row committed
+//   by Commit().
 // BC versions: 27.5, 28.5, 29.0
 
 // local object: the isolated event.
