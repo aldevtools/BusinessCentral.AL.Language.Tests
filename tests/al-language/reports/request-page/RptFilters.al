@@ -1008,7 +1008,7 @@ report 68863 "LT RpT Flag OnOpen"
     }
 
     var
-        L: Codeunit "LT RpT Filter Log";
+        L: Codeunit "SH Trace";
 }
 
 // local object: the same data item without code on the request page; the filters come from SetTableView or from the handler
@@ -1032,5 +1032,5 @@ report 68864 "LT RpT Flag View"
     }
 
     var
-        L: Codeunit "LT RpT Filter Log";
+        L: Codeunit "SH Trace";
 }
