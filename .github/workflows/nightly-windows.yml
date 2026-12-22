@@ -802,7 +802,12 @@ jobs:
             # (79420) fail on purpose with "The following UI handlers were not executed"; "LT RP Reader P9" (79421) asserts what the
             # probe runners recorded for each cell.
             @{ runner = '61330'; range = '79420..79421'; out = 'xunit-two-handlers-codeunit.xml' },
-            @{ runner = '61331'; range = '79420..79421'; out = 'xunit-two-handlers-function.xml' }
+            @{ runner = '61331'; range = '79420..79421'; out = 'xunit-two-handlers-function.xml' },
+            # Handler lists of several handlers of one kind around every body shape (79760..79799, RpP9HandlerLists.al; al-runner
+            # #9864): the cells (79760, 79763, 79764) fail on purpose or pass; "LT RP Reader P9L" (79770) asserts what the probe
+            # runners recorded for each cell.
+            @{ runner = '61330'; range = '79760..79799'; out = 'xunit-handler-lists-codeunit.xml' },
+            @{ runner = '61331'; range = '79760..79799'; out = 'xunit-handler-lists-function.xml' }
           )
           foreach ($r in $runs) {
             Write-Host "::group::isolation probe under runner $($r.runner), test codeunits $($r.range)"
@@ -887,6 +892,20 @@ jobs:
             --run "TestIsolation = Codeunit (runner 61330)=xunit-two-handlers-codeunit.xml" \
             --run "TestIsolation = Function (runner 61331)=xunit-two-handlers-function.xml" \
             --outdir test-results/two-handlers
+
+      # Handler lists with several handlers of one kind (al-runner #9864): every test of "LT RP Reader P9L" (79770).
+      - name: Handler lists with several handlers of one kind -- per-test rows
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          python .github/scripts/isolation-probe-results.py \
+            --title "Handler lists with several handlers of one kind (al-runner #9864)" \
+            --note "Not part of the headline above. Each test of LT RP Reader P9L (79770) states what the probe runner recorded for a cell of LT RP P9L Lists (79760) and of 79763 and 79764: the trigger sequence, the reading the test body logged, and what OnAfterTestRun read of the last error (text, code, two facts of the call stack). Most cells fail on purpose with 'The following UI handlers were not executed' or with their own error." \
+            --fixture tests/al-language-isolation-probe/src/RpP9HandlerLists.al \
+            --run "TestIsolation = Codeunit (runner 61330)=xunit-handler-lists-codeunit.xml" \
+            --run "TestIsolation = Function (runner 61331)=xunit-handler-lists-function.xml" \
+            --outdir test-results/handler-lists
 
       # NumberSequence and manual bindings after a test that commits and fails: every test of "LT SQ Reader" (76089).
       # The existing-sequence cells (SqExistingRestart.al): every test of the cell codeunits 79310-79349.
