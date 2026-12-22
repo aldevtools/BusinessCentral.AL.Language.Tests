@@ -366,18 +366,8 @@ codeunit 54904 "WF Sess"
     end;
 }
 
-table 54910 "WF Rec"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "Code"; Code[20]) { }
-    }
-    keys { key(PK; "Code") { Clustered = true; } }
-}
-
 // Owners other than the test codeunit: each takes the sale (a codeunit assignment) and runs ClearAll() in itself.
+
 codeunit 54906 "WF Plain Owner"
 {
     var
@@ -424,7 +414,7 @@ codeunit 54907 "WF Normal Owner"
 
 codeunit 54908 "WF TableNo Owner"
 {
-    TableNo = "WF Rec";
+    TableNo = "XRS Other Row";
 
     var
         Sale: Codeunit "WF Sale";

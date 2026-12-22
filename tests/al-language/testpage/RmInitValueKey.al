@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-sourcetableview-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects 88277 - 88282 (writer RM)
+// Fixtures used: Probe Observer (69160); own objects 88277 - 88280, 88282, 53001 (writer RM); SH Trace (codeunit 53001)
 // Probe: observed on the corpus CI matrix; every literal asserted below is what the BC service tier produced.
 // Facts: a page opened without a record whose SourceTableView sorts by a secondary key (SortOrder), over a table whose primary key
 //   ("Group Code", Kind, "Line No.") has an InitValue on Kind (B): Rec stands on the primary key ('', B, 0), which no row has, when the page
@@ -73,7 +73,7 @@ page 88278 "LT RM Init Key List"
     end;
 
     var
-        Log: Codeunit "LT RM Init Key Log";
+        Log: Codeunit "SH Trace";
         Opened: Boolean;
 }
 
@@ -113,7 +113,7 @@ page 88279 "LT RM Init Key List Desc"
     end;
 
     var
-        Log: Codeunit "LT RM Init Key Log";
+        Log: Codeunit "SH Trace";
         Opened: Boolean;
 }
 
@@ -150,32 +150,8 @@ page 88280 "LT RM Init Key Card"
     end;
 
     var
-        Log: Codeunit "LT RM Init Key Log";
+        Log: Codeunit "SH Trace";
         Opened: Boolean;
-}
-
-codeunit 88281 "LT RM Init Key Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Reset()
-    begin
-        Entries := '';
-    end;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
 }
 
 codeunit 88282 "LT RM Init Key Tests"
@@ -185,7 +161,7 @@ codeunit 88282 "LT RM Init Key Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT RM Init Key Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed(WithInitRow: Boolean)
     var
@@ -232,6 +208,7 @@ codeunit 88282 "LT RM Init Key Tests"
     var
         Lines: TestPage "LT RM Init Key List";
     begin
+        Log.Reset();
         Seed(false);
         Lines.OpenEdit();
         ObserveList(Lines);
@@ -251,6 +228,7 @@ codeunit 88282 "LT RM Init Key Tests"
     var
         Lines: TestPage "LT RM Init Key List";
     begin
+        Log.Reset();
         Seed(false);
         Lines.OpenView();
         ObserveList(Lines);
@@ -270,6 +248,7 @@ codeunit 88282 "LT RM Init Key Tests"
     var
         Lines: TestPage "LT RM Init Key List";
     begin
+        Log.Reset();
         Seed(false);
         Lines.Trap();
         Page.Run(Page::"LT RM Init Key List");
@@ -289,6 +268,7 @@ codeunit 88282 "LT RM Init Key Tests"
     [HandlerFunctions('ListModalHandler')]
     procedure RM_List_RunModal()
     begin
+        Log.Reset();
         Seed(false);
         Page.RunModal(Page::"LT RM Init Key List");
         Observer.Expect('open', '2');
@@ -312,6 +292,7 @@ codeunit 88282 "LT RM Init Key Tests"
     var
         Lines: TestPage "LT RM Init Key List";
     begin
+        Log.Reset();
         Seed(true);
         Lines.OpenEdit();
         ObserveList(Lines);
@@ -331,6 +312,7 @@ codeunit 88282 "LT RM Init Key Tests"
     var
         Lines: TestPage "LT RM Init Key List Desc";
     begin
+        Log.Reset();
         Seed(false);
         Lines.OpenEdit();
         Observer.Observe('open', Lines.LineNoCtl.Value());
@@ -350,6 +332,7 @@ codeunit 88282 "LT RM Init Key Tests"
     var
         Card: TestPage "LT RM Init Key Card";
     begin
+        Log.Reset();
         Seed(false);
         Card.OpenEdit();
         Observer.Observe('open', Card.LineNoCtl.Value());
@@ -368,6 +351,7 @@ codeunit 88282 "LT RM Init Key Tests"
     [HandlerFunctions('CardModalHandler')]
     procedure RM_Card_RunModal()
     begin
+        Log.Reset();
         Seed(false);
         Page.RunModal(Page::"LT RM Init Key Card");
         Observer.Expect('open', '4');

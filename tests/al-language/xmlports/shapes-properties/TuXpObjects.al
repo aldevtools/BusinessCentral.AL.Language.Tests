@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-linktable-xmlport-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-sourcetableview-property
 // Scope: in-scope
-// Fixtures used: own tables 90120-90125, xmlports 90126-90129 (writer TU); the temporary blob table 87279 (QrXpContainerOccurs.al); tests
+// Fixtures used: own tables 90120-90125, xmlports 90126-90129 (writer TU); the temporary blob table 93805 (QrXpContainerOccurs.al); tests
 //   TU_* in codeunit 87280 (QrXpContainerOccurs.al)
 // Probe: observed on the BC 29.0 SaaS sandbox; every literal asserted in the TU_* tests is what it produced. Other versions: corpus CI
 //   matrix (Linux 27.5, 28.5, 29.0).
@@ -94,21 +94,6 @@ table 90123 "LT TU XP Slot"
     }
 }
 
-table 90124 "LT TU XP KParent"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 table 90125 "LT TU XP KChild"
 {
     DataClassification = SystemMetadata;
@@ -141,7 +126,7 @@ xmlport 90126 "LT TU XP Key Once"
         textelement(root)
         {
             MaxOccurs = Once;
-            tableelement(par; "LT TU XP KParent")
+            tableelement(par; "LT UJ Bg Row")
             {
                 XmlName = 'p';
                 UseTemporary = true;
@@ -252,7 +237,7 @@ xmlport 90127 "LT TU XP Key Unbounded"
         textelement(root)
         {
             MaxOccurs = Once;
-            tableelement(par; "LT TU XP KParent")
+            tableelement(par; "LT UJ Bg Row")
             {
                 XmlName = 'p';
                 UseTemporary = true;
