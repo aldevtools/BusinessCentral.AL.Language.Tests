@@ -45,7 +45,8 @@
 //   P3F: Range(1) alone, then as P1.
 //   P4C: Next, Range(3), then as P1.
 // Values: S = the first number drawn in this run of the cell; every later number is relative to it.
-// PREDICTED, not measured yet: no draw is undone; a trapped error undoes the rows since the last Commit(); the end of a test undoes all rows.
+// Measured by CI run 51012561923 on BC 27.5, 28.5 and 29.0, the same on all three: no draw is undone; a trapped error undoes the rows since the
+//   last Commit(); the end of a test undoes all rows.
 // Object ids 64800 (table), 64800-64804 (reports), 64800-64802 (helpers) and 64803-64829 (the cells, in the order above).
 // BC versions: 27.5, 28.5 and 29.0 by CI
 table 64800 "LT SQBR Blob"

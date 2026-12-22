@@ -12,7 +12,9 @@
 //
 // The form of a cell is that of SeqRangeCommitFunction.al: "SQPH Setup" makes the sequence and commits, test A does the steps, tests B and C
 //   each read the rows, Exists and Current, then take a Next, and Z_Numbers and Z_Rows report. PH1C is company-specific.
-// PREDICTED, not measured yet: no draw is undone. The BC28PLUS guard on 'rows' marks the test runner route, as in SeqRangeCommitFunction.al.
+// Measured by CI run 51012561923: no draw is undone; the numbers line is the same on BC 27.5, 28.5 and 29.0. The Function reading (rows a=1 b=0
+//   c=0 z=0) is that of 28.5 and 29.0; 27.5 does not apply RequiredTestIsolation there and reads a=1 b=1 c=2 z=3, hence the BC28PLUS guard on
+//   'rows', as in SeqRangeCommitFunction.al.
 // BC versions: 27.5, 28.5 and 29.0 by CI
 codeunit 99514 "SQPH Setup"
 {

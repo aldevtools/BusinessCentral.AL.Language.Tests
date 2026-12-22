@@ -33,7 +33,8 @@
 //   second sequence. saved = what SaveAs returned; content = the stream is not empty; sidenext and sidecur are relative to that second
 //   sequence's first number T.
 // Values: S = the first number drawn in this run of the cell; every later number is relative to it.
-// PREDICTED, not measured yet: no draw is undone; a trapped error undoes the rows since the last Commit(); the end of a test undoes all rows.
+// Measured by CI run 51012561923 on BC 27.5, 28.5 and 29.0, the same on all three: no draw is undone; a trapped error undoes the rows since the
+//   last Commit(); the end of a test undoes all rows.
 // Object ids 64801-64802 (tables), 64805 (report), 64830-64833 and 64845-64846 (helpers) and 64834-64844, 64847-64849 (the cells: in
 //   the order above, E2C last).
 // BC versions: 27.5, 28.5 and 29.0 by CI
