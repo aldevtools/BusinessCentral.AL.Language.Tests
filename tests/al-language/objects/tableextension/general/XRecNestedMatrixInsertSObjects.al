@@ -1,4 +1,4 @@
-table 76990 "LT XN5SI Row"
+table 77012 "LT XN5SI Row"
 {
     DataClassification = SystemMetadata;
     fields
