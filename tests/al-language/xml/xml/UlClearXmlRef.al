@@ -276,6 +276,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
 
     [Test]
     procedure ClearXmlNamespaceManager_AfterAddNamespace_PrefixIsGone()
+    // CLAIM: Clear(Mgr) removes a prefix added with AddNamespace: the lookup of the prefix and of its URI find nothing afterwards.
     var
         Observer: Codeunit "Probe Observer";
         Mgr: XmlNamespaceManager;
@@ -301,6 +302,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
 
     [Test]
     procedure ClearXmlNamespaceManager_BuiltInPrefixes_StayKnown()
+    // CLAIM: Clear(Mgr) keeps the built-in prefixes xml and xmlns and the empty prefix known.
     var
         Observer: Codeunit "Probe Observer";
         Mgr: XmlNamespaceManager;
@@ -325,6 +327,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
 
     [Test]
     procedure ClearXmlNamespaceManager_AddNamespaceAfter_NewPrefixIsFound()
+    // CLAIM: After Clear(Mgr), AddNamespace adds a prefix that is found again.
     var
         Observer: Codeunit "Probe Observer";
         Mgr: XmlNamespaceManager;
@@ -341,6 +344,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
 
     [Test]
     procedure ClearXmlNamespaceManager_AddNamespaceAfter_OldPrefixCanBeAddedAgain()
+    // CLAIM: After Clear(Mgr), a prefix that was added before Clear can be added again.
     var
         Observer: Codeunit "Probe Observer";
         Mgr: XmlNamespaceManager;
@@ -357,6 +361,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
 
     [Test]
     procedure ClearXmlNamespaceManager_NameTable_NameAddedBeforeIsNotInTableAfter()
+    // CLAIM: Clear(Mgr) empties the NameTable of the manager: a name added before is not found afterwards.
     var
         Observer: Codeunit "Probe Observer";
         Mgr: XmlNamespaceManager;
@@ -378,6 +383,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
 
     [Test]
     procedure ClearXmlNamespaceManager_NameTable_AfterClearAcceptsNamesAndFindsThem()
+    // CLAIM: After Clear(Mgr), the NameTable accepts new names and finds them.
     var
         Observer: Codeunit "Probe Observer";
         Mgr: XmlNamespaceManager;
@@ -397,6 +403,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
 
     [Test]
     procedure ClearXmlNamespaceManager_SecondVariableAssignedBefore_ClearOfOriginalLeavesCopy()
+    // CLAIM: Clear of the original manager does not change a second variable that was assigned from it before the Clear.
     var
         Observer: Codeunit "Probe Observer";
         Mgr: XmlNamespaceManager;
@@ -416,6 +423,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
 
     [Test]
     procedure ClearXmlNamespaceManager_SecondVariableAssignedBefore_ClearOfCopyLeavesOriginal()
+    // CLAIM: Clear of the second variable does not change the original manager it was assigned from.
     var
         Observer: Codeunit "Probe Observer";
         Mgr: XmlNamespaceManager;
@@ -435,6 +443,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
 
     [Test]
     procedure ClearXmlNamespaceManager_SecondVariableAssignedBefore_PrefixAddedToOriginalAfterClearOfCopyIsNotSeenInCopy()
+    // CLAIM: After Clear of the copy, a prefix added to the original is not seen in the copy.
     var
         Observer: Codeunit "Probe Observer";
         Mgr: XmlNamespaceManager;
@@ -454,6 +463,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
 
     [Test]
     procedure ClearXmlNamespaceManager_AssignmentWithoutClear_PrefixAddedToOriginalIsSeenInCopy()
+    // CLAIM: Without a Clear, a prefix added to the original after the assignment is seen in the second variable.
     var
         Observer: Codeunit "Probe Observer";
         Mgr: XmlNamespaceManager;
@@ -470,6 +480,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
 
     [Test]
     procedure ClearXmlNamespaceManager_AssignmentWithoutClear_PrefixAddedToCopyIsSeenInOriginal()
+    // CLAIM: Without a Clear, a prefix added to the second variable is seen in the original.
     var
         Observer: Codeunit "Probe Observer";
         Mgr: XmlNamespaceManager;
@@ -486,6 +497,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
 
     [Test]
     procedure ClearXmlNamespaceManager_XPathWithPrefix_FindsNothingUntilPrefixIsAddedAgain()
+    // CLAIM: After Clear(Mgr), an XPath query with a prefix finds nothing until the prefix is added again.
     var
         Observer: Codeunit "Probe Observer";
         Mgr: XmlNamespaceManager;
@@ -508,6 +520,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
 
     [Test]
     procedure ClearXmlNamespaceManager_NeverInitialised_RaisesNothing()
+    // CLAIM: Clear of an XmlNamespaceManager that was never initialised raises no error.
     var
         Observer: Codeunit "Probe Observer";
         Mgr: XmlNamespaceManager;
@@ -522,6 +535,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
 
     [Test]
     procedure ClearXmlNamespaceManager_NeverInitialised_AddNamespaceAfter_PrefixIsFound()
+    // CLAIM: AddNamespace after Clear of a never initialised manager adds a prefix that is found.
     var
         Observer: Codeunit "Probe Observer";
         Mgr: XmlNamespaceManager;
@@ -535,6 +549,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
 
     [Test]
     procedure ClearXmlNamespaceManager_PushedScope_PrefixesOfBothScopesAreGone()
+    // CLAIM: Clear(Mgr) removes the prefixes of the outer and of the pushed scope.
     var
         Observer: Codeunit "Probe Observer";
         Mgr: XmlNamespaceManager;
@@ -554,6 +569,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
 
     [Test]
     procedure ClearXmlNamespaceManager_PushedScope_PopScopeAfterClearRaisesNothingAndBringsNothingBack()
+    // CLAIM: PopScope after Clear(Mgr) raises no error and brings no prefix back.
     var
         Observer: Codeunit "Probe Observer";
         Mgr: XmlNamespaceManager;
@@ -574,6 +590,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
 
     [Test]
     procedure ClearXmlNamespaceManager_DefaultNamespace_EmptyPrefixIsResetToEmptyUri()
+    // CLAIM: Clear(Mgr) resets the empty prefix from the default namespace URI to an empty URI, and the lookup still finds the empty prefix.
     var
         Observer: Codeunit "Probe Observer";
         Mgr: XmlNamespaceManager;
@@ -591,6 +608,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
 
     [Test]
     procedure ClearXmlNamespaceManager_DefaultNamespace_OldUriHasNoPrefixAfter()
+    // CLAIM: After Clear(Mgr), the URI of the old default namespace has no prefix.
     var
         Observer: Codeunit "Probe Observer";
         Mgr: XmlNamespaceManager;
@@ -608,6 +626,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
 
     [Test]
     procedure ClearXmlNamespaceManager_Twice_RaisesNothingAndPrefixStaysGone()
+    // CLAIM: A second Clear(Mgr) raises no error and the prefix stays gone.
     var
         Observer: Codeunit "Probe Observer";
         Mgr: XmlNamespaceManager;
@@ -624,6 +643,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
 
     [Test]
     procedure ClearXmlNamespaceManager_PassedByVar_ClearInProcedureClearsCallersManager()
+    // CLAIM: Clear of a manager passed by var clears the caller's manager.
     var
         Observer: Codeunit "Probe Observer";
         Mgr: XmlNamespaceManager;
@@ -639,6 +659,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
 
     [Test]
     procedure ClearXmlNamespaceManager_PassedByValue_ClearInProcedureLeavesCallersManager()
+    // CLAIM: Clear of a manager passed by value leaves the caller's manager unchanged.
     var
         Observer: Codeunit "Probe Observer";
         Mgr: XmlNamespaceManager;
@@ -654,6 +675,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
 
     [Test]
     procedure ClearXmlNamespaceManager_GlobalVariable_PrefixIsGone()
+    // CLAIM: Clear(Mgr) of a global manager variable removes its prefix.
     var
         Observer: Codeunit "Probe Observer";
         Doc: XmlDocument;
@@ -671,6 +693,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
 
     [Test]
     procedure ClearXmlNameTable_NameAddedBeforeIsNotFoundAfter()
+    // CLAIM: Clear of an XmlNameTable variable empties it: a name added before is not found afterwards.
     var
         Observer: Codeunit "Probe Observer";
         Doc: XmlDocument;
@@ -689,6 +712,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
 
     [Test]
     procedure ClearXmlNameTable_AfterClearAcceptsNamesAndFindsThem()
+    // CLAIM: After Clear of an XmlNameTable, it accepts new names and finds them.
     var
         Observer: Codeunit "Probe Observer";
         Doc: XmlDocument;
