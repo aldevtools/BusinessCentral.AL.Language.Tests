@@ -6,7 +6,7 @@
 //   One | NK two parts, non-key link | NKT non-key link, second part over another table>_<operation of the host field>.
 //   Trace: o<n> OnOpenPage, r<n> OnAfterGetRecord, c<n> OnAfterGetCurrRecord of part n.
 // BC versions: 27, 28, 29 by CI
-table 99160 "LT PRH Head"
+table 85123 "LT PRH Head"
 {
     DataClassification = SystemMetadata;
     fields
@@ -82,7 +82,7 @@ table 99160 "LT PRH Head"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 99161 "LT PRH Line"
+table 85124 "LT PRH Line"
 {
     DataClassification = SystemMetadata;
     fields
@@ -95,7 +95,7 @@ table 99161 "LT PRH Line"
     keys { key(PK; "Head No.", Book) { Clustered = true; } }
 }
 
-table 99162 "LT PRH Line B"
+table 85125 "LT PRH Line B"
 {
     DataClassification = SystemMetadata;
     fields
@@ -108,7 +108,7 @@ table 99162 "LT PRH Line B"
     keys { key(PK; "Head No.", Book) { Clustered = true; } }
 }
 
-page 99163 "LT PRH P1"
+page 85126 "LT PRH P1"
 {
     PageType = ListPart;
     ApplicationArea = All;
@@ -148,7 +148,7 @@ page 99163 "LT PRH P1"
     end;
 }
 
-page 99164 "LT PRH P2"
+page 85127 "LT PRH P2"
 {
     PageType = ListPart;
     ApplicationArea = All;
@@ -188,7 +188,7 @@ page 99164 "LT PRH P2"
     end;
 }
 
-page 99165 "LT PRH P2B"
+page 85128 "LT PRH P2B"
 {
     PageType = ListPart;
     ApplicationArea = All;
@@ -228,7 +228,7 @@ page 99165 "LT PRH P2B"
     end;
 }
 
-page 99166 "LT PRH Card HS"
+page 85129 "LT PRH Card HS"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -259,7 +259,7 @@ page 99166 "LT PRH Card HS"
         Multi: Boolean;
 }
 
-page 99167 "LT PRH Card HT"
+page 85130 "LT PRH Card HT"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -290,7 +290,7 @@ page 99167 "LT PRH Card HT"
         Multi: Boolean;
 }
 
-page 99168 "LT PRH LP HS"
+page 85131 "LT PRH LP HS"
 {
     PageType = ListPlus;
     ApplicationArea = All;
@@ -321,7 +321,7 @@ page 99168 "LT PRH LP HS"
         Multi: Boolean;
 }
 
-page 99169 "LT PRH LP HT"
+page 85132 "LT PRH LP HT"
 {
     PageType = ListPlus;
     ApplicationArea = All;
@@ -352,7 +352,7 @@ page 99169 "LT PRH LP HT"
         Multi: Boolean;
 }
 
-page 99170 "LT PRH WS HS"
+page 85133 "LT PRH WS HS"
 {
     PageType = Worksheet;
     ApplicationArea = All;
@@ -383,7 +383,7 @@ page 99170 "LT PRH WS HS"
         Multi: Boolean;
 }
 
-page 99171 "LT PRH WS HT"
+page 85134 "LT PRH WS HT"
 {
     PageType = Worksheet;
     ApplicationArea = All;
@@ -414,7 +414,7 @@ page 99171 "LT PRH WS HT"
         Multi: Boolean;
 }
 
-page 99172 "LT PRH Doc HS"
+page 85135 "LT PRH Doc HS"
 {
     PageType = Document;
     ApplicationArea = All;
@@ -445,7 +445,7 @@ page 99172 "LT PRH Doc HS"
         Multi: Boolean;
 }
 
-page 99173 "LT PRH Doc HT"
+page 85136 "LT PRH Doc HT"
 {
     PageType = Document;
     ApplicationArea = All;
@@ -476,7 +476,7 @@ page 99173 "LT PRH Doc HT"
         Multi: Boolean;
 }
 
-page 99174 "LT PRH Doc One"
+page 85137 "LT PRH Doc One"
 {
     PageType = Document;
     ApplicationArea = All;
@@ -500,7 +500,7 @@ page 99174 "LT PRH Doc One"
     }
 }
 
-page 99175 "LT PRH Card NK"
+page 85138 "LT PRH Card NK"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -529,7 +529,7 @@ page 99175 "LT PRH Card NK"
     }
 }
 
-page 99176 "LT PRH LP NK"
+page 85139 "LT PRH LP NK"
 {
     PageType = ListPlus;
     ApplicationArea = All;
@@ -558,7 +558,7 @@ page 99176 "LT PRH LP NK"
     }
 }
 
-page 99177 "LT PRH WS NK"
+page 85140 "LT PRH WS NK"
 {
     PageType = Worksheet;
     ApplicationArea = All;
@@ -587,7 +587,7 @@ page 99177 "LT PRH WS NK"
     }
 }
 
-page 99178 "LT PRH Doc NK"
+page 85141 "LT PRH Doc NK"
 {
     PageType = Document;
     ApplicationArea = All;
@@ -616,7 +616,7 @@ page 99178 "LT PRH Doc NK"
     }
 }
 
-page 99179 "LT PRH Card NKT"
+page 85142 "LT PRH Card NKT"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -645,7 +645,94 @@ page 99179 "LT PRH Card NKT"
     }
 }
 
-codeunit 99180 "LT PRH Hidden Card"
+page 85152 "LT PRH LP NKT"
+{
+    PageType = ListPlus;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTable = "LT PRH Head";
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { }
+                field("Link No."; Rec."Link No.") { }
+                field(Op; Rec.Op) { }
+            }
+            part(P1; "LT PRH P1")
+            {
+                SubPageLink = "Head No." = field("Link No.");
+            }
+            part(P2; "LT PRH P2B")
+            {
+                SubPageLink = "Head No." = field("Link No.");
+
+            }
+        }
+    }
+}
+
+page 85153 "LT PRH WS NKT"
+{
+    PageType = Worksheet;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTable = "LT PRH Head";
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { }
+                field("Link No."; Rec."Link No.") { }
+                field(Op; Rec.Op) { }
+            }
+            part(P1; "LT PRH P1")
+            {
+                SubPageLink = "Head No." = field("Link No.");
+            }
+            part(P2; "LT PRH P2B")
+            {
+                SubPageLink = "Head No." = field("Link No.");
+
+            }
+        }
+    }
+}
+
+page 85154 "LT PRH Doc NKT"
+{
+    PageType = Document;
+    ApplicationArea = All;
+    UsageCategory = None;
+    SourceTable = "LT PRH Head";
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { }
+                field("Link No."; Rec."Link No.") { }
+                field(Op; Rec.Op) { }
+            }
+            part(P1; "LT PRH P1")
+            {
+                SubPageLink = "Head No." = field("Link No.");
+            }
+            part(P2; "LT PRH P2B")
+            {
+                SubPageLink = "Head No." = field("Link No.");
+
+            }
+        }
+    }
+}
+
+codeunit 85143 "LT PRH Hidden Card"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1055,7 +1142,7 @@ codeunit 99180 "LT PRH Hidden Card"
     end;
 }
 
-codeunit 99181 "LT PRH Hidden ListPlus"
+codeunit 85144 "LT PRH Hidden ListPlus"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1465,7 +1552,7 @@ codeunit 99181 "LT PRH Hidden ListPlus"
     end;
 }
 
-codeunit 99182 "LT PRH Hidden Worksheet"
+codeunit 85145 "LT PRH Hidden Worksheet"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1875,7 +1962,7 @@ codeunit 99182 "LT PRH Hidden Worksheet"
     end;
 }
 
-codeunit 99183 "LT PRH Hidden Document"
+codeunit 85146 "LT PRH Hidden Document"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2285,7 +2372,7 @@ codeunit 99183 "LT PRH Hidden Document"
     end;
 }
 
-codeunit 99184 "LT PRH Document One"
+codeunit 85147 "LT PRH Document One"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2535,7 +2622,7 @@ codeunit 99184 "LT PRH Document One"
     end;
 }
 
-codeunit 99185 "LT PRH Relinked Card"
+codeunit 85148 "LT PRH Relinked Card"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -2991,7 +3078,7 @@ codeunit 99185 "LT PRH Relinked Card"
     end;
 }
 
-codeunit 99186 "LT PRH Relinked ListPlus"
+codeunit 85149 "LT PRH Relinked ListPlus"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3323,9 +3410,131 @@ codeunit 99186 "LT PRH Relinked ListPlus"
                 Rows += Txt2_LP_NK_MOVE(Host) + ';';
             until not Host.P2.Next();
     end;
+
+    [Test]
+    procedure LP_NKT_LALL()
+    var
+        Host: TestPage "LT PRH LP NKT";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Filter.SetFilter("No.", 'H2');
+        Observer.Observe('open log', Log.Take());
+        Host.Op.SetValue('LALL');
+        Observer.Observe('set log', Log.Take());
+        Observer.Observe('p1', Txt1_LP_NKT_LALL(Host));
+        Observer.Observe('p1 log', Log.Take());
+        Observer.Observe('p1 rows', Rows1_LP_NKT_LALL(Host));
+        Observer.Observe('p1 rlog', Log.Take());
+        Observer.Observe('p2', Txt2_LP_NKT_LALL(Host));
+        Observer.Observe('p2 log', Log.Take());
+        Observer.Observe('p2 rows', Rows2_LP_NKT_LALL(Host));
+        Observer.Observe('p2 rlog', Log.Take());
+        Host.Close();
+        Observer.Observe('stored', Stored());
+        Observer.Expect('open log', 'o1;o2;c1 ;c1 ;c1 ;c2 ;c2 ;c2 ;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('set log', 'r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('p1', 'B/NEW/30');
+        Observer.Expect('p1 log', '');
+        Observer.Expect('p1 rows', 'B/NEW/30;D/NEW/31;//0;');
+        Observer.Expect('p1 rlog', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('p2', 'B/TWO/32');
+        Observer.Expect('p2 log', '');
+        Observer.Expect('p2 rows', 'B/TWO/32;D/TWO/33;//0;');
+        Observer.Expect('p2 rlog', 'r2 D;r2 D;c2 D;c2 ;');
+        Observer.Expect('stored', 'H1>H1;H2>L1;H9>H9;|L1/B/NEW;L1/D/NEW;|8');
+        Observer.Verify();
+    end;
+
+    local procedure Txt1_LP_NKT_LALL(var Host: TestPage "LT PRH LP NKT"): Text
+    begin
+        exit(Host.P1.Book.Value() + '/' + Host.P1."Group Code".Value() + '/' + Host.P1.Qty.Value());
+    end;
+
+    local procedure Rows1_LP_NKT_LALL(var Host: TestPage "LT PRH LP NKT") Rows: Text
+    begin
+        if Host.P1.First() then
+            repeat
+                Rows += Txt1_LP_NKT_LALL(Host) + ';';
+            until not Host.P1.Next();
+    end;
+
+    local procedure Txt2_LP_NKT_LALL(var Host: TestPage "LT PRH LP NKT"): Text
+    begin
+        exit(Host.P2.Book.Value() + '/' + Host.P2."Group Code".Value() + '/' + Host.P2.Qty.Value());
+    end;
+
+    local procedure Rows2_LP_NKT_LALL(var Host: TestPage "LT PRH LP NKT") Rows: Text
+    begin
+        if Host.P2.First() then
+            repeat
+                Rows += Txt2_LP_NKT_LALL(Host) + ';';
+            until not Host.P2.Next();
+    end;
+
+    [Test]
+    procedure LP_NKT_MOVENEW()
+    var
+        Host: TestPage "LT PRH LP NKT";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Filter.SetFilter("No.", 'H2');
+        Observer.Observe('open log', Log.Take());
+        Host.Op.SetValue('MOVENEW');
+        Observer.Observe('set log', Log.Take());
+        Observer.Observe('p1', Txt1_LP_NKT_MOVENEW(Host));
+        Observer.Observe('p1 log', Log.Take());
+        Observer.Observe('p1 rows', Rows1_LP_NKT_MOVENEW(Host));
+        Observer.Observe('p1 rlog', Log.Take());
+        Observer.Observe('p2', Txt2_LP_NKT_MOVENEW(Host));
+        Observer.Observe('p2 log', Log.Take());
+        Observer.Observe('p2 rows', Rows2_LP_NKT_MOVENEW(Host));
+        Observer.Observe('p2 rlog', Log.Take());
+        Host.Close();
+        Observer.Observe('stored', Stored());
+        Observer.Expect('open log', 'o1;o2;c1 ;c1 ;c1 ;c2 ;c2 ;c2 ;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('set log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('p1', 'B/NEW/40');
+        Observer.Expect('p1 log', '');
+        Observer.Expect('p1 rows', 'B/NEW/40;D/NEW/41;//0;');
+        Observer.Expect('p1 rlog', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('p2', 'B/TWO/42');
+        Observer.Expect('p2 log', '');
+        Observer.Expect('p2 rows', 'B/TWO/42;D/TWO/43;//0;');
+        Observer.Expect('p2 rlog', 'r2 D;r2 D;c2 D;c2 ;');
+        Observer.Expect('stored', 'H1>H1;H2>L2;H9>H9;|L2/B/NEW;L2/D/NEW;|8');
+        Observer.Verify();
+    end;
+
+    local procedure Txt1_LP_NKT_MOVENEW(var Host: TestPage "LT PRH LP NKT"): Text
+    begin
+        exit(Host.P1.Book.Value() + '/' + Host.P1."Group Code".Value() + '/' + Host.P1.Qty.Value());
+    end;
+
+    local procedure Rows1_LP_NKT_MOVENEW(var Host: TestPage "LT PRH LP NKT") Rows: Text
+    begin
+        if Host.P1.First() then
+            repeat
+                Rows += Txt1_LP_NKT_MOVENEW(Host) + ';';
+            until not Host.P1.Next();
+    end;
+
+    local procedure Txt2_LP_NKT_MOVENEW(var Host: TestPage "LT PRH LP NKT"): Text
+    begin
+        exit(Host.P2.Book.Value() + '/' + Host.P2."Group Code".Value() + '/' + Host.P2.Qty.Value());
+    end;
+
+    local procedure Rows2_LP_NKT_MOVENEW(var Host: TestPage "LT PRH LP NKT") Rows: Text
+    begin
+        if Host.P2.First() then
+            repeat
+                Rows += Txt2_LP_NKT_MOVENEW(Host) + ';';
+            until not Host.P2.Next();
+    end;
 }
 
-codeunit 99187 "LT PRH Relinked Worksheet"
+codeunit 85150 "LT PRH Relinked Worksheet"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3657,9 +3866,131 @@ codeunit 99187 "LT PRH Relinked Worksheet"
                 Rows += Txt2_WS_NK_MOVE(Host) + ';';
             until not Host.P2.Next();
     end;
+
+    [Test]
+    procedure WS_NKT_LALL()
+    var
+        Host: TestPage "LT PRH WS NKT";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Filter.SetFilter("No.", 'H2');
+        Observer.Observe('open log', Log.Take());
+        Host.Op.SetValue('LALL');
+        Observer.Observe('set log', Log.Take());
+        Observer.Observe('p1', Txt1_WS_NKT_LALL(Host));
+        Observer.Observe('p1 log', Log.Take());
+        Observer.Observe('p1 rows', Rows1_WS_NKT_LALL(Host));
+        Observer.Observe('p1 rlog', Log.Take());
+        Observer.Observe('p2', Txt2_WS_NKT_LALL(Host));
+        Observer.Observe('p2 log', Log.Take());
+        Observer.Observe('p2 rows', Rows2_WS_NKT_LALL(Host));
+        Observer.Observe('p2 rlog', Log.Take());
+        Host.Close();
+        Observer.Observe('stored', Stored());
+        Observer.Expect('open log', 'o1;o2;c1 ;c1 ;c1 ;c2 ;c2 ;c2 ;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('set log', 'r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('p1', 'B/NEW/30');
+        Observer.Expect('p1 log', '');
+        Observer.Expect('p1 rows', 'B/NEW/30;D/NEW/31;//0;');
+        Observer.Expect('p1 rlog', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('p2', 'B/TWO/32');
+        Observer.Expect('p2 log', '');
+        Observer.Expect('p2 rows', 'B/TWO/32;D/TWO/33;//0;');
+        Observer.Expect('p2 rlog', 'r2 D;r2 D;c2 D;c2 ;');
+        Observer.Expect('stored', 'H1>H1;H2>L1;H9>H9;|L1/B/NEW;L1/D/NEW;|8');
+        Observer.Verify();
+    end;
+
+    local procedure Txt1_WS_NKT_LALL(var Host: TestPage "LT PRH WS NKT"): Text
+    begin
+        exit(Host.P1.Book.Value() + '/' + Host.P1."Group Code".Value() + '/' + Host.P1.Qty.Value());
+    end;
+
+    local procedure Rows1_WS_NKT_LALL(var Host: TestPage "LT PRH WS NKT") Rows: Text
+    begin
+        if Host.P1.First() then
+            repeat
+                Rows += Txt1_WS_NKT_LALL(Host) + ';';
+            until not Host.P1.Next();
+    end;
+
+    local procedure Txt2_WS_NKT_LALL(var Host: TestPage "LT PRH WS NKT"): Text
+    begin
+        exit(Host.P2.Book.Value() + '/' + Host.P2."Group Code".Value() + '/' + Host.P2.Qty.Value());
+    end;
+
+    local procedure Rows2_WS_NKT_LALL(var Host: TestPage "LT PRH WS NKT") Rows: Text
+    begin
+        if Host.P2.First() then
+            repeat
+                Rows += Txt2_WS_NKT_LALL(Host) + ';';
+            until not Host.P2.Next();
+    end;
+
+    [Test]
+    procedure WS_NKT_MOVENEW()
+    var
+        Host: TestPage "LT PRH WS NKT";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Filter.SetFilter("No.", 'H2');
+        Observer.Observe('open log', Log.Take());
+        Host.Op.SetValue('MOVENEW');
+        Observer.Observe('set log', Log.Take());
+        Observer.Observe('p1', Txt1_WS_NKT_MOVENEW(Host));
+        Observer.Observe('p1 log', Log.Take());
+        Observer.Observe('p1 rows', Rows1_WS_NKT_MOVENEW(Host));
+        Observer.Observe('p1 rlog', Log.Take());
+        Observer.Observe('p2', Txt2_WS_NKT_MOVENEW(Host));
+        Observer.Observe('p2 log', Log.Take());
+        Observer.Observe('p2 rows', Rows2_WS_NKT_MOVENEW(Host));
+        Observer.Observe('p2 rlog', Log.Take());
+        Host.Close();
+        Observer.Observe('stored', Stored());
+        Observer.Expect('open log', 'o1;o2;c1 ;c1 ;c1 ;c2 ;c2 ;c2 ;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('set log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('p1', 'B/NEW/40');
+        Observer.Expect('p1 log', '');
+        Observer.Expect('p1 rows', 'B/NEW/40;D/NEW/41;//0;');
+        Observer.Expect('p1 rlog', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('p2', 'B/TWO/42');
+        Observer.Expect('p2 log', '');
+        Observer.Expect('p2 rows', 'B/TWO/42;D/TWO/43;//0;');
+        Observer.Expect('p2 rlog', 'r2 D;r2 D;c2 D;c2 ;');
+        Observer.Expect('stored', 'H1>H1;H2>L2;H9>H9;|L2/B/NEW;L2/D/NEW;|8');
+        Observer.Verify();
+    end;
+
+    local procedure Txt1_WS_NKT_MOVENEW(var Host: TestPage "LT PRH WS NKT"): Text
+    begin
+        exit(Host.P1.Book.Value() + '/' + Host.P1."Group Code".Value() + '/' + Host.P1.Qty.Value());
+    end;
+
+    local procedure Rows1_WS_NKT_MOVENEW(var Host: TestPage "LT PRH WS NKT") Rows: Text
+    begin
+        if Host.P1.First() then
+            repeat
+                Rows += Txt1_WS_NKT_MOVENEW(Host) + ';';
+            until not Host.P1.Next();
+    end;
+
+    local procedure Txt2_WS_NKT_MOVENEW(var Host: TestPage "LT PRH WS NKT"): Text
+    begin
+        exit(Host.P2.Book.Value() + '/' + Host.P2."Group Code".Value() + '/' + Host.P2.Qty.Value());
+    end;
+
+    local procedure Rows2_WS_NKT_MOVENEW(var Host: TestPage "LT PRH WS NKT") Rows: Text
+    begin
+        if Host.P2.First() then
+            repeat
+                Rows += Txt2_WS_NKT_MOVENEW(Host) + ';';
+            until not Host.P2.Next();
+    end;
 }
 
-codeunit 99188 "LT PRH Relinked Document"
+codeunit 85151 "LT PRH Relinked Document"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -3989,6 +4320,128 @@ codeunit 99188 "LT PRH Relinked Document"
         if Host.P2.First() then
             repeat
                 Rows += Txt2_Doc_NK_MOVE(Host) + ';';
+            until not Host.P2.Next();
+    end;
+
+    [Test]
+    procedure Doc_NKT_LALL()
+    var
+        Host: TestPage "LT PRH Doc NKT";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Filter.SetFilter("No.", 'H2');
+        Observer.Observe('open log', Log.Take());
+        Host.Op.SetValue('LALL');
+        Observer.Observe('set log', Log.Take());
+        Observer.Observe('p1', Txt1_Doc_NKT_LALL(Host));
+        Observer.Observe('p1 log', Log.Take());
+        Observer.Observe('p1 rows', Rows1_Doc_NKT_LALL(Host));
+        Observer.Observe('p1 rlog', Log.Take());
+        Observer.Observe('p2', Txt2_Doc_NKT_LALL(Host));
+        Observer.Observe('p2 log', Log.Take());
+        Observer.Observe('p2 rows', Rows2_Doc_NKT_LALL(Host));
+        Observer.Observe('p2 rlog', Log.Take());
+        Host.Close();
+        Observer.Observe('stored', Stored());
+        Observer.Expect('open log', 'o1;o2;c1 ;c1 ;c1 ;c2 ;c2 ;c2 ;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('set log', 'r1 B;r1 D;r1 B;r1 B;c1 B;');
+        Observer.Expect('p1', 'B/NEW/30');
+        Observer.Expect('p1 log', '');
+        Observer.Expect('p1 rows', 'B/NEW/30;D/NEW/31;//0;');
+        Observer.Expect('p1 rlog', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('p2', 'B/TWO/32');
+        Observer.Expect('p2 log', '');
+        Observer.Expect('p2 rows', 'B/TWO/32;D/TWO/33;//0;');
+        Observer.Expect('p2 rlog', 'r2 D;r2 D;c2 D;c2 ;');
+        Observer.Expect('stored', 'H1>H1;H2>L1;H9>H9;|L1/B/NEW;L1/D/NEW;|8');
+        Observer.Verify();
+    end;
+
+    local procedure Txt1_Doc_NKT_LALL(var Host: TestPage "LT PRH Doc NKT"): Text
+    begin
+        exit(Host.P1.Book.Value() + '/' + Host.P1."Group Code".Value() + '/' + Host.P1.Qty.Value());
+    end;
+
+    local procedure Rows1_Doc_NKT_LALL(var Host: TestPage "LT PRH Doc NKT") Rows: Text
+    begin
+        if Host.P1.First() then
+            repeat
+                Rows += Txt1_Doc_NKT_LALL(Host) + ';';
+            until not Host.P1.Next();
+    end;
+
+    local procedure Txt2_Doc_NKT_LALL(var Host: TestPage "LT PRH Doc NKT"): Text
+    begin
+        exit(Host.P2.Book.Value() + '/' + Host.P2."Group Code".Value() + '/' + Host.P2.Qty.Value());
+    end;
+
+    local procedure Rows2_Doc_NKT_LALL(var Host: TestPage "LT PRH Doc NKT") Rows: Text
+    begin
+        if Host.P2.First() then
+            repeat
+                Rows += Txt2_Doc_NKT_LALL(Host) + ';';
+            until not Host.P2.Next();
+    end;
+
+    [Test]
+    procedure Doc_NKT_MOVENEW()
+    var
+        Host: TestPage "LT PRH Doc NKT";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Filter.SetFilter("No.", 'H2');
+        Observer.Observe('open log', Log.Take());
+        Host.Op.SetValue('MOVENEW');
+        Observer.Observe('set log', Log.Take());
+        Observer.Observe('p1', Txt1_Doc_NKT_MOVENEW(Host));
+        Observer.Observe('p1 log', Log.Take());
+        Observer.Observe('p1 rows', Rows1_Doc_NKT_MOVENEW(Host));
+        Observer.Observe('p1 rlog', Log.Take());
+        Observer.Observe('p2', Txt2_Doc_NKT_MOVENEW(Host));
+        Observer.Observe('p2 log', Log.Take());
+        Observer.Observe('p2 rows', Rows2_Doc_NKT_MOVENEW(Host));
+        Observer.Observe('p2 rlog', Log.Take());
+        Host.Close();
+        Observer.Observe('stored', Stored());
+        Observer.Expect('open log', 'o1;o2;c1 ;c1 ;c1 ;c2 ;c2 ;c2 ;r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('set log', 'r1 B;r1 D;r1 B;r1 B;c1 B;r2 B;r2 D;r2 B;r2 B;c2 B;');
+        Observer.Expect('p1', 'B/NEW/40');
+        Observer.Expect('p1 log', '');
+        Observer.Expect('p1 rows', 'B/NEW/40;D/NEW/41;//0;');
+        Observer.Expect('p1 rlog', 'r1 D;r1 D;c1 D;c1 ;');
+        Observer.Expect('p2', 'B/TWO/42');
+        Observer.Expect('p2 log', '');
+        Observer.Expect('p2 rows', 'B/TWO/42;D/TWO/43;//0;');
+        Observer.Expect('p2 rlog', 'r2 D;r2 D;c2 D;c2 ;');
+        Observer.Expect('stored', 'H1>H1;H2>L2;H9>H9;|L2/B/NEW;L2/D/NEW;|8');
+        Observer.Verify();
+    end;
+
+    local procedure Txt1_Doc_NKT_MOVENEW(var Host: TestPage "LT PRH Doc NKT"): Text
+    begin
+        exit(Host.P1.Book.Value() + '/' + Host.P1."Group Code".Value() + '/' + Host.P1.Qty.Value());
+    end;
+
+    local procedure Rows1_Doc_NKT_MOVENEW(var Host: TestPage "LT PRH Doc NKT") Rows: Text
+    begin
+        if Host.P1.First() then
+            repeat
+                Rows += Txt1_Doc_NKT_MOVENEW(Host) + ';';
+            until not Host.P1.Next();
+    end;
+
+    local procedure Txt2_Doc_NKT_MOVENEW(var Host: TestPage "LT PRH Doc NKT"): Text
+    begin
+        exit(Host.P2.Book.Value() + '/' + Host.P2."Group Code".Value() + '/' + Host.P2.Qty.Value());
+    end;
+
+    local procedure Rows2_Doc_NKT_MOVENEW(var Host: TestPage "LT PRH Doc NKT") Rows: Text
+    begin
+        if Host.P2.First() then
+            repeat
+                Rows += Txt2_Doc_NKT_MOVENEW(Host) + ';';
             until not Host.P2.Next();
     end;
 }
