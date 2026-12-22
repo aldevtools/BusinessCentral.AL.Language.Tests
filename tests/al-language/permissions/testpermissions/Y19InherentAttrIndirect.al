@@ -9,6 +9,17 @@
 // Shape: each case clears the assignment, seeds T with row 1, assigns the set (Permissions Mock.Set: "LT IA None" plus All
 //   Objects), runs ONE op inside asserterror that ends with the own error 'LT IA ok', observes text and code, clears it.
 // Expected values: observed on BC 27.5, 28.5 and 29.0 (corpus CI run); 27.5 and 28.5 agree.
+// Second probe (al-runner issue 8066, the letters m and d and the shapes beside i and r; cells c101 to c510, the last seven tests of the
+//   codeunit "LT IA Inherent Lower Case"): what the first probe left out. A writer with the attribute on the public procedure that
+//   writes, three procedures below it, in another codeunit than the entry; the No. Series shape (a public procedure reads the row, a
+//   local procedure with the attribute modifies or deletes it); a Modify or Delete with no read before it; the sets of "LT Y19 ..."
+//   (none, R, r, R and M, R and indirect d); a table whose triggers run; Permissions = ri and a Permissions property that names
+//   another table; two letters and rimd in lower case; and the InherentPermissions property of a table in lower case, without an
+//   attribute. Each cell runs ONE operation under one set inside asserterror that ends with the own error 'LT IL ok' (a cell that
+//   raises nothing else reads 'LT IL ok' and the code Dialog) and observes text and code. Facts of these cells: measured on BC 28.5
+//   only (the corpus CI is the first run on 27.5 and 29.0).
+// Fixtures used (second probe, besides the ones above): "LT Y19 Row" and the permission sets "LT Y19 None", "LT Y19 R", "LT Y19 Ind R",
+//   "LT Y19 R M" and "LT Y19 R Ind D" (record/Y19PermObjects.al).
 // BC versions: 27, 28, 29
 
 table 97320 "LT IA Row"
@@ -226,5 +237,1044 @@ codeunit 97325 "LT IA Inherent Lower Case"
                 NoPerms.InsertOnCaller();
         end;
         Error('LT IA ok');
+    end;
+
+    [Test]
+    procedure InherentPermissions_LowerCaseInsert_WriterShapes()
+    var
+        WasStarted: Boolean;
+    begin
+        WasStarted := Initialize();
+        RunCell('c101', 'LT Y19 None', 101);
+        RunCell('c102', 'LT Y19 None', 102);
+        RunCell('c103', 'LT Y19 None', 103);
+        RunCell('c104', 'LT Y19 None', 104);
+        RunCell('c105', 'LT Y19 None', 105);
+        RunCell('c106', 'LT Y19 None', 106);
+        RunCell('c107', 'LT Y19 None', 107);
+        RunCell('c108', 'LT Y19 R', 101);
+        RunCell('c109', 'LT Y19 Ind R', 101);
+        RunCell('c110', 'LT Y19 None', 108);
+        Helper.RestoreMock(Mock, WasStarted);
+        Observer.Expect('c101|what', 'LT IL ok');
+        Observer.Expect('c101|code', 'Dialog');
+        Observer.Expect('c102|what', 'LT IL ok');
+        Observer.Expect('c102|code', 'Dialog');
+        Observer.Expect('c103|what', 'TableData 91900 LT Y19 Row Insert: AL Language Coverage Tests');
+        Observer.Expect('c103|code', 'DB:ClientInsertDenied');
+        Observer.Expect('c104|what', 'LT IL ok');
+        Observer.Expect('c104|code', 'Dialog');
+        Observer.Expect('c105|what', 'LT IL ok');
+        Observer.Expect('c105|code', 'Dialog');
+        Observer.Expect('c106|what', 'LT IL ok');
+        Observer.Expect('c106|code', 'Dialog');
+        Observer.Expect('c107|what', 'TableData 91900 LT Y19 Row Insert: AL Language Coverage Tests');
+        Observer.Expect('c107|code', 'DB:ClientInsertDenied');
+        Observer.Expect('c108|what', 'LT IL ok');
+        Observer.Expect('c108|code', 'Dialog');
+        Observer.Expect('c109|what', 'LT IL ok');
+        Observer.Expect('c109|code', 'Dialog');
+        Observer.Expect('c110|what', 'LT IL ok');
+        Observer.Expect('c110|code', 'Dialog');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure InherentPermissions_LowerCaseModify_SetsAndShapes()
+    var
+        WasStarted: Boolean;
+    begin
+        WasStarted := Initialize();
+        RunCell('c201', 'LT Y19 R', 201);
+        RunCell('c202', 'LT Y19 None', 201);
+        RunCell('c203', 'LT Y19 Ind R', 201);
+        RunCell('c204', 'LT Y19 None', 202);
+        RunCell('c205', 'LT Y19 R', 202);
+        RunCell('c206', 'LT Y19 R', 203);
+        RunCell('c207', 'LT Y19 None', 203);
+        RunCell('c208', 'LT Y19 Ind R', 203);
+        RunCell('c209', 'LT Y19 R M', 203);
+        Helper.RestoreMock(Mock, WasStarted);
+        Observer.Expect('c201|what', 'LT IL ok');
+        Observer.Expect('c201|code', 'Dialog');
+        Observer.Expect('c202|what', 'TableData 91900 LT Y19 Row IndirectRead: AL Language Coverage Tests');
+        Observer.Expect('c202|code', 'DB:ClientReadDenied');
+        Observer.Expect('c203|what', 'LT IL ok');
+        Observer.Expect('c203|code', 'Dialog');
+        Observer.Expect('c204|what', 'LT IL ok');
+        Observer.Expect('c204|code', 'Dialog');
+        Observer.Expect('c205|what', 'LT IL ok');
+        Observer.Expect('c205|code', 'Dialog');
+        Observer.Expect('c206|what', 'LT IL ok');
+        Observer.Expect('c206|code', 'Dialog');
+        Observer.Expect('c207|what', 'TableData 91900 LT Y19 Row IndirectRead: AL Language Coverage Tests');
+        Observer.Expect('c207|code', 'DB:ClientReadDenied');
+        Observer.Expect('c208|what', 'LT IL ok');
+        Observer.Expect('c208|code', 'Dialog');
+        Observer.Expect('c209|what', 'LT IL ok');
+        Observer.Expect('c209|code', 'Dialog');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure InherentPermissions_LowerCaseModify_ChainsTriggersAndProperties()
+    var
+        WasStarted: Boolean;
+    begin
+        WasStarted := Initialize();
+        RunCell('c210', 'LT IL Trig R', 204);
+        RunCell('c211', 'LT Y19 None', 205);
+        RunCell('c212', 'LT Y19 R', 206);
+        RunCell('c213', 'LT Y19 None', 206);
+        RunCell('c214', 'LT Y19 Ind R', 206);
+        RunCell('c215', 'LT Y19 R', 207);
+        RunCell('c216', 'LT Y19 R', 208);
+        RunCell('c217', 'LT Y19 R', 209);
+        Helper.RestoreMock(Mock, WasStarted);
+        Observer.Expect('c210|what', 'LT IL ok');
+        Observer.Expect('c210|code', 'Dialog');
+        Observer.Expect('c211|what', 'LT IL ok');
+        Observer.Expect('c211|code', 'Dialog');
+        Observer.Expect('c212|what', 'LT IL ok');
+        Observer.Expect('c212|code', 'Dialog');
+        Observer.Expect('c213|what', 'TableData 91900 LT Y19 Row IndirectRead: AL Language Coverage Tests');
+        Observer.Expect('c213|code', 'DB:ClientReadDenied');
+        Observer.Expect('c214|what', 'LT IL ok');
+        Observer.Expect('c214|code', 'Dialog');
+        Observer.Expect('c215|what', 'TableData 91900 LT Y19 Row Modify: AL Language Coverage Tests');
+        Observer.Expect('c215|code', 'DB:ClientModifyDenied');
+        Observer.Expect('c216|what', 'TableData 91900 LT Y19 Row Modify: AL Language Coverage Tests');
+        Observer.Expect('c216|code', 'DB:ClientModifyDenied');
+        Observer.Expect('c217|what', 'TableData 91900 LT Y19 Row Modify: AL Language Coverage Tests');
+        Observer.Expect('c217|code', 'DB:ClientModifyDenied');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure InherentPermissions_LowerCaseModify_UpdLockAndPassedRecord()
+    var
+        WasStarted: Boolean;
+    begin
+        WasStarted := Initialize();
+        RunCell('c218', 'LT Y19 R', 210);
+        RunCell('c219', 'LT Y19 None', 210);
+        RunCell('c220', 'LT Y19 R', 211);
+        Helper.RestoreMock(Mock, WasStarted);
+        Observer.Expect('c218|what', 'LT IL ok');
+        Observer.Expect('c218|code', 'Dialog');
+        Observer.Expect('c219|what', 'TableData 91900 LT Y19 Row IndirectRead: AL Language Coverage Tests');
+        Observer.Expect('c219|code', 'DB:ClientReadDenied');
+        Observer.Expect('c220|what', 'LT IL ok');
+        Observer.Expect('c220|code', 'Dialog');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure InherentPermissions_LowerCaseDelete_SetsAndShapes()
+    var
+        WasStarted: Boolean;
+    begin
+        WasStarted := Initialize();
+        RunCell('c301', 'LT Y19 R', 301);
+        RunCell('c302', 'LT Y19 None', 301);
+        RunCell('c303', 'LT Y19 None', 302);
+        RunCell('c304', 'LT Y19 R', 302);
+        RunCell('c305', 'LT Y19 R', 303);
+        RunCell('c306', 'LT Y19 None', 303);
+        RunCell('c307', 'LT Y19 R', 304);
+        RunCell('c308', 'LT Y19 R Ind D', 303);
+        RunCell('c309', 'LT IL Trig R', 305);
+        RunCell('c310', 'LT Y19 R', 306);
+        Helper.RestoreMock(Mock, WasStarted);
+        Observer.Expect('c301|what', 'LT IL ok');
+        Observer.Expect('c301|code', 'Dialog');
+        Observer.Expect('c302|what', 'TableData 91900 LT Y19 Row IndirectRead: AL Language Coverage Tests');
+        Observer.Expect('c302|code', 'DB:ClientReadDenied');
+        Observer.Expect('c303|what', 'LT IL ok');
+        Observer.Expect('c303|code', 'Dialog');
+        Observer.Expect('c304|what', 'LT IL ok');
+        Observer.Expect('c304|code', 'Dialog');
+        Observer.Expect('c305|what', 'LT IL ok');
+        Observer.Expect('c305|code', 'Dialog');
+        Observer.Expect('c306|what', 'TableData 91900 LT Y19 Row IndirectRead: AL Language Coverage Tests');
+        Observer.Expect('c306|code', 'DB:ClientReadDenied');
+        Observer.Expect('c307|what', 'LT IL ok');
+        Observer.Expect('c307|code', 'Dialog');
+        Observer.Expect('c308|what', 'LT IL ok');
+        Observer.Expect('c308|code', 'Dialog');
+        Observer.Expect('c309|what', 'LT IL ok');
+        Observer.Expect('c309|code', 'Dialog');
+        Observer.Expect('c310|what', 'TableData 91900 LT Y19 Row Delete: AL Language Coverage Tests');
+        Observer.Expect('c310|code', 'DB:ClientDeleteDenied');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure InherentPermissions_LowerCaseRead_AndLetterCombinations()
+    var
+        WasStarted: Boolean;
+    begin
+        WasStarted := Initialize();
+        RunCell('c401', 'LT Y19 None', 401);
+        RunCell('c402', 'LT Y19 None', 402);
+        RunCell('c403', 'LT Y19 None', 403);
+        RunCell('c404', 'LT Y19 R', 404);
+        RunCell('c405', 'LT Y19 None', 404);
+        RunCell('c406', 'LT Y19 R', 405);
+        RunCell('c407', 'LT Y19 None', 406);
+        RunCell('c408', 'LT Y19 None', 407);
+        RunCell('c409', 'LT Y19 None', 408);
+        Helper.RestoreMock(Mock, WasStarted);
+        Observer.Expect('c401|what', 'TableData 91900 LT Y19 Row Read: AL Language Coverage Tests');
+        Observer.Expect('c401|code', 'DB:ClientReadDenied');
+        Observer.Expect('c402|what', 'TableData 91900 LT Y19 Row Read: AL Language Coverage Tests');
+        Observer.Expect('c402|code', 'DB:ClientReadDenied');
+        Observer.Expect('c403|what', 'LT IL ok');
+        Observer.Expect('c403|code', 'Dialog');
+        Observer.Expect('c404|what', 'LT IL ok');
+        Observer.Expect('c404|code', 'Dialog');
+        Observer.Expect('c405|what', 'LT IL ok');
+        Observer.Expect('c405|code', 'Dialog');
+        Observer.Expect('c406|what', 'LT IL ok');
+        Observer.Expect('c406|code', 'Dialog');
+        Observer.Expect('c407|what', 'LT IL ok');
+        Observer.Expect('c407|code', 'Dialog');
+        Observer.Expect('c408|what', 'TableData 91900 LT Y19 Row IndirectRead: AL Language Coverage Tests');
+        Observer.Expect('c408|code', 'DB:ClientReadDenied');
+        Observer.Expect('c409|what', 'LT IL ok');
+        Observer.Expect('c409|code', 'Dialog');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure InherentPermissions_TableProperty_LowerCase()
+    var
+        WasStarted: Boolean;
+    begin
+        WasStarted := Initialize();
+        RunCell('c501', 'LT Y19 None', 501);
+        RunCell('c502', 'LT Y19 None', 502);
+        RunCell('c503', 'LT Y19 None', 503);
+        RunCell('c504', 'LT Y19 None', 504);
+        RunCell('c505', 'LT Y19 None', 505);
+        RunCell('c506', 'LT Y19 None', 506);
+        RunCell('c507', 'LT Y19 None', 507);
+        RunCell('c508', 'LT IL Prop R', 507);
+        RunCell('c509', 'LT Y19 None', 508);
+        RunCell('c510', 'LT IL Prop R', 509);
+        Helper.RestoreMock(Mock, WasStarted);
+        Observer.Expect('c501|what', 'LT IL ok');
+        Observer.Expect('c501|code', 'Dialog');
+        Observer.Expect('c502|what', 'LT IL ok');
+        Observer.Expect('c502|code', 'Dialog');
+        Observer.Expect('c503|what', 'LT IL ok');
+        Observer.Expect('c503|code', 'Dialog');
+        Observer.Expect('c504|what', 'LT IL ok');
+        Observer.Expect('c504|code', 'Dialog');
+        Observer.Expect('c505|what', 'TableData 85381 LT IL Prop Row Insert: AL Language Coverage Tests');
+        Observer.Expect('c505|code', 'DB:ClientInsertDenied');
+        Observer.Expect('c506|what', 'TableData 85381 LT IL Prop Row Insert: AL Language Coverage Tests');
+        Observer.Expect('c506|code', 'DB:ClientInsertDenied');
+        Observer.Expect('c507|what', 'TableData 85382 LT IL Prop M Row IndirectRead: AL Language Coverage Tests');
+        Observer.Expect('c507|code', 'DB:ClientReadDenied');
+        Observer.Expect('c508|what', 'LT IL ok');
+        Observer.Expect('c508|code', 'Dialog');
+        Observer.Expect('c509|what', 'LT IL ok');
+        Observer.Expect('c509|code', 'Dialog');
+        Observer.Expect('c510|what', 'TableData 85381 LT IL Prop Row Modify: AL Language Coverage Tests');
+        Observer.Expect('c510|code', 'DB:ClientModifyDenied');
+        Observer.Verify();
+    end;
+
+    local procedure Initialize() WasStarted: Boolean
+    var
+        Row: Record "LT Y19 Row";
+        TrigRow: Record "LT IL Trigger Row";
+        PropRow: Record "LT IL Prop Row";
+        PropMRow: Record "LT IL Prop M Row";
+    begin
+        WasStarted := Helper.StartMock(Mock);
+        Mock.ClearAssignments();
+        Row.DeleteAll();
+        TrigRow.DeleteAll();
+        PropRow.DeleteAll();
+        PropMRow.DeleteAll();
+    end;
+
+    // Seeds row 1 (value 10) in the four tables, assigns the set, runs ONE operation inside asserterror (it ends with the own error 'LT IL ok')
+    // and observes text and code.
+    local procedure RunCell(Name: Text; SetName: Text; Which: Integer)
+    var
+        Row: Record "LT Y19 Row";
+        TrigRow: Record "LT IL Trigger Row";
+        PropRow: Record "LT IL Prop Row";
+        PropMRow: Record "LT IL Prop M Row";
+    begin
+        Mock.ClearAssignments();
+        Row.DeleteAll();
+        TrigRow.DeleteAll();
+        PropRow.DeleteAll();
+        PropMRow.DeleteAll();
+        Row.Id := 1;
+        Row.Value := 10;
+        Row.Insert();
+        TrigRow.Id := 1;
+        TrigRow.Value := 10;
+        TrigRow.Insert();
+        PropRow.Id := 1;
+        PropRow.Value := 10;
+        PropRow.Insert();
+        PropMRow.Id := 1;
+        PropMRow.Value := 10;
+        PropMRow.Insert();
+        Mock.Set(SetName);
+        asserterror OpIl(Which);
+        ObserveCell(Name);
+        Mock.ClearAssignments();
+    end;
+
+    // The part of the error text in parentheses (what was denied and which app), or the whole text of an error that has none: the text
+    // before it is the language of the tier.
+    local procedure ObserveCell(Name: Text)
+    var
+        ErrorText: Text;
+        FromPos: Integer;
+        ToPos: Integer;
+    begin
+        ErrorText := GetLastErrorText();
+        FromPos := ErrorText.IndexOf('(');
+        ToPos := ErrorText.LastIndexOf(')');
+        if (FromPos > 0) and (ToPos > FromPos) then
+            ErrorText := ErrorText.Substring(FromPos + 1, ToPos - FromPos - 1);
+        Observer.Observe(Name + '|what', ErrorText);
+        Observer.Observe(Name + '|code', GetLastErrorCode());
+        ClearLastError();
+    end;
+
+    local procedure OpIl(Which: Integer)
+    var
+        Writer: Codeunit "LT IL Writer";
+        WriterRI: Codeunit "LT IL Writer RI";
+        WriterNone: Codeunit "LT IL Writer None";
+        WriterOther: Codeunit "LT IL Writer Other";
+        ChainEntry: Codeunit "LT IL Chain Entry";
+        ChainEntryPerms: Codeunit "LT IL Chain Entry Perms";
+    begin
+        case Which of
+            101:
+                Writer.SelfInsert();
+            102:
+                WriterRI.SelfInsert();
+            103:
+                WriterOther.SelfInsert();
+            104:
+                Writer.DeepInsert();
+            105:
+                Writer.SelfInsertTrigger();
+            106:
+                ChainEntry.InsertViaImpl();
+            107:
+                ChainEntryPerms.InsertViaImpl();
+            108:
+                ChainEntry.InsertAttrOuter();
+            201:
+                Writer.SelfModifyGet();
+            202:
+                Writer.SelfModifyBlind();
+            203:
+                Writer.FindThenModify();
+            204:
+                Writer.FindThenModifyTrigger();
+            205:
+                Writer.FindThenModifyRm();
+            206:
+                ChainEntry.ModifyViaImpl();
+            207:
+                ChainEntryPerms.ModifyViaImpl();
+            208:
+                WriterNone.FindThenModify();
+            209:
+                WriterRI.SelfModifyGet();
+            210:
+                Writer.FindUpdLockThenModify();
+            211:
+                ChainEntry.ReadThenModifyPassed();
+            301:
+                Writer.SelfDeleteGet();
+            302:
+                Writer.SelfDeleteBlind();
+            303:
+                Writer.FindThenDelete();
+            304:
+                ChainEntry.DeleteViaImpl();
+            305:
+                Writer.FindThenDeleteTrigger();
+            306:
+                WriterRI.SelfDeleteGet();
+            401:
+                WriterNone.ReadR();
+            402:
+                WriterOther.ReadR();
+            403:
+                Writer.ReadRimd();
+            404:
+                Writer.SelfInsertRimd();
+            405:
+                Writer.SelfModifyGetRimd();
+            406:
+                Writer.SelfInsertIm();
+            407:
+                Writer.SelfModifyGetIm();
+            408:
+                Writer.SelfModifyGetRm();
+            501:
+                Writer.PropInsert();
+            502:
+                Writer.PropModifyGet();
+            503:
+                Writer.PropDeleteGet();
+            504:
+                Writer.PropRead();
+            505:
+                WriterNone.PropInsert();
+            507:
+                Writer.PropMModifyGet();
+            508:
+                Writer.PropMModifyBlind();
+            506:
+                DirectPropInsert();
+            509:
+                DirectPropModify();
+        end;
+        Error('LT IL ok');
+    end;
+
+    // The test method itself writes the table whose InherentPermissions property is in lower case (no codeunit between).
+    local procedure DirectPropInsert()
+    var
+        PropRow: Record "LT IL Prop Row";
+    begin
+        PropRow.Id := 5;
+        PropRow.Insert();
+    end;
+
+    local procedure DirectPropModify()
+    var
+        PropRow: Record "LT IL Prop Row";
+    begin
+        PropRow.Get(1);
+        PropRow.Value := 7;
+        PropRow.Modify();
+    end;
+}
+
+// Objects of the cells that follow the first test (al-runner issue 8066, the letters m and d and the shapes beside i and r).
+// They reuse "LT Y19 Row" and the permission sets of Y19PermObjects.al ("LT Y19 None": R on another table, "LT Y19 R", "LT Y19 Ind R",
+// "LT Y19 R M", "LT Y19 R Ind D"); the objects below are new.
+
+// local object: a table whose OnInsert, OnModify and OnDelete run (the triggers are what the cells vary; they write no other table).
+table 85380 "LT IL Trigger Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Value; Integer) { }
+    }
+    keys { key(PK; Id) { Clustered = true; } }
+
+    trigger OnInsert()
+    begin
+        if Value < 0 then
+            Error('LT IL negative');
+    end;
+
+    trigger OnModify()
+    begin
+        if Value < 0 then
+            Error('LT IL negative');
+    end;
+
+    trigger OnDelete()
+    begin
+        if Value < 0 then
+            Error('LT IL negative');
+    end;
+}
+
+// local object: the InherentPermissions property of the table, in lower case, is what the cells check.
+table 85381 "LT IL Prop Row"
+{
+    DataClassification = SystemMetadata;
+    InherentPermissions = rimd;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Value; Integer) { }
+    }
+    keys { key(PK; Id) { Clustered = true; } }
+}
+
+// local object: the InherentPermissions property of the table, in lower case with the letter m alone, is what the cells check.
+table 85382 "LT IL Prop M Row"
+{
+    DataClassification = SystemMetadata;
+    InherentPermissions = m;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Value; Integer) { }
+    }
+    keys { key(PK; Id) { Clustered = true; } }
+}
+
+permissionset 85383 "LT IL Trig R"
+{
+    Assignable = true;
+    Permissions = tabledata "LT IL Trigger Row" = R;
+}
+
+permissionset 85384 "LT IL Prop R"
+{
+    Assignable = true;
+    Permissions = tabledata "LT IL Prop Row" = R, tabledata "LT IL Prop M Row" = R;
+}
+
+// local object: the attribute letters and the Permissions property of the codeunit are what the cells vary.
+// Permissions = rimd on all four tables. Every procedure writes one row (the seeded row 1, or a new row 5).
+codeunit 85385 "LT IL Writer"
+{
+    Permissions = tabledata "LT Y19 Row" = rimd, tabledata "LT IL Trigger Row" = rimd, tabledata "LT IL Prop Row" = rimd, tabledata "LT IL Prop M Row" = rimd;
+
+    // The attribute on the public procedure that writes.
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'i')]
+    procedure SelfInsert()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Id := 5;
+        Row.Insert();
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT IL Trigger Row", 'i')]
+    procedure SelfInsertTrigger()
+    var
+        Row: Record "LT IL Trigger Row";
+    begin
+        Row.Id := 5;
+        Row.Insert();
+    end;
+
+    // The attribute three procedures below the public one.
+    procedure DeepInsert()
+    begin
+        DeepInsertOuter();
+    end;
+
+    local procedure DeepInsertOuter()
+    begin
+        DeepInsertInner();
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'i')]
+    local procedure DeepInsertInner()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Id := 5;
+        Row.Insert();
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'm')]
+    procedure SelfModifyGet()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Get(1);
+        Row.Value := 7;
+        Row.Modify();
+    end;
+
+    // A Modify with no read before it.
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'm')]
+    procedure SelfModifyBlind()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Id := 1;
+        Row.Value := 7;
+        Row.Modify();
+    end;
+
+    // The No. Series shape: the public procedure reads the row, a local procedure with the attribute modifies it.
+    procedure FindThenModify()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Id := 1;
+        Row.Find();
+        ModifyM(Row);
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'm')]
+    local procedure ModifyM(var Row: Record "LT Y19 Row")
+    begin
+        Row.Value := 7;
+        Row.Modify();
+    end;
+
+    // The same with ReadIsolation UpdLock before the read, as No. Series does.
+    procedure FindUpdLockThenModify()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.ReadIsolation(IsolationLevel::UpdLock);
+        Row.Id := 1;
+        Row.Find();
+        ModifyM(Row);
+    end;
+
+    procedure FindThenModifyTrigger()
+    var
+        Row: Record "LT IL Trigger Row";
+    begin
+        Row.Id := 1;
+        Row.Find();
+        ModifyMTrigger(Row);
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT IL Trigger Row", 'm')]
+    local procedure ModifyMTrigger(var Row: Record "LT IL Trigger Row")
+    begin
+        Row.Value := 7;
+        Row.Modify();
+    end;
+
+    // Two letters: the local procedure reads and modifies.
+    procedure FindThenModifyRm()
+    begin
+        ModifyRm();
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'rm')]
+    local procedure ModifyRm()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Get(1);
+        Row.Value := 7;
+        Row.Modify();
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'd')]
+    procedure SelfDeleteGet()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Get(1);
+        Row.Delete();
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'd')]
+    procedure SelfDeleteBlind()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Id := 1;
+        Row.Delete();
+    end;
+
+    procedure FindThenDelete()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Id := 1;
+        Row.Find();
+        DeleteD(Row);
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'd')]
+    local procedure DeleteD(var Row: Record "LT Y19 Row")
+    begin
+        Row.Delete();
+    end;
+
+    procedure FindThenDeleteTrigger()
+    var
+        Row: Record "LT IL Trigger Row";
+    begin
+        Row.Id := 1;
+        Row.Find();
+        DeleteDTrigger(Row);
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT IL Trigger Row", 'd')]
+    local procedure DeleteDTrigger(var Row: Record "LT IL Trigger Row")
+    begin
+        Row.Delete();
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'r')]
+    procedure ReadR()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.FindFirst();
+    end;
+
+    // All four letters in lower case on a read, an insert and a modify.
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'rimd')]
+    procedure ReadRimd()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.FindFirst();
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'rimd')]
+    procedure SelfInsertRimd()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Id := 5;
+        Row.Insert();
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'rimd')]
+    procedure SelfModifyGetRimd()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Get(1);
+        Row.Value := 7;
+        Row.Modify();
+    end;
+
+    // Two letters on an insert, and on a modify that reads first.
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'im')]
+    procedure SelfInsertIm()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Id := 5;
+        Row.Insert();
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'im')]
+    procedure SelfModifyGetIm()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Get(1);
+        Row.Value := 7;
+        Row.Modify();
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'rm')]
+    procedure SelfModifyGetRm()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Get(1);
+        Row.Value := 7;
+        Row.Modify();
+    end;
+
+    // No attribute: the lower-case InherentPermissions property of the tables is the only source.
+    procedure PropInsert()
+    var
+        Row: Record "LT IL Prop Row";
+    begin
+        Row.Id := 5;
+        Row.Insert();
+    end;
+
+    procedure PropModifyGet()
+    var
+        Row: Record "LT IL Prop Row";
+    begin
+        Row.Get(1);
+        Row.Value := 7;
+        Row.Modify();
+    end;
+
+    procedure PropDeleteGet()
+    var
+        Row: Record "LT IL Prop Row";
+    begin
+        Row.Get(1);
+        Row.Delete();
+    end;
+
+    procedure PropRead()
+    var
+        Row: Record "LT IL Prop Row";
+    begin
+        Row.FindFirst();
+    end;
+
+    procedure PropMModifyGet()
+    var
+        Row: Record "LT IL Prop M Row";
+    begin
+        Row.Get(1);
+        Row.Value := 7;
+        Row.Modify();
+    end;
+
+    procedure PropMModifyBlind()
+    var
+        Row: Record "LT IL Prop M Row";
+    begin
+        Row.Id := 1;
+        Row.Value := 7;
+        Row.Modify();
+    end;
+}
+
+// local object: as "LT IL Writer", with Permissions = ri on the table (the Permissions property names the insert, not the modify).
+codeunit 85386 "LT IL Writer RI"
+{
+    Permissions = tabledata "LT Y19 Row" = ri;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'i')]
+    procedure SelfInsert()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Id := 5;
+        Row.Insert();
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'm')]
+    procedure SelfModifyGet()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Get(1);
+        Row.Value := 7;
+        Row.Modify();
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'd')]
+    procedure SelfDeleteGet()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Get(1);
+        Row.Delete();
+    end;
+}
+
+// local object: as "LT IL Writer", with no Permissions property.
+codeunit 85387 "LT IL Writer None"
+{
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'r')]
+    procedure ReadR()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.FindFirst();
+    end;
+
+    procedure FindThenModify()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Id := 1;
+        Row.Find();
+        ModifyM(Row);
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'm')]
+    local procedure ModifyM(var Row: Record "LT Y19 Row")
+    begin
+        Row.Value := 7;
+        Row.Modify();
+    end;
+
+    procedure PropInsert()
+    var
+        Row: Record "LT IL Prop Row";
+    begin
+        Row.Id := 5;
+        Row.Insert();
+    end;
+}
+
+// local object: as "LT IL Writer", with a Permissions property that names another table only.
+codeunit 85388 "LT IL Writer Other"
+{
+    Permissions = tabledata "LT Y19 Trig B" = rimd;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'i')]
+    procedure SelfInsert()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Id := 5;
+        Row.Insert();
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'r')]
+    procedure ReadR()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.FindFirst();
+    end;
+}
+
+// local object: the chain of two codeunits (the shape of No. Series: a public codeunit calls an implementation that holds the
+// Permissions property and the attribute). The entry has no property.
+codeunit 85389 "LT IL Chain Entry"
+{
+    procedure InsertViaImpl()
+    var
+        Impl: Codeunit "LT IL Chain Impl";
+    begin
+        Impl.InsertAttr();
+    end;
+
+    procedure ModifyViaImpl()
+    var
+        Impl: Codeunit "LT IL Chain Impl";
+    begin
+        Impl.GetNextModify();
+    end;
+
+    procedure DeleteViaImpl()
+    var
+        Impl: Codeunit "LT IL Chain Impl";
+    begin
+        Impl.GetNextDelete();
+    end;
+
+    // The attribute is on the public procedure of the entry; the insert is in the implementation, which has the Permissions property and no attribute.
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'i')]
+    procedure InsertAttrOuter()
+    var
+        Impl: Codeunit "LT IL Chain Impl";
+    begin
+        Impl.InsertPlain();
+    end;
+
+    // The entry reads the row, the implementation modifies the record it is passed.
+    procedure ReadThenModifyPassed()
+    var
+        Row: Record "LT Y19 Row";
+        Impl: Codeunit "LT IL Chain Impl";
+    begin
+        Row.Id := 1;
+        Row.Find();
+        Impl.ModifyPassed(Row);
+    end;
+}
+
+// local object: the implementation of the chain, with Permissions = rimd and the attributes.
+codeunit 85390 "LT IL Chain Impl"
+{
+    Permissions = tabledata "LT Y19 Row" = rimd;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'i')]
+    procedure InsertAttr()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Id := 5;
+        Row.Insert();
+    end;
+
+    procedure GetNextModify()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Id := 1;
+        Row.Find();
+        ModifyM(Row);
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'm')]
+    local procedure ModifyM(var Row: Record "LT Y19 Row")
+    begin
+        Row.Value := 7;
+        Row.Modify();
+    end;
+
+    procedure InsertPlain()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Id := 5;
+        Row.Insert();
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'm')]
+    procedure ModifyPassed(var Row: Record "LT Y19 Row")
+    begin
+        Row.Value := 7;
+        Row.Modify();
+    end;
+
+    procedure GetNextDelete()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Id := 1;
+        Row.Find();
+        DeleteD(Row);
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'd')]
+    local procedure DeleteD(var Row: Record "LT Y19 Row")
+    begin
+        Row.Delete();
+    end;
+}
+
+// local object: the chain the other way round: the entry has the Permissions property and reads, the implementation has the attribute and
+// no property.
+codeunit 85391 "LT IL Chain Entry Perms"
+{
+    Permissions = tabledata "LT Y19 Row" = rimd;
+
+    procedure InsertViaImpl()
+    var
+        Impl: Codeunit "LT IL Chain Impl Plain";
+    begin
+        Impl.InsertAttr();
+    end;
+
+    procedure ModifyViaImpl()
+    var
+        Row: Record "LT Y19 Row";
+        Impl: Codeunit "LT IL Chain Impl Plain";
+    begin
+        Row.Id := 1;
+        Row.Find();
+        Impl.ModifyM(Row);
+    end;
+}
+
+// local object: the implementation of the second chain, with the attributes and no Permissions property.
+codeunit 85392 "LT IL Chain Impl Plain"
+{
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'i')]
+    procedure InsertAttr()
+    var
+        Row: Record "LT Y19 Row";
+    begin
+        Row.Id := 5;
+        Row.Insert();
+    end;
+
+    [InherentPermissions(PermissionObjectType::TableData, Database::"LT Y19 Row", 'm')]
+    procedure ModifyM(var Row: Record "LT Y19 Row")
+    begin
+        Row.Value := 7;
+        Row.Modify();
     end;
 }
