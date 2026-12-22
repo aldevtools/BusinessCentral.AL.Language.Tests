@@ -5,7 +5,7 @@
 //
 // This is the host the Cancel measurements run on, because a StandardDialog is the type already
 // shown to offer a built-in Cancel: page 60703 "Test Page Modal" is one, and codeunits 60706
-// "Test Page Modal Handler Tests" and 60717 "Test Page Modal Handler Static" invoke its
+// "Test Page Modal Handler Tests" and 69402 "Test Page Modal Handler Static" invoke its
 // Cancel(). That same page records the other half -- a plain Card-type modal has none.
 page 60535 "PCN Dialog"
 {
