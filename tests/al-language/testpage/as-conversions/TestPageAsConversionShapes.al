@@ -31,12 +31,34 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
+    procedure Other_RoTextEmpty_DateTime()
+    begin
+        Initialize();
+        O.OpenView();
+        Observer.Observe('value', O.RoTextEmpty.Value());
+        ReadDateTimeO('RoTextEmpty', '');
+        O.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Other_RoInt5()
     begin
         Initialize();
         O.OpenView();
         Observer.Observe('value', O.RoInt5.Value());
         ReadO('RoInt5', '');
+        O.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Other_RoInt5_DateTime()
+    begin
+        Initialize();
+        O.OpenView();
+        Observer.Observe('value', O.RoInt5.Value());
+        ReadDateTimeO('RoInt5', '');
         O.Close();
         Observer.Finish();
     end;
@@ -53,12 +75,34 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
+    procedure Other_BzInt0_DateTime()
+    begin
+        Initialize();
+        O.OpenView();
+        Observer.Observe('value', O.BzInt0.Value());
+        ReadDateTimeO('BzInt0', '');
+        O.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Other_BzDec0()
     begin
         Initialize();
         O.OpenView();
         Observer.Observe('value', O.BzDec0.Value());
         ReadO('BzDec0', '');
+        O.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Other_BzDec0_DateTime()
+    begin
+        Initialize();
+        O.OpenView();
+        Observer.Observe('value', O.BzDec0.Value());
+        ReadDateTimeO('BzDec0', '');
         O.Close();
         Observer.Finish();
     end;
@@ -75,12 +119,34 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
+    procedure Other_ExprText_DateTime()
+    begin
+        Initialize();
+        O.OpenView();
+        Observer.Observe('value', O.ExprText.Value());
+        ReadDateTimeO('ExprText', '');
+        O.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Other_ExprInt()
     begin
         Initialize();
         O.OpenView();
         Observer.Observe('value', O.ExprInt.Value());
         ReadO('ExprInt', '');
+        O.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Other_ExprInt_DateTime()
+    begin
+        Initialize();
+        O.OpenView();
+        Observer.Observe('value', O.ExprInt.Value());
+        ReadDateTimeO('ExprInt', '');
         O.Close();
         Observer.Finish();
     end;
@@ -97,12 +163,34 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
+    procedure OpenEdit_TextEmpty_DateTime()
+    begin
+        Initialize();
+        V.OpenEdit();
+        Observer.Observe('value', V.TextEmpty.Value());
+        ReadDateTimeV('TextEmpty', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure OpenNew_TextEmpty()
     begin
         Initialize();
         H.OpenNew();
         Observer.Observe('value', H.TextEmpty.Value());
         ReadH('TextEmpty', '');
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenNew_TextEmpty_DateTime()
+    begin
+        Initialize();
+        H.OpenNew();
+        Observer.Observe('value', H.TextEmpty.Value());
+        ReadDateTimeH('TextEmpty', '');
         H.Close();
         Observer.Finish();
     end;
@@ -120,12 +208,35 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
+    procedure OpenEditField_TextEmpty_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenEdit();
+        Observer.Observe('value', F.TextEmpty.Value());
+        ReadDateTimeF('TextEmpty', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure OpenNewField_TextEmpty()
     begin
         Initialize();
         F.OpenNew();
         Observer.Observe('value', F.TextEmpty.Value());
         ReadF('TextEmpty', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenNewField_TextEmpty_DateTime()
+    begin
+        Initialize();
+        F.OpenNew();
+        Observer.Observe('value', F.TextEmpty.Value());
+        ReadDateTimeF('TextEmpty', '');
         F.Close();
         Observer.Finish();
     end;
@@ -142,12 +253,34 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
+    procedure OpenEdit_TextWord_DateTime()
+    begin
+        Initialize();
+        V.OpenEdit();
+        Observer.Observe('value', V.TextWord.Value());
+        ReadDateTimeV('TextWord', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure OpenNew_TextWord()
     begin
         Initialize();
         H.OpenNew();
         Observer.Observe('value', H.TextWord.Value());
         ReadH('TextWord', '');
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenNew_TextWord_DateTime()
+    begin
+        Initialize();
+        H.OpenNew();
+        Observer.Observe('value', H.TextWord.Value());
+        ReadDateTimeH('TextWord', '');
         H.Close();
         Observer.Finish();
     end;
@@ -165,12 +298,35 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
+    procedure OpenEditField_TextWord_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenEdit();
+        Observer.Observe('value', F.TextWord.Value());
+        ReadDateTimeF('TextWord', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure OpenNewField_TextWord()
     begin
         Initialize();
         F.OpenNew();
         Observer.Observe('value', F.TextWord.Value());
         ReadF('TextWord', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenNewField_TextWord_DateTime()
+    begin
+        Initialize();
+        F.OpenNew();
+        Observer.Observe('value', F.TextWord.Value());
+        ReadDateTimeF('TextWord', '');
         F.Close();
         Observer.Finish();
     end;
@@ -187,12 +343,34 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
+    procedure OpenEdit_Int5_DateTime()
+    begin
+        Initialize();
+        V.OpenEdit();
+        Observer.Observe('value', V.Int5.Value());
+        ReadDateTimeV('Int5', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure OpenNew_Int5()
     begin
         Initialize();
         H.OpenNew();
         Observer.Observe('value', H.Int5.Value());
         ReadH('Int5', '');
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenNew_Int5_DateTime()
+    begin
+        Initialize();
+        H.OpenNew();
+        Observer.Observe('value', H.Int5.Value());
+        ReadDateTimeH('Int5', '');
         H.Close();
         Observer.Finish();
     end;
@@ -210,12 +388,35 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
+    procedure OpenEditField_Int5_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenEdit();
+        Observer.Observe('value', F.Int5.Value());
+        ReadDateTimeF('Int5', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure OpenNewField_Int5()
     begin
         Initialize();
         F.OpenNew();
         Observer.Observe('value', F.Int5.Value());
         ReadF('Int5', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenNewField_Int5_DateTime()
+    begin
+        Initialize();
+        F.OpenNew();
+        Observer.Observe('value', F.Int5.Value());
+        ReadDateTimeF('Int5', '');
         F.Close();
         Observer.Finish();
     end;
@@ -233,6 +434,18 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
+    procedure SetValue_TextEmpty_DateTime()
+    begin
+        Initialize();
+        V.OpenEdit();
+        V.TextEmpty.SetValue('abc');
+        Observer.Observe('value', V.TextEmpty.Value());
+        ReadDateTimeV('TextEmpty', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure SetValue_TextWord()
     begin
         Initialize();
@@ -240,6 +453,18 @@ codeunit 84391 "LT ASC Shape Tests"
         V.TextWord.SetValue('');
         Observer.Observe('value', V.TextWord.Value());
         ReadV('TextWord', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SetValue_TextWord_DateTime()
+    begin
+        Initialize();
+        V.OpenEdit();
+        V.TextWord.SetValue('');
+        Observer.Observe('value', V.TextWord.Value());
+        ReadDateTimeV('TextWord', '');
         V.Close();
         Observer.Finish();
     end;
@@ -257,6 +482,18 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
+    procedure SetValue_Int0_DateTime()
+    begin
+        Initialize();
+        V.OpenEdit();
+        V.Int0.SetValue(7);
+        Observer.Observe('value', V.Int0.Value());
+        ReadDateTimeV('Int0', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure SetValue_TextEmpty_Num()
     begin
         Initialize();
@@ -264,6 +501,18 @@ codeunit 84391 "LT ASC Shape Tests"
         V.TextEmpty.SetValue('12');
         Observer.Observe('value', V.TextEmpty.Value());
         ReadV('TextEmpty', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SetValue_TextEmpty_Num_DateTime()
+    begin
+        Initialize();
+        V.OpenEdit();
+        V.TextEmpty.SetValue('12');
+        Observer.Observe('value', V.TextEmpty.Value());
+        ReadDateTimeV('TextEmpty', '');
         V.Close();
         Observer.Finish();
     end;
@@ -281,6 +530,18 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
+    procedure Host_TextEmpty_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        H.OpenView();
+        Observer.Observe('value', H.TextEmpty.Value());
+        ReadDateTimeH('TextEmpty', '');
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Host_TextWord()
     begin
         Initialize();
@@ -288,6 +549,18 @@ codeunit 84391 "LT ASC Shape Tests"
         H.OpenView();
         Observer.Observe('value', H.TextWord.Value());
         ReadH('TextWord', '');
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Host_TextWord_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        H.OpenView();
+        Observer.Observe('value', H.TextWord.Value());
+        ReadDateTimeH('TextWord', '');
         H.Close();
         Observer.Finish();
     end;
@@ -305,6 +578,18 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
+    procedure Host_Int5_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        H.OpenView();
+        Observer.Observe('value', H.Int5.Value());
+        ReadDateTimeH('Int5', '');
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Host_PartTextEmpty()
     begin
         Initialize();
@@ -312,6 +597,18 @@ codeunit 84391 "LT ASC Shape Tests"
         H.OpenView();
         Observer.Observe('value', H.VarPart.TextEmpty.Value());
         ReadH('PartTextEmpty', '');
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Host_PartTextEmpty_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        H.OpenView();
+        Observer.Observe('value', H.VarPart.TextEmpty.Value());
+        ReadDateTimeH('PartTextEmpty', '');
         H.Close();
         Observer.Finish();
     end;
@@ -329,6 +626,18 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
+    procedure Host_PartTextWord_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        H.OpenView();
+        Observer.Observe('value', H.VarPart.TextWord.Value());
+        ReadDateTimeH('PartTextWord', '');
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Host_PartInt5()
     begin
         Initialize();
@@ -336,6 +645,18 @@ codeunit 84391 "LT ASC Shape Tests"
         H.OpenView();
         Observer.Observe('value', H.VarPart.Int5.Value());
         ReadH('PartInt5', '');
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Host_PartInt5_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        H.OpenView();
+        Observer.Observe('value', H.VarPart.Int5.Value());
+        ReadDateTimeH('PartInt5', '');
         H.Close();
         Observer.Finish();
     end;
@@ -353,6 +674,18 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
+    procedure Host_LinkTextEmpty_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        H.OpenView();
+        Observer.Observe('value', H.FieldPart.TextEmpty.Value());
+        ReadDateTimeH('LinkTextEmpty', '');
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Host_LinkTextWord()
     begin
         Initialize();
@@ -360,6 +693,18 @@ codeunit 84391 "LT ASC Shape Tests"
         H.OpenView();
         Observer.Observe('value', H.FieldPart.TextWord.Value());
         ReadH('LinkTextWord', '');
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Host_LinkTextWord_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        H.OpenView();
+        Observer.Observe('value', H.FieldPart.TextWord.Value());
+        ReadDateTimeH('LinkTextWord', '');
         H.Close();
         Observer.Finish();
     end;
@@ -377,6 +722,18 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
+    procedure Host_LinkInt5_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        H.OpenView();
+        Observer.Observe('value', H.FieldPart.Int5.Value());
+        ReadDateTimeH('LinkInt5', '');
+        H.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure List_TextEmpty()
     begin
         Initialize();
@@ -384,6 +741,18 @@ codeunit 84391 "LT ASC Shape Tests"
         L.OpenView();
         Observer.Observe('value', L.TextEmpty.Value());
         ReadL('TextEmpty', '');
+        L.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_TextEmpty_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        L.OpenView();
+        Observer.Observe('value', L.TextEmpty.Value());
+        ReadDateTimeL('TextEmpty', '');
         L.Close();
         Observer.Finish();
     end;
@@ -401,6 +770,18 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
+    procedure List_TextWord_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        L.OpenView();
+        Observer.Observe('value', L.TextWord.Value());
+        ReadDateTimeL('TextWord', '');
+        L.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure List_Int5()
     begin
         Initialize();
@@ -408,6 +789,18 @@ codeunit 84391 "LT ASC Shape Tests"
         L.OpenView();
         Observer.Observe('value', L.Int5.Value());
         ReadL('Int5', '');
+        L.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure List_Int5_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        L.OpenView();
+        Observer.Observe('value', L.Int5.Value());
+        ReadDateTimeL('Int5', '');
         L.Close();
         Observer.Finish();
     end;
@@ -424,12 +817,34 @@ codeunit 84391 "LT ASC Shape Tests"
     end;
 
     [Test]
+    procedure EmptyList_TextEmpty_DateTime()
+    begin
+        Initialize();
+        L.OpenView();
+        Observer.Observe('value', L.TextEmpty.Value());
+        ReadDateTimeL('TextEmpty', '');
+        L.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure EmptyList_TextWord()
     begin
         Initialize();
         L.OpenView();
         Observer.Observe('value', L.TextWord.Value());
         ReadL('TextWord', '');
+        L.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EmptyList_TextWord_DateTime()
+    begin
+        Initialize();
+        L.OpenView();
+        Observer.Observe('value', L.TextWord.Value());
+        ReadDateTimeL('TextWord', '');
         L.Close();
         Observer.Finish();
     end;
@@ -445,10 +860,27 @@ codeunit 84391 "LT ASC Shape Tests"
         Observer.Finish();
     end;
 
+    [Test]
+    procedure EmptyList_Int5_DateTime()
+    begin
+        Initialize();
+        L.OpenView();
+        Observer.Observe('value', L.Int5.Value());
+        ReadDateTimeL('Int5', '');
+        L.Close();
+        Observer.Finish();
+    end;
+
     local procedure Initialize()
     var
         Row: Record "LT ASC Row";
     begin
+        // A test that an uncatchable exception ended left its page open.
+        if TryCloseO() then;
+        if TryCloseV() then;
+        if TryCloseH() then;
+        if TryCloseL() then;
+        if TryCloseF() then;
         Row.DeleteAll();
     end;
 
@@ -469,6 +901,8 @@ codeunit 84391 "LT ASC Shape Tests"
         Row.TextLocalDate := Format(DMY2Date(1, 2, 2024));
         Row.TextThousand := '1,000';
         Row.TextNegative := '-5';
+        Row.TextNo := 'No';
+        Row.TextZero := '0';
         Row.CodeWord := 'ABC';
         Row.CodeNum := '12';
         Row.Int1 := 1;
@@ -489,6 +923,12 @@ codeunit 84391 "LT ASC Shape Tests"
         Row.GuidSet := '{11111111-2222-3333-4444-555555555555}';
         Evaluate(Row.FormulaSet, '<1D>');
         Row.Insert();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseO()
+    begin
+        O.Close();
     end;
 
     [TryFunction]
@@ -629,10 +1069,22 @@ codeunit 84391 "LT ASC Shape Tests"
             Observer.Observe(Prefix + 'AsTime', 'ok ' + Answer)
         else
             Observer.ObserveError(Prefix + 'AsTime');
+    end;
+
+    local procedure ReadDateTimeO(Which: Text; Prefix: Text)
+    var
+        Answer: Text;
+    begin
         if TryAsDateTimeO(Which, Answer) then
             Observer.Observe(Prefix + 'AsDateTime', 'ok ' + Answer)
         else
             Observer.ObserveError(Prefix + 'AsDateTime');
+    end;
+
+    [TryFunction]
+    local procedure TryCloseV()
+    begin
+        V.Close();
     end;
 
     [TryFunction]
@@ -749,10 +1201,22 @@ codeunit 84391 "LT ASC Shape Tests"
             Observer.Observe(Prefix + 'AsTime', 'ok ' + Answer)
         else
             Observer.ObserveError(Prefix + 'AsTime');
+    end;
+
+    local procedure ReadDateTimeV(Which: Text; Prefix: Text)
+    var
+        Answer: Text;
+    begin
         if TryAsDateTimeV(Which, Answer) then
             Observer.Observe(Prefix + 'AsDateTime', 'ok ' + Answer)
         else
             Observer.ObserveError(Prefix + 'AsDateTime');
+    end;
+
+    [TryFunction]
+    local procedure TryCloseH()
+    begin
+        H.Close();
     end;
 
     [TryFunction]
@@ -929,10 +1393,22 @@ codeunit 84391 "LT ASC Shape Tests"
             Observer.Observe(Prefix + 'AsTime', 'ok ' + Answer)
         else
             Observer.ObserveError(Prefix + 'AsTime');
+    end;
+
+    local procedure ReadDateTimeH(Which: Text; Prefix: Text)
+    var
+        Answer: Text;
+    begin
         if TryAsDateTimeH(Which, Answer) then
             Observer.Observe(Prefix + 'AsDateTime', 'ok ' + Answer)
         else
             Observer.ObserveError(Prefix + 'AsDateTime');
+    end;
+
+    [TryFunction]
+    local procedure TryCloseL()
+    begin
+        L.Close();
     end;
 
     [TryFunction]
@@ -1037,10 +1513,22 @@ codeunit 84391 "LT ASC Shape Tests"
             Observer.Observe(Prefix + 'AsTime', 'ok ' + Answer)
         else
             Observer.ObserveError(Prefix + 'AsTime');
+    end;
+
+    local procedure ReadDateTimeL(Which: Text; Prefix: Text)
+    var
+        Answer: Text;
+    begin
         if TryAsDateTimeL(Which, Answer) then
             Observer.Observe(Prefix + 'AsDateTime', 'ok ' + Answer)
         else
             Observer.ObserveError(Prefix + 'AsDateTime');
+    end;
+
+    [TryFunction]
+    local procedure TryCloseF()
+    begin
+        F.Close();
     end;
 
     [TryFunction]
@@ -1145,6 +1633,12 @@ codeunit 84391 "LT ASC Shape Tests"
             Observer.Observe(Prefix + 'AsTime', 'ok ' + Answer)
         else
             Observer.ObserveError(Prefix + 'AsTime');
+    end;
+
+    local procedure ReadDateTimeF(Which: Text; Prefix: Text)
+    var
+        Answer: Text;
+    begin
         if TryAsDateTimeF(Which, Answer) then
             Observer.Observe(Prefix + 'AsDateTime', 'ok ' + Answer)
         else

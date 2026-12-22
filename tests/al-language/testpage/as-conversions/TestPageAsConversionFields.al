@@ -27,6 +27,18 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
+    procedure Field_TextEmpty_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.TextEmpty.Value());
+        ReadDateTimeF('TextEmpty', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Field_TextBlank()
     begin
         Initialize();
@@ -34,6 +46,18 @@ codeunit 84390 "LT ASC Field Tests"
         F.OpenView();
         Observer.Observe('value', F.TextBlank.Value());
         ReadF('TextBlank', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Field_TextBlank_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.TextBlank.Value());
+        ReadDateTimeF('TextBlank', '');
         F.Close();
         Observer.Finish();
     end;
@@ -51,6 +75,18 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
+    procedure Field_TextWord_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.TextWord.Value());
+        ReadDateTimeF('TextWord', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Field_TextNum()
     begin
         Initialize();
@@ -58,6 +94,18 @@ codeunit 84390 "LT ASC Field Tests"
         F.OpenView();
         Observer.Observe('value', F.TextNum.Value());
         ReadF('TextNum', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Field_TextNum_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.TextNum.Value());
+        ReadDateTimeF('TextNum', '');
         F.Close();
         Observer.Finish();
     end;
@@ -75,6 +123,18 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
+    procedure Field_TextDec_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.TextDec.Value());
+        ReadDateTimeF('TextDec', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Field_TextYes()
     begin
         Initialize();
@@ -82,6 +142,18 @@ codeunit 84390 "LT ASC Field Tests"
         F.OpenView();
         Observer.Observe('value', F.TextYes.Value());
         ReadF('TextYes', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Field_TextYes_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.TextYes.Value());
+        ReadDateTimeF('TextYes', '');
         F.Close();
         Observer.Finish();
     end;
@@ -99,6 +171,18 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
+    procedure Field_TextTrue_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.TextTrue.Value());
+        ReadDateTimeF('TextTrue', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Field_TextDate()
     begin
         Initialize();
@@ -106,6 +190,18 @@ codeunit 84390 "LT ASC Field Tests"
         F.OpenView();
         Observer.Observe('value', F.TextDate.Value());
         ReadF('TextDate', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Field_TextDate_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.TextDate.Value());
+        ReadDateTimeF('TextDate', '');
         F.Close();
         Observer.Finish();
     end;
@@ -123,6 +219,18 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
+    procedure Field_TextTime_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.TextTime.Value());
+        ReadDateTimeF('TextTime', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Field_TextLocalDate()
     begin
         Initialize();
@@ -130,6 +238,18 @@ codeunit 84390 "LT ASC Field Tests"
         F.OpenView();
         Observer.Observe('value', F.TextLocalDate.Value());
         ReadF('TextLocalDate', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Field_TextLocalDate_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.TextLocalDate.Value());
+        ReadDateTimeF('TextLocalDate', '');
         F.Close();
         Observer.Finish();
     end;
@@ -147,6 +267,18 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
+    procedure Field_TextThousand_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.TextThousand.Value());
+        ReadDateTimeF('TextThousand', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Field_TextNegative()
     begin
         Initialize();
@@ -154,6 +286,66 @@ codeunit 84390 "LT ASC Field Tests"
         F.OpenView();
         Observer.Observe('value', F.TextNegative.Value());
         ReadF('TextNegative', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Field_TextNegative_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.TextNegative.Value());
+        ReadDateTimeF('TextNegative', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Field_TextNo()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.TextNo.Value());
+        ReadF('TextNo', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Field_TextNo_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.TextNo.Value());
+        ReadDateTimeF('TextNo', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Field_TextZero()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.TextZero.Value());
+        ReadF('TextZero', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Field_TextZero_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.TextZero.Value());
+        ReadDateTimeF('TextZero', '');
         F.Close();
         Observer.Finish();
     end;
@@ -171,6 +363,18 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
+    procedure Field_CodeEmpty_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.CodeEmpty.Value());
+        ReadDateTimeF('CodeEmpty', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Field_CodeWord()
     begin
         Initialize();
@@ -178,6 +382,18 @@ codeunit 84390 "LT ASC Field Tests"
         F.OpenView();
         Observer.Observe('value', F.CodeWord.Value());
         ReadF('CodeWord', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Field_CodeWord_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.CodeWord.Value());
+        ReadDateTimeF('CodeWord', '');
         F.Close();
         Observer.Finish();
     end;
@@ -195,6 +411,18 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
+    procedure Field_CodeNum_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.CodeNum.Value());
+        ReadDateTimeF('CodeNum', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Field_Int0()
     begin
         Initialize();
@@ -202,6 +430,18 @@ codeunit 84390 "LT ASC Field Tests"
         F.OpenView();
         Observer.Observe('value', F.Int0.Value());
         ReadF('Int0', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Field_Int0_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.Int0.Value());
+        ReadDateTimeF('Int0', '');
         F.Close();
         Observer.Finish();
     end;
@@ -219,6 +459,18 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
+    procedure Field_Int1_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.Int1.Value());
+        ReadDateTimeF('Int1', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Field_Int5()
     begin
         Initialize();
@@ -226,6 +478,18 @@ codeunit 84390 "LT ASC Field Tests"
         F.OpenView();
         Observer.Observe('value', F.Int5.Value());
         ReadF('Int5', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Field_Int5_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.Int5.Value());
+        ReadDateTimeF('Int5', '');
         F.Close();
         Observer.Finish();
     end;
@@ -243,6 +507,18 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
+    procedure Field_BigInt5_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.BigInt5.Value());
+        ReadDateTimeF('BigInt5', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Field_Dec0()
     begin
         Initialize();
@@ -250,6 +526,18 @@ codeunit 84390 "LT ASC Field Tests"
         F.OpenView();
         Observer.Observe('value', F.Dec0.Value());
         ReadF('Dec0', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Field_Dec0_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.Dec0.Value());
+        ReadDateTimeF('Dec0', '');
         F.Close();
         Observer.Finish();
     end;
@@ -267,6 +555,18 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
+    procedure Field_Dec2_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.Dec2.Value());
+        ReadDateTimeF('Dec2', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Field_Dec25()
     begin
         Initialize();
@@ -274,6 +574,18 @@ codeunit 84390 "LT ASC Field Tests"
         F.OpenView();
         Observer.Observe('value', F.Dec25.Value());
         ReadF('Dec25', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Field_Dec25_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.Dec25.Value());
+        ReadDateTimeF('Dec25', '');
         F.Close();
         Observer.Finish();
     end;
@@ -291,6 +603,18 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
+    procedure Field_Int1000_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.Int1000.Value());
+        ReadDateTimeF('Int1000', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Field_IntNegative()
     begin
         Initialize();
@@ -298,6 +622,18 @@ codeunit 84390 "LT ASC Field Tests"
         F.OpenView();
         Observer.Observe('value', F.IntNegative.Value());
         ReadF('IntNegative', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Field_IntNegative_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.IntNegative.Value());
+        ReadDateTimeF('IntNegative', '');
         F.Close();
         Observer.Finish();
     end;
@@ -315,6 +651,18 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
+    procedure Field_DecThousand_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.DecThousand.Value());
+        ReadDateTimeF('DecThousand', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Field_BoolFalse()
     begin
         Initialize();
@@ -322,6 +670,18 @@ codeunit 84390 "LT ASC Field Tests"
         F.OpenView();
         Observer.Observe('value', F.BoolFalse.Value());
         ReadF('BoolFalse', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Field_BoolFalse_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.BoolFalse.Value());
+        ReadDateTimeF('BoolFalse', '');
         F.Close();
         Observer.Finish();
     end;
@@ -339,6 +699,18 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
+    procedure Field_BoolTrue_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.BoolTrue.Value());
+        ReadDateTimeF('BoolTrue', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Field_DateBlank()
     begin
         Initialize();
@@ -346,6 +718,18 @@ codeunit 84390 "LT ASC Field Tests"
         F.OpenView();
         Observer.Observe('value', F.DateBlank.Value());
         ReadF('DateBlank', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Field_DateBlank_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.DateBlank.Value());
+        ReadDateTimeF('DateBlank', '');
         F.Close();
         Observer.Finish();
     end;
@@ -363,6 +747,18 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
+    procedure Field_DateSet_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.DateSet.Value());
+        ReadDateTimeF('DateSet', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Field_TimeBlank()
     begin
         Initialize();
@@ -370,6 +766,18 @@ codeunit 84390 "LT ASC Field Tests"
         F.OpenView();
         Observer.Observe('value', F.TimeBlank.Value());
         ReadF('TimeBlank', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Field_TimeBlank_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.TimeBlank.Value());
+        ReadDateTimeF('TimeBlank', '');
         F.Close();
         Observer.Finish();
     end;
@@ -387,6 +795,18 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
+    procedure Field_TimeSet_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.TimeSet.Value());
+        ReadDateTimeF('TimeSet', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Field_DtBlank()
     begin
         Initialize();
@@ -394,6 +814,18 @@ codeunit 84390 "LT ASC Field Tests"
         F.OpenView();
         Observer.Observe('value', F.DtBlank.Value());
         ReadF('DtBlank', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Field_DtBlank_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.DtBlank.Value());
+        ReadDateTimeF('DtBlank', '');
         F.Close();
         Observer.Finish();
     end;
@@ -411,6 +843,18 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
+    procedure Field_DtSet_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.DtSet.Value());
+        ReadDateTimeF('DtSet', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Field_Dur0()
     begin
         Initialize();
@@ -418,6 +862,18 @@ codeunit 84390 "LT ASC Field Tests"
         F.OpenView();
         Observer.Observe('value', F.Dur0.Value());
         ReadF('Dur0', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Field_Dur0_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.Dur0.Value());
+        ReadDateTimeF('Dur0', '');
         F.Close();
         Observer.Finish();
     end;
@@ -435,6 +891,18 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
+    procedure Field_DurSet_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.DurSet.Value());
+        ReadDateTimeF('DurSet', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Field_Opt0()
     begin
         Initialize();
@@ -442,6 +910,18 @@ codeunit 84390 "LT ASC Field Tests"
         F.OpenView();
         Observer.Observe('value', F.Opt0.Value());
         ReadF('Opt0', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Field_Opt0_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.Opt0.Value());
+        ReadDateTimeF('Opt0', '');
         F.Close();
         Observer.Finish();
     end;
@@ -459,6 +939,18 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
+    procedure Field_Opt1_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.Opt1.Value());
+        ReadDateTimeF('Opt1', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Field_Enum0()
     begin
         Initialize();
@@ -466,6 +958,18 @@ codeunit 84390 "LT ASC Field Tests"
         F.OpenView();
         Observer.Observe('value', F.Enum0.Value());
         ReadF('Enum0', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Field_Enum0_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.Enum0.Value());
+        ReadDateTimeF('Enum0', '');
         F.Close();
         Observer.Finish();
     end;
@@ -483,6 +987,18 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
+    procedure Field_Enum5_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.Enum5.Value());
+        ReadDateTimeF('Enum5', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Field_GuidNull()
     begin
         Initialize();
@@ -490,6 +1006,18 @@ codeunit 84390 "LT ASC Field Tests"
         F.OpenView();
         Observer.Observe('value', F.GuidNull.Value());
         ReadF('GuidNull', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Field_GuidNull_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.GuidNull.Value());
+        ReadDateTimeF('GuidNull', '');
         F.Close();
         Observer.Finish();
     end;
@@ -507,6 +1035,18 @@ codeunit 84390 "LT ASC Field Tests"
     end;
 
     [Test]
+    procedure Field_GuidSet_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.GuidSet.Value());
+        ReadDateTimeF('GuidSet', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Field_FormulaEmpty()
     begin
         Initialize();
@@ -514,6 +1054,18 @@ codeunit 84390 "LT ASC Field Tests"
         F.OpenView();
         Observer.Observe('value', F.FormulaEmpty.Value());
         ReadF('FormulaEmpty', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Field_FormulaEmpty_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.FormulaEmpty.Value());
+        ReadDateTimeF('FormulaEmpty', '');
         F.Close();
         Observer.Finish();
     end;
@@ -530,10 +1082,24 @@ codeunit 84390 "LT ASC Field Tests"
         Observer.Finish();
     end;
 
+    [Test]
+    procedure Field_FormulaSet_DateTime()
+    begin
+        Initialize();
+        InsertRow();
+        F.OpenView();
+        Observer.Observe('value', F.FormulaSet.Value());
+        ReadDateTimeF('FormulaSet', '');
+        F.Close();
+        Observer.Finish();
+    end;
+
     local procedure Initialize()
     var
         Row: Record "LT ASC Row";
     begin
+        // A test that an uncatchable exception ended left its page open.
+        if TryCloseF() then;
         Row.DeleteAll();
     end;
 
@@ -554,6 +1120,8 @@ codeunit 84390 "LT ASC Field Tests"
         Row.TextLocalDate := Format(DMY2Date(1, 2, 2024));
         Row.TextThousand := '1,000';
         Row.TextNegative := '-5';
+        Row.TextNo := 'No';
+        Row.TextZero := '0';
         Row.CodeWord := 'ABC';
         Row.CodeNum := '12';
         Row.Int1 := 1;
@@ -574,6 +1142,12 @@ codeunit 84390 "LT ASC Field Tests"
         Row.GuidSet := '{11111111-2222-3333-4444-555555555555}';
         Evaluate(Row.FormulaSet, '<1D>');
         Row.Insert();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseF()
+    begin
+        F.Close();
     end;
 
     [TryFunction]
@@ -604,6 +1178,10 @@ codeunit 84390 "LT ASC Field Tests"
                 Answer := Format(F.TextThousand.AsInteger(), 0, 9);
             'TextNegative':
                 Answer := Format(F.TextNegative.AsInteger(), 0, 9);
+            'TextNo':
+                Answer := Format(F.TextNo.AsInteger(), 0, 9);
+            'TextZero':
+                Answer := Format(F.TextZero.AsInteger(), 0, 9);
             'CodeEmpty':
                 Answer := Format(F.CodeEmpty.AsInteger(), 0, 9);
             'CodeWord':
@@ -697,6 +1275,10 @@ codeunit 84390 "LT ASC Field Tests"
                 Answer := Format(F.TextThousand.AsDecimal(), 0, 9);
             'TextNegative':
                 Answer := Format(F.TextNegative.AsDecimal(), 0, 9);
+            'TextNo':
+                Answer := Format(F.TextNo.AsDecimal(), 0, 9);
+            'TextZero':
+                Answer := Format(F.TextZero.AsDecimal(), 0, 9);
             'CodeEmpty':
                 Answer := Format(F.CodeEmpty.AsDecimal(), 0, 9);
             'CodeWord':
@@ -790,6 +1372,10 @@ codeunit 84390 "LT ASC Field Tests"
                 Answer := Format(F.TextThousand.AsBoolean(), 0, 9);
             'TextNegative':
                 Answer := Format(F.TextNegative.AsBoolean(), 0, 9);
+            'TextNo':
+                Answer := Format(F.TextNo.AsBoolean(), 0, 9);
+            'TextZero':
+                Answer := Format(F.TextZero.AsBoolean(), 0, 9);
             'CodeEmpty':
                 Answer := Format(F.CodeEmpty.AsBoolean(), 0, 9);
             'CodeWord':
@@ -883,6 +1469,10 @@ codeunit 84390 "LT ASC Field Tests"
                 Answer := Format(F.TextThousand.AsDate(), 0, 9);
             'TextNegative':
                 Answer := Format(F.TextNegative.AsDate(), 0, 9);
+            'TextNo':
+                Answer := Format(F.TextNo.AsDate(), 0, 9);
+            'TextZero':
+                Answer := Format(F.TextZero.AsDate(), 0, 9);
             'CodeEmpty':
                 Answer := Format(F.CodeEmpty.AsDate(), 0, 9);
             'CodeWord':
@@ -976,6 +1566,10 @@ codeunit 84390 "LT ASC Field Tests"
                 Answer := Format(F.TextThousand.AsTime(), 0, 9);
             'TextNegative':
                 Answer := Format(F.TextNegative.AsTime(), 0, 9);
+            'TextNo':
+                Answer := Format(F.TextNo.AsTime(), 0, 9);
+            'TextZero':
+                Answer := Format(F.TextZero.AsTime(), 0, 9);
             'CodeEmpty':
                 Answer := Format(F.CodeEmpty.AsTime(), 0, 9);
             'CodeWord':
@@ -1069,6 +1663,10 @@ codeunit 84390 "LT ASC Field Tests"
                 Answer := Format(F.TextThousand.AsDateTime(), 0, 9);
             'TextNegative':
                 Answer := Format(F.TextNegative.AsDateTime(), 0, 9);
+            'TextNo':
+                Answer := Format(F.TextNo.AsDateTime(), 0, 9);
+            'TextZero':
+                Answer := Format(F.TextZero.AsDateTime(), 0, 9);
             'CodeEmpty':
                 Answer := Format(F.CodeEmpty.AsDateTime(), 0, 9);
             'CodeWord':
@@ -1158,6 +1756,12 @@ codeunit 84390 "LT ASC Field Tests"
             Observer.Observe(Prefix + 'AsTime', 'ok ' + Answer)
         else
             Observer.ObserveError(Prefix + 'AsTime');
+    end;
+
+    local procedure ReadDateTimeF(Which: Text; Prefix: Text)
+    var
+        Answer: Text;
+    begin
         if TryAsDateTimeF(Which, Answer) then
             Observer.Observe(Prefix + 'AsDateTime', 'ok ' + Answer)
         else
