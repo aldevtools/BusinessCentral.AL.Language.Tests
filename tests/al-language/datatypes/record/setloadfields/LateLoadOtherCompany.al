@@ -17,6 +17,7 @@
 //   session company; L12 as L10 with the row deleted in the other company. The read is in a TryFunction: its result, Name,
 //   error code and text, in one observation.
 //   L13 as L10 with the same SystemId in both companies' row 1, the two rows created 100 ms apart.
+//   L14 session company only: between the Get and the read, row 1 deleted and inserted again with the same SystemId, 100 ms later.
 //   G1 the row deleted in the other company after the Get, still in the own one: read Name. G2 deleted in the own company, still in the
 //   other: read Name. G3 as G1 with Validate(Name). G4 as G1 with Rename.
 //   G5 as G4 in the session company, without ChangeCompany.
@@ -27,8 +28,9 @@
 //   here (every later load reads the record's company; G1, G3, G4 and L12 raise the error of a later load whose row is gone, as
 //   LTPGJitLoadGone.Codeunit.al measured it, and the list of G4 does not name the Blob). L10 and L11, where the company changes between the
 //   fetch and the later load, raise InconsistentRead on $systemId.
-// PREDICTED, not measured yet: L13 as written. In a CI run of an earlier head, without the pause between the two inserts, it raised on
-//   SystemCreatedAt on 28.5 and read the other company's Name on 27.5 and 29.0; the two creation times were not observed there.
+// PREDICTED, not measured yet: L13 and L14 as written. L13 without the pause between the two inserts: on 28.5 an earlier run read this error;
+//   on 27.5 and 29.0 it read the value, creation times not observed. For L14 compare PG_RowDeletedAndInsertedAgainWithSameKey of
+//   LTPGJitLoadGone.Codeunit.al, where the row inserted again has another SystemId.
 // BC versions: 27, 28, 29 by CI
 
 // local object: a per-company table that only these cells write.
@@ -349,6 +351,49 @@ codeunit 64404 "LT SLC Tests"
         Other.ChangeCompany(OtherName);
         Other.Get(1);
         Observer.Observe('same id and time', Format(Own.SystemId = Other.SystemId) + '|' + Format(Own.SystemCreatedAt = Other.SystemCreatedAt));
+        Observer.Observe('result', Result);
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('same id and time', 'Yes|No');
+        Observer.Expect('result', 'No||InconsistentRead|The field ''SystemCreatedAt'' on table ''LT SLC Row'' has changed in the database between initial and JIT load. The fields causing the JIT load are: ''Name''.\\The error may be transient if multiple users are editing the same record or permanent if the same user edits the record while keeping an old record.\\Identification values: ''Id=''1''''\    ');
+        Observer.Verify();
+        CleanUp(OtherName);
+    end;
+
+    [Test]
+    procedure LateLoad_L14_InsertedAgainWithSameSystemId()
+    // CLAIM: (L14) Session company only: the row deleted and inserted again with the same SystemId, 100 ms later, between the Get and the later
+    //   read of Name: that read raises InconsistentRead on SystemCreatedAt.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT SLC Row";
+        Second: Record "LT SLC Row";
+        Value: Text;
+        Result: Text;
+        Read: Boolean;
+        OtherName: Text;
+        OldId: Guid;
+        OldCreated: DateTime;
+    begin
+        OtherName := Setup(Observer);
+        Row.SetLoadFields(Id);
+        Row.Get(1);
+        Second.Get(1);
+        OldId := Second.SystemId;
+        OldCreated := Second.SystemCreatedAt;
+        Second.Delete();
+        Sleep(100);
+        Clear(Second);
+        Second.Id := 1;
+        Second.Name := 'again';
+        Second.Amount := 10;
+        Second.SystemId := OldId;
+        Second.Insert(false, true);
+        ClearLastError();
+        Read := TryReadName(Row, Value);
+        Result := Format(Read) + '|' + Value + '|' + GetLastErrorCode() + '|' + GetLastErrorText();
+        // Read only now, so that this read cannot change what the late load finds.
+        Second.Get(1);
+        Observer.Observe('same id and time', Format(Second.SystemId = OldId) + '|' + Format(Second.SystemCreatedAt = OldCreated));
         Observer.Observe('result', Result);
         Observer.Expect('other company', 'Yes');
         Observer.Expect('same id and time', 'Yes|No');
