@@ -14,6 +14,8 @@ import sys
 from pathlib import Path
 
 ALLOWED = {
+    # Neutral installed-task lifecycle: valid target, only not-ready or 2099-dated tasks; guarded observation insert.
+    'tests/al-language-onprem-dotnet codeunit 99468',
     # Read-only install probes; failures captured in TryFunction, only guarded Insert(false) outside.
     'tests/al-language-onprem-dotnet codeunit 99465',
     # corpus issue 1614: makes six number sequences only when NumberSequence.Exists says they are missing; no table
