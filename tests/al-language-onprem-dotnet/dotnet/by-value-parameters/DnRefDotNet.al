@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-dotnet-interoperability
 // Scope: in-scope, but ONLY for a Target = OnPrem app (DotNet)
-// Fixtures used: Probe Observer (69160); the DnRef codeunits and interfaces in this folder (ids 99140..99157)
+// Fixtures used: Probe Observer (69160); the DnRef codeunits and interfaces in this folder (ids 99140..99149, 99151..99158)
 // Probe: what the caller's variable holds when a callee assigns a DotNet parameter that is declared WITHOUT var, for
 //   System.Text.StringBuilder, System.Collections.Generic.List`1 and the server class MockGraphQuery (al-runner pull request 11047).
 //   Each value starts with the tag of the object: 'A' is the object the caller held, 'B' the one the callee made, 'C' the second one.

@@ -1,5 +1,5 @@
 // local object: the parameter shapes of this object are what the test checks
-codeunit 99150 "DN Ref List Impl" implements "DN Ref List Face"
+codeunit 99158 "DN Ref List Impl" implements "DN Ref List Face"
 {
     procedure Direct(Target: DotNet DnRefList)
     var
