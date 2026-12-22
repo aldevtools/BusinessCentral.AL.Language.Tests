@@ -102,6 +102,10 @@ TAB = 'table 3 "Row"\n{\n}\n'
 T_OLD = TAB + 'codeunit 4 "T"\n{\n    Subtype = Test;\n    // the first write of a table in the session asks for the setup\n}\n'
 T_NEW = 'codeunit 4 "T"\n{\n    Subtype = Test;\n    // the first write of a table in the session asks for the setup\n}\n'
 expect('identity', run({'t.al': T_OLD}, {'t.al': T_NEW}), 'observes the object itself')
+# the Global Triggers setup of a table is asked once per table and session: a table the test observes is never replaced
+T_GT_OLD = TAB + 'codeunit 4 "T"\n{\n    Subtype = Test;\n    // the Global Triggers setup of the table\n}\n'
+T_GT_NEW = 'codeunit 4 "T"\n{\n    Subtype = Test;\n    // the Global Triggers setup of the table\n}\n'
+expect('identity: global triggers', run({'t.al': T_GT_OLD}, {'t.al': T_GT_NEW}), 'observes the object itself')
 expect('identity not asked', run({'t.al': T_OLD.replace('first write', 'write')}, {'t.al': T_NEW.replace('first write', 'write')}), None)
 # a report extension is never merged
 expect('report extension', run({'r.al': 'reportextension 5 "E" extends "R"\n{\n}\n'}, {}), 'report extension "E" removed')

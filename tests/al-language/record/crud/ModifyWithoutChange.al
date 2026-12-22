@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-modify-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 74971, log 74972, test codeunit 74973; writer QD: table 86510, manual subscriber codeunits 86511 and 86512 (ModifyAll over a row that has the value, with and without modify subscribers)
+// Fixtures used: Probe Observer (codeunit 69160); own table 74971, log 74972, test codeunit 74973; writer QD: table 86510, manual subscriber codeunits 86511 and 86512 (ModifyAll over a row that has the value, with and without modify subscribers); SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: Modify() on a record with no field changed: whether SystemRowVersion changes (in the variable after the call and when the row is read again), whether the OnModify trigger runs, and whether xRec equals Rec in it; Modify(true), Modify(false) and ModifyAll with the same value; Modify with one field changed. Row versions are compared with each other, never asserted as numbers. ModifyAll with the same value is asserted for its trace only: whether it changes the row version differs between the local container (unchanged) and the CI container (changed), so the row version is not asserted for it.
 // Writer QF: tables 86647 (no trigger) and 86648 (OnModify trigger), with no modify-event subscriber declared anywhere; tests QF_* in 74973.
@@ -23,31 +23,9 @@ table 74971 "LT MW Row"
 
     trigger OnModify()
     var
-        L: Codeunit "LT MW Log";
+        L: Codeunit "SH Trace";
     begin
         L.Add('OnModify rec=' + Rec.Name + '/' + Format(Rec.Qty) + ' xrec=' + xRec.Name + '/' + Format(xRec.Qty));
-    end;
-}
-
-codeunit 74972 "LT MW Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
     end;
 }
 
@@ -78,10 +56,11 @@ codeunit 74973 "LT Modify Without Change"
     procedure Modify_NoFieldChanged_RowVersionAndTrigger()
     var
         Row: Record "LT MW Row";
-        L: Codeunit "LT MW Log";
+        L: Codeunit "SH Trace";
         Before: BigInteger;
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Before := Version(1);
         L.Take();
@@ -102,10 +81,11 @@ codeunit 74973 "LT Modify Without Change"
     procedure Modify_RunTriggerTrue_NoFieldChanged()
     var
         Row: Record "LT MW Row";
-        L: Codeunit "LT MW Log";
+        L: Codeunit "SH Trace";
         Before: BigInteger;
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Before := Version(1);
         L.Take();
@@ -122,10 +102,11 @@ codeunit 74973 "LT Modify Without Change"
     procedure Modify_RunTriggerFalse_NoFieldChanged()
     var
         Row: Record "LT MW Row";
-        L: Codeunit "LT MW Log";
+        L: Codeunit "SH Trace";
         Before: BigInteger;
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Before := Version(1);
         L.Take();
@@ -142,10 +123,11 @@ codeunit 74973 "LT Modify Without Change"
     procedure Modify_FieldAssignedSameValue()
     var
         Row: Record "LT MW Row";
-        L: Codeunit "LT MW Log";
+        L: Codeunit "SH Trace";
         Before: BigInteger;
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Before := Version(1);
         L.Take();
@@ -164,11 +146,12 @@ codeunit 74973 "LT Modify Without Change"
     procedure Modify_OneFieldChanged()
     var
         Row: Record "LT MW Row";
-        L: Codeunit "LT MW Log";
+        L: Codeunit "SH Trace";
         Before: BigInteger;
         Other: BigInteger;
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Before := Version(1);
         Other := Version(2);
@@ -193,10 +176,11 @@ codeunit 74973 "LT Modify Without Change"
     procedure Modify_TwiceWithoutChange_AfterRealChange()
     var
         Row: Record "LT MW Row";
-        L: Codeunit "LT MW Log";
+        L: Codeunit "SH Trace";
         Changed: BigInteger;
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Row.Get(1);
         Row.Qty := 7;
@@ -219,11 +203,12 @@ codeunit 74973 "LT Modify Without Change"
     procedure ModifyAll_SameValue_And_NewValue()
     var
         Row: Record "LT MW Row";
-        L: Codeunit "LT MW Log";
+        L: Codeunit "SH Trace";
         Before1: BigInteger;
         Before2: BigInteger;
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Before1 := Version(1);
         Before2 := Version(2);
@@ -249,10 +234,11 @@ codeunit 74973 "LT Modify Without Change"
     procedure Modify_RunTriggerTrue_OneFieldChanged()
     var
         Row: Record "LT MW Row";
-        L: Codeunit "LT MW Log";
+        L: Codeunit "SH Trace";
         Before: BigInteger;
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Before := Version(1);
         L.Take();
@@ -270,10 +256,11 @@ codeunit 74973 "LT Modify Without Change"
     procedure ModifyAll_NewValue_RunTriggerTrue()
     var
         Row: Record "LT MW Row";
-        L: Codeunit "LT MW Log";
+        L: Codeunit "SH Trace";
         Before1: BigInteger;
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Before1 := Version(1);
         L.Take();
@@ -292,7 +279,7 @@ codeunit 74973 "LT Modify Without Change"
     local procedure QdModifyAllSame(Prefix: Text; var Observer: Codeunit "Probe Observer")
     var
         Row: Record "LT QD MW Sub Row";
-        L: Codeunit "LT MW Log";
+        L: Codeunit "SH Trace";
         Stamp1: DateTime;
         Stamp2: DateTime;
         Version1: BigInteger;
@@ -376,12 +363,13 @@ codeunit 74973 "LT Modify Without Change"
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT QF MW Plain Row";
-        L: Codeunit "LT MW Log";
+        L: Codeunit "SH Trace";
         Stamp1: DateTime;
         Stamp2: DateTime;
         Version1: BigInteger;
         Version2: BigInteger;
     begin
+        L.Reset();
         Row.DeleteAll();
         Row.Id := 1; Row.Qty := 5; Row.Insert();
         Row.Id := 2; Row.Qty := 6; Row.Insert();
@@ -415,12 +403,13 @@ codeunit 74973 "LT Modify Without Change"
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT QF MW Trg Row";
-        L: Codeunit "LT MW Log";
+        L: Codeunit "SH Trace";
         Stamp1: DateTime;
         Stamp2: DateTime;
         Version1: BigInteger;
         Version2: BigInteger;
     begin
+        L.Reset();
         Row.DeleteAll();
         Row.Id := 1; Row.Qty := 5; Row.Insert();
         Row.Id := 2; Row.Qty := 6; Row.Insert();
@@ -470,7 +459,7 @@ codeunit 86511 "LT QD MW After Subs"
     [EventSubscriber(ObjectType::Table, Database::"LT QD MW Sub Row", 'OnAfterModifyEvent', '', false, false)]
     local procedure AfterModify(var Rec: Record "LT QD MW Sub Row"; var xRec: Record "LT QD MW Sub Row"; RunTrigger: Boolean)
     var
-        L: Codeunit "LT MW Log";
+        L: Codeunit "SH Trace";
     begin
         L.Add('after ' + Format(Rec.Id) + ' rec=' + Format(Rec.Qty) + ' xrec=' + Format(xRec.Qty));
     end;
@@ -483,7 +472,7 @@ codeunit 86512 "LT QD MW Before Subs"
     [EventSubscriber(ObjectType::Table, Database::"LT QD MW Sub Row", 'OnBeforeModifyEvent', '', false, false)]
     local procedure BeforeModify(var Rec: Record "LT QD MW Sub Row"; var xRec: Record "LT QD MW Sub Row"; RunTrigger: Boolean)
     var
-        L: Codeunit "LT MW Log";
+        L: Codeunit "SH Trace";
     begin
         L.Add('before ' + Format(Rec.Id) + ' rec=' + Format(Rec.Qty) + ' xrec=' + Format(xRec.Qty));
     end;
@@ -516,7 +505,7 @@ table 86648 "LT QF MW Trg Row"
 
     trigger OnModify()
     var
-        L: Codeunit "LT MW Log";
+        L: Codeunit "SH Trace";
     begin
         L.Add('OnModify ' + Format(Rec.Id));
     end;

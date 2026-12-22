@@ -14,6 +14,8 @@ import sys
 from pathlib import Path
 
 ALLOWED = {
+    # Read-only install probes; failures captured in TryFunction, only guarded Insert(false) outside.
+    'tests/al-language-onprem-dotnet codeunit 99465',
     # corpus issue 1614: makes six number sequences only when NumberSequence.Exists says they are missing; no table
     # writes. (SeqNextHubFunction.al) Named exception, approved by the owner on 2026-11-29: a sequence that exists before
     # the test runner's Function isolation starts can only come from install code; made in OnRun, a test rollback on

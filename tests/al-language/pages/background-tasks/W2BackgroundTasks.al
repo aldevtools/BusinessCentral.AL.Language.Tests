@@ -69,7 +69,7 @@ codeunit 68702 "W2 Bg Worker"
                 Results.Add('InWriteTx', Format(Database.IsInWriteTransaction()));
             'guardedok':
                 begin
-                    Ok := Codeunit.Run(Codeunit::"SQFI Empty");
+                    Ok := Codeunit.Run(Codeunit::"NTC Plain Codeunit");
                     Results.Add('GuardedRun', Format(Ok));
                 end;
             'guardedfail':
@@ -79,7 +79,7 @@ codeunit 68702 "W2 Bg Worker"
                     Results.Add('GuardedError', GetLastErrorText());
                 end;
             'unguardedok':
-                Codeunit.Run(Codeunit::"SQFI Empty");
+                Codeunit.Run(Codeunit::"NTC Plain Codeunit");
             'unguardedfail':
                 Codeunit.Run(Codeunit::"W2 Bg Failing");
         end;

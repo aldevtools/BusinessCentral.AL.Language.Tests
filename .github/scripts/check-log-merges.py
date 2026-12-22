@@ -16,7 +16,7 @@ its lines in one SingleInstance instance. Two logs may only be merged when these
              _NextTest) must not call Reset() first: the private log kept its lines between tests.
   identity   a table, codeunit, report, report extension, enum or query is not replaced by a copy
              when the file of the test is about the object itself: its id (bookmark, GetUrl,
-             bookmark), its first use in the session (load memo, setup calls, Execute checked on
+             bookmark), its first use in the session (load memo, setup calls, Global Triggers setup, Execute checked on
              first load) or its place among the extensions (report extensions are the test).
              A report extension is never merged.
 
@@ -32,7 +32,8 @@ OBJ = re.compile(r'^(codeunit|table|page|pageextension|tableextension|report|rep
                  r'\s+(\d+)?\s*("[^"]+"|\w+)', re.M | re.I)
 LOG_ADD = re.compile(r'procedure\s+(Add|Log|Write)\b')
 LOG_READ = re.compile(r'procedure\s+(Take|Get|Dump|Text|Read|Joined)\b')
-IDENTITY = re.compile(r'GetUrl|bookmark|first (time|load|write|touch|access|use)|session loads|load ?memo', re.I)
+IDENTITY = re.compile(r'GetUrl|bookmark|first (time|load|write|touch|access|use)|session loads|load ?memo'
+                      r'|GetDatabaseTableTriggerSetup|GetGlobalTableTriggerMask|Global Triggers?|trigger setup', re.I)
 READER = re.compile(r'(_Read\b|_Read$|Read\d+_|Read\d+$|_NextTest)')
 
 

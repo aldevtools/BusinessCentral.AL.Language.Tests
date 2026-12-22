@@ -16,6 +16,7 @@ Thank you for contributing! This repo is an executable specification proving AL 
 - [Local development](#local-development)
 - [Running CI locally](#running-ci-locally)
 - [Test selection in CI](#test-selection-in-ci)
+- [Push that changes only comments](#push-that-changes-only-comments)
 - [Slim app in pull requests](#slim-app-in-pull-requests)
 - [Pull request checklist](#pull-request-checklist)
 
@@ -405,7 +406,7 @@ A subscriber runs when its publisher raises the event. So a test codeunit that u
 - A manual subscriber (`EventSubscriberInstance = Manual`) runs only after `BindSubscription` on an instance of its codeunit. It selects the test codeunits that use the subscriber codeunit, whatever its publisher. A manual subscriber that is also `SingleInstance = true` stays bound into later test codeunits, so it is treated like an automatic one.
 - A subscriber that the change does not touch still counts when the change touches an object it uses: the test codeunits that use its publisher run.
 
-Each leg also runs one small test codeunit that is not inside an `#if` (the summary calls it the sentinel). The test workflow fails a leg that ran no test at all, and a selected codeunit can be compiled out on an older BC version. A codeunit outside the job's `codeunit_range` is never selected, and neither is a `Subtype = Test` codeunit without a `[Test]` procedure.
+Each leg also runs one small test codeunit that every BC version builds (the summary calls it the sentinel): its declaration and at least one `[Test]` procedure are outside every `#if`; an `#if` inside a procedure does not matter. An app without such a codeunit runs all its test codeunits; the other apps are not affected. The test workflow fails a leg that ran no test at all, and a selected codeunit can be compiled out on an older BC version. A codeunit outside the job's `codeunit_range` is never selected, and neither is a `Subtype = Test` codeunit without a `[Test]` procedure.
 
 The summary of the `prepare` job lists every selected codeunit and the reason it was selected, or the reason for a full run.
 
@@ -417,9 +418,9 @@ Every test codeunit runs when one of these is true:
 - The pull request comes from `al-runtime-rs-staging` (a corpus bump).
 - The pull request has the label `full-run`.
 - The change touches one of these:
-  - a file under `.github/` (workflows and the scripts CI runs). Two exceptions. First, a script that only checks or reports (the one list `CHECK_ONLY_SCRIPTS` in `select-tests.py`: the `test-*.py` self-tests, the checks of the job `object-ids`, `facts.py`, `compare-results.py` and the nightly's result scripts). A pull request that changes only such scripts (and files that no leg reads, nothing under `tests/`) runs the sentinels only, and the checks and self-tests run in their own jobs. A script that is not on the list, one a leg calls (`slim-app.py`, `ci-shards.py`, `provenance.py`, `run-artifacts.sh`) and `select-tests.py` itself stay a full run. `test-select-tests.py` fails when a listed script is read by `bc-leg.yml` or by a test or prepare job of `ci.yml`, or loaded by an unlisted script. Second, a change to `ci.yml` that edits only the values of `codeunit_range` lines (a "CI range edit") is selected as usual, plus every test codeunit the edit brings into its job's range. Any other line changed in `ci.yml`, a comment included, means a full run;
+  - a file under `.github/` (workflows and the scripts CI runs). Two exceptions. First, a script that only checks or reports (the one list `CHECK_ONLY_SCRIPTS` in `select-tests.py`: the `test-*.py` self-tests, the checks of the job `object-ids`, `facts.py`, `compare-results.py` and the nightly's result scripts). A pull request that changes only such scripts (and files that no leg reads, nothing under `tests/`) runs the sentinels only, and the checks and self-tests run in their own jobs. A script that is not on the list, one a leg calls (`slim-app.py`, `ci-shards.py`, `provenance.py`, `run-artifacts.sh`) and `select-tests.py` itself stay a full run. `test-select-tests.py` fails when a listed script is read by `bc-leg.yml` or by a test or prepare job of `ci.yml`, or loaded by an unlisted script. Second, a change to `ci.yml` that edits only the values of `codeunit_range` lines (a "CI range edit") is selected as usual, plus every test codeunit the edit brings into its job's range. Third, a change to `ci.yml` that adds, removes or edits only lines of the form `tests/al-language-isolation-probe <ranges> [runner id]` in the `WS_TEST_APPS` list of the job `test-webservice`: that job runs one `RunTests` call per line and its step `affected` runs it for every change to `ci.yml`; no other job reads the isolation probe app. Together with an edit of `codeunit_range` values it is the same: selected as usual. A list line of another app, a comment, another key or a line of that form in another job next to it means a full run. Any other line changed in `ci.yml`, a comment included, means a full run;
   - an `app.json`, the symbols in an app's `.alpackages/` folder, or an app's resource folder (`NavApp.ListResources` sees every resource);
-  - a dependency app: an app in `app_dirs` of a job and in no job's `test_app_dirs` (the fixture app `tests/al-language-internals-fixture` and the cross-app fixtures `tests/al-language-xapp-a`, `-b`, `-c`, `-d`, `-n`, `-t`, `-e`, `-m` and `-f`; the other apps depend on the fixture and on A, B and C);
+  - a dependency app, except for the additions below: an app in `app_dirs` of a job and in no job's `test_app_dirs` (the fixture app `tests/al-language-internals-fixture` and the cross-app fixtures `tests/al-language-xapp-a`, `-b`, `-c`, `-d`, `-n`, `-t`, `-e`, `-m` and `-f`; the other apps depend on the fixture and on A, B and C);
   - an event subscriber that can run during any test, when the change touches it, removes it, or touches an object it uses. That is an automatic subscriber whose publisher is:
     - not an object of the test apps (a platform, System Application or Base Application object, for example `Global Triggers`, `Company Triggers`, `Caption Class`, or a table event of `Customer`);
     - an install or upgrade event (the event name contains `Install` or `Upgrade`);
@@ -431,12 +432,19 @@ Every test codeunit runs when one of these is true:
   - a permission set, permission set extension or entitlement;
   - a shared fixture file that the base branch already has: an edit, a deletion or a move (standing rule 3);
   - more than 50 files in the test apps;
-  - a file outside the test apps that CI may read. These paths are known to be unused by CI and do not count: `docs/`, `scripts/`, `.claude/`, `tests/must-not-compile/`, Markdown files, `tests/al-surface*.json`, `v2-classification.json`, `.gitignore`, and apps under `tests/` that no CI job builds (the isolation probe).
+  - a file outside the test apps that CI may read. These paths are known to be unused by CI and do not count: `docs/`, `scripts/`, `.claude/`, `tests/must-not-compile/`, Markdown files, `tests/al-surface*.json`, `v2-classification.json`, `.gitignore`, and apps under `tests/` that no job with a test selection builds (the isolation probe, which only the job `BC WebService` builds).
 - The selection is uncertain: a changed object that no test codeunit uses (a test can still reach it through metadata, for example `AllObj` filtered on an id range), an AL file with no object the script can read, or a changed non-AL file that no object names.
 - Nothing is selected, for example when a pull request changes only documentation.
 - The selection script fails. It never fails the build.
 
 To force a full run on a pull request, add the label `full-run` and then push a commit or use **Re-run all jobs**. **Re-run failed jobs** reuses the earlier selection.
+
+### Changes that need no test, and what a dependency app may add
+
+Two kinds of change are no full run although nothing is selected or the scan cannot follow the file:
+
+- **No BC leg reads the files.** A pull request that changes only `tests/must-not-compile/` (read by the coverage-facts job and the self-tests, never by a leg; the slim app leaves the folder out), Markdown files, and files of an app under `tests/` that no job with a selection builds (the web-service apps and the isolation probe, whose job runs by its own `affected` step), runs the sentinels only. So do the `ci.yml` isolation probe line edits above, and the check-only scripts. Every leg still runs and reports success without starting BC, so the required check names stay green. A change of Markdown or `docs/` alone is still "nothing to select" (a full run). A `.py`, `.dev` or `al-surface` file under `tests/` next to them is not on this list and stays a full run.
+- **A dependency app that only adds plain objects.** An added file of a dependency app is selected by reference, as for the support app, when every object in it is a codeunit (no `Subtype`), table, page, report, query, xmlport, enum or interface, and none has an `[EventSubscriber]`. A new non-AL file (a report layout) is selected through the objects that name it. The `app.json` of a dependency app may change in `idRanges` only, and only by adding ranges: the compiler and the object-id checks read them, no test does. Everything else in a dependency app stays a full run: an edited or deleted file, an install, upgrade, test or test runner codeunit, an extension object, a permission set, a subscriber, a new file in `.alpackages/` or a resource folder, a Markdown file, and any other key of `app.json` (dependencies, runtime, id, name, publisher, version). A new object that no test codeunit uses is a full run too ("the selection is uncertain").
 
 ### What a subset run can miss
 
@@ -463,6 +471,21 @@ python3 .github/scripts/select-tests.py --head HEAD --codeunits '{"tests/al-lang
 ```
 
 ---
+
+## Push that changes only comments
+
+A push to a pull request that changes only comment text, trailing blanks or `.md` files does not run the BC test legs again, when an earlier head of the same pull request had every `BC ` job of its `ci.yml` run green. The step `skip` of the job `prepare` (`.github/scripts/skip-comment-only.py`) gives every leg no shard, so each leg reports success without starting BC, as a leg with nothing affected does. The summary of `prepare` says in one line why, and names the green run. The cheap checks (object ids, id ranges, coverage facts, cited runs, the script self-tests) are other jobs and always run. Any doubt means the tests run:
+
+- The earlier head is found through the API (a commit of the pull request, a run of `ci.yml` for the same head repository and branch), never from a commit message. It must be an ancestor of the head, and no commit in between is a merge (master merged into the branch).
+- **Every job of that run whose name starts with `BC `** must have ended in `success`: all legs (`BC <version>`, OnPrem, OnPrem DotNet, TestLibraries, TryWrites, HttpsUrls, GetUrl, WebService, Install Session, Login Session, Implied App), the required ones and the others, and their shards. A red, cancelled, unfinished, skipped or missing one means the tests run. Only the helper jobs inside a leg (a name with ` / ` that does not end in ` / test`: `slim_check`, `drop_slim_results`, `slim shard`, `base_plan`) may be `skipped`, as they are in every green run.
+- A run that itself skipped its legs by this rule (its step "The BC legs were skipped (comment-only push)" succeeded) tested nothing and never counts. The search goes on to the older heads and compares the new head directly with one that was tested.
+- **Line numbers are visible to tests** (Code Coverage `Line No.`, `line N` in call stacks, the same reason as the rule for the test selection below that comments change a file). So a `.al` file counts as unchanged only when every line stays on its line: the files are equal after every comment is blanked in place (`//` and `/* */` outside text literals and quoted identifiers), byte for byte, trailing blanks of a line excepted. An added or removed line, a comment line or a blank line too, is code and runs the tests; the text of a comment that stays on its lines may change. A comment on a `#if`, `#pragma` or `#region` line is code. A file that was added, deleted or renamed, and every other file type (`app.json`, `.yml`, `.py`, `.xlf`, `.rdlc`, `.txt`, `.tsv`), is code.
+- A comment that a script reads as data (`// @expect`, `@from`, `@until`, `@target`, `@depends`, `@tags`, `singleinstance-shared-on-purpose`, `Cited CI runs`) counts as code, so changing one runs the tests.
+- The label `full-run`, a corpus bump (`al-runtime-rs-staging`) and any API error also run the tests. A pull request from a fork works: the step only reads, with the read-only token.
+- The script and `ci.yml` that decide come from the pull request's own merge checkout, as every workflow file does. A pull request that edits them is not trusted more than before: the edit is code (a `.py` or `.yml` file), so it runs the tests of the push that carries it, but the next push of that pull request decides with the edited script.
+- Master that moved without a merge into the branch is not a reason to run. The skipped head is then not tested against the newer master, like every open pull request that is not pushed after master moves. The scheduled runs of master test the merged result.
+
+Dry run on a pull request: `GH_TOKEN=... python3 .github/scripts/skip-comment-only.py decide --repo aldevtools/BusinessCentral.AL.Language.Tests --pr <n> --head <head sha>` prints the decision and writes nothing.
 
 ## Slim app in pull requests
 
