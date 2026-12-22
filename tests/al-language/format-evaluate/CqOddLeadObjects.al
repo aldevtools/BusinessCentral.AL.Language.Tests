@@ -5,13 +5,6 @@
 // SumInt (sum of a BigInteger field into an Integer FlowField) gets no warning; BC 27.5 and 28.5 publish it but refuse CalcFields on it. BC 27.5 and 28.5 refuse to publish LookupInt (AL0427),
 // Cnt2 and CntEnum (AL0204), so those fields exist only from BC 29.
 
-enum 85063 "LT CQ E"
-{
-    Extensible = false;
-    value(0; A) { }
-    value(1; B) { }
-}
-
 table 85061 "LT CQ Src"
 {
     DataClassification = SystemMetadata;
@@ -20,7 +13,7 @@ table 85061 "LT CQ Src"
     {
         field(1; Id; BigInteger) { }
         field(2; Other; Integer) { }
-        field(3; En; Enum "LT CQ E") { }
+        field(3; En; Enum "CKK Color") { }
         field(4; Int; Integer) { }
     }
     keys

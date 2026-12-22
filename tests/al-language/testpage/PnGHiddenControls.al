@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testpage-overview
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); LT PnG Card (70134), LT PnG Doc (70137), LT PnG Item (70130), LT PnG Head (70131), LT PnG Line (70132)
+// Fixtures used: Probe Observer (codeunit 69160); LT PnG Card (70134), LT PnG Doc (70137), LT PnG Item (70130), TRL Pageless (70131), LT PnG Line (70132)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed.md rows 57 (TestPage: the error of a control that is not on the runtime page, its field id) and 69 (TestPart: GetField(Id) answers)
 // Facts: error text and code of every member of a Visible = false field and of a field in a Visible = false group; GetField(Id) on a TestPart and its error for ids 0, 1, 2, -1, 100000
@@ -119,7 +119,7 @@ codeunit 70174 "LT PnG Hidden Controls"
     var
         Observer: Codeunit "Probe Observer";
         Doc: TestPage "LT PnG Doc";
-        Head: Record "LT PnG Head";
+        Head: Record "TRL Pageless";
         Line: Record "LT PnG Line";
         Got: Text;
     begin

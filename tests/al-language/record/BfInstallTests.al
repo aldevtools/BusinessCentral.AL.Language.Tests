@@ -18,7 +18,8 @@
 //      the per-database part. One company completes before the next; the per-database part runs last.
 //   P7 CompanyName() is empty in the per-database part (subscriber and install codeunit); IsEmpty and FindFirst of a per-company table fail with
 //      'You must choose a company before you can access the "<table>" table.', GetLastErrorCode 'DB:Ok'.
-//   P8 one session for the whole install of this app, another for the fixture app's, neither is the test session; execution context Install; a SingleInstance
+//   P8 one session number for the whole install of this app; the test session logged in after the last install row was written, and the fixture app's install rows were
+//      all written before the first row of this app (session numbers of ended sessions come back, so the numbers of two sessions are not compared); execution context Install; a SingleInstance
 //      codeunit starts again from its initial state in each company and in the per-database part (the counter restarts at 1), and keeps its state between the
 //      codeunits of one company. The install session raised OnCompanyOpen and OnCompanyOpenCompleted in each company (2 calls), none in the per-database part.
 // Not pinned: P2 (session company first, or the key order of the Company table): in this CI the session company also sorts first. A per-company table
@@ -100,8 +101,10 @@ codeunit 81257 "LT BF Install Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT BF Install Log";
         FixtureRow: Record "LT BF Fixture Install Log";
+        Identity: Codeunit "LT Session Identity";
         Sessions: List of [Integer];
-        FixtureSessions: List of [Integer];
+        LastRowWritten: DateTime;
+        LastFixtureRowWritten: DateTime;
     begin
         Row.SetCurrentKey(Id);
         if Row.FindSet() then
@@ -110,17 +113,19 @@ codeunit 81257 "LT BF Install Tests"
                     + '|fixture counter=' + Format(Row."Fixture Counter") + '|company open calls=' + Format(Row."Company Open Calls") + '|' + Row.Info);
                 if not Sessions.Contains(Row."Session Id") then
                     Sessions.Add(Row."Session Id");
+                if Row.SystemCreatedAt > LastRowWritten then
+                    LastRowWritten := Row.SystemCreatedAt;
             until Row.Next() = 0;
         Observer.Observe('rows', Format(Row.Count()));
         Observer.Observe('sessions of this app''s install', Format(Sessions.Count()));
-        Observer.Observe('install session is the test session', Format(Sessions.Contains(SessionId())));
+        Observer.Observe('test session logged in after the install rows were written', Identity.TestSessionLoggedInAfter(LastRowWritten));
         if FixtureRow.FindSet() then
             repeat
-                if not FixtureSessions.Contains(FixtureRow."Session Id") then
-                    FixtureSessions.Add(FixtureRow."Session Id");
+                if FixtureRow.SystemCreatedAt > LastFixtureRowWritten then
+                    LastFixtureRowWritten := FixtureRow.SystemCreatedAt;
             until FixtureRow.Next() = 0;
-        if (Sessions.Count() = 1) and (FixtureSessions.Count() = 1) then
-            Observer.Observe('fixture install ran in the same session', Format(Sessions.Get(1) = FixtureSessions.Get(1)));
+        Row.FindFirst();
+        Observer.Observe('fixture install rows were all written before the first row of this app', Format(LastFixtureRowWritten < Row.SystemCreatedAt));
 #if BC28PLUS
         Observer.Expect('row #1', 'Z Subs|OnInstallAppPerCompany|session company|context=Install|counter=1|fixture counter=0|company open calls=2|79=1;98=1;242=1;77=71;308=119');
 #else
@@ -140,8 +145,8 @@ codeunit 81257 "LT BF Install Tests"
         Observer.Expect('row #9', 'A Subs|OnInstallAppPerDatabase|blank|context=Install|counter=3|fixture counter=0|company open calls=0|');
         Observer.Expect('rows', '9');
         Observer.Expect('sessions of this app''s install', '1');
-        Observer.Expect('install session is the test session', 'No');
-        Observer.Expect('fixture install ran in the same session', 'No');
+        Observer.Expect('test session logged in after the install rows were written', 'Yes');
+        Observer.Expect('fixture install rows were all written before the first row of this app', 'Yes');
         Observer.Verify();
     end;
 

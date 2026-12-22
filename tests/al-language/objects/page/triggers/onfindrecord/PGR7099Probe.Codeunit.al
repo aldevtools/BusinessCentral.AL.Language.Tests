@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); LT TH Line (pages/parts/ThPartUpdateCursor.al) and LT R6877 Doc
+// Fixtures used: Probe Observer (codeunit 69160); LT TH Line (pages/parts/ThPartUpdateCursor.al) and LT R6877 Doc; SH Trace (codeunit 53001)
 //   (pages/lt-th-part-update-cursor/R6877PartBothLaterRow.al); own objects 95966-95973 (PG R7099 *)
 // local object: the part's OnFindRecord trigger and the hosts' UpdatePropagation are what the test checks
 // Probe: from al-runner issue 7099 (follow-up of 6877): R6877PartBothLaterRow.al's shape with the ListPart declaring
@@ -35,7 +35,7 @@ page 95966 "PG R7099 Find Part"
 
                     trigger OnValidate()
                     var
-                        Log: Codeunit "PG R7099 Log";
+                        Log: Codeunit "SH Trace";
                     begin
                         Log.Add('N.V');
                         CurrPage.Update(false);
@@ -49,7 +49,7 @@ page 95966 "PG R7099 Find Part"
                     trigger OnValidate()
                     var
                         Head: Record "LT R6877 Doc";
-                        Log: Codeunit "PG R7099 Log";
+                        Log: Codeunit "SH Trace";
                     begin
                         Log.Add('Q.V');
                         Head.Get(Rec."Document No.");
@@ -66,7 +66,7 @@ page 95966 "PG R7099 Find Part"
 
     trigger OnFindRecord(Which: Text): Boolean
     var
-        Log: Codeunit "PG R7099 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('F(' + Which + ')');
         exit(Rec.Find(Which));
@@ -74,14 +74,14 @@ page 95966 "PG R7099 Find Part"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "PG R7099 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('R' + Format(Rec."Line No." div 10000));
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "PG R7099 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('C' + Format(Rec."Line No." div 10000));
     end;
@@ -107,7 +107,7 @@ page 95967 "PG R7099 Find Global Part"
 
                     trigger OnValidate()
                     var
-                        Log: Codeunit "PG R7099 Log";
+                        Log: Codeunit "SH Trace";
                     begin
                         Log.Add('N.V');
                         CurrPage.Update(false);
@@ -121,7 +121,7 @@ page 95967 "PG R7099 Find Global Part"
                     trigger OnValidate()
                     var
                         Head: Record "LT R6877 Doc";
-                        Log: Codeunit "PG R7099 Log";
+                        Log: Codeunit "SH Trace";
                     begin
                         Log.Add('Q.V');
                         Head.Get(Rec."Document No.");
@@ -142,7 +142,7 @@ page 95967 "PG R7099 Find Global Part"
 
     trigger OnFindRecord(Which: Text): Boolean
     var
-        Log: Codeunit "PG R7099 Log";
+        Log: Codeunit "SH Trace";
     begin
         Clear(Total);
         Finds += 1;
@@ -152,14 +152,14 @@ page 95967 "PG R7099 Find Global Part"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "PG R7099 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('R' + Format(Rec."Line No." div 10000));
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "PG R7099 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('C' + Format(Rec."Line No." div 10000));
     end;
@@ -188,14 +188,14 @@ page 95968 "PG R7099 Doc"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "PG R7099 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('HR');
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "PG R7099 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('HC');
     end;
@@ -224,14 +224,14 @@ page 95969 "PG R7099 Plus"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "PG R7099 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('HR');
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "PG R7099 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('HC');
     end;
@@ -260,14 +260,14 @@ page 95970 "PG R7099 Card"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "PG R7099 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('HR');
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "PG R7099 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('HC');
     end;
@@ -296,14 +296,14 @@ page 95971 "PG R7099 DocG"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "PG R7099 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('HR');
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "PG R7099 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('HC');
     end;
@@ -318,7 +318,7 @@ codeunit 95972 "PG R7099 Probe"
     var
         Head: Record "LT R6877 Doc";
         Line: Record "LT TH Line";
-        Log: Codeunit "PG R7099 Log";
+        Log: Codeunit "SH Trace";
     begin
         Line.DeleteAll();
         Head.DeleteAll();
@@ -328,6 +328,7 @@ codeunit 95972 "PG R7099 Probe"
         InsertLine(20000);
         InsertLine(30000);
         Log.Reset();
+        Log.SetSeparator(';', true);
     end;
 
     local procedure InsertLine(LineNo: Integer)
@@ -359,7 +360,7 @@ codeunit 95972 "PG R7099 Probe"
     local procedure RunDoc(var Observer: Codeunit "Probe Observer"; Nav: Integer; Ctl: Integer)
     var
         P: TestPage "PG R7099 Doc";
-        Log: Codeunit "PG R7099 Log";
+        Log: Codeunit "SH Trace";
     begin
         P.OpenEdit();
         P.GoToKey('D1');
@@ -369,6 +370,7 @@ codeunit 95972 "PG R7099 Probe"
             P.Lines.Next();
         Observer.Observe('line before', P.Lines."Line No.".Value());
         Log.Reset();
+        Log.SetSeparator(';', true);
         if Ctl = 1 then
             P.Lines.Note.SetValue('A')
         else
@@ -377,6 +379,7 @@ codeunit 95972 "PG R7099 Probe"
         Observer.Observe('log', Log.Get());
         Observer.Observe('info shown', P.Info.Value());
         Log.Reset();
+        Log.SetSeparator(';', true);
         P.Lines."Bin Code".SetValue('Z');
         Observer.Observe('line after bin', P.Lines."Line No.".Value());
         Observer.Observe('log bin', Log.Get());
@@ -387,7 +390,7 @@ codeunit 95972 "PG R7099 Probe"
     local procedure RunPlus(var Observer: Codeunit "Probe Observer"; Nav: Integer; Ctl: Integer)
     var
         P: TestPage "PG R7099 Plus";
-        Log: Codeunit "PG R7099 Log";
+        Log: Codeunit "SH Trace";
     begin
         P.OpenEdit();
         P.GoToKey('D1');
@@ -397,6 +400,7 @@ codeunit 95972 "PG R7099 Probe"
             P.Lines.Next();
         Observer.Observe('line before', P.Lines."Line No.".Value());
         Log.Reset();
+        Log.SetSeparator(';', true);
         if Ctl = 1 then
             P.Lines.Note.SetValue('A')
         else
@@ -405,6 +409,7 @@ codeunit 95972 "PG R7099 Probe"
         Observer.Observe('log', Log.Get());
         Observer.Observe('info shown', P.Info.Value());
         Log.Reset();
+        Log.SetSeparator(';', true);
         P.Lines."Bin Code".SetValue('Z');
         Observer.Observe('line after bin', P.Lines."Line No.".Value());
         Observer.Observe('log bin', Log.Get());
@@ -415,7 +420,7 @@ codeunit 95972 "PG R7099 Probe"
     local procedure RunCard(var Observer: Codeunit "Probe Observer"; Nav: Integer; Ctl: Integer)
     var
         P: TestPage "PG R7099 Card";
-        Log: Codeunit "PG R7099 Log";
+        Log: Codeunit "SH Trace";
     begin
         P.OpenEdit();
         P.GoToKey('D1');
@@ -425,6 +430,7 @@ codeunit 95972 "PG R7099 Probe"
             P.Lines.Next();
         Observer.Observe('line before', P.Lines."Line No.".Value());
         Log.Reset();
+        Log.SetSeparator(';', true);
         if Ctl = 1 then
             P.Lines.Note.SetValue('A')
         else
@@ -433,6 +439,7 @@ codeunit 95972 "PG R7099 Probe"
         Observer.Observe('log', Log.Get());
         Observer.Observe('info shown', P.Info.Value());
         Log.Reset();
+        Log.SetSeparator(';', true);
         P.Lines."Bin Code".SetValue('Z');
         Observer.Observe('line after bin', P.Lines."Line No.".Value());
         Observer.Observe('log bin', Log.Get());
@@ -443,7 +450,7 @@ codeunit 95972 "PG R7099 Probe"
     local procedure RunDocG(var Observer: Codeunit "Probe Observer"; Nav: Integer; Ctl: Integer)
     var
         P: TestPage "PG R7099 DocG";
-        Log: Codeunit "PG R7099 Log";
+        Log: Codeunit "SH Trace";
     begin
         P.OpenEdit();
         P.GoToKey('D1');
@@ -453,6 +460,7 @@ codeunit 95972 "PG R7099 Probe"
             P.Lines.Next();
         Observer.Observe('line before', P.Lines."Line No.".Value());
         Log.Reset();
+        Log.SetSeparator(';', true);
         if Ctl = 1 then
             P.Lines.Note.SetValue('A')
         else
@@ -461,6 +469,7 @@ codeunit 95972 "PG R7099 Probe"
         Observer.Observe('log', Log.Get());
         Observer.Observe('info shown', P.Info.Value());
         Log.Reset();
+        Log.SetSeparator(';', true);
         P.Lines."Bin Code".SetValue('Z');
         Observer.Observe('line after bin', P.Lines."Line No.".Value());
         Observer.Observe('log bin', Log.Get());
@@ -636,30 +645,5 @@ codeunit 95972 "PG R7099 Probe"
         Observer.Expect('log bin', '');
         Observer.Expect('stored', 'changed 1:/0/ 2:/0/ 3:/0/Z ');
         Observer.Verify();
-    end;
-}
-
-codeunit 95973 "PG R7099 Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Reset()
-    begin
-        Entries := '';
-    end;
-
-    procedure Add(Entry: Text)
-    begin
-        if Entries <> '' then
-            Entries += ';';
-        Entries += Entry;
-    end;
-
-    procedure Get(): Text
-    begin
-        exit(Entries);
     end;
 }
