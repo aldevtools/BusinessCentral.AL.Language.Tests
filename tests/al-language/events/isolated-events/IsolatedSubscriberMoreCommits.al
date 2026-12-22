@@ -5,7 +5,7 @@
 // Fixtures used: ALT Blob (60008); table 69622 "TxB Row" (events/isolated-events/IsolatedCommitBoundaries.al); own codeunits 69661 (tests),
 //   69662 (publisher), 69663 (subscriber), 69664 (the codeunit the subscriber runs), 69665 (seeding under TransactionModel::None), xmlport
 //   69660, page 69660, reports 69660 to 69666; Probe Observer (69160)
-// Companion of codeunits/IsolatedSubscriberWriteKinds.al and of the cells of AL Commit(), used Codeunit.Run, static import, Update report and
+// Companion of IsolatedSubscriberWriteKinds.al and of the cells of AL Commit(), used Codeunit.Run, static import, Update report and
 //   StartSession.
 // Every cell starts with rows 1, 2 and 3 committed (Source 'caller') and no pending write at the raise. The subscriber does the kind (where it
 //   writes, row 30), inserts row 20 and raises; the K cell of a kind does the same without the Error. "rows" lists the rows the cell can leave
