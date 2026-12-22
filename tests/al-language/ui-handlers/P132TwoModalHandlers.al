@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-modalpagehandler-attribute
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own pages 73725 and 73726, log 73728 (used only by test codeunit 73727)
+// Fixtures used: Probe Observer (69160); own pages 73725 and 73726, log 73728 (used only by test codeunit 73727); SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 29 (27 and 28 by CI)
 
@@ -38,35 +38,13 @@ page 73726 "LT P132 Modal B"
         TxtVar: Text[20];
 }
 
-codeunit 73728 "LT P132 Modal Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 codeunit 73727 "LT P132 Two Modals"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT P132 Modal Log";
+        Log: Codeunit "SH Trace";
         PwLastB: Text;
 
     [ModalPageHandler]
@@ -105,6 +83,7 @@ codeunit 73727 "LT P132 Two Modals"
         RA: Action;
         RB: Action;
     begin
+        Log.Reset();
         Log.Take();
         RA := Page.RunModal(Page::"LT P132 Modal A");
         RB := Page.RunModal(Page::"LT P132 Modal B");
@@ -125,6 +104,7 @@ codeunit 73727 "LT P132 Two Modals"
         RA: Action;
         RB: Action;
     begin
+        Log.Reset();
         Log.Take();
         RB := Page.RunModal(Page::"LT P132 Modal B");
         RA := Page.RunModal(Page::"LT P132 Modal A");
@@ -145,6 +125,7 @@ codeunit 73727 "LT P132 Two Modals"
         RA: Action;
         RB: Action;
     begin
+        Log.Reset();
         Log.Take();
         RB := Page.RunModal(Page::"LT P132 Modal B");
         RA := Page.RunModal(Page::"LT P132 Modal A");
@@ -165,6 +146,7 @@ codeunit 73727 "LT P132 Two Modals"
         RA: Action;
         RB: Action;
     begin
+        Log.Reset();
         Log.Take();
         RA := Page.RunModal(Page::"LT P132 Modal A");
         RB := Page.RunModal(Page::"LT P132 Modal B");
@@ -185,6 +167,7 @@ codeunit 73727 "LT P132 Two Modals"
         RA: Action;
         RB: Action;
     begin
+        Log.Reset();
         Log.Take();
         RB := Page.RunModal(Page::"LT P132 Modal B");
         RA := Page.RunModal(Page::"LT P132 Modal A");
@@ -205,6 +188,7 @@ codeunit 73727 "LT P132 Two Modals"
         RA: Action;
         RB: Action;
     begin
+        Log.Reset();
         Log.Take();
         RA := Page.RunModal(Page::"LT P132 Modal A");
         RB := Page.RunModal(Page::"LT P132 Modal B");
@@ -223,6 +207,7 @@ codeunit 73727 "LT P132 Two Modals"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         Page.RunModal(Page::"LT P132 Modal A");
         Page.RunModal(Page::"LT P132 Modal A");
@@ -313,6 +298,7 @@ codeunit 73727 "LT P132 Two Modals"
         Observer: Codeunit "Probe Observer";
         R: Text;
     begin
+        Log.Reset();
         Log.Take();
         R := PwRunA() + PwRunA() + PwRunB();
         Observer.Observe('results', R);
@@ -329,6 +315,7 @@ codeunit 73727 "LT P132 Two Modals"
         Observer: Codeunit "Probe Observer";
         R: Text;
     begin
+        Log.Reset();
         Log.Take();
         R := PwRunA() + PwRunB();
         Observer.Observe('results', R);
@@ -345,6 +332,7 @@ codeunit 73727 "LT P132 Two Modals"
         Observer: Codeunit "Probe Observer";
         R: Text;
     begin
+        Log.Reset();
         Log.Take();
         R := PwRunA() + PwRunA() + PwRunA() + PwRunB();
         Observer.Observe('results', R);
@@ -361,6 +349,7 @@ codeunit 73727 "LT P132 Two Modals"
         Observer: Codeunit "Probe Observer";
         R: Text;
     begin
+        Log.Reset();
         Log.Take();
         R := PwRunA() + PwRunB() + PwRunA() + PwRunB();
         Observer.Observe('results', R);
@@ -377,6 +366,7 @@ codeunit 73727 "LT P132 Two Modals"
         Observer: Codeunit "Probe Observer";
         R: Text;
     begin
+        Log.Reset();
         Log.Take();
         R := PwRunB() + PwRunB() + PwRunB();
         Observer.Observe('results', R);
@@ -393,6 +383,7 @@ codeunit 73727 "LT P132 Two Modals"
         Observer: Codeunit "Probe Observer";
         R: Text;
     begin
+        Log.Reset();
         Log.Take();
         R := PwRunA() + PwRunA() + PwRunA();
         Observer.Observe('results', R);
@@ -409,6 +400,7 @@ codeunit 73727 "LT P132 Two Modals"
         Observer: Codeunit "Probe Observer";
         R: Text;
     begin
+        Log.Reset();
         Log.Take();
         R := PwRunA() + PwRunA();
         Observer.Observe('results', R);
@@ -435,6 +427,7 @@ codeunit 73727 "LT P132 Two Modals"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         PwRunA();
         PwRunA();
@@ -467,6 +460,7 @@ codeunit 73727 "LT P132 Two Modals"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         Page.RunModal(Page::"LT P132 Modal B");
         Observer.Observe('log', Log.Take());
@@ -480,6 +474,7 @@ codeunit 73727 "LT P132 Two Modals"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         Page.RunModal(Page::"LT P132 Modal A");
         Observer.Observe('log', Log.Take());
@@ -493,6 +488,7 @@ codeunit 73727 "LT P132 Two Modals"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         Observer.Observe('statement ok', Format(PwTryStatementB()));
         Observer.Observe('used', PwRunB());
@@ -509,6 +505,7 @@ codeunit 73727 "LT P132 Two Modals"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         if Page.RunModal(Page::"LT P132 Modal B") = Action::LookupCancel then
             Observer.Observe('if', 'LookupCancel')
@@ -529,6 +526,7 @@ codeunit 73727 "LT P132 Two Modals"
         Pg2: Page "LT P132 Modal B";
         Pg3: Page "LT P132 Modal B";
     begin
+        Log.Reset();
         Log.Take();
         Pg.RunModal();
         Observer.Observe('statement log', Log.Take());

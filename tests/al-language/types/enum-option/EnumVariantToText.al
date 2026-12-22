@@ -1,47 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/fieldref/fieldref-value-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own enum 71437, table 71438, test codeunit 71439
+// Fixtures used: Probe Observer (codeunit 69160); own enum 71434, table 71435, test codeunit 71439
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: a Variant that holds an Enum value (taken from a FieldRef or from the Enum itself) assigned to a Text and a Code variable, and an Enum assigned to a Variant and formatted; the text or the error text and code.
 // BC versions: 29 (27 and 28 by CI)
-
-enum 71437 "LT EnTxt Kind B"
-{
-    Extensible = true;
-
-    value(0; Zero)
-    {
-        Caption = 'Zero Caption';
-    }
-    value(10; Ten)
-    {
-        Caption = 'Tenth Caption';
-    }
-    value(25; "Two Words")
-    {
-        Caption = 'Two Words Caption';
-    }
-    value(100; Hundred)
-    {
-        Caption = 'Hundred Caption';
-    }
-}
-
-table 71438 "LT EnTxt Row B"
-{
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Kind; Enum "LT EnTxt Kind B") { }
-        field(3; TextVal; Text[50]) { }
-        field(4; CodeVal; Code[50]) { }
-        field(5; ShortText; Text[5]) { }
-    }
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
 
 codeunit 71439 "LT Enum Variant To Text"
 {
@@ -64,7 +26,7 @@ codeunit 71439 "LT Enum Variant To Text"
     procedure Variant_HoldingEnum_ToText()
     var
         Observer: Codeunit "Probe Observer";
-        K: Enum "LT EnTxt Kind B";
+        K: Enum "LT EnTxt Kind A";
         V: Variant;
         Txt: Text;
         Ok: Boolean;
@@ -92,7 +54,7 @@ codeunit 71439 "LT Enum Variant To Text"
     procedure Variant_HoldingEnum_ToCode()
     var
         Observer: Codeunit "Probe Observer";
-        K: Enum "LT EnTxt Kind B";
+        K: Enum "LT EnTxt Kind A";
         V: Variant;
         C: Code[50];
         Ok: Boolean;
@@ -114,7 +76,7 @@ codeunit 71439 "LT Enum Variant To Text"
     procedure Variant_FromFieldRef_ToText()
     var
         Observer: Codeunit "Probe Observer";
-        R: Record "LT EnTxt Row B";
+        R: Record "LT EnTxt Row A";
         RR: RecordRef;
         KindFr: FieldRef;
         Txt: Text;
@@ -122,7 +84,7 @@ codeunit 71439 "LT Enum Variant To Text"
     begin
         R.DeleteAll();
         R.Id := 1;
-        R.Kind := Enum::"LT EnTxt Kind B"::Hundred;
+        R.Kind := Enum::"LT EnTxt Kind A"::Hundred;
         R.Insert();
         RR.GetTable(R);
         KindFr := RR.Field(R.FieldNo(Kind));

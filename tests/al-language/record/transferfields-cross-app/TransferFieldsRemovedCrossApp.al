@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-transferfields-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); tables 95840-95844 of cross-app fixture A and table extensions 95840-95841 of fixture B
-//   (tests/al-language-xapp-a/TfrXaTables.al, tests/al-language-xapp-b/TfrXbExtensions.al); own tables 95850-95857, codeunit 95850
+//   (tests/al-language-xapp-a/TfrXaTables.al, tests/al-language-xapp-b/TfrXbExtensions.al); own tables 95850, 95852, 95854-95857, 69579, 79866, codeunit 95850
 // Probe: al-runner issue 6924 (a partner suite transfers fields of Base Application's Sales Header into a table of its own app, and Sales Header's
 //   "Coupled to CRM" is declared ObsoleteState = Removed). TransferFieldsRemovedField.al says "Not measured: removed fields of two different apps
 //   (cross-app)"; this file measures that area. All 12 tests passed on BC 27.5, 28.5 and 29.0 in the corpus CI (JUnit of each version).
@@ -47,23 +47,6 @@ table 95850 "REC TFR Main Tgt Bool"
     }
 }
 
-table 95851 "REC TFR Main Tgt Int"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; F2; Integer) { }
-        field(9; Keep; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 table 95852 "REC TFR Main Tgt Code"
 {
     DataClassification = SystemMetadata;
@@ -72,23 +55,6 @@ table 95852 "REC TFR Main Tgt Code"
     {
         field(1; "No."; Code[20]) { }
         field(2; F2; Code[5]) { }
-        field(9; Keep; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
-table 95853 "REC TFR Main Src Live"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; F2; Boolean) { }
         field(9; Keep; Integer) { }
     }
 
@@ -220,7 +186,7 @@ codeunit 95850 "REC TFR Removed XApp Tests"
     end;
 
     [TryFunction]
-    local procedure TryP2(var Tgt: Record "REC TFR Main Tgt Int"; var Src: Record "REC TFR XA Src Removed"; Mode: Integer)
+    local procedure TryP2(var Tgt: Record "TFR T LiveInt"; var Src: Record "REC TFR XA Src Removed"; Mode: Integer)
     begin
         case Mode of
             1:
@@ -235,7 +201,7 @@ codeunit 95850 "REC TFR Removed XApp Tests"
     local procedure RunP2(Mode: Integer): Text
     var
         Src: Record "REC TFR XA Src Removed";
-        Tgt: Record "REC TFR Main Tgt Int";
+        Tgt: Record "TFR T LiveInt";
     begin
         Src.Init();
         Src."No." := 'S1';
@@ -313,7 +279,7 @@ codeunit 95850 "REC TFR Removed XApp Tests"
     end;
 
     [TryFunction]
-    local procedure TryC2(var Tgt: Record "REC TFR Main Tgt Int"; var Src: Record "REC TFR Main Src Removed"; Mode: Integer)
+    local procedure TryC2(var Tgt: Record "TFR T LiveInt"; var Src: Record "REC TFR Main Src Removed"; Mode: Integer)
     begin
         case Mode of
             1:
@@ -328,7 +294,7 @@ codeunit 95850 "REC TFR Removed XApp Tests"
     local procedure RunC2(Mode: Integer): Text
     var
         Src: Record "REC TFR Main Src Removed";
-        Tgt: Record "REC TFR Main Tgt Int";
+        Tgt: Record "TFR T LiveInt";
     begin
         Src.Init();
         Src."No." := 'S1';
@@ -375,7 +341,7 @@ codeunit 95850 "REC TFR Removed XApp Tests"
     end;
 
     [TryFunction]
-    local procedure TryP4(var Tgt: Record "REC TFR XA Tgt Removed Bool"; var Src: Record "REC TFR Main Src Live"; Mode: Integer)
+    local procedure TryP4(var Tgt: Record "REC TFR XA Tgt Removed Bool"; var Src: Record "REC Removed Boolean Target"; Mode: Integer)
     begin
         case Mode of
             1:
@@ -389,7 +355,7 @@ codeunit 95850 "REC TFR Removed XApp Tests"
 
     local procedure RunP4(Mode: Integer): Text
     var
-        Src: Record "REC TFR Main Src Live";
+        Src: Record "REC Removed Boolean Target";
         Tgt: Record "REC TFR XA Tgt Removed Bool";
     begin
         Src.Init();
@@ -406,7 +372,7 @@ codeunit 95850 "REC TFR Removed XApp Tests"
     end;
 
     [TryFunction]
-    local procedure TryP5(var Tgt: Record "REC TFR XA Tgt Removed Code"; var Src: Record "REC TFR Main Src Live"; Mode: Integer)
+    local procedure TryP5(var Tgt: Record "REC TFR XA Tgt Removed Code"; var Src: Record "REC Removed Boolean Target"; Mode: Integer)
     begin
         case Mode of
             1:
@@ -420,7 +386,7 @@ codeunit 95850 "REC TFR Removed XApp Tests"
 
     local procedure RunP5(Mode: Integer): Text
     var
-        Src: Record "REC TFR Main Src Live";
+        Src: Record "REC Removed Boolean Target";
         Tgt: Record "REC TFR XA Tgt Removed Code";
     begin
         Src.Init();

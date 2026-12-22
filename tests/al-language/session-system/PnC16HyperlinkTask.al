@@ -1,51 +1,15 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-hyperlink-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), LT PnC Log (71071)
+// Fixtures used: Probe Observer (69160), LT PnC Log (71071); SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed rows: Hyperlink (fixes-7) "what a test run does with it (nothing, an error, a handler)"; TaskScheduler "CreateTask returns a new id and the task does not run; TaskExists, SetTaskReady, CancelTask"
 // BC versions: 29 (27 and 28 by CI)
-
-codeunit 71146 "LT PnC Log 7"
-{
-    SingleInstance = true;
-
-    var
-        Items: List of [Text];
-
-    procedure Add(Value: Text)
-    begin
-        Items.Add(Value);
-    end;
-
-    procedure Reset()
-    begin
-        Clear(Items);
-    end;
-
-    procedure Joined(): Text
-    var
-        Result: Text;
-        Item: Text;
-    begin
-        foreach Item in Items do begin
-            if Result <> '' then
-                Result += '|';
-            Result += Item;
-        end;
-        exit(Result);
-    end;
-
-    procedure Count(): Integer
-    begin
-        exit(Items.Count());
-    end;
-}
 
 codeunit 71129 "LT PnC Task Target"
 {
     trigger OnRun()
     var
-        Log: Codeunit "LT PnC Log 7";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('task ran');
     end;
@@ -88,11 +52,12 @@ codeunit 71130 "LT PnC Hyperlink Task"
     procedure TaskScheduler_Basics()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT PnC Log 7";
+        Log: Codeunit "SH Trace";
         TaskId: Guid;
         Other: Guid;
     begin
         Log.Reset();
+        Log.SetSeparator('|', true);
         Observer.Observe('canCreateTask', Format(TaskScheduler.CanCreateTask()));
         TaskId := TaskScheduler.CreateTask(Codeunit::"LT PnC Task Target", 0);
         Observer.Observe('id.isNull', Format(IsNullGuid(TaskId)));

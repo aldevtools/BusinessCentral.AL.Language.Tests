@@ -1,25 +1,11 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-xmlport-schema
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), Temp Blob (System Application); own table 80008, xmlports 80009 and 80010, test codeunit 80011
+// Fixtures used: Probe Observer (codeunit 69160), Temp Blob (System Application); own table 78301, xmlports 80009 and 80010, test codeunit 80011
 // Probe: observed on the corpus CI matrix; every literal asserted below is what the BC service tier produced.
 // Facts: XmlPort field element edges. Export of a fieldelement with an empty value that has a child textelement (with and without a child value);
 // import of a document whose field element lacks the attribute of its fieldattribute (and export of an empty fieldattribute field).
 // The non-empty forms are in xmlport/lt-af-xmlport/AfXmlPortAttrChildren.al.
 // BC versions: 27, 28, 29
-
-table 80008 "LT AT XP Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-        field(3; Lang; Text[10]) { }
-    }
-
-    keys { key(PK; Id) { Clustered = true; } }
-}
 
 xmlport 80009 "LT AT XP Empty Child"
 {
@@ -32,7 +18,7 @@ xmlport 80009 "LT AT XP Empty Child"
     {
         textelement(Root)
         {
-            tableelement(Row; "LT AT XP Row")
+            tableelement(Row; "LT AF Row")
             {
                 fieldelement(Id; Row.Id) { }
                 fieldelement(Name; Row.Name)
@@ -62,7 +48,7 @@ xmlport 80010 "LT AT XP Field Attr"
     {
         textelement(Root)
         {
-            tableelement(Row; "LT AT XP Row")
+            tableelement(Row; "LT AF Row")
             {
                 fieldelement(Id; Row.Id) { }
                 fieldelement(Name; Row.Name)
@@ -81,7 +67,7 @@ codeunit 80011 "LT AT XmlPort FieldElem Edges"
 
     local procedure Seed(Name: Text[30]; Lang: Text[10])
     var
-        Row: Record "LT AT XP Row";
+        Row: Record "LT AF Row";
     begin
         Row.DeleteAll();
         Row.Id := 1;
@@ -151,7 +137,7 @@ codeunit 80011 "LT AT XmlPort FieldElem Edges"
 
     local procedure RowState(Id: Integer): Text
     var
-        Row: Record "LT AT XP Row";
+        Row: Record "LT AF Row";
     begin
         if not Row.Get(Id) then
             exit('absent');
@@ -211,7 +197,7 @@ codeunit 80011 "LT AT XmlPort FieldElem Edges"
     var
         Observer: Codeunit "Probe Observer";
         TempBlob: Codeunit "Temp Blob";
-        Row: Record "LT AT XP Row";
+        Row: Record "LT AF Row";
     begin
         Row.DeleteAll();
         PutText(TempBlob, '<?xml version="1.0" encoding="utf-8"?><Root><Row><Id>2</Id><Name>Beta</Name></Row></Root>');

@@ -7,6 +7,8 @@
 //   another Date, a closing Date, 0D; lengths equal to, shorter and longer than the text, both signs), the first string on a Date
 //   field of a temporary record (directly and as a StrSubstNo argument, under GlobalLanguage 1033) and on a DateTime, and the Time
 //   strings with <Hours,2>, <Hours24>, <Hours24,2> and <Filler Character,0> on a Time, 0T and a DateTime.
+//   Date_MonthYear4_* (the last two tests): '<Month,2>/<Year4>' (text of 7 characters) on 2026-11-23, 2027-01-07, 2026-12-31 and 0D, lengths 0, 1 to 12
+//   and negative ones (runner issue 9781, corpus issue 2251). These two tests were measured on BC 28.5 only; 27.5 and 29.0 first run in CI.
 // Results: see the Expect lines of each test.
 // BC versions: 27.5, 28.5, 29.0
 
@@ -652,6 +654,128 @@ codeunit 87291 "FLN Date String Lengths 2"
         Observer.Expect('DT L=8', '[13:05:09]');
         Observer.Expect('DT9 L=8', '[09:05:09]');
         Observer.Expect('0DT L=8', '[        ]');
+        Observer.Verify();
+    end;
+
+    // '<Month,2>/<Year4>' (text of 7 characters, for example 11/2026) on 2026-11-23: length 0, 1 to 12 and some negative lengths.
+    [Test]
+    procedure Date_MonthYear4_Lengths()
+    var
+        Observer: Codeunit "Probe Observer";
+        F: Codeunit "FLN Fmt";
+        D: Date;
+        S: Text;
+    begin
+        D := DMY2Date(23, 11, 2026);
+        S := '<Month,2>/<Year4>';
+        Observer.Observe('D L=0', F.DateS(D, 0, S));
+        Observer.Observe('D L=1', F.DateS(D, 1, S));
+        Observer.Observe('D L=2', F.DateS(D, 2, S));
+        Observer.Observe('D L=3', F.DateS(D, 3, S));
+        Observer.Observe('D L=4', F.DateS(D, 4, S));
+        Observer.Observe('D L=5', F.DateS(D, 5, S));
+        Observer.Observe('D L=6', F.DateS(D, 6, S));
+        Observer.Observe('D L=7', F.DateS(D, 7, S));
+        Observer.Observe('D L=8', F.DateS(D, 8, S));
+        Observer.Observe('D L=9', F.DateS(D, 9, S));
+        Observer.Observe('D L=10', F.DateS(D, 10, S));
+        Observer.Observe('D L=11', F.DateS(D, 11, S));
+        Observer.Observe('D L=12', F.DateS(D, 12, S));
+        Observer.Observe('D L=-1', F.DateS(D, -1, S));
+        Observer.Observe('D L=-3', F.DateS(D, -3, S));
+        Observer.Observe('D L=-6', F.DateS(D, -6, S));
+        Observer.Observe('D L=-7', F.DateS(D, -7, S));
+        Observer.Observe('D L=-8', F.DateS(D, -8, S));
+        Observer.Observe('D L=-12', F.DateS(D, -12, S));
+        Observer.Expect('D L=0', '[11/2026]');
+        Observer.Expect('D L=1', '[1]');
+        Observer.Expect('D L=2', '[11]');
+        Observer.Expect('D L=3', '[11/]');
+        Observer.Expect('D L=4', '[11/2]');
+        Observer.Expect('D L=5', '[11/20]');
+        Observer.Expect('D L=6', '[11/202]');
+        Observer.Expect('D L=7', '[11/2026]');
+        Observer.Expect('D L=8', '[ 11/2026]');
+        Observer.Expect('D L=9', '[  11/2026]');
+        Observer.Expect('D L=10', '[   11/2026]');
+        Observer.Expect('D L=11', '[    11/2026]');
+        Observer.Expect('D L=12', '[     11/2026]');
+        Observer.Expect('D L=-1', '[1]');
+        Observer.Expect('D L=-3', '[11/]');
+        Observer.Expect('D L=-6', '[11/202]');
+        Observer.Expect('D L=-7', '[11/2026]');
+        Observer.Expect('D L=-8', '[11/2026]');
+        Observer.Expect('D L=-12', '[11/2026]');
+        Observer.Verify();
+    end;
+
+    // '<Month,2>/<Year4>' on 2027-01-07 (month below 10, text 01/2027) and 2026-12-31 (12/2026): lengths below, equal to and above 7, both signs; and on 0D.
+    [Test]
+    procedure Date_MonthYear4_OtherDatesAndBlank()
+    var
+        Observer: Codeunit "Probe Observer";
+        F: Codeunit "FLN Fmt";
+        D2: Date;
+        D3: Date;
+        S: Text;
+    begin
+        D2 := DMY2Date(7, 1, 2027);
+        D3 := DMY2Date(31, 12, 2026);
+        S := '<Month,2>/<Year4>';
+        Observer.Observe('D2 L=0', F.DateS(D2, 0, S));
+        Observer.Observe('D2 L=3', F.DateS(D2, 3, S));
+        Observer.Observe('D2 L=6', F.DateS(D2, 6, S));
+        Observer.Observe('D2 L=7', F.DateS(D2, 7, S));
+        Observer.Observe('D2 L=8', F.DateS(D2, 8, S));
+        Observer.Observe('D2 L=12', F.DateS(D2, 12, S));
+        Observer.Observe('D2 L=-3', F.DateS(D2, -3, S));
+        Observer.Observe('D2 L=-7', F.DateS(D2, -7, S));
+        Observer.Observe('D2 L=-8', F.DateS(D2, -8, S));
+        Observer.Observe('D2 L=-12', F.DateS(D2, -12, S));
+        Observer.Observe('D3 L=0', F.DateS(D3, 0, S));
+        Observer.Observe('D3 L=3', F.DateS(D3, 3, S));
+        Observer.Observe('D3 L=6', F.DateS(D3, 6, S));
+        Observer.Observe('D3 L=7', F.DateS(D3, 7, S));
+        Observer.Observe('D3 L=8', F.DateS(D3, 8, S));
+        Observer.Observe('D3 L=12', F.DateS(D3, 12, S));
+        Observer.Observe('D3 L=-3', F.DateS(D3, -3, S));
+        Observer.Observe('D3 L=-7', F.DateS(D3, -7, S));
+        Observer.Observe('D3 L=-8', F.DateS(D3, -8, S));
+        Observer.Observe('D3 L=-12', F.DateS(D3, -12, S));
+        Observer.Observe('0D L=0', F.DateS(0D, 0, S));
+        Observer.Observe('0D L=3', F.DateS(0D, 3, S));
+        Observer.Observe('0D L=7', F.DateS(0D, 7, S));
+        Observer.Observe('0D L=12', F.DateS(0D, 12, S));
+        Observer.Observe('0D L=-3', F.DateS(0D, -3, S));
+        Observer.Observe('0D L=-7', F.DateS(0D, -7, S));
+        Observer.Observe('0D L=-12', F.DateS(0D, -12, S));
+        Observer.Expect('D2 L=0', '[01/2027]');
+        Observer.Expect('D2 L=3', '[01/]');
+        Observer.Expect('D2 L=6', '[01/202]');
+        Observer.Expect('D2 L=7', '[01/2027]');
+        Observer.Expect('D2 L=8', '[ 01/2027]');
+        Observer.Expect('D2 L=12', '[     01/2027]');
+        Observer.Expect('D2 L=-3', '[01/]');
+        Observer.Expect('D2 L=-7', '[01/2027]');
+        Observer.Expect('D2 L=-8', '[01/2027]');
+        Observer.Expect('D2 L=-12', '[01/2027]');
+        Observer.Expect('D3 L=0', '[12/2026]');
+        Observer.Expect('D3 L=3', '[12/]');
+        Observer.Expect('D3 L=6', '[12/202]');
+        Observer.Expect('D3 L=7', '[12/2026]');
+        Observer.Expect('D3 L=8', '[ 12/2026]');
+        Observer.Expect('D3 L=12', '[     12/2026]');
+        Observer.Expect('D3 L=-3', '[12/]');
+        Observer.Expect('D3 L=-7', '[12/2026]');
+        Observer.Expect('D3 L=-8', '[12/2026]');
+        Observer.Expect('D3 L=-12', '[12/2026]');
+        Observer.Expect('0D L=0', '[]');
+        Observer.Expect('0D L=3', '[   ]');
+        Observer.Expect('0D L=7', '[       ]');
+        Observer.Expect('0D L=12', '[            ]');
+        Observer.Expect('0D L=-3', '[]');
+        Observer.Expect('0D L=-7', '[]');
+        Observer.Expect('0D L=-12', '[]');
         Observer.Verify();
     end;
 
