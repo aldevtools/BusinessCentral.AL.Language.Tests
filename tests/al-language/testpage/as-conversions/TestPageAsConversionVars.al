@@ -26,6 +26,17 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
+    procedure Var_TextEmpty_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextEmpty.Value());
+        ReadTemporalV('TextEmpty', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Var_TextEmpty_DateTime()
     begin
         Initialize();
@@ -43,6 +54,17 @@ codeunit 84389 "LT ASC Var Tests"
         V.OpenView();
         Observer.Observe('value', V.TextBlank.Value());
         ReadV('TextBlank', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TextBlank_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextBlank.Value());
+        ReadTemporalV('TextBlank', '');
         V.Close();
         Observer.Finish();
     end;
@@ -70,6 +92,17 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
+    procedure Var_TextWord_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextWord.Value());
+        ReadTemporalV('TextWord', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Var_TextWord_DateTime()
     begin
         Initialize();
@@ -87,6 +120,17 @@ codeunit 84389 "LT ASC Var Tests"
         V.OpenView();
         Observer.Observe('value', V.TextNum.Value());
         ReadV('TextNum', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TextNum_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextNum.Value());
+        ReadTemporalV('TextNum', '');
         V.Close();
         Observer.Finish();
     end;
@@ -114,6 +158,17 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
+    procedure Var_TextDec_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextDec.Value());
+        ReadTemporalV('TextDec', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Var_TextDec_DateTime()
     begin
         Initialize();
@@ -131,6 +186,17 @@ codeunit 84389 "LT ASC Var Tests"
         V.OpenView();
         Observer.Observe('value', V.TextYes.Value());
         ReadV('TextYes', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TextYes_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextYes.Value());
+        ReadTemporalV('TextYes', '');
         V.Close();
         Observer.Finish();
     end;
@@ -158,6 +224,17 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
+    procedure Var_TextTrue_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextTrue.Value());
+        ReadTemporalV('TextTrue', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Var_TextTrue_DateTime()
     begin
         Initialize();
@@ -175,6 +252,17 @@ codeunit 84389 "LT ASC Var Tests"
         V.OpenView();
         Observer.Observe('value', V.TextDate.Value());
         ReadV('TextDate', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TextDate_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextDate.Value());
+        ReadTemporalV('TextDate', '');
         V.Close();
         Observer.Finish();
     end;
@@ -202,6 +290,17 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
+    procedure Var_TextTime_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextTime.Value());
+        ReadTemporalV('TextTime', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Var_TextTime_DateTime()
     begin
         Initialize();
@@ -219,6 +318,17 @@ codeunit 84389 "LT ASC Var Tests"
         V.OpenView();
         Observer.Observe('value', V.TextLocalDate.Value());
         ReadV('TextLocalDate', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TextLocalDate_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextLocalDate.Value());
+        ReadTemporalV('TextLocalDate', '');
         V.Close();
         Observer.Finish();
     end;
@@ -246,6 +356,17 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
+    procedure Var_TextThousand_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextThousand.Value());
+        ReadTemporalV('TextThousand', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Var_TextThousand_DateTime()
     begin
         Initialize();
@@ -263,6 +384,17 @@ codeunit 84389 "LT ASC Var Tests"
         V.OpenView();
         Observer.Observe('value', V.TextNegative.Value());
         ReadV('TextNegative', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TextNegative_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextNegative.Value());
+        ReadTemporalV('TextNegative', '');
         V.Close();
         Observer.Finish();
     end;
@@ -290,6 +422,17 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
+    procedure Var_TextNo_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextNo.Value());
+        ReadTemporalV('TextNo', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Var_TextNo_DateTime()
     begin
         Initialize();
@@ -312,6 +455,17 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
+    procedure Var_TextZero_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextZero.Value());
+        ReadTemporalV('TextZero', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Var_TextZero_DateTime()
     begin
         Initialize();
@@ -323,12 +477,221 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
+    procedure Var_TextFalse()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextFalse.Value());
+        ReadV('TextFalse', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TextFalse_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextFalse.Value());
+        ReadTemporalV('TextFalse', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TextFalse_DateTime()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextFalse.Value());
+        ReadDateTimeV('TextFalse', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TextTrueSpaced()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextTrueSpaced.Value());
+        ReadV('TextTrueSpaced', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TextTrueSpaced_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextTrueSpaced.Value());
+        ReadTemporalV('TextTrueSpaced', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TextTrueSpaced_DateTime()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextTrueSpaced.Value());
+        ReadDateTimeV('TextTrueSpaced', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TextIntSpaced()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextIntSpaced.Value());
+        ReadV('TextIntSpaced', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TextIntSpaced_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextIntSpaced.Value());
+        ReadTemporalV('TextIntSpaced', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TextIntSpaced_DateTime()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextIntSpaced.Value());
+        ReadDateTimeV('TextIntSpaced', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TextPlus()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextPlus.Value());
+        ReadV('TextPlus', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TextPlus_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextPlus.Value());
+        ReadTemporalV('TextPlus', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TextPlus_DateTime()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextPlus.Value());
+        ReadDateTimeV('TextPlus', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TextBig()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextBig.Value());
+        ReadV('TextBig', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TextBig_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextBig.Value());
+        ReadTemporalV('TextBig', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TextBig_DateTime()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextBig.Value());
+        ReadDateTimeV('TextBig', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TextExp()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextExp.Value());
+        ReadV('TextExp', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TextExp_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextExp.Value());
+        ReadTemporalV('TextExp', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TextExp_DateTime()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TextExp.Value());
+        ReadDateTimeV('TextExp', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Var_CodeEmpty()
     begin
         Initialize();
         V.OpenView();
         Observer.Observe('value', V.CodeEmpty.Value());
         ReadV('CodeEmpty', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_CodeEmpty_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.CodeEmpty.Value());
+        ReadTemporalV('CodeEmpty', '');
         V.Close();
         Observer.Finish();
     end;
@@ -356,6 +719,17 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
+    procedure Var_CodeWord_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.CodeWord.Value());
+        ReadTemporalV('CodeWord', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Var_CodeWord_DateTime()
     begin
         Initialize();
@@ -373,6 +747,17 @@ codeunit 84389 "LT ASC Var Tests"
         V.OpenView();
         Observer.Observe('value', V.CodeNum.Value());
         ReadV('CodeNum', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_CodeNum_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.CodeNum.Value());
+        ReadTemporalV('CodeNum', '');
         V.Close();
         Observer.Finish();
     end;
@@ -400,6 +785,17 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
+    procedure Var_Int0_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.Int0.Value());
+        ReadTemporalV('Int0', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Var_Int0_DateTime()
     begin
         Initialize();
@@ -417,6 +813,17 @@ codeunit 84389 "LT ASC Var Tests"
         V.OpenView();
         Observer.Observe('value', V.Int1.Value());
         ReadV('Int1', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_Int1_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.Int1.Value());
+        ReadTemporalV('Int1', '');
         V.Close();
         Observer.Finish();
     end;
@@ -444,6 +851,17 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
+    procedure Var_Int5_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.Int5.Value());
+        ReadTemporalV('Int5', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Var_Int5_DateTime()
     begin
         Initialize();
@@ -461,6 +879,17 @@ codeunit 84389 "LT ASC Var Tests"
         V.OpenView();
         Observer.Observe('value', V.BigInt5.Value());
         ReadV('BigInt5', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_BigInt5_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.BigInt5.Value());
+        ReadTemporalV('BigInt5', '');
         V.Close();
         Observer.Finish();
     end;
@@ -488,6 +917,17 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
+    procedure Var_Dec0_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.Dec0.Value());
+        ReadTemporalV('Dec0', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Var_Dec0_DateTime()
     begin
         Initialize();
@@ -505,6 +945,17 @@ codeunit 84389 "LT ASC Var Tests"
         V.OpenView();
         Observer.Observe('value', V.Dec2.Value());
         ReadV('Dec2', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_Dec2_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.Dec2.Value());
+        ReadTemporalV('Dec2', '');
         V.Close();
         Observer.Finish();
     end;
@@ -532,6 +983,17 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
+    procedure Var_Dec25_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.Dec25.Value());
+        ReadTemporalV('Dec25', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Var_Dec25_DateTime()
     begin
         Initialize();
@@ -549,6 +1011,17 @@ codeunit 84389 "LT ASC Var Tests"
         V.OpenView();
         Observer.Observe('value', V.Int1000.Value());
         ReadV('Int1000', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_Int1000_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.Int1000.Value());
+        ReadTemporalV('Int1000', '');
         V.Close();
         Observer.Finish();
     end;
@@ -576,6 +1049,17 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
+    procedure Var_IntNegative_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.IntNegative.Value());
+        ReadTemporalV('IntNegative', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Var_IntNegative_DateTime()
     begin
         Initialize();
@@ -593,6 +1077,17 @@ codeunit 84389 "LT ASC Var Tests"
         V.OpenView();
         Observer.Observe('value', V.DecThousand.Value());
         ReadV('DecThousand', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_DecThousand_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.DecThousand.Value());
+        ReadTemporalV('DecThousand', '');
         V.Close();
         Observer.Finish();
     end;
@@ -620,6 +1115,17 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
+    procedure Var_BoolFalse_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.BoolFalse.Value());
+        ReadTemporalV('BoolFalse', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Var_BoolFalse_DateTime()
     begin
         Initialize();
@@ -642,6 +1148,17 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
+    procedure Var_BoolTrue_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.BoolTrue.Value());
+        ReadTemporalV('BoolTrue', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Var_BoolTrue_DateTime()
     begin
         Initialize();
@@ -653,12 +1170,56 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure Var_DateBlank()
+    procedure Var_DateBlank_AsInteger()
     begin
         Initialize();
         V.OpenView();
         Observer.Observe('value', V.DateBlank.Value());
-        ReadV('DateBlank', '');
+        ReadAsIntegerV('DateBlank', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_DateBlank_AsDecimal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.DateBlank.Value());
+        ReadAsDecimalV('DateBlank', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_DateBlank_AsBoolean()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.DateBlank.Value());
+        ReadAsBooleanV('DateBlank', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_DateBlank_AsDate()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.DateBlank.Value());
+        ReadAsDateV('DateBlank', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_DateBlank_AsTime()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.DateBlank.Value());
+        ReadAsTimeV('DateBlank', '');
         V.Close();
         Observer.Finish();
     end;
@@ -675,12 +1236,56 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure Var_DateSet()
+    procedure Var_DateSet_AsInteger()
     begin
         Initialize();
         V.OpenView();
         Observer.Observe('value', V.DateSet.Value());
-        ReadV('DateSet', '');
+        ReadAsIntegerV('DateSet', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_DateSet_AsDecimal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.DateSet.Value());
+        ReadAsDecimalV('DateSet', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_DateSet_AsBoolean()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.DateSet.Value());
+        ReadAsBooleanV('DateSet', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_DateSet_AsDate()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.DateSet.Value());
+        ReadAsDateV('DateSet', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_DateSet_AsTime()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.DateSet.Value());
+        ReadAsTimeV('DateSet', '');
         V.Close();
         Observer.Finish();
     end;
@@ -697,12 +1302,56 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure Var_TimeBlank()
+    procedure Var_TimeBlank_AsInteger()
     begin
         Initialize();
         V.OpenView();
         Observer.Observe('value', V.TimeBlank.Value());
-        ReadV('TimeBlank', '');
+        ReadAsIntegerV('TimeBlank', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TimeBlank_AsDecimal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TimeBlank.Value());
+        ReadAsDecimalV('TimeBlank', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TimeBlank_AsBoolean()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TimeBlank.Value());
+        ReadAsBooleanV('TimeBlank', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TimeBlank_AsDate()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TimeBlank.Value());
+        ReadAsDateV('TimeBlank', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TimeBlank_AsTime()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TimeBlank.Value());
+        ReadAsTimeV('TimeBlank', '');
         V.Close();
         Observer.Finish();
     end;
@@ -719,12 +1368,56 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure Var_TimeSet()
+    procedure Var_TimeSet_AsInteger()
     begin
         Initialize();
         V.OpenView();
         Observer.Observe('value', V.TimeSet.Value());
-        ReadV('TimeSet', '');
+        ReadAsIntegerV('TimeSet', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TimeSet_AsDecimal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TimeSet.Value());
+        ReadAsDecimalV('TimeSet', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TimeSet_AsBoolean()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TimeSet.Value());
+        ReadAsBooleanV('TimeSet', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TimeSet_AsDate()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TimeSet.Value());
+        ReadAsDateV('TimeSet', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_TimeSet_AsTime()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.TimeSet.Value());
+        ReadAsTimeV('TimeSet', '');
         V.Close();
         Observer.Finish();
     end;
@@ -741,12 +1434,56 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure Var_DtBlank()
+    procedure Var_DtBlank_AsInteger()
     begin
         Initialize();
         V.OpenView();
         Observer.Observe('value', V.DtBlank.Value());
-        ReadV('DtBlank', '');
+        ReadAsIntegerV('DtBlank', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_DtBlank_AsDecimal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.DtBlank.Value());
+        ReadAsDecimalV('DtBlank', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_DtBlank_AsBoolean()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.DtBlank.Value());
+        ReadAsBooleanV('DtBlank', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_DtBlank_AsDate()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.DtBlank.Value());
+        ReadAsDateV('DtBlank', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_DtBlank_AsTime()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.DtBlank.Value());
+        ReadAsTimeV('DtBlank', '');
         V.Close();
         Observer.Finish();
     end;
@@ -763,12 +1500,56 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
-    procedure Var_DtSet()
+    procedure Var_DtSet_AsInteger()
     begin
         Initialize();
         V.OpenView();
         Observer.Observe('value', V.DtSet.Value());
-        ReadV('DtSet', '');
+        ReadAsIntegerV('DtSet', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_DtSet_AsDecimal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.DtSet.Value());
+        ReadAsDecimalV('DtSet', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_DtSet_AsBoolean()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.DtSet.Value());
+        ReadAsBooleanV('DtSet', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_DtSet_AsDate()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.DtSet.Value());
+        ReadAsDateV('DtSet', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_DtSet_AsTime()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.DtSet.Value());
+        ReadAsTimeV('DtSet', '');
         V.Close();
         Observer.Finish();
     end;
@@ -796,6 +1577,17 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
+    procedure Var_Dur0_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.Dur0.Value());
+        ReadTemporalV('Dur0', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Var_Dur0_DateTime()
     begin
         Initialize();
@@ -813,6 +1605,17 @@ codeunit 84389 "LT ASC Var Tests"
         V.OpenView();
         Observer.Observe('value', V.DurSet.Value());
         ReadV('DurSet', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_DurSet_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.DurSet.Value());
+        ReadTemporalV('DurSet', '');
         V.Close();
         Observer.Finish();
     end;
@@ -840,6 +1643,17 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
+    procedure Var_Opt0_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.Opt0.Value());
+        ReadTemporalV('Opt0', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Var_Opt0_DateTime()
     begin
         Initialize();
@@ -857,6 +1671,17 @@ codeunit 84389 "LT ASC Var Tests"
         V.OpenView();
         Observer.Observe('value', V.Opt1.Value());
         ReadV('Opt1', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_Opt1_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.Opt1.Value());
+        ReadTemporalV('Opt1', '');
         V.Close();
         Observer.Finish();
     end;
@@ -884,6 +1709,17 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
+    procedure Var_Enum0_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.Enum0.Value());
+        ReadTemporalV('Enum0', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Var_Enum0_DateTime()
     begin
         Initialize();
@@ -901,6 +1737,17 @@ codeunit 84389 "LT ASC Var Tests"
         V.OpenView();
         Observer.Observe('value', V.Enum5.Value());
         ReadV('Enum5', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_Enum5_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.Enum5.Value());
+        ReadTemporalV('Enum5', '');
         V.Close();
         Observer.Finish();
     end;
@@ -928,6 +1775,17 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
+    procedure Var_GuidNull_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.GuidNull.Value());
+        ReadTemporalV('GuidNull', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Var_GuidNull_DateTime()
     begin
         Initialize();
@@ -945,6 +1803,17 @@ codeunit 84389 "LT ASC Var Tests"
         V.OpenView();
         Observer.Observe('value', V.GuidSet.Value());
         ReadV('GuidSet', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_GuidSet_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.GuidSet.Value());
+        ReadTemporalV('GuidSet', '');
         V.Close();
         Observer.Finish();
     end;
@@ -972,6 +1841,17 @@ codeunit 84389 "LT ASC Var Tests"
     end;
 
     [Test]
+    procedure Var_FormulaEmpty_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.FormulaEmpty.Value());
+        ReadTemporalV('FormulaEmpty', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure Var_FormulaEmpty_DateTime()
     begin
         Initialize();
@@ -989,6 +1869,17 @@ codeunit 84389 "LT ASC Var Tests"
         V.OpenView();
         Observer.Observe('value', V.FormulaSet.Value());
         ReadV('FormulaSet', '');
+        V.Close();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Var_FormulaSet_Temporal()
+    begin
+        Initialize();
+        V.OpenView();
+        Observer.Observe('value', V.FormulaSet.Value());
+        ReadTemporalV('FormulaSet', '');
         V.Close();
         Observer.Finish();
     end;
@@ -1052,6 +1943,18 @@ codeunit 84389 "LT ASC Var Tests"
                 Answer := Format(V.TextNo.AsInteger(), 0, 9);
             'TextZero':
                 Answer := Format(V.TextZero.AsInteger(), 0, 9);
+            'TextFalse':
+                Answer := Format(V.TextFalse.AsInteger(), 0, 9);
+            'TextTrueSpaced':
+                Answer := Format(V.TextTrueSpaced.AsInteger(), 0, 9);
+            'TextIntSpaced':
+                Answer := Format(V.TextIntSpaced.AsInteger(), 0, 9);
+            'TextPlus':
+                Answer := Format(V.TextPlus.AsInteger(), 0, 9);
+            'TextBig':
+                Answer := Format(V.TextBig.AsInteger(), 0, 9);
+            'TextExp':
+                Answer := Format(V.TextExp.AsInteger(), 0, 9);
             'CodeEmpty':
                 Answer := Format(V.CodeEmpty.AsInteger(), 0, 9);
             'CodeWord':
@@ -1149,6 +2052,18 @@ codeunit 84389 "LT ASC Var Tests"
                 Answer := Format(V.TextNo.AsDecimal(), 0, 9);
             'TextZero':
                 Answer := Format(V.TextZero.AsDecimal(), 0, 9);
+            'TextFalse':
+                Answer := Format(V.TextFalse.AsDecimal(), 0, 9);
+            'TextTrueSpaced':
+                Answer := Format(V.TextTrueSpaced.AsDecimal(), 0, 9);
+            'TextIntSpaced':
+                Answer := Format(V.TextIntSpaced.AsDecimal(), 0, 9);
+            'TextPlus':
+                Answer := Format(V.TextPlus.AsDecimal(), 0, 9);
+            'TextBig':
+                Answer := Format(V.TextBig.AsDecimal(), 0, 9);
+            'TextExp':
+                Answer := Format(V.TextExp.AsDecimal(), 0, 9);
             'CodeEmpty':
                 Answer := Format(V.CodeEmpty.AsDecimal(), 0, 9);
             'CodeWord':
@@ -1246,6 +2161,18 @@ codeunit 84389 "LT ASC Var Tests"
                 Answer := Format(V.TextNo.AsBoolean(), 0, 9);
             'TextZero':
                 Answer := Format(V.TextZero.AsBoolean(), 0, 9);
+            'TextFalse':
+                Answer := Format(V.TextFalse.AsBoolean(), 0, 9);
+            'TextTrueSpaced':
+                Answer := Format(V.TextTrueSpaced.AsBoolean(), 0, 9);
+            'TextIntSpaced':
+                Answer := Format(V.TextIntSpaced.AsBoolean(), 0, 9);
+            'TextPlus':
+                Answer := Format(V.TextPlus.AsBoolean(), 0, 9);
+            'TextBig':
+                Answer := Format(V.TextBig.AsBoolean(), 0, 9);
+            'TextExp':
+                Answer := Format(V.TextExp.AsBoolean(), 0, 9);
             'CodeEmpty':
                 Answer := Format(V.CodeEmpty.AsBoolean(), 0, 9);
             'CodeWord':
@@ -1343,6 +2270,18 @@ codeunit 84389 "LT ASC Var Tests"
                 Answer := Format(V.TextNo.AsDate(), 0, 9);
             'TextZero':
                 Answer := Format(V.TextZero.AsDate(), 0, 9);
+            'TextFalse':
+                Answer := Format(V.TextFalse.AsDate(), 0, 9);
+            'TextTrueSpaced':
+                Answer := Format(V.TextTrueSpaced.AsDate(), 0, 9);
+            'TextIntSpaced':
+                Answer := Format(V.TextIntSpaced.AsDate(), 0, 9);
+            'TextPlus':
+                Answer := Format(V.TextPlus.AsDate(), 0, 9);
+            'TextBig':
+                Answer := Format(V.TextBig.AsDate(), 0, 9);
+            'TextExp':
+                Answer := Format(V.TextExp.AsDate(), 0, 9);
             'CodeEmpty':
                 Answer := Format(V.CodeEmpty.AsDate(), 0, 9);
             'CodeWord':
@@ -1440,6 +2379,18 @@ codeunit 84389 "LT ASC Var Tests"
                 Answer := Format(V.TextNo.AsTime(), 0, 9);
             'TextZero':
                 Answer := Format(V.TextZero.AsTime(), 0, 9);
+            'TextFalse':
+                Answer := Format(V.TextFalse.AsTime(), 0, 9);
+            'TextTrueSpaced':
+                Answer := Format(V.TextTrueSpaced.AsTime(), 0, 9);
+            'TextIntSpaced':
+                Answer := Format(V.TextIntSpaced.AsTime(), 0, 9);
+            'TextPlus':
+                Answer := Format(V.TextPlus.AsTime(), 0, 9);
+            'TextBig':
+                Answer := Format(V.TextBig.AsTime(), 0, 9);
+            'TextExp':
+                Answer := Format(V.TextExp.AsTime(), 0, 9);
             'CodeEmpty':
                 Answer := Format(V.CodeEmpty.AsTime(), 0, 9);
             'CodeWord':
@@ -1537,6 +2488,18 @@ codeunit 84389 "LT ASC Var Tests"
                 Answer := Format(V.TextNo.AsDateTime(), 0, 9);
             'TextZero':
                 Answer := Format(V.TextZero.AsDateTime(), 0, 9);
+            'TextFalse':
+                Answer := Format(V.TextFalse.AsDateTime(), 0, 9);
+            'TextTrueSpaced':
+                Answer := Format(V.TextTrueSpaced.AsDateTime(), 0, 9);
+            'TextIntSpaced':
+                Answer := Format(V.TextIntSpaced.AsDateTime(), 0, 9);
+            'TextPlus':
+                Answer := Format(V.TextPlus.AsDateTime(), 0, 9);
+            'TextBig':
+                Answer := Format(V.TextBig.AsDateTime(), 0, 9);
+            'TextExp':
+                Answer := Format(V.TextExp.AsDateTime(), 0, 9);
             'CodeEmpty':
                 Answer := Format(V.CodeEmpty.AsDateTime(), 0, 9);
             'CodeWord':
@@ -1618,10 +2581,66 @@ codeunit 84389 "LT ASC Var Tests"
             Observer.Observe(Prefix + 'AsBoolean', 'ok ' + Answer)
         else
             Observer.ObserveError(Prefix + 'AsBoolean');
+    end;
+
+    local procedure ReadTemporalV(Which: Text; Prefix: Text)
+    var
+        Answer: Text;
+    begin
         if TryAsDateV(Which, Answer) then
             Observer.Observe(Prefix + 'AsDate', 'ok ' + Answer)
         else
             Observer.ObserveError(Prefix + 'AsDate');
+        if TryAsTimeV(Which, Answer) then
+            Observer.Observe(Prefix + 'AsTime', 'ok ' + Answer)
+        else
+            Observer.ObserveError(Prefix + 'AsTime');
+    end;
+
+    local procedure ReadAsIntegerV(Which: Text; Prefix: Text)
+    var
+        Answer: Text;
+    begin
+        if TryAsIntegerV(Which, Answer) then
+            Observer.Observe(Prefix + 'AsInteger', 'ok ' + Answer)
+        else
+            Observer.ObserveError(Prefix + 'AsInteger');
+    end;
+
+    local procedure ReadAsDecimalV(Which: Text; Prefix: Text)
+    var
+        Answer: Text;
+    begin
+        if TryAsDecimalV(Which, Answer) then
+            Observer.Observe(Prefix + 'AsDecimal', 'ok ' + Answer)
+        else
+            Observer.ObserveError(Prefix + 'AsDecimal');
+    end;
+
+    local procedure ReadAsBooleanV(Which: Text; Prefix: Text)
+    var
+        Answer: Text;
+    begin
+        if TryAsBooleanV(Which, Answer) then
+            Observer.Observe(Prefix + 'AsBoolean', 'ok ' + Answer)
+        else
+            Observer.ObserveError(Prefix + 'AsBoolean');
+    end;
+
+    local procedure ReadAsDateV(Which: Text; Prefix: Text)
+    var
+        Answer: Text;
+    begin
+        if TryAsDateV(Which, Answer) then
+            Observer.Observe(Prefix + 'AsDate', 'ok ' + Answer)
+        else
+            Observer.ObserveError(Prefix + 'AsDate');
+    end;
+
+    local procedure ReadAsTimeV(Which: Text; Prefix: Text)
+    var
+        Answer: Text;
+    begin
         if TryAsTimeV(Which, Answer) then
             Observer.Observe(Prefix + 'AsTime', 'ok ' + Answer)
         else
