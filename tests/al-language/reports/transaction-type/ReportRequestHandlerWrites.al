@@ -2,7 +2,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-creating-handler-methods
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); own table 67764, report 67767, test codeunit 67764, codeunits 67765 (log),
-//   67766 (seeding), 67770 (the Insert), 67791 to 67793 (helper, publisher, subscriber), table 67790, reports 67794 and 67796 and page 67795
+//   67766 (seeding), 67770 (the Insert), 67791 to 67793 (helper, publisher, subscriber), tables 67790 and 67797, reports 67794 and 67796 and page 67795
 // Corpus pull request 2472 measured one cell of this: Insert, no open transaction, OK, raises DB:BWTMissing.
 // Every cell starts with row 1 'stored'. The handler logs "start", makes the call, closes the page and logs "end".
 //   Call: Insert (row 2 'handler'), Modify (row 1 to 'modified'), Delete (row 1), InsertCommit, Commit, Read (the control), AssertedInsert
@@ -15,13 +15,12 @@
 //   AutoRollback and NoTransaction are the TransactionModel of the test; under AutoRollback nothing is committed before the run.
 // Observations: "raised" whether the run raised, "text" and "code" of the error, "rows" (Id:Tag of every row, read inside the block for a run
 //   that returns, after the rollback for one that raises), and "order" of the triggers and handler steps.
-// MEASURED by earlier CI runs of this pull request, the same on BC 27.5, 28.5 and 29.0: the first 52 cells as written here.
+// MEASURED by earlier CI runs of this pull request, the same on BC 27.5, 28.5 and 29.0: the first 61 cells as written here.
 //   With a write of the test pending, the run raises DB:Ok before the request page opens, whatever the handler would do, also for Read and
 //   Commit. With nothing pending, the handler's own code (also through a procedure of another codeunit, a subscriber, a table trigger or a
 //   RecordRef, and a LockTable) has no transaction; what it starts (a page trigger, a TestPage, Codeunit.Run, a report) has one; under
 //   AutoRollback everything writes. After a raise the page closes with Cancel. A TryFunction write raises TryFunctionWrite.
-// PREDICTED, not measured yet: the nine cells after the first 52 (the Snapshot report, a LockTable through a RecordRef, of a temporary
-//   record and under Report.RunRequestPage, a Modify there, and a Codeunit.Run followed by the handler's own Insert).
+// The six cells after the first 61 only observe (Observer.Finish()).
 // BC versions: 27, 28, 29 by CI
 
 // local object: the rows the cells write.
@@ -340,6 +339,29 @@ table 67790 "LT RHW Trigger"
     {
         key(PK; Id) { Clustered = true; }
     }
+}
+
+// local object: a table, used temporary, whose OnInsert writes row 2 of the other table.
+table 67797 "LT RHW Temp Trigger"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+
+    trigger OnInsert()
+    var
+        Helper: Codeunit "LT RHW Helper";
+    begin
+        Helper.InsertHandlerRow();
+    end;
 }
 
 // local object: the report without a request page that the handler runs.
@@ -1462,6 +1484,82 @@ codeunit 67764 "LT RHW Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    [HandlerFunctions('WriteInSnapshotHandler')]
+    procedure Handler_SnapshotSubscriber_None_Ok_Observed()
+    // CLAIM: A Snapshot report, no open transaction, an Insert by a subscriber of an integration event the handler raises in the handler:
+    //   what the run raises, leaves and triggers.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('Subscriber', 'Ok');
+        Run('Snapshot', Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('WriteInSnapshotHandler')]
+    procedure Handler_SnapshotValidateTrigger_None_Ok_Observed()
+    // CLAIM: A Snapshot report, no open transaction, an Insert by a field's OnValidate that Validate runs in the handler: what the run
+    //   raises, leaves and triggers.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('ValidateTrigger', 'Ok');
+        Run('Snapshot', Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('WriteInSnapshotHandler')]
+    procedure Handler_SnapshotTempInsertTrigger_None_Ok_Observed()
+    // CLAIM: A Snapshot report, no open transaction, an Insert by the OnInsert trigger that Insert(true) on a temporary record runs in the
+    //   handler: what the run raises, leaves and triggers.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('TempInsertTrigger', 'Ok');
+        Run('Snapshot', Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('WriteInSnapshotHandler')]
+    procedure Handler_SnapshotTruncate_None_Ok_Observed()
+    // CLAIM: A Snapshot report, no open transaction, Truncate() of the table in the handler: what the run raises, leaves and triggers.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('Truncate', 'Ok');
+        Run('Snapshot', Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('WriteInHandler')]
+    procedure Handler_TempInsertTrigger_None_Ok_Observed()
+    // CLAIM: No open transaction, an Insert by the OnInsert trigger that Insert(true) on a temporary record runs in the handler: what the
+    //   run raises, leaves and triggers.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('TempInsertTrigger', 'Ok');
+        Run('None', Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    [HandlerFunctions('WriteInHandler')]
+    procedure Handler_Truncate_None_Ok_Observed()
+    // CLAIM: No open transaction, Truncate() of the table in the handler: what the run raises, leaves and triggers.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('Truncate', 'Ok');
+        Run('None', Observer);
+        Observer.Finish();
+    end;
+
     var
         Log: Codeunit "LT RHW Log";
 
@@ -1579,9 +1677,23 @@ codeunit 67764 "LT RHW Tests"
     local procedure CallEitherHandler()
     var
         Row: Record "LT RHW Row";
+        TempTrigger: Record "LT RHW Temp Trigger" temporary;
+        TriggerRow: Record "LT RHW Trigger";
         Helper: Codeunit "LT RHW Helper";
+        Publisher: Codeunit "LT RHW Publisher";
     begin
         case Log.Call() of
+            'Subscriber':
+                Publisher.Raise();
+            'ValidateTrigger':
+                TriggerRow.Validate(Value, 1);
+            'TempInsertTrigger':
+                begin
+                    TempTrigger.Id := 1;
+                    TempTrigger.Insert(true);
+                end;
+            'Truncate':
+                Row.Truncate();
             'HelperCodeunit':
                 Helper.InsertHandlerRow();
             'LockTable':
@@ -1608,9 +1720,7 @@ codeunit 67764 "LT RHW Tests"
     var
         Row: Record "LT RHW Row";
         TempRow: Record "LT RHW Row" temporary;
-        TriggerRow: Record "LT RHW Trigger";
         Helper: Codeunit "LT RHW Helper";
-        Publisher: Codeunit "LT RHW Publisher";
         RecRef: RecordRef;
         RowCard: TestPage "LT RHW Row Card";
     begin
@@ -1648,12 +1758,8 @@ codeunit 67764 "LT RHW Tests"
                 Log.Add('try ' + Format(TryInsertRow()));
             'ModifyAll':
                 Row.ModifyAll(Tag, 'modified');
-            'HelperCodeunit', 'LockTable', 'NestedReport':
+            'HelperCodeunit', 'LockTable', 'NestedReport', 'Subscriber', 'ValidateTrigger', 'TempInsertTrigger', 'Truncate':
                 CallEitherHandler();
-            'Subscriber':
-                Publisher.Raise();
-            'ValidateTrigger':
-                TriggerRow.Validate(Value, 1);
             'TempInsert':
                 begin
                     TempRow.Id := 2;
