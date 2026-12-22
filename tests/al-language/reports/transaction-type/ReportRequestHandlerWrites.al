@@ -20,6 +20,8 @@
 //   Commit. With nothing pending (also under TransactionModel::None), only a write the handler itself makes raises DB:BWTMissing; a write in a
 //   page trigger (OnValidate, OnQueryClosePage, OnClosePage) or through Codeunit.Run is kept; a TryFunction write raises TryFunctionWrite;
 //   under AutoRollback the write is kept. After the raise the page closes with Cancel.
+//   The cells with a pending write then run the report a second time, with a handler that only reads, so that the handler is called; the
+//   second run is not measured yet.
 // BC versions: 27, 28, 29 by CI
 
 // local object: the rows the cells write.
@@ -967,6 +969,11 @@ codeunit 67764 "LT RHW Tests"
         Observer.Observe('code', ErrorCode);
         Observer.Observe('rows', Listed);
         Observer.Observe('order', Log.Reached());
+        if Mode <> 'None' then begin
+            // The run above never reached the handler, and a test whose handler is not called fails; its pending write is rolled back.
+            Log.Set('Read', 'Ok');
+            Report.Run(Report::"LT RHW Report");
+        end;
     end;
 
     local procedure Rows(): Text
