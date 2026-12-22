@@ -9,7 +9,7 @@ namespace ALLanguage.IsolationProbe;
 // after a test that stored another value and committed. Under a runner codeunit with TestIsolation = Function BC
 // gives no test result for a codeunit whose OnRun opens a TestPage (27.5, 28.5, 29.0), so the OnRun groups exist
 // only here.
-codeunit 57894 "LT SD SV List Req"
+codeunit 58325 "LT SD SV List Req"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -70,7 +70,7 @@ codeunit 57894 "LT SD SV List Req"
     end;
 }
 
-codeunit 57895 "LT SD SV Worksheet Req"
+codeunit 58326 "LT SD SV Worksheet Req"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -131,7 +131,7 @@ codeunit 57895 "LT SD SV Worksheet Req"
     end;
 }
 
-codeunit 57896 "LT SD SV Navigate Req"
+codeunit 58327 "LT SD SV Navigate Req"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -192,7 +192,7 @@ codeunit 57896 "LT SD SV Navigate Req"
     end;
 }
 
-codeunit 57897 "LT SD SV Document Req"
+codeunit 58328 "LT SD SV Document Req"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -253,7 +253,7 @@ codeunit 57897 "LT SD SV Document Req"
     end;
 }
 
-codeunit 57898 "LT SD SV ListPlus Req"
+codeunit 58329 "LT SD SV ListPlus Req"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -314,7 +314,7 @@ codeunit 57898 "LT SD SV ListPlus Req"
     end;
 }
 
-codeunit 57899 "LT SD SV Page Ext Req"
+codeunit 58330 "LT SD SV Page Ext Req"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -376,7 +376,7 @@ codeunit 57899 "LT SD SV Page Ext Req"
     end;
 }
 
-codeunit 57900 "LT SD SV Table Card Req"
+codeunit 58331 "LT SD SV Table Card Req"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -448,7 +448,7 @@ codeunit 57900 "LT SD SV Table Card Req"
     end;
 }
 
-codeunit 57901 "LT SD SV Table List Req"
+codeunit 58332 "LT SD SV Table List Req"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -520,7 +520,7 @@ codeunit 57901 "LT SD SV Table List Req"
     end;
 }
 
-codeunit 57902 "LT SD SV Part Req"
+codeunit 58333 "LT SD SV Part Req"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -592,7 +592,7 @@ codeunit 57902 "LT SD SV Part Req"
     end;
 }
 
-codeunit 57903 "LT SD SV Close Req"
+codeunit 58334 "LT SD SV Close Req"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -653,7 +653,7 @@ codeunit 57903 "LT SD SV Close Req"
     end;
 }
 
-codeunit 57904 "LT SD SV Table Close Req"
+codeunit 58335 "LT SD SV Table Close Req"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -725,7 +725,7 @@ codeunit 57904 "LT SD SV Table Close Req"
     end;
 }
 
-codeunit 57905 "LT SD SV Left Open Req"
+codeunit 58336 "LT SD SV Left Open Req"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -785,7 +785,7 @@ codeunit 57905 "LT SD SV Left Open Req"
     end;
 }
 
-codeunit 57906 "LT SD SV OnRun Req"
+codeunit 58337 "LT SD SV OnRun Req"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -851,7 +851,7 @@ codeunit 57906 "LT SD SV OnRun Req"
     end;
 }
 
-codeunit 57890 "LT SD SV Table OnRun Req"
+codeunit 58321 "LT SD SV Table OnRun Req"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -928,7 +928,7 @@ codeunit 57890 "LT SD SV Table OnRun Req"
     end;
 }
 
-codeunit 57891 "LT SD SV Types Req"
+codeunit 58322 "LT SD SV Types Req"
 {
     Subtype = Test;
     TestPermissions = Disabled;

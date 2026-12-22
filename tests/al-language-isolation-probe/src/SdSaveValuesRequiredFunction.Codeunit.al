@@ -6,7 +6,7 @@ namespace ALLanguage.IsolationProbe;
 // observing cell opened with E=[] Cnt=0. S1 and S3 store 'a' and pass. On BC 27.5 the default runner does not honor
 // RequiredTestIsolation = Function: the stored values survive between the tests and the observing rows are red;
 // that is the measurement. The nightly runs this codeunit under runner 130450 (default runner).
-codeunit 57893 "LT SD SaveValues Req Function"
+codeunit 58324 "LT SD SaveValues Req Function"
 {
     Subtype = Test;
     TestPermissions = Disabled;

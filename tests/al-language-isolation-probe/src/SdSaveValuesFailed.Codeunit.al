@@ -22,7 +22,7 @@ namespace ALLanguage.IsolationProbe;
 //   - Under a runner codeunit with TestIsolation = Function (FQ, codeunit 57887, report "LT SD SV Failed Report"):
 //     every request page opens blank, also after FQ1 stored 'va' and committed, also after FQ3 stored 'vb' without a
 //     Commit, and after FQ5 stored 'vz' (FQ2, FQ4, FQ5 and FQ6 pass, FQ0, FQ1 and FQ3 fail on purpose).
-//   - Under the default runner with RequiredTestIsolation = Function (FQR, codeunit 57907, report "LT SD SV Failed
+//   - Under the default runner with RequiredTestIsolation = Function (FQR, codeunit 58338, report "LT SD SV Failed
 //     Report Req") the values survive, also on 28.5 and 29.0, also the uncommitted ones of a failed test: FQR1 opens
 //     with 'v0' (stored by FQR0, no Commit, failed), FQR2 and FQR3 with 'va', FQR4 and FQR5 with 'vb', FQR6 with
 //     'vz'. A request page is opened by a test that has a RequestPageHandler, and a Required codeunit with a handler
@@ -225,7 +225,7 @@ codeunit 57864 "LT SD SV Failed Modal"
     end;
 }
 
-codeunit 57892 "LT SD SV Failed Card Req"
+codeunit 58323 "LT SD SV Failed Card Req"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -423,7 +423,7 @@ codeunit 57887 "LT SD SV Failed Request"
 
 // The cells FQ with RequiredTestIsolation = Function (cells FQR), run by the default runner: the values survive (see the
 // header of this file). The report is "LT SD SV Failed Report Req". FQR0, FQR1 and FQR3 FAIL ON PURPOSE.
-codeunit 57907 "LT SD SV Failed Request Req"
+codeunit 58338 "LT SD SV Failed Request Req"
 {
     Subtype = Test;
     TestPermissions = Disabled;

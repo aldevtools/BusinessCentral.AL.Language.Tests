@@ -1,7 +1,7 @@
 namespace ALLanguage.IsolationProbe;
 
 // The pages of the cells of SdSaveValuesFailed.Codeunit.al (AL Runner PR 10477 fix round 2).
-page 57910 "LT SD SV Failed Card"
+page 58341 "LT SD SV Failed Card"
 {
     PageType = Card;
     ApplicationArea = All;
@@ -33,7 +33,7 @@ page 57910 "LT SD SV Failed Card"
         Cnt: Integer;
 }
 
-page 57911 "LT SD SV Failed Modal"
+page 58342 "LT SD SV Failed Modal"
 {
     PageType = Card;
     ApplicationArea = All;

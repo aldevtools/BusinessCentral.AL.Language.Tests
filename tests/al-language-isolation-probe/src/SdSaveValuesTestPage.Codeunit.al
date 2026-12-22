@@ -1,6 +1,6 @@
 namespace ALLanguage.IsolationProbe;
 
-// The cells of "LT SD SaveValues Req Function" (57893) without RequiredTestIsolation, run under every
+// The cells of "LT SD SaveValues Req Function" (58324) without RequiredTestIsolation, run under every
 // runner of this app (AL Runner issue 10450). Measured on BC 27.5, 28.5 and 29.0 under runner 61300
 // (TestIsolation = Function), standalone app, 2026-12-09: every observing cell opened with E=[] Cnt=0.
 // Under TestIsolation = Codeunit (61301) the value survives between the tests of one codeunit (corpus
