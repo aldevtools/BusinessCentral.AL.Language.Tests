@@ -16,6 +16,7 @@ The report object: running, dataset and data items, request pages, layouts and S
 - `reporthandler/`: ReportHandler and processing-only request pages (6 AL files).
 - `request-page/`: request pages (71 AL files).
 - `runtime/`: running a report and its members (35 AL files).
+- `transaction-type/`: where a report's run refuses a write (1 AL file).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
