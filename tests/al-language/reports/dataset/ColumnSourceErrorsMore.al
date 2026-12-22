@@ -2,7 +2,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-saveas-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160), table RPT ColErr Row (82740) of ColumnSourceErrors.al
-// local object: the codeunit 64070 and test codeunit 64071, table 64070, reports 64069 and 64070-82751, report extensions 64069
+// local object: the codeunit 64070 and test codeunit 64071, table 64070, reports 64069-64072 and 82749-82751, report extensions 64069
 //   and 82745 (the report layouts RceColErr.rdlc and RceColErrBase.rdlc are written by the AL compiler when missing).
 // Probe (al-runner issues 6924 and 10990, a partner suite): follow-up of ColumnSourceErrors.al (pull request 2404), which measured
 //   six error kinds raised by a procedure of the report or of a table, in a report with RDLC and no layout file, saved as Xml in
