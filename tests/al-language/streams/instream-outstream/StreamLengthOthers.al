@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/outstream/outstream-write-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), LT OutIn Rec (71751), LT OutIn Helper (71752)
+// Fixtures used: Probe Observer (69160), LT PnE Stream Rec (72526), LT OutIn Helper (71752)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Pins OutStream.Write(Value, Length) and InStream.Read(var Value, Length) for Char, Decimal, Guid, Option: per case the Write return or error, the bytes in the blob, and a read of the same Length (return or error, value, EOS, position) followed by a second read at the end of the stream.
 // BC versions: 29 (27 and 28 by CI)
@@ -31,7 +31,7 @@ codeunit 67861 "LT Q Stream Len Oth"
     local procedure Do_Char(var Observer: Codeunit "Probe Observer"; Id: Text; V: Char; WL: Integer; RL: Integer)
     var
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
         R: Char;
@@ -80,7 +80,7 @@ codeunit 67861 "LT Q Stream Len Oth"
     local procedure Do_Decimal(var Observer: Codeunit "Probe Observer"; Id: Text; V: Decimal; WL: Integer; RL: Integer)
     var
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
         R: Decimal;
@@ -129,7 +129,7 @@ codeunit 67861 "LT Q Stream Len Oth"
     local procedure Do_Guid(var Observer: Codeunit "Probe Observer"; Id: Text; V: Guid; WL: Integer; RL: Integer)
     var
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
         R: Guid;
@@ -178,7 +178,7 @@ codeunit 67861 "LT Q Stream Len Oth"
     local procedure Do_Option(var Observer: Codeunit "Probe Observer"; Id: Text; V: Option A,B,C; WL: Integer; RL: Integer)
     var
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ins: InStream;
         R: Option A,B,C;
@@ -517,7 +517,7 @@ codeunit 67861 "LT Q Stream Len Oth"
     end;
 
     [TryFunction]
-    local procedure W_Record(var O: OutStream; var Rr: Record "LT OutIn Rec"; WL: Integer; var Ret: Integer)
+    local procedure W_Record(var O: OutStream; var Rr: Record "LT PnE Stream Rec"; WL: Integer; var Ret: Integer)
     begin
         if WL < 0 then
             Ret := O.Write(Rr)
@@ -537,7 +537,7 @@ codeunit 67861 "LT Q Stream Len Oth"
     local procedure Do_RecordKinds(var Observer: Codeunit "Probe Observer"; WL: Integer)
     var
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ret: Integer;
         Id: Text;
@@ -609,7 +609,7 @@ codeunit 67861 "LT Q Stream Len Oth"
     local procedure Do_Text(var Observer: Codeunit "Probe Observer"; Id: Text; V: Text; WL: Integer)
     var
         Helper: Codeunit "LT OutIn Helper";
-        Rec: Record "LT OutIn Rec";
+        Rec: Record "LT PnE Stream Rec";
         Out: OutStream;
         Ret: Integer;
     begin

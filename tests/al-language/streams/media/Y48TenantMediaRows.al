@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-system-tables
 // Scope: in-scope (Tenant Media and Tenant Media Set are Scope = Cloud)
 // Fixtures used: Probe Observer (69160); Base App table "Document Attachment" (1173) and its ImportAttachment (the four-argument
-//        Media.ImportStream with a file name compiles only inside Microsoft's apps, as in Y44MediaExportStream.al); self-contained objects 92926 - 92928
+//        Media.ImportStream with a file name compiles only inside Microsoft's apps, as in Y44MediaExportStream.al); self-contained objects 92927 - 92928, 92929
 // Probe: gap cycle 5, spec G5-04 (writer Y48). The Tenant Media row of a media imported with a file name; Delete, Modify (Content cleared,
 //        Description changed) and Insert of Tenant Media rows from AL code, and what the Media field that holds the id then shows;
 //        the Tenant Media Set rows of a MediaSet import and a Delete of the Tenant Media row of a set item.
@@ -16,23 +16,6 @@
 //        Linux CI containers BC 27.5, 28.5, 29.0; image/png on a text stream differs on Linux 29.0 and is held in
 //        Suspect_TM_RowOfOwnImport_ImageMimeOnText (not a test) for the Windows check.
 // BC versions: 27, 28, 29
-
-table 92926 "LT Y48 TM Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Pic; Media) { }
-        field(3; Pics; MediaSet) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
 
 codeunit 92927 "LT Y48 TM Step"
 {
@@ -72,7 +55,7 @@ codeunit 92927 "LT Y48 TM Step"
         TempBlob.CreateInStream(InS, TextEncoding::UTF8);
     end;
 
-    local procedure OwnRow(var Row: Record "LT Y48 TM Row")
+    local procedure OwnRow(var Row: Record "LT Y48 FO Row")
     begin
         if not Row.Get(RowId) then begin
             Row.Init();
@@ -85,7 +68,7 @@ codeunit 92927 "LT Y48 TM Step"
     var
         DA: Record "Document Attachment";
         TM: Record "Tenant Media";
-        Row: Record "LT Y48 TM Row";
+        Row: Record "LT Y48 FO Row";
         TempBlob: Codeunit "Temp Blob";
         RecRef: RecordRef;
         InS: InStream;
@@ -285,7 +268,7 @@ codeunit 92928 "LT Y48 Tenant Media Rows"
     end;
 
     [TryFunction]
-    local procedure TryExportRow(var Row: Record "LT Y48 TM Row"; var TempBlob: Codeunit "Temp Blob")
+    local procedure TryExportRow(var Row: Record "LT Y48 FO Row"; var TempBlob: Codeunit "Temp Blob")
     var
         OutS: OutStream;
     begin
@@ -314,7 +297,7 @@ codeunit 92928 "LT Y48 Tenant Media Rows"
         exit('ok len=' + Format(TempBlob.Length()) + ' text=' + T);
     end;
 
-    local procedure Export(var Row: Record "LT Y48 TM Row"): Text
+    local procedure Export(var Row: Record "LT Y48 FO Row"): Text
     var
         TempBlob: Codeunit "Temp Blob";
     begin
@@ -362,7 +345,7 @@ codeunit 92928 "LT Y48 Tenant Media Rows"
     procedure TM_DeleteRowOfHeldMedia()
     var
         DA: Record "Document Attachment";
-        Row: Record "LT Y48 TM Row";
+        Row: Record "LT Y48 FO Row";
         Id: Guid;
         NullGuid: Guid;
     begin
@@ -402,7 +385,7 @@ codeunit 92928 "LT Y48 Tenant Media Rows"
     [Test]
     procedure TM_ModifyClearContent()
     var
-        Row: Record "LT Y48 TM Row";
+        Row: Record "LT Y48 FO Row";
         Id: Guid;
         NullGuid: Guid;
     begin
@@ -442,7 +425,7 @@ codeunit 92928 "LT Y48 Tenant Media Rows"
     [Test]
     procedure TM_InsertByCode_ThenUseAsMediaId()
     var
-        Row: Record "LT Y48 TM Row";
+        Row: Record "LT Y48 FO Row";
         NewId: Guid;
         NewId2: Guid;
     begin
@@ -483,7 +466,7 @@ codeunit 92928 "LT Y48 Tenant Media Rows"
     [Test]
     procedure TMS_RowsOfMediaSetImport()
     var
-        Row: Record "LT Y48 TM Row";
+        Row: Record "LT Y48 FO Row";
         TMS: Record "Tenant Media Set";
         TM: Record "Tenant Media";
         SetId: Guid;
@@ -519,7 +502,7 @@ codeunit 92928 "LT Y48 Tenant Media Rows"
     [Test]
     procedure TM_DeleteRowOfMediaInSet()
     var
-        Row: Record "LT Y48 TM Row";
+        Row: Record "LT Y48 FO Row";
         TMS: Record "Tenant Media Set";
         SetId: Guid;
         Item1: Guid;

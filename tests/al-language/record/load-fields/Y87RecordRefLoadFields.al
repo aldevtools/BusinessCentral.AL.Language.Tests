@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/recordref/recordref-loadfields-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own tables 94653-94654, codeunits 94655-94656 (writer Y87, from rt-6795)
+// Fixtures used: Probe Observer (codeunit 69160); own tables 94653, 93627, codeunits 94655-94656 (writer Y87, from rt-6795)
 // Probe (writer Y87): RecordRef.LoadFields (statement and function form) with a FlowField, a FlowFilter field and stored fields, in five record
 //   states (never fetched, after Get, after Get under SetLoadFields(Name), after FindFirst, key assigned and never fetched), the same matrix as the
 //   Record probe of runner issue 6795 (record/lt-r6795-loadfields-flow, not merged when this was written). Per call: whether it raised (text
@@ -22,12 +22,12 @@ table 94653 "LT Y87 LF Row"
         field(4; Cnt; Integer)
         {
             FieldClass = FlowField;
-            CalcFormula = count("LT Y87 LF Line" where("Row Id" = field(Id)));
+            CalcFormula = count("LT Y67 LF Line" where("Row Id" = field(Id)));
         }
         field(5; Tot; Decimal)
         {
             FieldClass = FlowField;
-            CalcFormula = sum("LT Y87 LF Line".Amount where("Row Id" = field(Id), "Day" = field(Flt)));
+            CalcFormula = sum("LT Y67 LF Line".Amount where("Row Id" = field(Id), "Day" = field(Flt)));
         }
         field(6; Flt; Integer) { FieldClass = FlowFilter; }
     }
@@ -35,24 +35,6 @@ table 94653 "LT Y87 LF Row"
     keys
     {
         key(PK; Id) { Clustered = true; }
-    }
-}
-
-table 94654 "LT Y87 LF Line"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "Row Id"; Integer) { }
-        field(2; "Line No."; Integer) { }
-        field(3; Amount; Decimal) { }
-        field(4; "Day"; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; "Row Id", "Line No.") { Clustered = true; }
     }
 }
 
@@ -64,7 +46,7 @@ codeunit 94655 "LT Y87 RecordRef LoadFields"
     local procedure Seed()
     var
         Row: Record "LT Y87 LF Row";
-        Line: Record "LT Y87 LF Line";
+        Line: Record "LT Y67 LF Line";
     begin
         Row.DeleteAll();
         Line.DeleteAll();

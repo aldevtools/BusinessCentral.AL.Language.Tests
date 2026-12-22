@@ -1,0 +1,79 @@
+{
+  "id": "3f6a9c52-8d1e-4b7a-9c40-5e2b7d1a6f38",
+  "name": "AL Language Coverage Tests Support",
+  "publisher": "AL Language Support",
+  "version": "1.0.0.0",
+  "brief": "Fixtures that several corpus test apps share: tables, codeunits, pages and reports that tests only call.",
+  "description": "The shared fixtures of the AL Language Coverage Tests app and of the test apps that depend on it. It has no test codeunit, no install or upgrade codeunit, no permission set and no event subscriber, so it compiles alone. See CONTRIBUTING.md, \"Support app\".",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "application": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "cd6a4292-f27b-4af9-89bc-15a5956f5c71",
+      "name": "AL Language XApp A",
+      "publisher": "AL Language",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "0df0fadc-d339-4b0f-a1d5-51dc51f10900",
+      "name": "AL Language XApp C",
+      "publisher": "Bravo Probe Publisher",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f",
+      "name": "System Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    },
+    {
+      "id": "437dbf0e-84ff-417a-965d-ed2bb9650972",
+      "name": "Base Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 60000,
+      "to": 60999
+    },
+    {
+      "from": 67000,
+      "to": 69999
+    },
+    {
+      "from": 70000,
+      "to": 74999
+    },
+    {
+      "from": 50000,
+      "to": 59999
+    },
+    {
+      "from": 61500,
+      "to": 66999
+    },
+    {
+      "from": 75000,
+      "to": 97999
+    },
+    {
+      "from": 99500,
+      "to": 99999
+    },
+    {
+      "from": 98480,
+      "to": 98484
+    }
+  ],
+  "features": [],
+  "runtime": "18.0",
+  "target": "Cloud"
+}
