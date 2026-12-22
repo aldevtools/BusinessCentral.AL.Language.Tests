@@ -11,10 +11,14 @@
 //   of the TryFunction) with "try text" and "try code".
 // A session started by the handler is not measured: a test of this app cannot start one (its test isolation is not Disabled). A RecordRef
 //   Insert in the handler's own body is Handler_RecRefInsert of corpus pull request 2494.
-// PREDICTED, not measured yet: A1, A2, A4 the subscriber's row is kept, A3 none, no error reaches the test. D1 and D2 raise DB:Ok, D3 and
-//   D4 DB:TransActionIsReadOnly, D5 runs. E raises DB:BWTMissing. F: the handler raises and the TryFunction returns false. No prediction
-//   for B.
-// Every cell only observes (Observer.Finish()); nothing is expected.
+// MEASURED by an earlier CI run, the same on BC 27.5, 28.5 and 29.0: A1 to A4, B1 to B4, D1 and D2. A write of an isolated event's
+//   subscriber is kept (not when it errors afterwards, and no error reaches the test); a write in a MessageHandler, ConfirmHandler or
+//   StrMenuHandler that the request page handler's call reaches raises DB:BWTMissing; SaveAs of a Snapshot report with a write pending raises
+//   DB:CannotChangeTransactionType.
+// A SaveAs of a Snapshot report that inserts in OnPreReport ended the test session on all three versions in an earlier run, so it is not
+//   measured.
+// B5, D5, E and F only observe (Observer.Finish()). PREDICTED: D5 runs, E raises DB:BWTMissing, F: the handler raises and the TryFunction
+//   returns false.
 // BC versions: 27, 28, 29 by CI
 
 // local object: the rows the cells write.
@@ -282,16 +286,8 @@ report 67934 "RPT HWP Snapshot Dataset"
     }
 
     trigger OnPreReport()
-    var
-        Row: Record "RPT HWP Row";
     begin
         Log.Add('pre');
-        if Log.Call() <> 'PreInsert' then
-            exit;
-        Row.Id := 2;
-        Row.Tag := 'prereport';
-        Row.Insert();
-        Log.Add('wrote');
     end;
 
     var
@@ -313,16 +309,8 @@ report 67935 "RPT HWP Plain Dataset"
     }
 
     trigger OnPreReport()
-    var
-        Row: Record "RPT HWP Row";
     begin
         Log.Add('pre');
-        if Log.Call() <> 'PreInsert' then
-            exit;
-        Row.Id := 2;
-        Row.Tag := 'prereport';
-        Row.Insert();
-        Log.Add('wrote');
     end;
 
     var
@@ -336,152 +324,150 @@ codeunit 67935 "RPT HWP Tests"
 
     [Test]
     [HandlerFunctions('PlainHandler')]
-    procedure Isolated_Run_Observed()
-    // CLAIM: (A1) The handler raises an isolated event; its subscriber inserts a row (Report.Run).
+    procedure Isolated_Run_KeepsSubscriberRow()
+    // CLAIM: (A1) The handler raises an isolated event; its subscriber inserts a row (Report.Run): no error, the row is kept.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Publish');
         Run('Run', false, Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'No');
+        Observer.Expect('text', '');
+        Observer.Expect('code', '');
+        Observer.Expect('rows', '1:stored,2:subscriber');
+        Observer.Expect('order', 'open,start,subscriber,wrote,query OK,close,end,pre,post');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('PlainHandler')]
-    procedure Isolated_RequestPage_Observed()
-    // CLAIM: (A2) The same under Report.RunRequestPage.
+    procedure Isolated_RequestPage_KeepsSubscriberRow()
+    // CLAIM: (A2) The same under Report.RunRequestPage: no error, the row is kept.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Publish');
         Run('RequestPage', false, Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'No');
+        Observer.Expect('text', '');
+        Observer.Expect('code', '');
+        Observer.Expect('rows', '1:stored,2:subscriber');
+        Observer.Expect('order', 'open,start,subscriber,wrote,query OK,close,end');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('PlainHandler')]
-    procedure Isolated_Run_SubscriberFails_Observed()
-    // CLAIM: (A3) The subscriber raises an Error after its Insert (Report.Run).
+    procedure Isolated_Run_SubscriberFails_WritesNothing()
+    // CLAIM: (A3) The subscriber raises an Error after its Insert (Report.Run): no error reaches the test, the row is gone.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('PublishFail');
         Run('Run', false, Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'No');
+        Observer.Expect('text', '');
+        Observer.Expect('code', '');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', 'open,start,subscriber,wrote,query OK,close,end,pre,post');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('SnapshotHandler')]
-    procedure Isolated_Snapshot_Observed()
-    // CLAIM: (A4) The same as A1 from a report with TransactionType = Snapshot.
+    procedure Isolated_Snapshot_KeepsSubscriberRow()
+    // CLAIM: (A4) The same as A1 from a report with TransactionType = Snapshot: no error, the row is kept.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Publish');
         Run('Snapshot', false, Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'No');
+        Observer.Expect('text', '');
+        Observer.Expect('code', '');
+        Observer.Expect('rows', '1:stored,2:subscriber');
+        Observer.Expect('order', 'open,start,subscriber,wrote,query OK,close,end,pre,post');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('PlainHandler,MessageWrites')]
-    procedure Message_Run_Observed()
-    // CLAIM: (B1) The handler calls Message and the MessageHandler inserts a row (Report.Run).
+    procedure Message_Run_RaisesNoTransaction()
+    // CLAIM: (B1) The handler calls Message and the MessageHandler inserts a row (Report.Run): the run raises that no transaction is
+    //   started.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Message');
         Run('Run', false, Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'A transaction must be started before changes can be made to the database.');
+        Observer.Expect('code', 'DB:BWTMissing');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', 'open,start,message,query Cancel,close');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('PlainHandler,ConfirmWrites')]
-    procedure Confirm_Run_Observed()
-    // CLAIM: (B2) The handler calls Confirm and the ConfirmHandler inserts a row (Report.Run).
+    procedure Confirm_Run_RaisesNoTransaction()
+    // CLAIM: (B2) The same with Confirm and the ConfirmHandler.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Confirm');
         Run('Run', false, Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'A transaction must be started before changes can be made to the database.');
+        Observer.Expect('code', 'DB:BWTMissing');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', 'open,start,confirm,query Cancel,close');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('PlainHandler,StrMenuWrites')]
-    procedure StrMenu_Run_Observed()
-    // CLAIM: (B3) The handler calls StrMenu and the StrMenuHandler inserts a row (Report.Run).
+    procedure StrMenu_Run_RaisesNoTransaction()
+    // CLAIM: (B3) The same with StrMenu and the StrMenuHandler.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('StrMenu');
         Run('Run', false, Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'A transaction must be started before changes can be made to the database.');
+        Observer.Expect('code', 'DB:BWTMissing');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', 'open,start,strmenu,query Cancel,close');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('PlainHandler,MessageWrites')]
-    procedure Message_RequestPage_Observed()
+    procedure Message_RequestPage_RaisesNoTransaction()
     // CLAIM: (B4) B1 under Report.RunRequestPage.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Message');
         Run('RequestPage', false, Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'A transaction must be started before changes can be made to the database.');
+        Observer.Expect('code', 'DB:BWTMissing');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', 'open,start,message,query Cancel,close');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure SaveAs_Static_Pending_Observed()
-    // CLAIM: (D1) Report.SaveAs (static, Xml) of a Snapshot report with a write of the test pending.
+    [HandlerFunctions('PlainHandler,MessageWrites')]
+    procedure Message_Run_ErrorCodeAtHandler_Observed()
+    // CLAIM: (B5) B1 with the Message inside asserterror in the request page handler: the error code the handler reads, and the run.
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Initialize('None');
-        Run('SaveAs', true, Observer);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure SaveAs_Variable_Pending_Observed()
-    // CLAIM: (D2) The same on a report variable.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Initialize('None');
-        Run('SaveAsVar', true, Observer);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure SaveAs_Static_PreReportInsert_Observed()
-    // CLAIM: (D3) Report.SaveAs (static) of a Snapshot report that inserts in OnPreReport, nothing pending.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Initialize('PreInsert');
-        Run('SaveAs', false, Observer);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure SaveAs_Variable_PreReportInsert_Observed()
-    // CLAIM: (D4) The same on a report variable.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Initialize('PreInsert');
-        Run('SaveAsVar', false, Observer);
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure SaveAs_NoTransactionType_Pending_Observed()
-    // CLAIM: (D5) Control: Report.SaveAs of a report without TransactionType, a write of the test pending.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        Initialize('None');
-        Run('SaveAsPlain', true, Observer);
+        Initialize('AssertMessage');
+        Run('Run', false, Observer);
         Observer.Finish();
     end;
 
@@ -530,6 +516,50 @@ codeunit 67935 "RPT HWP Tests"
     begin
         Initialize('LockTable');
         Run('Try', false, Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure SaveAs_Static_Pending_RaisesCannotChangeType()
+    // CLAIM: (D1) Report.SaveAs (static, Xml) of a Snapshot report with a write of the test pending: raises that the transaction type
+    //   cannot be changed, before OnPreReport.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('None');
+        Run('SaveAs', true, Observer);
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'The transaction type cannot be changed after a transaction has started.\\A transaction starts when the first database operation, such as FIND, NEXT, INSERT, DELETE, MODIFY, SUM, or COUNT, is run.\\The error occurred because the transaction type was changed from UpdateNoLocks to Snapshot.');
+        Observer.Expect('code', 'DB:CannotChangeTransactionType');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SaveAs_Variable_Pending_RaisesCannotChangeType()
+    // CLAIM: (D2) The same on a report variable.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('None');
+        Run('SaveAsVar', true, Observer);
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'The transaction type cannot be changed after a transaction has started.\\A transaction starts when the first database operation, such as FIND, NEXT, INSERT, DELETE, MODIFY, SUM, or COUNT, is run.\\The error occurred because the transaction type was changed from UpdateNoLocks to Snapshot.');
+        Observer.Expect('code', 'DB:CannotChangeTransactionType');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', '');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SaveAs_NoTransactionType_Pending_Observed()
+    // CLAIM: (D5) Control: Report.SaveAs of a report without TransactionType, a write of the test pending.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize('None');
+        Run('SaveAsPlain', true, Observer);
         Observer.Finish();
     end;
 
@@ -658,6 +688,11 @@ codeunit 67935 "RPT HWP Tests"
                 Publisher.Raise();
             'Message':
                 Message('hwp');
+            'AssertMessage':
+                begin
+                    asserterror Message('hwp');
+                    Log.Add('code ' + GetLastErrorCode());
+                end;
             'Confirm':
                 if Confirm('hwp?') then;
             'StrMenu':
