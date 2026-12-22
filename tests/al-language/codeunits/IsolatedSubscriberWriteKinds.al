@@ -13,8 +13,9 @@
 // The control (K0) does a ModifyAll and a Commit and raises nothing.
 // Every cell starts with rows 1, 2 and 3 committed by the caller (Source 'caller') and no pending write at the raise. "rows" lists the
 // rows the cell can leave (1, 2, 3, 10, 20, 22, 30) that exist, each with its Source.
-// PREDICTED, not measured yet. The rule: an error undoes the writes since the failing transaction's last Commit(). So in the a cells the
-// kind's effect stays and row 20 is gone; in the b cells row 10 stays and the kind's effect is undone.
+// MEASURED in run 51040050314, the same on BC 27.5, 28.5 and 29.0: all 11 cells as written here, and the rule holds: an error undoes the
+// writes since the failing transaction's last Commit(). So in the a cells the kind's effect stays and row 20 is gone; in the b cells row 10
+// stays and the kind's effect is undone.
 // BC versions: 27.5, 28.5, 29.0
 
 // local object: the isolated event.
