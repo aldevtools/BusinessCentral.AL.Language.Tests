@@ -7,7 +7,7 @@
 //   directions. A repeater control bound to a field of Rec reads false throughout.
 //   A group control on a Worksheet bound to a field of Rec: on BC 29.0 the page opens and the control reads true at open and after Next,
 //   whatever the row holds. Measured on Linux only, not pinned: on BC 27.5 and 28.5 TestPage.OpenEdit failed on the Linux
-//   legs with "The identifier 'Mode' could not be found." The two tests assert nothing on 27 and 28 until a Windows
+//   legs with "The identifier 'Mode' could not be found." The two tests are compiled out on 27 and 28 until a Windows
 //   run confirms that result (corpus issue 2137).
 // BC versions: 27, 28, 29 (the group Rec-field cell differs between 28 and 29)
 codeunit 77789 "LT PRV Sheet Tests"
@@ -96,6 +96,7 @@ codeunit 77789 "LT PRV Sheet Tests"
         Observer.Verify();
     end;
 
+#if BC29PLUS // issue 2137: on 27.5 and 28.5 only the Linux legs were observed
     [Test]
     procedure Reeval_SheetHeadRec_AlphaRows()
     var
@@ -103,7 +104,6 @@ codeunit 77789 "LT PRV Sheet Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Setup(0, 0, 0);
-#if BC29PLUS
         TP.OpenEdit();
         Observer.Observe('open', 'group Rec field Visible=' + B(TP.HRFV.Visible()));
         TP.Next();
@@ -111,9 +111,10 @@ codeunit 77789 "LT PRV Sheet Tests"
         Observer.Expect('open', 'group Rec field Visible=true');
         Observer.Expect('next', 'group Rec field Visible=true');
         Observer.Verify();
-#endif
     end;
+#endif
 
+#if BC29PLUS // issue 2137: on 27.5 and 28.5 only the Linux legs were observed
     [Test]
     procedure Reeval_SheetHeadRec_BetaRows()
     var
@@ -121,7 +122,6 @@ codeunit 77789 "LT PRV Sheet Tests"
         Observer: Codeunit "Probe Observer";
     begin
         Setup(1, 1, 1);
-#if BC29PLUS
         TP.OpenEdit();
         Observer.Observe('open', 'group Rec field Visible=' + B(TP.HRFV.Visible()));
         TP.Next();
@@ -129,6 +129,6 @@ codeunit 77789 "LT PRV Sheet Tests"
         Observer.Expect('open', 'group Rec field Visible=true');
         Observer.Expect('next', 'group Rec field Visible=true');
         Observer.Verify();
-#endif
     end;
+#endif
 }
