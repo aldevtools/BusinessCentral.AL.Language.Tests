@@ -11,9 +11,10 @@
 //     <cell>_reltable    Field.RelationTableNo
 //     <cell>_relfield    Field.RelationFieldNo
 //     <cell>_database    Database::<related table>
-// MEASURED, the same on BC 27.5, 28.5 and 29.0: the nine cells that read a Field row pass as predicted; a table with ObsoleteState =
-//   Moved has no Field row (FieldTable_Move_MovedSource_HasNoFieldRow): the Field table filtered on it counts 0 rows and the Get raises
-//   the error code DB:RecordNotFound (FieldTable_Move_MovedSource_FieldRows).
+// MEASURED by this pull request's CI run 50939259715 on BC 27.5, 28.5 and 29.0, the same on all three: the nine cells that read a
+//   Field row pass as predicted; a table with ObsoleteState = Moved has no Field row (FieldTable_Move_MovedSource_HasNoFieldRow): the
+//   Field table filtered on it counts 0 rows and the Get raises the error code DB:RecordNotFound
+//   (FieldTable_Move_MovedSource_FieldRows).
 // Cells, by the name of the test FieldTable_<Group>_<Cell>:
 //   Owner     a table extension of this app adds the field to a table of XApp A, onto an Internal table of this app; the controls are onto a
 //             Public table of this app and onto a table of XApp A. Predicted: the related table and 0. Ground: FieldRelationFieldNoAppCombinations.al
@@ -350,8 +351,8 @@ codeunit 57211 "MD RelOwn Tests"
         Observer.Verify();
     end;
 
-    // Code[20] of a Moved source table onto a live table. BC has no Field row for it: Record.Get on the Field table raises (the CI run of head
-    //   4cd92e93 of this pull request, BC 27.5, 28.5 and 29.0).
+    // Code[20] of a Moved source table onto a live table. BC has no Field row for it: Record.Get on the Field table raises (this pull request's CI
+    //   run 50939259715, BC 27.5, 28.5 and 29.0).
     [Test]
     procedure FieldTable_Move_MovedSource_HasNoFieldRow()
     // CLAIM: Get of the Field row of table 57157, field 10 raises
