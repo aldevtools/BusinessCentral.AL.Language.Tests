@@ -1,0 +1,481 @@
+// Probe: the company a field comes from that SetLoadFields left out and that is read later on a record of another company
+//   (AL Runner issue 11100)
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/
+//   dev-itpro/developer/methods-auto/record/record-setloadfields-method
+//   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-changecompany-method
+// Scope: in-scope
+// Fixtures used: Probe Observer (69160); own table 64406, test codeunit 64404
+// The other company is the first row of Company that is not CompanyName(). Both companies hold rows 1 and 2 with other values: Name 'own'
+//   and 'own2', Amount 10, Blob 'blob-own' in the session company; 'other', 'other2', 200, 'blob-other' in the other. Row 3 is only in the
+//   other company. Each load cell loads only Id.
+// Cells. "other" is the company the record or RecordRef reads.
+//   L1 ChangeCompany, SetLoadFields(Id), Get(1), read Name. L2 SetLoadFields before ChangeCompany. L3 FindFirst. L4 FindSet over two rows.
+//   L6 LoadFields(Name) after Get. L7 AreFieldsLoaded(Name) before and after the read. L8 Modify after setting Amount, Name never read.
+//   L9 a row that is only in the other company.
+//   G1 the row deleted in the other company after the Get, still in the own one: read Name. G2 deleted in the own company, still in the
+//   other: read Name. G3 as G1 with Validate(Name). G4 as G1 with Rename.
+//   B1 the Blob, not loaded: CalcFields and its text. RF1 RecordRef.Open in the other company, SetLoadFields, FindFirst, read Name. RF2
+//   RecordRef.GetTable of a partial record of the other company. C1 SetLoadFields(Name), read Name. C2 L1 in the session company.
+// GetBySystemId with SetLoadFields is in record/system-fields/GetBySystemIdOtherCompanyEffects.al (F2) and is not repeated here.
+// PREDICTED, not measured yet: every later load reads the record's company. G1, G3 and G4 raise the error of a later load whose row is
+//   gone, as LTPGJitLoadGone.Codeunit.al measured it; whether the list of G4 names the Blob is not known, the prediction leaves it out.
+// BC versions: 27, 28, 29 by CI
+
+// local object: a per-company table that only these cells write.
+table 64406 "LT SLC Row"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Name; Text[30]) { }
+        field(3; Amount; Integer) { }
+        field(4; Data; Blob) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
+
+codeunit 64404 "LT SLC Tests"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    [Test]
+    procedure LateLoad_L1_Get()
+    // CLAIM: (L1) After ChangeCompany, a field left out by SetLoadFields and read after Get comes from the other company.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT SLC Row";
+        OtherName: Text;
+    begin
+        OtherName := Setup(Observer);
+        Row.ChangeCompany(OtherName);
+        Row.SetLoadFields(Id);
+        Row.Get(1);
+        Observer.Observe('name', Row.Name);
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('name', 'other');
+        Observer.Verify();
+        CleanUp(OtherName);
+    end;
+
+    [Test]
+    procedure LateLoad_L2_SetLoadFieldsFirst()
+    // CLAIM: (L2) The same with SetLoadFields before ChangeCompany.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT SLC Row";
+        OtherName: Text;
+    begin
+        OtherName := Setup(Observer);
+        Row.SetLoadFields(Id);
+        Row.ChangeCompany(OtherName);
+        Row.Get(1);
+        Observer.Observe('name', Row.Name);
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('name', 'other');
+        Observer.Verify();
+        CleanUp(OtherName);
+    end;
+
+    [Test]
+    procedure LateLoad_L3_FindFirst()
+    // CLAIM: (L3) The same after FindFirst.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT SLC Row";
+        OtherName: Text;
+    begin
+        OtherName := Setup(Observer);
+        Row.ChangeCompany(OtherName);
+        Row.SetLoadFields(Id);
+        Row.FindFirst();
+        Observer.Observe('name', Row.Name);
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('name', 'other');
+        Observer.Verify();
+        CleanUp(OtherName);
+    end;
+
+    [Test]
+    procedure LateLoad_L4_FindSet()
+    // CLAIM: (L4) The same in both rows of a FindSet.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT SLC Row";
+        Names: Text;
+        OtherName: Text;
+    begin
+        OtherName := Setup(Observer);
+        Row.ChangeCompany(OtherName);
+        Row.SetLoadFields(Id);
+        if Row.FindSet() then
+            repeat
+                Names += Row.Name + ';';
+            until (Row.Next() = 0) or (Row.Id > 2);
+        Observer.Observe('names', Names);
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('names', 'other;other2;');
+        Observer.Verify();
+        CleanUp(OtherName);
+    end;
+
+    [Test]
+    procedure LateLoad_L6_LoadFields()
+    // CLAIM: (L6) LoadFields(Name) after Get returns true and loads the other company's Name.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT SLC Row";
+        OtherName: Text;
+    begin
+        OtherName := Setup(Observer);
+        Row.ChangeCompany(OtherName);
+        Row.SetLoadFields(Id);
+        Row.Get(1);
+        Observer.Observe('loadfields', Format(Row.LoadFields(Name)));
+        Observer.Observe('name', Row.Name);
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('loadfields', 'Yes');
+        Observer.Expect('name', 'other');
+        Observer.Verify();
+        CleanUp(OtherName);
+    end;
+
+    [Test]
+    procedure LateLoad_L7_AreFieldsLoaded()
+    // CLAIM: (L7) AreFieldsLoaded(Name) is false before the later read and true after it.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT SLC Row";
+        OtherName: Text;
+    begin
+        OtherName := Setup(Observer);
+        Row.ChangeCompany(OtherName);
+        Row.SetLoadFields(Id);
+        Row.Get(1);
+        Observer.Observe('loaded before', Format(Row.AreFieldsLoaded(Name)));
+        Observer.Observe('name', Row.Name);
+        Observer.Observe('loaded after', Format(Row.AreFieldsLoaded(Name)));
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('loaded before', 'No');
+        Observer.Expect('name', 'other');
+        Observer.Expect('loaded after', 'Yes');
+        Observer.Verify();
+        CleanUp(OtherName);
+    end;
+
+    [Test]
+    procedure LateLoad_L8_Modify()
+    // CLAIM: (L8) Modify of a partial record after setting Amount, Name never read: only the other company's row changes, its Name kept.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT SLC Row";
+        OtherName: Text;
+    begin
+        OtherName := Setup(Observer);
+        Row.ChangeCompany(OtherName);
+        Row.SetLoadFields(Id);
+        Row.Get(1);
+        Row.Amount := 5;
+        Row.Modify();
+        Observer.Observe('own', Describe(''));
+        Observer.Observe('other', Describe(OtherName));
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('own', '1=own/10');
+        Observer.Expect('other', '1=other/5');
+        Observer.Verify();
+        CleanUp(OtherName);
+    end;
+
+    [Test]
+    procedure LateLoad_L9_RowOnlyInOther()
+    // CLAIM: (L9) A later load on a row that is only in the other company reads it.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT SLC Row";
+        OtherName: Text;
+    begin
+        OtherName := Setup(Observer);
+        Row.ChangeCompany(OtherName);
+        Row.SetLoadFields(Id);
+        Row.Get(3);
+        Observer.Observe('name', Row.Name);
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('name', 'only');
+        Observer.Verify();
+        CleanUp(OtherName);
+    end;
+
+    [Test]
+    procedure LateLoad_G1_DeletedInOther()
+    // CLAIM: (G1) With the row deleted in the other company after the Get, reading Name raises although the own company has the row.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT SLC Row";
+        Second: Record "LT SLC Row";
+        Value: Text;
+        OtherName: Text;
+    begin
+        OtherName := Setup(Observer);
+        Row.ChangeCompany(OtherName);
+        Row.SetLoadFields(Id);
+        Row.Get(1);
+        Second.ChangeCompany(OtherName);
+        Second.Get(1);
+        Second.Delete();
+        asserterror Value := Row.Name;
+        Observer.ObserveError('gone');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('gone|text', 'JIT loading of field(s): ''Name'' failed for table: ''LT SLC Row'' identification values: ''Id=''1''''');
+        Observer.Expect('gone|code', 'JustInTimeFieldLoad');
+        Observer.Verify();
+        CleanUp(OtherName);
+    end;
+
+    [Test]
+    procedure LateLoad_G2_DeletedInOwn()
+    // CLAIM: (G2) With the row deleted in the own company after the Get, reading Name gives the other company's value.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT SLC Row";
+        Second: Record "LT SLC Row";
+        OtherName: Text;
+    begin
+        OtherName := Setup(Observer);
+        Row.ChangeCompany(OtherName);
+        Row.SetLoadFields(Id);
+        Row.Get(1);
+        Second.Get(1);
+        Second.Delete();
+        Observer.Observe('name', Row.Name);
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('name', 'other');
+        Observer.Verify();
+        CleanUp(OtherName);
+    end;
+
+    [Test]
+    procedure LateLoad_G3_ValidateAfterDelete()
+    // CLAIM: (G3) As G1 with Validate(Name): the same error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT SLC Row";
+        Second: Record "LT SLC Row";
+        Value: Text;
+        OtherName: Text;
+    begin
+        OtherName := Setup(Observer);
+        Row.ChangeCompany(OtherName);
+        Row.SetLoadFields(Id);
+        Row.Get(1);
+        Second.ChangeCompany(OtherName);
+        Second.Get(1);
+        Second.Delete();
+        asserterror Row.Validate(Name, 'changed');
+        Observer.ObserveError('gone');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('gone|text', 'JIT loading of field(s): ''Name'' failed for table: ''LT SLC Row'' identification values: ''Id=''1''''');
+        Observer.Expect('gone|code', 'JustInTimeFieldLoad');
+        Observer.Verify();
+        CleanUp(OtherName);
+    end;
+
+    [Test]
+    procedure LateLoad_G4_RenameAfterDelete()
+    // CLAIM: (G4) As G1 with Rename: the error names the unloaded fields.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT SLC Row";
+        Second: Record "LT SLC Row";
+        Value: Text;
+        OtherName: Text;
+    begin
+        OtherName := Setup(Observer);
+        Row.ChangeCompany(OtherName);
+        Row.SetLoadFields(Id);
+        Row.Get(1);
+        Second.ChangeCompany(OtherName);
+        Second.Get(1);
+        Second.Delete();
+        asserterror Row.Rename(5);
+        Observer.ObserveError('gone');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('gone|text', 'JIT loading of field(s): ''Name, Amount'' failed for table: ''LT SLC Row'' identification values: ''Id=''1''''');
+        Observer.Expect('gone|code', 'JustInTimeFieldLoad');
+        Observer.Verify();
+        CleanUp(OtherName);
+    end;
+
+    [Test]
+    procedure LateLoad_B1_Blob()
+    // CLAIM: (B1) CalcFields of the Blob, not loaded, reads the other company's Blob.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT SLC Row";
+        InStr: InStream;
+        Line: Text;
+        OtherName: Text;
+    begin
+        OtherName := Setup(Observer);
+        Row.ChangeCompany(OtherName);
+        Row.SetLoadFields(Id);
+        Row.Get(1);
+        Row.CalcFields(Data);
+        Row.Data.CreateInStream(InStr);
+        InStr.ReadText(Line);
+        Observer.Observe('blob', Line);
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('blob', 'blob-other');
+        Observer.Verify();
+        CleanUp(OtherName);
+    end;
+
+    [Test]
+    procedure LateLoad_RF1_RecordRefOpened()
+    // CLAIM: (RF1) A RecordRef opened in the other company with SetLoadFields gives that company's Name.
+    var
+        Observer: Codeunit "Probe Observer";
+        RR: RecordRef;
+        OtherName: Text;
+    begin
+        OtherName := Setup(Observer);
+        RR.Open(Database::"LT SLC Row", false, OtherName);
+        RR.SetLoadFields(1);
+        RR.FindFirst();
+        Observer.Observe('name', Format(RR.Field(2).Value));
+        RR.Close();
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('name', 'other');
+        Observer.Verify();
+        CleanUp(OtherName);
+    end;
+
+    [Test]
+    procedure LateLoad_RF2_GetTableOfPartial()
+    // CLAIM: (RF2) RecordRef.GetTable of a partial record of the other company reads that company's Name.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT SLC Row";
+        RR: RecordRef;
+        OtherName: Text;
+    begin
+        OtherName := Setup(Observer);
+        Row.ChangeCompany(OtherName);
+        Row.SetLoadFields(Id);
+        Row.Get(1);
+        RR.GetTable(Row);
+        Observer.Observe('name', Format(RR.Field(2).Value));
+        RR.Close();
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('name', 'other');
+        Observer.Verify();
+        CleanUp(OtherName);
+    end;
+
+    [Test]
+    procedure LateLoad_C1_NameLoaded()
+    // CLAIM: (C1) The control: with Name in SetLoadFields it is the other company's.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT SLC Row";
+        OtherName: Text;
+    begin
+        OtherName := Setup(Observer);
+        Row.ChangeCompany(OtherName);
+        Row.SetLoadFields(Name);
+        Row.Get(1);
+        Observer.Observe('name', Row.Name);
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('name', 'other');
+        Observer.Verify();
+        CleanUp(OtherName);
+    end;
+
+    [Test]
+    procedure LateLoad_C2_OwnCompany()
+    // CLAIM: (C2) The control: without ChangeCompany the later load reads the session company.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT SLC Row";
+        OtherName: Text;
+    begin
+        OtherName := Setup(Observer);
+        Row.SetLoadFields(Id);
+        Row.Get(1);
+        Observer.Observe('name', Row.Name);
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('name', 'own');
+        Observer.Verify();
+        CleanUp(OtherName);
+    end;
+
+    local procedure Setup(var Observer: Codeunit "Probe Observer"): Text
+    var
+        OtherName: Text;
+    begin
+        OtherName := OtherCompany();
+        Observer.Observe('other company', Format(OtherName <> ''));
+        CleanUp(OtherName);
+        InsertRow('', 1, 'own', 10, 'blob-own');
+        InsertRow('', 2, 'own2', 10, 'blob-own');
+        InsertRow(OtherName, 1, 'other', 200, 'blob-other');
+        InsertRow(OtherName, 2, 'other2', 200, 'blob-other');
+        InsertRow(OtherName, 3, 'only', 200, 'blob-other');
+        exit(OtherName);
+    end;
+
+    // One row in the given company; '' is the session company.
+    local procedure InsertRow(Company: Text; Id: Integer; Name: Text; Amount: Integer; Data: Text)
+    var
+        Row: Record "LT SLC Row";
+        OutStr: OutStream;
+    begin
+        if Company <> '' then
+            Row.ChangeCompany(Company);
+        Row.Init();
+        Row.Id := Id;
+        Row.Name := CopyStr(Name, 1, MaxStrLen(Row.Name));
+        Row.Amount := Amount;
+        Row.Data.CreateOutStream(OutStr);
+        OutStr.WriteText(Data);
+        Row.Insert();
+    end;
+
+    // Id=Name/Amount of row 1 of the company; '' is the session company.
+    local procedure Describe(Company: Text): Text
+    var
+        Row: Record "LT SLC Row";
+    begin
+        if Company <> '' then
+            Row.ChangeCompany(Company);
+        if not Row.Get(1) then
+            exit('');
+        exit(Format(Row.Id) + '=' + Row.Name + '/' + Format(Row.Amount));
+    end;
+
+    local procedure CleanUp(OtherName: Text)
+    var
+        Row: Record "LT SLC Row";
+    begin
+        Row.DeleteAll();
+        if OtherName <> '' then begin
+            Row.ChangeCompany(OtherName);
+            Row.DeleteAll();
+        end;
+    end;
+
+    local procedure OtherCompany(): Text
+    var
+        Company: Record Company;
+    begin
+        Company.SetFilter(Name, '<>%1', CompanyName());
+        if Company.FindFirst() then
+            exit(Company.Name);
+        exit('');
+    end;
+}
