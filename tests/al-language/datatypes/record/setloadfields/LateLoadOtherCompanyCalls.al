@@ -21,7 +21,9 @@
 //   reach another row raise InconsistentRead as a later read does, and the later load's error where the row is gone; Delete() does both too,
 //   so it returns false in none of these cells. Modify raises DB:RecordChanged or DB:RecordNotFound instead, and after a change back to the
 //   session company it succeeds on the row there. Rename of a gone row with only the Blob left out raises DB:RecordNotFound.
-// PREDICTED, not measured yet: E to J.
+//   E to J are measured the same way, except that F1 and F2 raised where no error had been predicted. K the value of LoadFields(Name)
+//   used, and the statement and value forms of Delete and Rename that A to J do not have.
+// PREDICTED, not measured yet: the code and text of F1 and F2, and K.
 // BC versions: 27, 28, 29 by CI
 
 // local object: the rows of the cells; a plain codeunit, so no state is shared between tests.
@@ -1015,34 +1017,36 @@ codeunit 64400 "LT SLC Calls Tests"
     end;
 
     [Test]
-    procedure LateLoad_F1_LoadFields_OwnGone_NoError()
-    // CLAIM: (F1) LoadFields(Name) of a row deleted after the Get, no ChangeCompany after it (Own): returns without an error.
+    procedure LateLoad_F1_LoadFields_OwnGone_JitLoadError()
+    // CLAIM: (F1) The statement LoadFields(Name) of a row deleted after the Get, no ChangeCompany after it (Own): raises the error of a
+    //   later load.
     var
         Observer: Codeunit "Probe Observer";
     begin
         OtherName := Lib.Initialize(Observer);
         RunGone(Observer, 'LoadFields', 'Own', false, true);
         Observer.Expect('other company', 'Yes');
-        Observer.Expect('result', 'Yes');
-        Observer.Expect('code', '');
-        Observer.Expect('text', '');
+        Observer.Expect('result', 'No');
+        Observer.Expect('code', 'JustInTimeFieldLoad');
+        Observer.Expect('text', JitText('Name'));
         Observer.Expect('own', 'gone');
         Observer.Expect('other', 'other/200/Yes');
         Finish(Observer);
     end;
 
     [Test]
-    procedure LateLoad_F2_LoadFields_OtherGone_NoError()
-    // CLAIM: (F2) LoadFields(Name) of a row deleted after the Get, no ChangeCompany after it (Other): returns without an error.
+    procedure LateLoad_F2_LoadFields_OtherGone_JitLoadError()
+    // CLAIM: (F2) The statement LoadFields(Name) of a row deleted after the Get, no ChangeCompany after it (Other): raises the error of a
+    //   later load.
     var
         Observer: Codeunit "Probe Observer";
     begin
         OtherName := Lib.Initialize(Observer);
         RunGone(Observer, 'LoadFields', 'Other', false, true);
         Observer.Expect('other company', 'Yes');
-        Observer.Expect('result', 'Yes');
-        Observer.Expect('code', '');
-        Observer.Expect('text', '');
+        Observer.Expect('result', 'No');
+        Observer.Expect('code', 'JustInTimeFieldLoad');
+        Observer.Expect('text', JitText('Name'));
         Observer.Expect('own', 'own/10/Yes');
         Observer.Expect('other', 'gone');
         Finish(Observer);
@@ -1190,6 +1194,196 @@ codeunit 64400 "LT SLC Calls Tests"
         Finish(Observer);
     end;
 
+    [Test]
+    procedure LateLoad_K1_LoadFieldsUsed_OwnGone_ReturnsFalse()
+    // CLAIM: (K1) Ok := LoadFields(Name) of a row gone in the session company: false without an error, Name not loaded. "result" is Ok of
+    //   Ok := LoadFields(Name), then AreFieldsLoaded(Name).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OtherName := Lib.Initialize(Observer);
+        RunGone(Observer, 'LoadFieldsUsed', 'Own', false, true);
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('result', 'No|No');
+        Observer.Expect('code', '');
+        Observer.Expect('text', '');
+        Observer.Expect('own', 'gone');
+        Observer.Expect('other', 'other/200/Yes');
+        Finish(Observer);
+    end;
+
+    [Test]
+    procedure LateLoad_K2_LoadFieldsUsed_OtherGone_ReturnsFalse()
+    // CLAIM: (K2) The same, the record and the gone row in the other company.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OtherName := Lib.Initialize(Observer);
+        RunGone(Observer, 'LoadFieldsUsed', 'Other', false, true);
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('result', 'No|No');
+        Observer.Expect('code', '');
+        Observer.Expect('text', '');
+        Observer.Expect('own', 'own/10/Yes');
+        Observer.Expect('other', 'gone');
+        Finish(Observer);
+    end;
+
+    [Test]
+    procedure LateLoad_K3_LoadFieldsUsed_ToOtherGone_ReturnsFalse()
+    // CLAIM: (K3) The same after ChangeCompany to the other company, where row 1 is gone.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OtherName := Lib.Initialize(Observer);
+        RunCell(Observer, 'LoadFieldsUsed', 'ToOther', 'Gone');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('result', 'No|No');
+        Observer.Expect('code', '');
+        Observer.Expect('text', '');
+        Observer.Expect('own', 'own/10/Yes');
+        Observer.Expect('other', 'gone');
+        Finish(Observer);
+    end;
+
+    [Test]
+    procedure LateLoad_K4_LoadFieldsUsed_ToOtherOtherId_ReturnsFalse()
+    // CLAIM: (K4) The same, the reached row with another SystemId.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OtherName := Lib.Initialize(Observer);
+        RunCell(Observer, 'LoadFieldsUsed', 'ToOther', 'OtherId');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('result', 'No|No');
+        Observer.Expect('code', '');
+        Observer.Expect('text', '');
+        Observer.Expect('own', 'own/10/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Finish(Observer);
+    end;
+
+    [Test]
+    procedure LateLoad_K5_LoadFieldsUsed_ToOtherSameId_ReturnsFalse()
+    // CLAIM: (K5) The same, the reached row with the same SystemId and another creation time.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OtherName := Lib.Initialize(Observer);
+        RunCell(Observer, 'LoadFieldsUsed', 'ToOther', 'SameId');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('result', 'No|No');
+        Observer.Expect('code', '');
+        Observer.Expect('text', '');
+        Observer.Expect('own', 'own/10/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Finish(Observer);
+    end;
+
+    [Test]
+    procedure LateLoad_K6_LoadFieldsUsed_OwnReinserted_ReturnsFalse()
+    // CLAIM: (K6) The same, row 1 deleted and inserted again with a new SystemId after the Get, no ChangeCompany.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OtherName := Lib.Initialize(Observer);
+        RunNewRow(Observer, 'LoadFieldsUsed', 'Own');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('result', 'No|No');
+        Observer.Expect('code', '');
+        Observer.Expect('text', '');
+        Observer.Expect('own', 'again/10/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Finish(Observer);
+    end;
+
+    [Test]
+    procedure LateLoad_K7_LoadFieldsUsed_RowUnchanged_Loads()
+    // CLAIM: (K7) The control: the row unchanged, true and Name loaded.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OtherName := Lib.Initialize(Observer);
+        RunUnchanged(Observer, 'LoadFieldsUsed');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('result', 'Yes|Yes');
+        Observer.Expect('code', '');
+        Observer.Expect('text', '');
+        Observer.Expect('own', 'own/10/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Finish(Observer);
+    end;
+
+    [Test]
+    procedure LateLoad_K8_IfNotLoadFields_OwnGone_ReturnsFalse()
+    // CLAIM: (K8) if not LoadFields(Name) then, on a row gone in the session company: the branch is taken without an error.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OtherName := Lib.Initialize(Observer);
+        RunGone(Observer, 'IfNotLoadFields', 'Own', false, true);
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('result', 'No|No');
+        Observer.Expect('code', '');
+        Observer.Expect('text', '');
+        Observer.Expect('own', 'gone');
+        Observer.Expect('other', 'other/200/Yes');
+        Finish(Observer);
+    end;
+
+    [Test]
+    procedure LateLoad_K9_DeleteStatement_OwnGone_JitLoadError()
+    // CLAIM: (K9) The statement Delete() (the A cells use its value) of a partial row gone in the session company: raises the error of a
+    //   later load.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OtherName := Lib.Initialize(Observer);
+        RunGone(Observer, 'DeleteStatement', 'Own', false, true);
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('result', 'No');
+        Observer.Expect('code', 'JustInTimeFieldLoad');
+        Observer.Expect('text', JitText('Name, Amount'));
+        Observer.Expect('own', 'gone');
+        Observer.Expect('other', 'other/200/Yes');
+        Finish(Observer);
+    end;
+
+    [Test]
+    procedure LateLoad_K10_DeleteStatement_ToOtherOtherId_InconsistentSystemId()
+    // CLAIM: (K10) The statement Delete() after ChangeCompany to the other company, another SystemId: InconsistentRead on $systemId.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OtherName := Lib.Initialize(Observer);
+        RunCell(Observer, 'DeleteStatement', 'ToOther', 'OtherId');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('result', 'No');
+        Observer.Expect('code', 'InconsistentRead');
+        Observer.Expect('text', InconsistentText('$systemId', 'Name, Amount'));
+        Observer.Expect('own', 'own/10/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Finish(Observer);
+    end;
+
+    [Test]
+    procedure LateLoad_K11_RenameUsed_OwnGone_JitLoadError()
+    // CLAIM: (K11) Ok := Rename(9) of a partial row gone in the session company: raises the error of a later load, as Delete() does with
+    //   its value used.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        OtherName := Lib.Initialize(Observer);
+        RunGone(Observer, 'RenameUsed', 'Own', false, true);
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('result', 'No');
+        Observer.Expect('code', 'JustInTimeFieldLoad');
+        Observer.Expect('text', JitText('Name, Amount'));
+        Observer.Expect('own', 'gone');
+        Observer.Expect('other', 'other/200/Yes');
+        Finish(Observer);
+    end;
+
     local procedure RunCell(var Observer: Codeunit "Probe Observer"; CallName: Text; Direction: Text; State: Text)
     var
         Row: Record "LT SLC Row";
@@ -1304,12 +1498,29 @@ codeunit 64400 "LT SLC Calls Tests"
     end;
 
     local procedure Call(var Row: Record "LT SLC Row"; CallName: Text): Text
+    var
+        Ok: Boolean;
     begin
         case CallName of
             'ReadName':
                 exit('Yes|' + Row.Name);
             'LoadFields':
                 Row.LoadFields(Name);
+            'LoadFieldsUsed':
+                begin
+                    Ok := Row.LoadFields(Name);
+                    exit(Format(Ok) + '|' + Format(Row.AreFieldsLoaded(Name)));
+                end;
+            'IfNotLoadFields':
+                begin
+                    if not Row.LoadFields(Name) then
+                        exit('No|' + Format(Row.AreFieldsLoaded(Name)));
+                    exit('Yes|' + Format(Row.AreFieldsLoaded(Name)));
+                end;
+            'DeleteStatement':
+                Row.Delete();
+            'RenameUsed':
+                exit(Format(Row.Rename(9)));
             'LoadFieldsAmountName':
                 Row.LoadFields(Amount, Name);
             'Modify':
@@ -1348,6 +1559,15 @@ codeunit 64400 "LT SLC Calls Tests"
             Lib.DeleteRow('');
             Lib.InsertRow('', 'again', 10, 'blob-own');
         end;
+        Guard(Observer, Row, CallName);
+    end;
+
+    local procedure RunUnchanged(var Observer: Codeunit "Probe Observer"; CallName: Text)
+    var
+        Row: Record "LT SLC Row";
+    begin
+        Row.SetLoadFields(Id);
+        Row.Get(1);
         Guard(Observer, Row, CallName);
     end;
 
