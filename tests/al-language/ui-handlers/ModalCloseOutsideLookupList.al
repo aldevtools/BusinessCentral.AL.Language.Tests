@@ -6,6 +6,7 @@
 //  - close allowed: the page gets Action::OK. A part gets Action::None, and only a part that declares OnQueryClosePage is asked (trace Part:None|Page:OK, or Page:OK). RunModal raises the handler error ("Handler failure", code Dialog) or the action error ("Page failure", code TestWrapped:Dialog).
 //  - close refused: RunModal raises "The page cannot be closed at this time." with code FormCloseNotAllowed. A refusing part is asked alone (the page is not asked); a page that refuses is asked after its parts.
 //  Part with or without OnQueryClosePage, page with or without a source table: same values.
+// Empty table: the LookupFalse_List_EmptyTable_* cells leave the List without a row (it shows its blank row), with LookupMode(false) and one ListPart. Values as with a row.
 // Refused close and asserterror: every cell here has RunModal in the asserterror statement itself. FormCloseNotAllowed holds only then. When
 //   asserterror holds a procedure that calls RunModal, the refused close keeps the handler or action error (master:
 //   WbModalHandlerCloseTests.al, cells Twin2352_*_ViaProc_*; ModalCloseErrorOrigin.al separates the call sites).
@@ -679,6 +680,176 @@ codeunit 55361 "LT MC List Close"
         T: Codeunit "LT MC List Trace";
     begin
         T.Reset(false, false, false);
+        P.LookupMode(false);
+        asserterror P.RunModal();
+        Assert.AreEqual('The page cannot be closed at this time.', GetLastErrorText(), 'Error text');
+        Assert.AreEqual('FormCloseNotAllowed', GetLastErrorCode(), 'Error code');
+        Assert.AreEqual('Page:OK', T.GetTrace(), 'Close trace');
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Src_PartTrig_Herr')]
+    procedure LookupFalse_List_EmptyTable_PartTrig_Herr_Allowed()
+    var
+        P: Page "LT MC List Src PartTrig";
+        Row: Record "LT MC Close Row";
+        T: Codeunit "LT MC List Trace";
+    begin
+        Row.DeleteAll();
+        T.Reset(true, true, true);
+        P.LookupMode(false);
+        asserterror P.RunModal();
+        Assert.AreEqual('Handler failure', GetLastErrorText(), 'Error text');
+        Assert.AreEqual('Dialog', GetLastErrorCode(), 'Error code');
+        Assert.AreEqual('Part:None|Page:OK', T.GetTrace(), 'Close trace');
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Src_PartTrig_Herr')]
+    procedure LookupFalse_List_EmptyTable_PartTrig_Herr_PartRefused()
+    var
+        P: Page "LT MC List Src PartTrig";
+        Row: Record "LT MC Close Row";
+        T: Codeunit "LT MC List Trace";
+    begin
+        Row.DeleteAll();
+        T.Reset(true, false, false);
+        P.LookupMode(false);
+        asserterror P.RunModal();
+        Assert.AreEqual('The page cannot be closed at this time.', GetLastErrorText(), 'Error text');
+        Assert.AreEqual('FormCloseNotAllowed', GetLastErrorCode(), 'Error code');
+        Assert.AreEqual('Part:None', T.GetTrace(), 'Close trace');
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Src_PartTrig_Herr')]
+    procedure LookupFalse_List_EmptyTable_PartTrig_Herr_PageRefused()
+    var
+        P: Page "LT MC List Src PartTrig";
+        Row: Record "LT MC Close Row";
+        T: Codeunit "LT MC List Trace";
+    begin
+        Row.DeleteAll();
+        T.Reset(false, true, true);
+        P.LookupMode(false);
+        asserterror P.RunModal();
+        Assert.AreEqual('The page cannot be closed at this time.', GetLastErrorText(), 'Error text');
+        Assert.AreEqual('FormCloseNotAllowed', GetLastErrorCode(), 'Error code');
+        Assert.AreEqual('Part:None|Page:OK', T.GetTrace(), 'Close trace');
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Src_PartPlain_Herr')]
+    procedure LookupFalse_List_EmptyTable_PartPlain_Herr_Allowed()
+    var
+        P: Page "LT MC List Src PartPlain";
+        Row: Record "LT MC Close Row";
+        T: Codeunit "LT MC List Trace";
+    begin
+        Row.DeleteAll();
+        T.Reset(true, true, true);
+        P.LookupMode(false);
+        asserterror P.RunModal();
+        Assert.AreEqual('Handler failure', GetLastErrorText(), 'Error text');
+        Assert.AreEqual('Dialog', GetLastErrorCode(), 'Error code');
+        Assert.AreEqual('Page:OK', T.GetTrace(), 'Close trace');
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Src_PartPlain_Herr')]
+    procedure LookupFalse_List_EmptyTable_PartPlain_Herr_PageRefused()
+    var
+        P: Page "LT MC List Src PartPlain";
+        Row: Record "LT MC Close Row";
+        T: Codeunit "LT MC List Trace";
+    begin
+        Row.DeleteAll();
+        T.Reset(false, true, true);
+        P.LookupMode(false);
+        asserterror P.RunModal();
+        Assert.AreEqual('The page cannot be closed at this time.', GetLastErrorText(), 'Error text');
+        Assert.AreEqual('FormCloseNotAllowed', GetLastErrorCode(), 'Error code');
+        Assert.AreEqual('Page:OK', T.GetTrace(), 'Close trace');
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Src_PartTrig_Aerr')]
+    procedure LookupFalse_List_EmptyTable_PartTrig_Aerr_Allowed()
+    var
+        P: Page "LT MC List Src PartTrig";
+        Row: Record "LT MC Close Row";
+        T: Codeunit "LT MC List Trace";
+    begin
+        Row.DeleteAll();
+        T.Reset(true, true, true);
+        P.LookupMode(false);
+        asserterror P.RunModal();
+        Assert.AreEqual('Page failure', GetLastErrorText(), 'Error text');
+        Assert.AreEqual('TestWrapped:Dialog', GetLastErrorCode(), 'Error code');
+        Assert.AreEqual('Part:None|Page:OK', T.GetTrace(), 'Close trace');
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Src_PartTrig_Aerr')]
+    procedure LookupFalse_List_EmptyTable_PartTrig_Aerr_PartRefused()
+    var
+        P: Page "LT MC List Src PartTrig";
+        Row: Record "LT MC Close Row";
+        T: Codeunit "LT MC List Trace";
+    begin
+        Row.DeleteAll();
+        T.Reset(true, false, false);
+        P.LookupMode(false);
+        asserterror P.RunModal();
+        Assert.AreEqual('The page cannot be closed at this time.', GetLastErrorText(), 'Error text');
+        Assert.AreEqual('FormCloseNotAllowed', GetLastErrorCode(), 'Error code');
+        Assert.AreEqual('Part:None', T.GetTrace(), 'Close trace');
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Src_PartTrig_Aerr')]
+    procedure LookupFalse_List_EmptyTable_PartTrig_Aerr_PageRefused()
+    var
+        P: Page "LT MC List Src PartTrig";
+        Row: Record "LT MC Close Row";
+        T: Codeunit "LT MC List Trace";
+    begin
+        Row.DeleteAll();
+        T.Reset(false, true, true);
+        P.LookupMode(false);
+        asserterror P.RunModal();
+        Assert.AreEqual('The page cannot be closed at this time.', GetLastErrorText(), 'Error text');
+        Assert.AreEqual('FormCloseNotAllowed', GetLastErrorCode(), 'Error code');
+        Assert.AreEqual('Part:None|Page:OK', T.GetTrace(), 'Close trace');
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Src_PartPlain_Aerr')]
+    procedure LookupFalse_List_EmptyTable_PartPlain_Aerr_Allowed()
+    var
+        P: Page "LT MC List Src PartPlain";
+        Row: Record "LT MC Close Row";
+        T: Codeunit "LT MC List Trace";
+    begin
+        Row.DeleteAll();
+        T.Reset(true, true, true);
+        P.LookupMode(false);
+        asserterror P.RunModal();
+        Assert.AreEqual('Page failure', GetLastErrorText(), 'Error text');
+        Assert.AreEqual('TestWrapped:Dialog', GetLastErrorCode(), 'Error code');
+        Assert.AreEqual('Page:OK', T.GetTrace(), 'Close trace');
+    end;
+
+    [Test]
+    [HandlerFunctions('H_Src_PartPlain_Aerr')]
+    procedure LookupFalse_List_EmptyTable_PartPlain_Aerr_PageRefused()
+    var
+        P: Page "LT MC List Src PartPlain";
+        Row: Record "LT MC Close Row";
+        T: Codeunit "LT MC List Trace";
+    begin
+        Row.DeleteAll();
+        T.Reset(false, true, true);
         P.LookupMode(false);
         asserterror P.RunModal();
         Assert.AreEqual('The page cannot be closed at this time.', GetLastErrorText(), 'Error text');
