@@ -42,7 +42,8 @@
 //       procextcrm, procextnormal): tables of three TableTypes with the fields 1 to 3 and the key 3, each with an extension that declares no
 //       field: a procedure, or a key on field 2
 //   GetTableTemporary: RR.GetTable of a temporary variable of "LT FIX TT Crm" and of "LT FIX Table Type Temp"; GetTableNoConnection and
-//     GetTableTestConnection: of a plain variable of the CRM table, without a table connection and with the default CRM test connection.
+//     GetTableTestConnection: of a plain variable of the CRM table, without a table connection and with the default CRM test connection;
+//     VariantGetTable*: the record passed in a Variant; *NotDefaultConnection: the test connection registered, not set as default.
 // Cells Write_, on "LT FKS Second Row": FieldIndexTwo (write2): the Number of FieldIndex(2), then 1 is written through it in a used TryFunction;
 //     BooleanByNumber (writebool): the same write through RR.Field(1), a Boolean. Readings: _number, _try, _after (Format(FR.Value, 0, 9)), _date (field 2).
 // MEASURED in run 51057980778, the same on 27.5, 28.5 and 29.0: the key fields in the order of the key, then the other fields in the order they are
@@ -57,7 +58,10 @@
 //   59297, by the name of the extension 59299, 59298, 59296, 59297, by number 59296, 59297, 59298, 59299).
 //   A TableType does not change the order: TableTypeTemporary, TableTypeTemporaryFlag and TableTypeTemporaryGetTable give 3, 1, 2, and
 //   TableTypeCRM, TableTypeCDS and TableTypeNormal 2, 3, 1: the key first.
-// PREDICTED, not measured yet: the four Extension cells without a field; the same order as without an extension.
+// MEASURED by an earlier CI run, the same on 27.5, 28.5 and 29.0: the four Extension cells without a field and the two GetTableTemporary cells
+//   give the order as without an extension; GetTable without a table connection raises, and with the default test connection the key is first.
+// PREDICTED, not measured yet: a registered connection that is not the default, and a record in a Variant, give what a plain variable without
+//   a default connection, or with one, gives: the same error, the same order.
 // PREDICTED, not measured yet: the two GetTableTemporary cells, as RR.Open(id, true). The other two GetTable cells only observe.
 // Not measured: table extensions of two apps or in files of different folders, KeyRef.FieldIndex, disabled and Removed fields, system fields.
 // BC versions: 27, 28, 29 by CI
@@ -981,19 +985,24 @@ codeunit 59266 "LT FIX Field Index Tests"
     end;
 
     [Test]
-    procedure Order_TableTypeCRM_GetTableNoConnection_Observed()
-    // CLAIM: RR.GetTable of a plain variable of the CRM table, no table connection registered: the FieldIndex numbers, or the error.
+    procedure Order_TableTypeCRM_GetTableNoConnection_RaisesArgument()
+    // CLAIM: RR.GetTable of a plain variable of the CRM table, no table connection registered: raises that one must be registered.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize();
         ObserveCrmGetTable(Observer);
-        Observer.Finish();
+        Observer.Expect('ok', 'No');
+        Observer.Expect('error|text', 'Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        Observer.Expect('error|code', 'Argument');
+        Observer.Expect('count', '');
+        Observer.Expect('order', '');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure Order_TableTypeCRM_GetTableTestConnection_Observed()
-    // CLAIM: The same with the CRM test connection ('@@test@@') registered and set as default.
+    procedure Order_TableTypeCRM_GetTableTestConnection_KeyFirst()
+    // CLAIM: The same with the CRM test connection ('@@test@@') registered and set as default: three fields, the key first (2, 3, 1).
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1001,6 +1010,62 @@ codeunit 59266 "LT FIX Field Index Tests"
         RegisterTableConnection(TableConnectionType::CRM, 'LTFIX', '@@test@@');
         SetDefaultTableConnection(TableConnectionType::CRM, 'LTFIX');
         ObserveCrmGetTable(Observer);
+        UnregisterTableConnection(TableConnectionType::CRM, 'LTFIX');
+        Observer.Expect('ok', 'Yes');
+        Observer.Expect('error|text', '');
+        Observer.Expect('error|code', '');
+        Observer.Expect('count', '3');
+        Observer.Expect('order', '2,3,1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Order_TableTypeCRM_VariantGetTableNoConnection_Observed()
+    // CLAIM: RR.GetTable of a Variant that holds the CRM record, no table connection: the assignment, then the numbers or the error.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        ObserveCrmVariantGetTable(Observer);
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Order_TableTypeCRM_VariantGetTableTestConnection_Observed()
+    // CLAIM: The same with the CRM test connection registered and set as default.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RegisterTableConnection(TableConnectionType::CRM, 'LTFIX', '@@test@@');
+        SetDefaultTableConnection(TableConnectionType::CRM, 'LTFIX');
+        ObserveCrmVariantGetTable(Observer);
+        UnregisterTableConnection(TableConnectionType::CRM, 'LTFIX');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Order_TableTypeCRM_GetTableNotDefaultConnection_Observed()
+    // CLAIM: RR.GetTable of a plain variable of the CRM table, a CRM test connection registered but not set as default.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RegisterTableConnection(TableConnectionType::CRM, 'LTFIX', '@@test@@');
+        ObserveCrmGetTable(Observer);
+        UnregisterTableConnection(TableConnectionType::CRM, 'LTFIX');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure Order_TableTypeCRM_VariantGetTableNotDefaultConnection_Observed()
+    // CLAIM: The same through a Variant that holds the record.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize();
+        RegisterTableConnection(TableConnectionType::CRM, 'LTFIX', '@@test@@');
+        ObserveCrmVariantGetTable(Observer);
         UnregisterTableConnection(TableConnectionType::CRM, 'LTFIX');
         Observer.Finish();
     end;
@@ -1032,6 +1097,44 @@ codeunit 59266 "LT FIX Field Index Tests"
         I: Integer;
     begin
         RR.GetTable(Row);
+        FieldTotal := Format(RR.FieldCount(), 0, 9);
+        for I := 1 to RR.FieldCount() do begin
+            if I > 1 then
+                Numbers += ',';
+            Numbers += Format(RR.FieldIndex(I).Number(), 0, 9);
+        end;
+    end;
+
+    // The assignment and the GetTable are observed apart.
+    local procedure ObserveCrmVariantGetTable(var Observer: Codeunit "Probe Observer")
+    var
+        Holder: Variant;
+        FieldTotal: Text;
+        Numbers: Text;
+    begin
+        Observer.Observe('assigned', Format(TryAssignCrm(Holder)));
+        Observer.ObserveError('assign error');
+        Observer.Observe('ok', Format(TryReadVariantOrder(Holder, FieldTotal, Numbers)));
+        Observer.ObserveError('error');
+        Observer.Observe('count', FieldTotal);
+        Observer.Observe('order', Numbers);
+    end;
+
+    [TryFunction]
+    local procedure TryAssignCrm(var Holder: Variant)
+    var
+        Row: Record "LT FIX TT Crm";
+    begin
+        Holder := Row;
+    end;
+
+    [TryFunction]
+    local procedure TryReadVariantOrder(var Holder: Variant; var FieldTotal: Text; var Numbers: Text)
+    var
+        RR: RecordRef;
+        I: Integer;
+    begin
+        RR.GetTable(Holder);
         FieldTotal := Format(RR.FieldCount(), 0, 9);
         for I := 1 to RR.FieldCount() do begin
             if I > 1 then
