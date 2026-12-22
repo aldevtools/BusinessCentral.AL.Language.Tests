@@ -609,7 +609,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseA(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -630,7 +630,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseA(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -651,7 +651,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseA(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -672,7 +672,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseA(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -690,7 +690,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseA(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -711,7 +711,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseA(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=Other;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -732,7 +732,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseA(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=ABCDEFGHIJKLMNOPQRSTUVWXYZ01234;log=;close=No/The length of the string is 31, but it must be less than or equal to 30 characters. Value: ABCDEFGHIJKLMNOPQRSTUVWXYZ01234' then
             Error('%1', Seen);
     end;
 
@@ -753,7 +753,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseA(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes/Yes;ok=Yes;err=;value=H;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -771,7 +771,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseB(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -789,7 +789,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseB(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=Other;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -807,7 +807,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.CodeCtl.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseB(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=K;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -825,7 +825,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.TrigCtl.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseB(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=K;log=tp;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -843,7 +843,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.RoCtl.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseB(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=K;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -861,7 +861,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.NumCtl.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseB(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=7;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -879,7 +879,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.NoteCtl.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseB(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/Yes;ok=Yes;err=;value=K;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -897,7 +897,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseB(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -918,7 +918,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseB(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -936,7 +936,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseB(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes/Yes;ok=Yes;err=;value=H;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -957,7 +957,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseB(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -975,7 +975,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseB(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=ABCDEFGHIJKLMNOPQRSTUVWXYZ01234;log=;close=No/The length of the string is 31, but it must be less than or equal to 30 characters. Value: ABCDEFGHIJKLMNOPQRSTUVWXYZ01234' then
             Error('%1', Seen);
     end;
 
@@ -996,7 +996,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseB(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=Other;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -1014,7 +1014,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseB(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes/Yes;ok=Yes;err=;value=Other;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -1035,7 +1035,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseB(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=Other;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -1053,7 +1053,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.NumCtl.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseB(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=No;err=Validation error for Field: NumCtl,  Message = ''Your entry of ''abc'' is not an acceptable value for ''Num''. The value "abc" can''t be evaluated into type Integer. (Select Refresh to discard errors)'';value=1;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -1071,7 +1071,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseB(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -1089,7 +1089,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseB(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -1110,7 +1110,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -1131,7 +1131,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=Other;log=;rows=H/name/C/T/R/1,;closed=H/Other/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -1152,7 +1152,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=K;log=;rows=H/name/C/T/R/1,;closed=H/name/K/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -1173,7 +1173,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=K;log=tp;rows=H/name/C/T/R/1,;closed=H/name/C/K/R/1,;endlog=tp' then
             Error('%1', Seen);
     end;
 
@@ -1194,7 +1194,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=K;log=;rows=H/name/C/T/R/1,;closed=H/name/C/T/K/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -1215,7 +1215,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=7;log=;rows=H/name/C/T/R/1,;closed=H/name/C/T/R/7,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -1236,7 +1236,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/Yes;ok=Yes;err=;value=K;log=;rows=H/name/C/T/R/1,;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -1257,7 +1257,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -1281,7 +1281,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -1302,7 +1302,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes/Yes;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -1326,7 +1326,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -1345,7 +1345,8 @@ codeunit 69308 "TVM Tests"
         Seen += ';ok=' + Format(TrySetDNameCtl(P, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ01234'));
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
         Seen += ';rows=' + Rows();
-        P.Close();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseD(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
         if Seen <> '' then
             Error('%1', Seen);
@@ -1371,7 +1372,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=Other;log=;rows=H/name/C/T/R/1,;closed=H/Other/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -1392,7 +1393,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes/Yes;ok=Yes;err=;value=Other;log=;rows=H/name/C/T/R/1,;closed=H/Other/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -1416,7 +1417,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=Other;log=;rows=H/name/C/T/R/1,;closed=H/Other/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -1437,7 +1438,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=No;err=Validation error for Field: NumCtl,  Message = ''Your entry of ''abc'' is not an acceptable value for ''Num''. The value "abc" can''t be evaluated into type Integer. (Select Refresh to discard errors)'';value=1;log=;rows=H/name/C/T/R/1,;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -1458,7 +1459,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -1479,7 +1480,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -1500,7 +1501,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseJ(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -1521,7 +1522,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseJ(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=Other;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -1542,7 +1543,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseJ(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -1560,7 +1561,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseJ(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -1584,7 +1585,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -1608,7 +1609,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=Other;log=;rows=H/name/C/T/R/1,;closed=H/Other/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -1632,7 +1633,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -1653,7 +1654,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -1677,7 +1678,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -1701,7 +1702,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=Other;log=;rows=H/name/C/T/R/1,;closed=H/Other/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -1725,7 +1726,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -1745,7 +1746,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -1763,7 +1764,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseC(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -1781,7 +1782,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseC(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=Other;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -1799,7 +1800,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.NoteCtl.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseC(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/Yes;ok=Yes;err=;value=K;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -1817,7 +1818,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseC(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -1838,7 +1839,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -1859,7 +1860,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=Other;log=;rows=H/name/C/T/R/1,;closed=H/Other/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -1880,7 +1881,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/Yes;ok=Yes;err=;value=K;log=;rows=H/name/C/T/R/1,;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -1901,7 +1902,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -1919,7 +1920,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseF(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -1937,7 +1938,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseF(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=Other;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -1955,7 +1956,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.NoteCtl.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseF(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/Yes;ok=Yes;err=;value=K;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -1973,7 +1974,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseF(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -1991,7 +1992,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseF(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes/Yes;ok=Yes;err=;value=H;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -2012,7 +2013,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -2033,7 +2034,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=Other;log=;rows=H/name/C/T/R/1,;closed=H/Other/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -2054,7 +2055,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/Yes;ok=Yes;err=;value=K;log=;rows=H/name/C/T/R/1,;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -2075,7 +2076,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -2096,7 +2097,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Rows();
         P.Close();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ed=Yes/Yes;ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -2114,7 +2115,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseH(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=p;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -2132,7 +2133,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseH(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=No;err=Validation error for Field: HostNo,  Message = ''The length of the string is 11, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJK (Select Refresh to discard errors)'';value=H;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -2150,7 +2151,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseH(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=Other;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -2168,7 +2169,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseI(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -2186,7 +2187,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseI(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=H;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -2204,7 +2205,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';err=' + GetLastErrorText() + ';value=' + P.NameCtl.Value() + ';log=' + Log.Dump();
         ClearLastError();
         Seen += ';close=' + Format(TryCloseI(P)) + '/' + GetLastErrorText();
-        if Seen <> '' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=Other;log=;close=Yes/' then
             Error('%1', Seen);
     end;
 
@@ -2450,6 +2451,12 @@ codeunit 69308 "TVM Tests"
 
     [TryFunction]
     local procedure TryCloseC(var P: TestPage "TVM Temp Card With Part")
+    begin
+        P.Close();
+    end;
+
+    [TryFunction]
+    local procedure TryCloseD(var P: TestPage "TVM Stored Card")
     begin
         P.Close();
     end;
