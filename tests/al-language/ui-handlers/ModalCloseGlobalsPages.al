@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: none
 // Probe: al-runner issue 6924. Objects of ModalCloseGlobalsTests.al, ModalCloseErrorKindsTests.al and ModalCloseScopeTests.al.
-// A table, a counter codeunit, a SingleInstance configuration and log codeunit, the pages under test and their subscribers.
+// A table, a counter codeunit, one SingleInstance configuration and log codeunit per test codeunit, the pages under test and their subscribers.
 
 table 70010 "LT MCG Row"
 {
@@ -16,132 +16,6 @@ table 70010 "LT MCG Row"
     {
         key(PK; "No.") { }
     }
-}
-
-codeunit 70134 "LT MCG Counter"
-{
-    var
-        V: Text;
-
-    procedure Add(Tag: Text)
-    begin
-        V += Tag;
-    end;
-
-    procedure Get(): Text
-    begin
-        exit(V);
-    end;
-}
-
-codeunit 70135 "LT MCG Cfg"
-{
-    SingleInstance = true;
-
-    var
-        Owner: Text;
-        Where: Text;
-        Close: Text;
-        Site: Text;
-        Kind: Text;
-        Phase: Text;
-        Lines: Text;
-        HandlerOk: Boolean;
-
-    procedure Globals(NewOwner: Text; NewWhere: Text; NewClose: Text; Ok: Boolean)
-    begin
-        Owner := NewOwner;
-        Where := NewWhere;
-        Close := NewClose;
-        Site := '';
-        HandlerOk := Ok;
-        Lines := '';
-    end;
-
-    procedure Errors(NewSite: Text; NewKind: Text; NewPhase: Text)
-    begin
-        Owner := '';
-        Site := NewSite;
-        Kind := NewKind;
-        Phase := NewPhase;
-        HandlerOk := false;
-        Lines := '';
-    end;
-
-    procedure Again()
-    begin
-        Site := '';
-        HandlerOk := true;
-        Lines := '';
-    end;
-
-    procedure Ok(): Boolean
-    begin
-        exit(HandlerOk);
-    end;
-
-    procedure IsOwner(O: Text): Boolean
-    begin
-        exit(Owner = O);
-    end;
-
-    procedure Changes(P: Text): Boolean
-    begin
-        exit((Where = P) or (Where = 'B'));
-    end;
-
-    procedure Closes(C: Text): Boolean
-    begin
-        exit(Close = C);
-    end;
-
-    procedure Note(S: Text)
-    begin
-        if Lines <> '' then
-            Lines += ',';
-        Lines += S;
-    end;
-
-    procedure Trace(): Text
-    begin
-        exit(Lines);
-    end;
-
-    // Logs the slot; raises the configured error when the slot is the configured site and phase.
-    procedure Hit(Slot: Text; Ph: Text)
-    var
-        R: Record "LT MCG Row";
-    begin
-        Note(Slot + '.' + Ph);
-        if (Slot <> Site) or (Ph <> Phase) then
-            exit;
-        case Kind of
-            'Error':
-                Error('boom');
-            'Empty':
-                Error('');
-            'TestField':
-                R.TestField(Name);
-            'FieldError':
-                R.FieldError(Name);
-            'Get':
-                R.Get('NOPE');
-            'Insert':
-                begin
-                    R."No." := '1';
-                    R.Insert();
-                    Note('past');
-                end;
-            'Modify':
-                begin
-                    R."No." := 'NOPE';
-                    R.Modify();
-                    Note('past');
-                end;
-            'Confirm':
-                if Confirm('Sure?') then;
-        end;
-    end;
 }
 
 page 70050 "LT MCG Globals"
@@ -375,7 +249,7 @@ page 70051 "LT MCG Host"
     end;
 
     var
-        Cfg: Codeunit "LT MCG Cfg";
+        Cfg: Codeunit "LT MCG Err Cfg";
 }
 
 pageextension 70031 "LT MCG Host X" extends "LT MCG Host"
@@ -392,7 +266,7 @@ pageextension 70031 "LT MCG Host X" extends "LT MCG Host"
     end;
 
     var
-        Cfg: Codeunit "LT MCG Cfg";
+        Cfg: Codeunit "LT MCG Err Cfg";
 }
 
 page 70052 "LT MCG Part A"
@@ -428,7 +302,7 @@ page 70052 "LT MCG Part A"
     end;
 
     var
-        Cfg: Codeunit "LT MCG Cfg";
+        Cfg: Codeunit "LT MCG Err Cfg";
 }
 
 page 70053 "LT MCG Part B"
@@ -464,15 +338,15 @@ page 70053 "LT MCG Part B"
     end;
 
     var
-        Cfg: Codeunit "LT MCG Cfg";
+        Cfg: Codeunit "LT MCG Err Cfg";
 }
 
-codeunit 70136 "LT MCG Subs"
+codeunit 70134 "LT MCG Subs"
 {
     [EventSubscriber(ObjectType::Page, Page::"LT MCG Host", 'OnQueryClosePageEvent', '', false, false)]
     local procedure SHQ(var Rec: Record "LT MCG Row"; var AllowClose: Boolean)
     var
-        Cfg: Codeunit "LT MCG Cfg";
+        Cfg: Codeunit "LT MCG Err Cfg";
     begin
         Cfg.Hit('SH', 'q');
     end;
@@ -480,7 +354,7 @@ codeunit 70136 "LT MCG Subs"
     [EventSubscriber(ObjectType::Page, Page::"LT MCG Host", 'OnClosePageEvent', '', false, false)]
     local procedure SHC(var Rec: Record "LT MCG Row")
     var
-        Cfg: Codeunit "LT MCG Cfg";
+        Cfg: Codeunit "LT MCG Err Cfg";
     begin
         Cfg.Hit('SH', 'c');
     end;
@@ -488,7 +362,7 @@ codeunit 70136 "LT MCG Subs"
     [EventSubscriber(ObjectType::Page, Page::"LT MCG Part A", 'OnQueryClosePageEvent', '', false, false)]
     local procedure SAQ(var Rec: Record "LT MCG Row"; var AllowClose: Boolean)
     var
-        Cfg: Codeunit "LT MCG Cfg";
+        Cfg: Codeunit "LT MCG Err Cfg";
     begin
         Cfg.Hit('SA', 'q');
     end;
@@ -496,7 +370,7 @@ codeunit 70136 "LT MCG Subs"
     [EventSubscriber(ObjectType::Page, Page::"LT MCG Part A", 'OnClosePageEvent', '', false, false)]
     local procedure SAC(var Rec: Record "LT MCG Row")
     var
-        Cfg: Codeunit "LT MCG Cfg";
+        Cfg: Codeunit "LT MCG Err Cfg";
     begin
         Cfg.Hit('SA', 'c');
     end;
@@ -523,7 +397,7 @@ page 70054 "LT MCG Plain"
     end;
 
     var
-        Cfg: Codeunit "LT MCG Cfg";
+        Cfg: Codeunit "LT MCG Scope Cfg";
         G: Integer;
 
     procedure SetG(N: Integer)
@@ -534,5 +408,352 @@ page 70054 "LT MCG Plain"
     procedure GetG(): Integer
     begin
         exit(G);
+    end;
+}
+
+// The codeunits stand last: check-singleinstance-fixture-owners.py counts what follows a codeunit, up to the next one, as its own.
+codeunit 70135 "LT MCG Counter"
+{
+    var
+        V: Text;
+
+    procedure Add(Tag: Text)
+    begin
+        V += Tag;
+    end;
+
+    procedure Get(): Text
+    begin
+        exit(V);
+    end;
+}
+
+codeunit 70136 "LT MCG Cfg"
+{
+    SingleInstance = true;
+
+    var
+        Owner: Text;
+        Where: Text;
+        Close: Text;
+        Site: Text;
+        Kind: Text;
+        Phase: Text;
+        Lines: Text;
+        HandlerOk: Boolean;
+
+    procedure Globals(NewOwner: Text; NewWhere: Text; NewClose: Text; Ok: Boolean)
+    begin
+        Owner := NewOwner;
+        Where := NewWhere;
+        Close := NewClose;
+        Site := '';
+        HandlerOk := Ok;
+        Lines := '';
+    end;
+
+    procedure Errors(NewSite: Text; NewKind: Text; NewPhase: Text)
+    begin
+        Owner := '';
+        Site := NewSite;
+        Kind := NewKind;
+        Phase := NewPhase;
+        HandlerOk := false;
+        Lines := '';
+    end;
+
+    procedure Again()
+    begin
+        Site := '';
+        HandlerOk := true;
+        Lines := '';
+    end;
+
+    procedure Ok(): Boolean
+    begin
+        exit(HandlerOk);
+    end;
+
+    procedure IsOwner(O: Text): Boolean
+    begin
+        exit(Owner = O);
+    end;
+
+    procedure Changes(P: Text): Boolean
+    begin
+        exit((Where = P) or (Where = 'B'));
+    end;
+
+    procedure Closes(C: Text): Boolean
+    begin
+        exit(Close = C);
+    end;
+
+    procedure Note(S: Text)
+    begin
+        if Lines <> '' then
+            Lines += ',';
+        Lines += S;
+    end;
+
+    procedure Trace(): Text
+    begin
+        exit(Lines);
+    end;
+
+    // Logs the slot; raises the configured error when the slot is the configured site and phase.
+    procedure Hit(Slot: Text; Ph: Text)
+    var
+        R: Record "LT MCG Row";
+    begin
+        Note(Slot + '.' + Ph);
+        if (Slot <> Site) or (Ph <> Phase) then
+            exit;
+        case Kind of
+            'Error':
+                Error('boom');
+            'Empty':
+                Error('');
+            'TestField':
+                R.TestField(Name);
+            'FieldError':
+                R.FieldError(Name);
+            'Get':
+                R.Get('NOPE');
+            'Insert':
+                begin
+                    R."No." := '1';
+                    R.Insert();
+                    Note('past');
+                end;
+            'Modify':
+                begin
+                    R."No." := 'NOPE';
+                    R.Modify();
+                    Note('past');
+                end;
+            'Confirm':
+                if Confirm('Sure?') then;
+        end;
+    end;
+}
+
+codeunit 70137 "LT MCG Err Cfg"
+{
+    SingleInstance = true;
+
+    var
+        Owner: Text;
+        Where: Text;
+        Close: Text;
+        Site: Text;
+        Kind: Text;
+        Phase: Text;
+        Lines: Text;
+        HandlerOk: Boolean;
+
+    procedure Globals(NewOwner: Text; NewWhere: Text; NewClose: Text; Ok: Boolean)
+    begin
+        Owner := NewOwner;
+        Where := NewWhere;
+        Close := NewClose;
+        Site := '';
+        HandlerOk := Ok;
+        Lines := '';
+    end;
+
+    procedure Errors(NewSite: Text; NewKind: Text; NewPhase: Text)
+    begin
+        Owner := '';
+        Site := NewSite;
+        Kind := NewKind;
+        Phase := NewPhase;
+        HandlerOk := false;
+        Lines := '';
+    end;
+
+    procedure Again()
+    begin
+        Site := '';
+        HandlerOk := true;
+        Lines := '';
+    end;
+
+    procedure Ok(): Boolean
+    begin
+        exit(HandlerOk);
+    end;
+
+    procedure IsOwner(O: Text): Boolean
+    begin
+        exit(Owner = O);
+    end;
+
+    procedure Changes(P: Text): Boolean
+    begin
+        exit((Where = P) or (Where = 'B'));
+    end;
+
+    procedure Closes(C: Text): Boolean
+    begin
+        exit(Close = C);
+    end;
+
+    procedure Note(S: Text)
+    begin
+        if Lines <> '' then
+            Lines += ',';
+        Lines += S;
+    end;
+
+    procedure Trace(): Text
+    begin
+        exit(Lines);
+    end;
+
+    // Logs the slot; raises the configured error when the slot is the configured site and phase.
+    procedure Hit(Slot: Text; Ph: Text)
+    var
+        R: Record "LT MCG Row";
+    begin
+        Note(Slot + '.' + Ph);
+        if (Slot <> Site) or (Ph <> Phase) then
+            exit;
+        case Kind of
+            'Error':
+                Error('boom');
+            'Empty':
+                Error('');
+            'TestField':
+                R.TestField(Name);
+            'FieldError':
+                R.FieldError(Name);
+            'Get':
+                R.Get('NOPE');
+            'Insert':
+                begin
+                    R."No." := '1';
+                    R.Insert();
+                    Note('past');
+                end;
+            'Modify':
+                begin
+                    R."No." := 'NOPE';
+                    R.Modify();
+                    Note('past');
+                end;
+            'Confirm':
+                if Confirm('Sure?') then;
+        end;
+    end;
+}
+
+codeunit 70138 "LT MCG Scope Cfg"
+{
+    SingleInstance = true;
+
+    var
+        Owner: Text;
+        Where: Text;
+        Close: Text;
+        Site: Text;
+        Kind: Text;
+        Phase: Text;
+        Lines: Text;
+        HandlerOk: Boolean;
+
+    procedure Globals(NewOwner: Text; NewWhere: Text; NewClose: Text; Ok: Boolean)
+    begin
+        Owner := NewOwner;
+        Where := NewWhere;
+        Close := NewClose;
+        Site := '';
+        HandlerOk := Ok;
+        Lines := '';
+    end;
+
+    procedure Errors(NewSite: Text; NewKind: Text; NewPhase: Text)
+    begin
+        Owner := '';
+        Site := NewSite;
+        Kind := NewKind;
+        Phase := NewPhase;
+        HandlerOk := false;
+        Lines := '';
+    end;
+
+    procedure Again()
+    begin
+        Site := '';
+        HandlerOk := true;
+        Lines := '';
+    end;
+
+    procedure Ok(): Boolean
+    begin
+        exit(HandlerOk);
+    end;
+
+    procedure IsOwner(O: Text): Boolean
+    begin
+        exit(Owner = O);
+    end;
+
+    procedure Changes(P: Text): Boolean
+    begin
+        exit((Where = P) or (Where = 'B'));
+    end;
+
+    procedure Closes(C: Text): Boolean
+    begin
+        exit(Close = C);
+    end;
+
+    procedure Note(S: Text)
+    begin
+        if Lines <> '' then
+            Lines += ',';
+        Lines += S;
+    end;
+
+    procedure Trace(): Text
+    begin
+        exit(Lines);
+    end;
+
+    // Logs the slot; raises the configured error when the slot is the configured site and phase.
+    procedure Hit(Slot: Text; Ph: Text)
+    var
+        R: Record "LT MCG Row";
+    begin
+        Note(Slot + '.' + Ph);
+        if (Slot <> Site) or (Ph <> Phase) then
+            exit;
+        case Kind of
+            'Error':
+                Error('boom');
+            'Empty':
+                Error('');
+            'TestField':
+                R.TestField(Name);
+            'FieldError':
+                R.FieldError(Name);
+            'Get':
+                R.Get('NOPE');
+            'Insert':
+                begin
+                    R."No." := '1';
+                    R.Insert();
+                    Note('past');
+                end;
+            'Modify':
+                begin
+                    R."No." := 'NOPE';
+                    R.Modify();
+                    Note('past');
+                end;
+            'Confirm':
+                if Confirm('Sure?') then;
+        end;
     end;
 }

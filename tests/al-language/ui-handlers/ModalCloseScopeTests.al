@@ -1,16 +1,16 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onqueryclosepage-page-trigger
 // Scope: in-scope
-// Fixtures used: Assert; "LT MCG Row", "LT MCG Cfg" and page "LT MCG Plain" of ModalCloseGlobalsPages.al
+// Fixtures used: Assert; "LT MCG Row", "LT MCG Scope Cfg" and page "LT MCG Plain" of ModalCloseGlobalsPages.al
 // Probe: al-runner issue 6924. Which state of a Page variable a RunModal that ends in an error resets. Measured on BC 28.5 (standalone); the pull request run covers 27.5 and 29.0.
 // One row per observed value, named after the step it follows.
 
-codeunit 70139 "LT MCG Scope Tests"
+codeunit 70141 "LT MCG Scope Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
-        Cfg: Codeunit "LT MCG Cfg";
+        Cfg: Codeunit "LT MCG Scope Cfg";
         Assert: Codeunit Assert;
 
     [Test]

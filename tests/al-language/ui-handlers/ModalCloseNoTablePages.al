@@ -16,7 +16,7 @@ table 70012 "LT MCN Src"
     keys { key(PK; Code) { Clustered = true; } }
 }
 
-codeunit 70140 "LT MCN Cfg"
+codeunit 70142 "LT MCN Cfg"
 {
     SingleInstance = true;
 
@@ -568,7 +568,7 @@ pageextension 70042 "LT MCN R2 X" extends "LT MCN R2"
         Cfg: Codeunit "LT MCN Cfg";
 }
 
-codeunit 70141 "LT MCN Subs 1"
+codeunit 70143 "LT MCN Subs 1"
 {
     var
         Cfg: Codeunit "LT MCN Cfg";
@@ -724,7 +724,7 @@ codeunit 70141 "LT MCN Subs 1"
     end;
 }
 
-codeunit 70142 "LT MCN Subs 2"
+codeunit 70144 "LT MCN Subs 2"
 {
     var
         Cfg: Codeunit "LT MCN Cfg";

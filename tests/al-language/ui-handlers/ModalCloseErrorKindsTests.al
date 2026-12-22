@@ -4,13 +4,13 @@
 // Probe: al-runner issue 6924. Which error RunModal raises, which Message is shown and which close code runs, for each kind of error inside close code. Measured on BC 28.5 (standalone); the pull request run covers 27.5 and 29.0.
 // Row name: <site: H host, A part, X extension, SH / SA subscriber of host / part>_<kind>_<q query | c close>_<M MessageHandler, H no handler, F RunModal one frame below>.
 
-codeunit 70138 "LT MCG Errors Tests"
+codeunit 70140 "LT MCG Errors Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     var
-        Cfg: Codeunit "LT MCG Cfg";
+        Cfg: Codeunit "LT MCG Err Cfg";
         Msgs: Text;
         Assert: Codeunit Assert;
         Want: Text;

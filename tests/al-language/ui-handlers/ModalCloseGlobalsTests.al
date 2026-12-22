@@ -4,7 +4,7 @@
 // Probe: al-runner issue 6924. What the globals of a Page variable and of its page extension hold after RunModal ends in an error, or returns. Measured on BC 28.5 (standalone); the pull request run covers 27.5 and 29.0.
 // Row name: <P page | X extension>_<where changed: Q query, C close, B both>_<close: A allow, R refuse, EQ / EC error in query / close code>_<run: H handler error, L same in lookup mode, F same one frame below, K handler OK>.
 
-codeunit 70137 "LT MCG Globals Tests"
+codeunit 70139 "LT MCG Globals Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
