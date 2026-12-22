@@ -17,20 +17,20 @@
 //   session company; L12 as L10 with the row deleted in the other company. The read is in a TryFunction: its result, Name,
 //   error code and text, in one observation.
 //   L13 as L10 with the same SystemId in both companies' row 1, the two rows created 100 ms apart.
-//   L14 session company only: between the Get and the read, row 1 deleted and inserted again with the same SystemId, 100 ms later.
+//   L14 session company only: between the Get and the read, row 1 deleted and inserted again with the same SystemId, 100 ms later, without
+//   a Blob. L15 the same with the same Blob text. L16 as L13 with no Blob in the other company's row 1. L17 as L10 with no Blob there.
 //   G1 the row deleted in the other company after the Get, still in the own one: read Name. G2 deleted in the own company, still in the
 //   other: read Name. G3 as G1 with Validate(Name). G4 as G1 with Rename.
 //   G5 as G4 in the session company, without ChangeCompany.
 //   B1 the Blob, not loaded: CalcFields and its text. RF1 RecordRef.Open in the other company, SetLoadFields, FindFirst, read Name. RF2
 //   RecordRef.GetTable of a partial record of the other company. C1 SetLoadFields(Name), read Name. C2 L1 in the session company.
 // record/system-fields/GetBySystemIdOtherCompanyEffects.al (F2) loads Name itself with GetBySystemId; the late load after it is L5 here.
-// MEASURED by a CI run of an earlier head, the same on BC 27.5, 28.5 and 29.0: L1 to L9, L12, G1 to G4, B1, RF1, RF2, C1 and C2 as written
-//   here (every later load reads the record's company; G1, G3, G4 and L12 raise the error of a later load whose row is gone, as
-//   LTPGJitLoadGone.Codeunit.al measured it, and the list of G4 does not name the Blob). L10 and L11, where the company changes between the
-//   fetch and the later load, raise InconsistentRead on $systemId.
-// PREDICTED, not measured yet: L13 and L14 as written. L13 without the pause between the two inserts: on 28.5 an earlier run read this error;
-//   on 27.5 and 29.0 it read the value, creation times not observed. For L14 compare PG_RowDeletedAndInsertedAgainWithSameKey of
-//   LTPGJitLoadGone.Codeunit.al, where the row inserted again has another SystemId.
+// MEASURED by CI runs of earlier heads, the same on BC 27.5, 28.5 and 29.0: L1 to L9, L12, G1 to G5, B1, RF1, RF2, C1 and C2 as written
+//   here (every later load reads the record's company; G1, G3, G4, G5 and L12 raise the error of a later load whose row is gone, as
+//   LTPGJitLoadGone.Codeunit.al measured it, and the list of G4 does not name the Blob). L10, L11, L13 and L14 raise InconsistentRead on the
+//   field named in the test: $systemId where the SystemIds differ, SystemCreatedAt where only that differs between two rows with a Blob,
+//   and Data where the row inserted again has no Blob.
+// PREDICTED, not measured yet: L15, L16 and L17.
 // BC versions: 27, 28, 29 by CI
 
 // local object: a per-company table that only these cells write.
@@ -58,14 +58,14 @@ codeunit 64404 "LT SLC Tests"
     TestPermissions = Disabled;
 
     [Test]
-    procedure LateLoad_L1_Get()
+    procedure LateLoad_L1_Get_ReadsOtherCompany()
     // CLAIM: (L1) After ChangeCompany, a field left out by SetLoadFields and read after Get comes from the other company.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT SLC Row";
         OtherName: Text;
     begin
-        OtherName := Setup(Observer);
+        OtherName := Initialize(Observer);
         Row.ChangeCompany(OtherName);
         Row.SetLoadFields(Id);
         Row.Get(1);
@@ -77,14 +77,14 @@ codeunit 64404 "LT SLC Tests"
     end;
 
     [Test]
-    procedure LateLoad_L2_SetLoadFieldsFirst()
+    procedure LateLoad_L2_SetLoadFieldsFirst_ReadsOtherCompany()
     // CLAIM: (L2) The same with SetLoadFields before ChangeCompany.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT SLC Row";
         OtherName: Text;
     begin
-        OtherName := Setup(Observer);
+        OtherName := Initialize(Observer);
         Row.SetLoadFields(Id);
         Row.ChangeCompany(OtherName);
         Row.Get(1);
@@ -96,14 +96,14 @@ codeunit 64404 "LT SLC Tests"
     end;
 
     [Test]
-    procedure LateLoad_L3_FindFirst()
+    procedure LateLoad_L3_FindFirst_ReadsOtherCompany()
     // CLAIM: (L3) The same after FindFirst.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT SLC Row";
         OtherName: Text;
     begin
-        OtherName := Setup(Observer);
+        OtherName := Initialize(Observer);
         Row.ChangeCompany(OtherName);
         Row.SetLoadFields(Id);
         Row.FindFirst();
@@ -115,7 +115,7 @@ codeunit 64404 "LT SLC Tests"
     end;
 
     [Test]
-    procedure LateLoad_L4_FindSet()
+    procedure LateLoad_L4_FindSet_ReadsOtherCompany()
     // CLAIM: (L4) The same in both rows of a FindSet.
     var
         Observer: Codeunit "Probe Observer";
@@ -123,7 +123,7 @@ codeunit 64404 "LT SLC Tests"
         Names: Text;
         OtherName: Text;
     begin
-        OtherName := Setup(Observer);
+        OtherName := Initialize(Observer);
         Row.ChangeCompany(OtherName);
         Row.SetLoadFields(Id);
         if Row.FindSet() then
@@ -138,7 +138,7 @@ codeunit 64404 "LT SLC Tests"
     end;
 
     [Test]
-    procedure LateLoad_L5_GetBySystemId()
+    procedure LateLoad_L5_GetBySystemId_ReadsOtherCompany()
     // CLAIM: (L5) After GetBySystemId in the other company, a field left out by SetLoadFields and read later comes from the other company.
     var
         Observer: Codeunit "Probe Observer";
@@ -146,7 +146,7 @@ codeunit 64404 "LT SLC Tests"
         Second: Record "LT SLC Row";
         OtherName: Text;
     begin
-        OtherName := Setup(Observer);
+        OtherName := Initialize(Observer);
         Second.ChangeCompany(OtherName);
         Second.Get(1);
         Row.ChangeCompany(OtherName);
@@ -161,14 +161,14 @@ codeunit 64404 "LT SLC Tests"
     end;
 
     [Test]
-    procedure LateLoad_L6_LoadFields()
+    procedure LateLoad_L6_LoadFields_ReadsOtherCompany()
     // CLAIM: (L6) LoadFields(Name) after Get returns true and loads the other company's Name.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT SLC Row";
         OtherName: Text;
     begin
-        OtherName := Setup(Observer);
+        OtherName := Initialize(Observer);
         Row.ChangeCompany(OtherName);
         Row.SetLoadFields(Id);
         Row.Get(1);
@@ -182,14 +182,14 @@ codeunit 64404 "LT SLC Tests"
     end;
 
     [Test]
-    procedure LateLoad_L7_AreFieldsLoaded()
+    procedure LateLoad_L7_AreFieldsLoaded_NoThenYes()
     // CLAIM: (L7) AreFieldsLoaded(Name) is false before the later read and true after it.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT SLC Row";
         OtherName: Text;
     begin
-        OtherName := Setup(Observer);
+        OtherName := Initialize(Observer);
         Row.ChangeCompany(OtherName);
         Row.SetLoadFields(Id);
         Row.Get(1);
@@ -205,14 +205,14 @@ codeunit 64404 "LT SLC Tests"
     end;
 
     [Test]
-    procedure LateLoad_L8_Modify()
+    procedure LateLoad_L8_Modify_KeepsOtherCompanyName()
     // CLAIM: (L8) Modify of a partial record after setting Amount, Name never read: only the other company's row changes, its Name kept.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT SLC Row";
         OtherName: Text;
     begin
-        OtherName := Setup(Observer);
+        OtherName := Initialize(Observer);
         Row.ChangeCompany(OtherName);
         Row.SetLoadFields(Id);
         Row.Get(1);
@@ -228,14 +228,14 @@ codeunit 64404 "LT SLC Tests"
     end;
 
     [Test]
-    procedure LateLoad_L9_RowOnlyInOther()
+    procedure LateLoad_L9_RowOnlyInOther_ReadsOtherCompany()
     // CLAIM: (L9) A later load on a row that is only in the other company reads it.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT SLC Row";
         OtherName: Text;
     begin
-        OtherName := Setup(Observer);
+        OtherName := Initialize(Observer);
         Row.ChangeCompany(OtherName);
         Row.SetLoadFields(Id);
         Row.Get(3);
@@ -247,7 +247,7 @@ codeunit 64404 "LT SLC Tests"
     end;
 
     [Test]
-    procedure LateLoad_L10_ChangeCompanyAfterGet()
+    procedure LateLoad_L10_ChangeCompanyAfterGet_InconsistentSystemId()
     // CLAIM: (L10) With ChangeCompany after the Get of the session company's row, the later read of Name raises InconsistentRead on
     //   $systemId: the row read by then has another SystemId.
     var
@@ -257,7 +257,7 @@ codeunit 64404 "LT SLC Tests"
         Read: Boolean;
         OtherName: Text;
     begin
-        OtherName := Setup(Observer);
+        OtherName := Initialize(Observer);
         Row.SetLoadFields(Id);
         Row.Get(1);
         Row.ChangeCompany(OtherName);
@@ -271,7 +271,7 @@ codeunit 64404 "LT SLC Tests"
     end;
 
     [Test]
-    procedure LateLoad_L11_ChangeCompanyBackAfterGet()
+    procedure LateLoad_L11_ChangeCompanyBackAfterGet_InconsistentSystemId()
     // CLAIM: (L11) With ChangeCompany back to the session company after the Get in the other company, the later read raises
     //   InconsistentRead the same way.
     var
@@ -281,7 +281,7 @@ codeunit 64404 "LT SLC Tests"
         Read: Boolean;
         OtherName: Text;
     begin
-        OtherName := Setup(Observer);
+        OtherName := Initialize(Observer);
         Row.ChangeCompany(OtherName);
         Row.SetLoadFields(Id);
         Row.Get(1);
@@ -296,7 +296,7 @@ codeunit 64404 "LT SLC Tests"
     end;
 
     [Test]
-    procedure LateLoad_L12_ChangeCompanyToGoneRow()
+    procedure LateLoad_L12_ChangeCompanyToGoneRow_JitLoadError()
     // CLAIM: (L12) As L10 with row 1 deleted in the other company before the ChangeCompany: the later read raises.
     var
         Observer: Codeunit "Probe Observer";
@@ -306,7 +306,7 @@ codeunit 64404 "LT SLC Tests"
         Read: Boolean;
         OtherName: Text;
     begin
-        OtherName := Setup(Observer);
+        OtherName := Initialize(Observer);
         Row.SetLoadFields(Id);
         Row.Get(1);
         Second.ChangeCompany(OtherName);
@@ -323,7 +323,7 @@ codeunit 64404 "LT SLC Tests"
     end;
 
     [Test]
-    procedure LateLoad_L13_ChangeCompanySameSystemId()
+    procedure LateLoad_L13_ChangeCompanySameSystemId_InconsistentSystemCreatedAt()
     // CLAIM: (L13) As L10 with row 1 of both companies holding the same SystemId and created at different times: the later read of Name
     //   raises InconsistentRead on SystemCreatedAt.
     var
@@ -336,7 +336,7 @@ codeunit 64404 "LT SLC Tests"
         Read: Boolean;
         OtherName: Text;
     begin
-        OtherName := Setup(Observer);
+        OtherName := Initialize(Observer);
         ReinsertRowOne('', 'own', 10, 'blob-own');
         Sleep(100);
         ReinsertRowOne(OtherName, 'other', 200, 'blob-other');
@@ -360,9 +360,9 @@ codeunit 64404 "LT SLC Tests"
     end;
 
     [Test]
-    procedure LateLoad_L14_InsertedAgainWithSameSystemId()
-    // CLAIM: (L14) Session company only: the row deleted and inserted again with the same SystemId, 100 ms later, between the Get and the later
-    //   read of Name: that read raises InconsistentRead on SystemCreatedAt.
+    procedure LateLoad_L14_InsertedAgainWithSameSystemId_InconsistentData()
+    // CLAIM: (L14) Session company only: the row deleted and inserted again with the same SystemId, 100 ms later and without its Blob,
+    //   between the Get and the later read of Name: that read raises InconsistentRead on the Blob field Data.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT SLC Row";
@@ -374,7 +374,7 @@ codeunit 64404 "LT SLC Tests"
         OldId: Guid;
         OldCreated: DateTime;
     begin
-        OtherName := Setup(Observer);
+        OtherName := Initialize(Observer);
         Row.SetLoadFields(Id);
         Row.Get(1);
         Second.Get(1);
@@ -397,13 +397,149 @@ codeunit 64404 "LT SLC Tests"
         Observer.Observe('result', Result);
         Observer.Expect('other company', 'Yes');
         Observer.Expect('same id and time', 'Yes|No');
+        Observer.Expect('result', 'No||InconsistentRead|The field ''Data'' on table ''LT SLC Row'' has changed in the database between initial and JIT load. The fields causing the JIT load are: ''Name''.\\The error may be transient if multiple users are editing the same record or permanent if the same user edits the record while keeping an old record.\\Identification values: ''Id=''1''''\    ');
+        Observer.Verify();
+        CleanUp(OtherName);
+    end;
+
+    [Test]
+    procedure LateLoad_L15_InsertedAgainWithSameBlob_InconsistentSystemCreatedAt()
+    // CLAIM: (L15) As L14 with the row inserted again holding the same Blob text: the later read of Name raises InconsistentRead on
+    //   SystemCreatedAt.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT SLC Row";
+        Second: Record "LT SLC Row";
+        Value: Text;
+        Result: Text;
+        Read: Boolean;
+        OtherName: Text;
+        OldId: Guid;
+        OldCreated: DateTime;
+        OldHasBlob: Boolean;
+        OutStr: OutStream;
+    begin
+        OtherName := Initialize(Observer);
+        Row.SetLoadFields(Id);
+        Row.Get(1);
+        Second.Get(1);
+        Second.CalcFields(Data);
+        OldHasBlob := Second.Data.HasValue();
+        OldId := Second.SystemId;
+        OldCreated := Second.SystemCreatedAt;
+        Second.Delete();
+        Sleep(100);
+        Clear(Second);
+        Second.Id := 1;
+        Second.Name := 'again';
+        Second.Amount := 10;
+        Second.Data.CreateOutStream(OutStr);
+        OutStr.WriteText('blob-own');
+        Second.SystemId := OldId;
+        Second.Insert(false, true);
+        ClearLastError();
+        Read := TryReadName(Row, Value);
+        Result := Format(Read) + '|' + Value + '|' + GetLastErrorCode() + '|' + GetLastErrorText();
+        // Read only now, so that this read cannot change what the late load finds.
+        Second.Get(1);
+        Second.CalcFields(Data);
+        Observer.Observe('same id and time', Format(Second.SystemId = OldId) + '|' + Format(Second.SystemCreatedAt = OldCreated));
+        Observer.Observe('has blob', Format(OldHasBlob) + '|' + Format(Second.Data.HasValue()));
+        Observer.Observe('result', Result);
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('same id and time', 'Yes|No');
+        Observer.Expect('has blob', 'Yes|Yes');
         Observer.Expect('result', 'No||InconsistentRead|The field ''SystemCreatedAt'' on table ''LT SLC Row'' has changed in the database between initial and JIT load. The fields causing the JIT load are: ''Name''.\\The error may be transient if multiple users are editing the same record or permanent if the same user edits the record while keeping an old record.\\Identification values: ''Id=''1''''\    ');
         Observer.Verify();
         CleanUp(OtherName);
     end;
 
     [Test]
-    procedure LateLoad_G1_DeletedInOther()
+    procedure LateLoad_L16_SameSystemIdOtherWithoutBlob_InconsistentData()
+    // CLAIM: (L16) As L13 with the other company's row 1 holding no Blob: the later read of Name raises InconsistentRead on the Blob field
+    //   Data.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT SLC Row";
+        Own: Record "LT SLC Row";
+        Other: Record "LT SLC Row";
+        Value: Text;
+        Result: Text;
+        Read: Boolean;
+        OtherName: Text;
+    begin
+        OtherName := Initialize(Observer);
+        ReinsertRowOne('', 'own', 10, 'blob-own');
+        Sleep(100);
+        ReinsertRowOne(OtherName, 'other', 200, '');
+        Row.SetLoadFields(Id);
+        Row.Get(1);
+        Row.ChangeCompany(OtherName);
+        ClearLastError();
+        Read := TryReadName(Row, Value);
+        Result := Format(Read) + '|' + Value + '|' + GetLastErrorCode() + '|' + GetLastErrorText();
+        // Read only now, so that these reads cannot change what the late load finds.
+        Own.Get(1);
+        Own.CalcFields(Data);
+        Other.ChangeCompany(OtherName);
+        Other.Get(1);
+        Other.CalcFields(Data);
+        Observer.Observe('same id and time', Format(Own.SystemId = Other.SystemId) + '|' + Format(Own.SystemCreatedAt = Other.SystemCreatedAt));
+        Observer.Observe('has blob', Format(Own.Data.HasValue()) + '|' + Format(Other.Data.HasValue()));
+        Observer.Observe('result', Result);
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('same id and time', 'Yes|No');
+        Observer.Expect('has blob', 'Yes|No');
+        Observer.Expect('result', 'No||InconsistentRead|The field ''Data'' on table ''LT SLC Row'' has changed in the database between initial and JIT load. The fields causing the JIT load are: ''Name''.\\The error may be transient if multiple users are editing the same record or permanent if the same user edits the record while keeping an old record.\\Identification values: ''Id=''1''''\    ');
+        Observer.Verify();
+        CleanUp(OtherName);
+    end;
+
+    [Test]
+    procedure LateLoad_L17_OtherWithoutBlob_InconsistentSystemId()
+    // CLAIM: (L17) As L10 with the other company's row 1 holding no Blob, so the SystemIds and the Blob's presence both differ: the later
+    //   read of Name raises InconsistentRead on $systemId.
+    var
+        Observer: Codeunit "Probe Observer";
+        Row: Record "LT SLC Row";
+        Own: Record "LT SLC Row";
+        Other: Record "LT SLC Row";
+        Value: Text;
+        Result: Text;
+        Read: Boolean;
+        OtherName: Text;
+    begin
+        OtherName := Initialize(Observer);
+        Other.ChangeCompany(OtherName);
+        Other.Get(1);
+        Other.Delete();
+        InsertRow(OtherName, 1, 'other', 200, '');
+        Clear(Other);
+        Row.SetLoadFields(Id);
+        Row.Get(1);
+        Row.ChangeCompany(OtherName);
+        ClearLastError();
+        Read := TryReadName(Row, Value);
+        Result := Format(Read) + '|' + Value + '|' + GetLastErrorCode() + '|' + GetLastErrorText();
+        // Read only now, so that these reads cannot change what the late load finds.
+        Own.Get(1);
+        Own.CalcFields(Data);
+        Other.ChangeCompany(OtherName);
+        Other.Get(1);
+        Other.CalcFields(Data);
+        Observer.Observe('same id', Format(Own.SystemId = Other.SystemId));
+        Observer.Observe('has blob', Format(Own.Data.HasValue()) + '|' + Format(Other.Data.HasValue()));
+        Observer.Observe('result', Result);
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('same id', 'No');
+        Observer.Expect('has blob', 'Yes|No');
+        Observer.Expect('result', 'No||InconsistentRead|The field ''$systemId'' on table ''LT SLC Row'' has changed in the database between initial and JIT load. The fields causing the JIT load are: ''Name''.\\The error may be transient if multiple users are editing the same record or permanent if the same user edits the record while keeping an old record.\\Identification values: ''Id=''1''''\    ');
+        Observer.Verify();
+        CleanUp(OtherName);
+    end;
+
+    [Test]
+    procedure LateLoad_G1_DeletedInOther_JitLoadError()
     // CLAIM: (G1) With the row deleted in the other company after the Get, reading Name raises although the own company has the row.
     var
         Observer: Codeunit "Probe Observer";
@@ -412,7 +548,7 @@ codeunit 64404 "LT SLC Tests"
         Value: Text;
         OtherName: Text;
     begin
-        OtherName := Setup(Observer);
+        OtherName := Initialize(Observer);
         Row.ChangeCompany(OtherName);
         Row.SetLoadFields(Id);
         Row.Get(1);
@@ -429,7 +565,7 @@ codeunit 64404 "LT SLC Tests"
     end;
 
     [Test]
-    procedure LateLoad_G2_DeletedInOwn()
+    procedure LateLoad_G2_DeletedInOwn_ReadsOtherCompany()
     // CLAIM: (G2) With the row deleted in the own company after the Get, reading Name gives the other company's value.
     var
         Observer: Codeunit "Probe Observer";
@@ -437,7 +573,7 @@ codeunit 64404 "LT SLC Tests"
         Second: Record "LT SLC Row";
         OtherName: Text;
     begin
-        OtherName := Setup(Observer);
+        OtherName := Initialize(Observer);
         Row.ChangeCompany(OtherName);
         Row.SetLoadFields(Id);
         Row.Get(1);
@@ -451,7 +587,7 @@ codeunit 64404 "LT SLC Tests"
     end;
 
     [Test]
-    procedure LateLoad_G3_ValidateAfterDelete()
+    procedure LateLoad_G3_ValidateAfterDelete_JitLoadError()
     // CLAIM: (G3) As G1 with Validate(Name): the same error.
     var
         Observer: Codeunit "Probe Observer";
@@ -460,7 +596,7 @@ codeunit 64404 "LT SLC Tests"
         Value: Text;
         OtherName: Text;
     begin
-        OtherName := Setup(Observer);
+        OtherName := Initialize(Observer);
         Row.ChangeCompany(OtherName);
         Row.SetLoadFields(Id);
         Row.Get(1);
@@ -477,7 +613,7 @@ codeunit 64404 "LT SLC Tests"
     end;
 
     [Test]
-    procedure LateLoad_G4_RenameAfterDelete()
+    procedure LateLoad_G4_RenameAfterDelete_JitLoadError()
     // CLAIM: (G4) As G1 with Rename: the error names the unloaded fields.
     var
         Observer: Codeunit "Probe Observer";
@@ -486,7 +622,7 @@ codeunit 64404 "LT SLC Tests"
         Value: Text;
         OtherName: Text;
     begin
-        OtherName := Setup(Observer);
+        OtherName := Initialize(Observer);
         Row.ChangeCompany(OtherName);
         Row.SetLoadFields(Id);
         Row.Get(1);
@@ -503,7 +639,7 @@ codeunit 64404 "LT SLC Tests"
     end;
 
     [Test]
-    procedure LateLoad_G5_RenameAfterDeleteOwnCompany()
+    procedure LateLoad_G5_RenameAfterDeleteOwnCompany_JitLoadError()
     // CLAIM: (G5) As G4 in the session company, without ChangeCompany: the error names the unloaded fields, the Blob not among them.
     var
         Observer: Codeunit "Probe Observer";
@@ -511,7 +647,7 @@ codeunit 64404 "LT SLC Tests"
         Second: Record "LT SLC Row";
         OtherName: Text;
     begin
-        OtherName := Setup(Observer);
+        OtherName := Initialize(Observer);
         Row.SetLoadFields(Id);
         Row.Get(1);
         Second.Get(1);
@@ -526,7 +662,7 @@ codeunit 64404 "LT SLC Tests"
     end;
 
     [Test]
-    procedure LateLoad_B1_Blob()
+    procedure LateLoad_B1_Blob_ReadsOtherCompany()
     // CLAIM: (B1) CalcFields of the Blob, not loaded, reads the other company's Blob.
     var
         Observer: Codeunit "Probe Observer";
@@ -535,7 +671,7 @@ codeunit 64404 "LT SLC Tests"
         Line: Text;
         OtherName: Text;
     begin
-        OtherName := Setup(Observer);
+        OtherName := Initialize(Observer);
         Row.ChangeCompany(OtherName);
         Row.SetLoadFields(Id);
         Row.Get(1);
@@ -550,14 +686,14 @@ codeunit 64404 "LT SLC Tests"
     end;
 
     [Test]
-    procedure LateLoad_RF1_RecordRefOpened()
+    procedure LateLoad_RF1_RecordRefOpened_ReadsOtherCompany()
     // CLAIM: (RF1) A RecordRef opened in the other company with SetLoadFields gives that company's Name.
     var
         Observer: Codeunit "Probe Observer";
         RR: RecordRef;
         OtherName: Text;
     begin
-        OtherName := Setup(Observer);
+        OtherName := Initialize(Observer);
         RR.Open(Database::"LT SLC Row", false, OtherName);
         RR.SetLoadFields(1);
         RR.FindFirst();
@@ -570,7 +706,7 @@ codeunit 64404 "LT SLC Tests"
     end;
 
     [Test]
-    procedure LateLoad_RF2_GetTableOfPartial()
+    procedure LateLoad_RF2_GetTableOfPartial_ReadsOtherCompany()
     // CLAIM: (RF2) RecordRef.GetTable of a partial record of the other company reads that company's Name.
     var
         Observer: Codeunit "Probe Observer";
@@ -578,7 +714,7 @@ codeunit 64404 "LT SLC Tests"
         RR: RecordRef;
         OtherName: Text;
     begin
-        OtherName := Setup(Observer);
+        OtherName := Initialize(Observer);
         Row.ChangeCompany(OtherName);
         Row.SetLoadFields(Id);
         Row.Get(1);
@@ -592,14 +728,14 @@ codeunit 64404 "LT SLC Tests"
     end;
 
     [Test]
-    procedure LateLoad_C1_NameLoaded()
+    procedure LateLoad_C1_NameLoaded_ReadsOtherCompany()
     // CLAIM: (C1) The control: with Name in SetLoadFields it is the other company's.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT SLC Row";
         OtherName: Text;
     begin
-        OtherName := Setup(Observer);
+        OtherName := Initialize(Observer);
         Row.ChangeCompany(OtherName);
         Row.SetLoadFields(Name);
         Row.Get(1);
@@ -611,14 +747,14 @@ codeunit 64404 "LT SLC Tests"
     end;
 
     [Test]
-    procedure LateLoad_C2_OwnCompany()
+    procedure LateLoad_C2_OwnCompany_ReadsOwnCompany()
     // CLAIM: (C2) The control: without ChangeCompany the later load reads the session company.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT SLC Row";
         OtherName: Text;
     begin
-        OtherName := Setup(Observer);
+        OtherName := Initialize(Observer);
         Row.SetLoadFields(Id);
         Row.Get(1);
         Observer.Observe('name', Row.Name);
@@ -634,7 +770,7 @@ codeunit 64404 "LT SLC Tests"
         Value := Row.Name;
     end;
 
-    local procedure Setup(var Observer: Codeunit "Probe Observer"): Text
+    local procedure Initialize(var Observer: Codeunit "Probe Observer"): Text
     var
         OtherName: Text;
     begin
@@ -649,7 +785,7 @@ codeunit 64404 "LT SLC Tests"
         exit(OtherName);
     end;
 
-    // One row in the given company; '' is the session company.
+    // One row in the given company; '' is the session company, and Data '' leaves the Blob without a value.
     local procedure InsertRow(Company: Text; Id: Integer; Name: Text; Amount: Integer; Data: Text)
     var
         Row: Record "LT SLC Row";
@@ -661,8 +797,10 @@ codeunit 64404 "LT SLC Tests"
         Row.Id := Id;
         Row.Name := CopyStr(Name, 1, MaxStrLen(Row.Name));
         Row.Amount := Amount;
-        Row.Data.CreateOutStream(OutStr);
-        OutStr.WriteText(Data);
+        if Data <> '' then begin
+            Row.Data.CreateOutStream(OutStr);
+            OutStr.WriteText(Data);
+        end;
         Row.Insert();
     end;
 
@@ -684,8 +822,10 @@ codeunit 64404 "LT SLC Tests"
         Row.Id := 1;
         Row.Name := CopyStr(Name, 1, MaxStrLen(Row.Name));
         Row.Amount := Amount;
-        Row.Data.CreateOutStream(OutStr);
-        OutStr.WriteText(Data);
+        if Data <> '' then begin
+            Row.Data.CreateOutStream(OutStr);
+            OutStr.WriteText(Data);
+        end;
         Row.SystemId := SameId;
         Row.Insert(false, true);
     end;
