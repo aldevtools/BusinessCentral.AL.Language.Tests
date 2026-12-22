@@ -42,6 +42,10 @@
 //   - The part's moves: a CardPart's Last answers No and stays, also after Next then Previous and when linked over a stored
 //     table; a ListPart's Last after Next reads row 3 first, then rows 21 to 30; its First from row 25 reads row 25 first,
 //     then rows 5 down to 1.
+// Round 11 (review of runner PR 10543): the host that asks nothing, with a value typed into the field whose OnValidate calls
+//   CurrPage.Update(false), asks the part's Update(false) or gets row 4 of the part (cells OpenEdit_N<rows>R<row>_HostValidate*)
+//   at (10, 1), (10, 10), (30, 1), (30, 3), (30, 15), (30, 30), (60, 2), (60, 30) and (60, 60); (30, 2) is measured above. These
+//   writes are not in a TryFunction: they change a stored row, and these containers refuse a write inside one.
 // BC versions: 27-29
 
 // Rows numbered by No. with a second key on Seq (Seq = No.) and a note.
@@ -1699,5 +1703,588 @@ codeunit 76881 "LT OPR Call Tests"
         Observer.Expect('gotokey', 'No|A|2|');
         Observer.Expect('close', 'P2;');
         Observer.Verify();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 10, Rec on row 1.
+    [Test]
+    procedure OpenEdit_N10R1_HostValidateUpdatesHost()
+    var
+        Walker: Codeunit "LT OPR Walker";
+        Host: TestPage "LT OPR List Host";
+    begin
+        Initialize(10, 1, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Upd.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 10, Rec on row 1.
+    [Test]
+    procedure OpenEdit_N10R1_HostValidateAsksPart()
+    var
+        Walker: Codeunit "LT OPR Walker";
+        Host: TestPage "LT OPR List Host";
+    begin
+        Initialize(10, 1, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.AskPart.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 10, Rec on row 1.
+    [Test]
+    procedure OpenEdit_N10R1_HostValidateMovesPart()
+    var
+        Walker: Codeunit "LT OPR Walker";
+        Host: TestPage "LT OPR List Host";
+    begin
+        Initialize(10, 1, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Move.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 10, Rec on row 10.
+    [Test]
+    procedure OpenEdit_N10R10_HostValidateUpdatesHost()
+    var
+        Walker: Codeunit "LT OPR Walker";
+        Host: TestPage "LT OPR List Host";
+    begin
+        Initialize(10, 10, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Upd.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 10, Rec on row 10.
+    [Test]
+    procedure OpenEdit_N10R10_HostValidateAsksPart()
+    var
+        Walker: Codeunit "LT OPR Walker";
+        Host: TestPage "LT OPR List Host";
+    begin
+        Initialize(10, 10, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.AskPart.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 10, Rec on row 10.
+    [Test]
+    procedure OpenEdit_N10R10_HostValidateMovesPart()
+    var
+        Walker: Codeunit "LT OPR Walker";
+        Host: TestPage "LT OPR List Host";
+    begin
+        Initialize(10, 10, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Move.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 30, Rec on row 1.
+    [Test]
+    procedure OpenEdit_N30R1_HostValidateUpdatesHost()
+    var
+        Walker: Codeunit "LT OPR Walker";
+        Host: TestPage "LT OPR List Host";
+    begin
+        Initialize(30, 1, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Upd.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 30, Rec on row 1.
+    [Test]
+    procedure OpenEdit_N30R1_HostValidateAsksPart()
+    var
+        Walker: Codeunit "LT OPR Walker";
+        Host: TestPage "LT OPR List Host";
+    begin
+        Initialize(30, 1, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.AskPart.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 30, Rec on row 1.
+    [Test]
+    procedure OpenEdit_N30R1_HostValidateMovesPart()
+    var
+        Walker: Codeunit "LT OPR Walker";
+        Host: TestPage "LT OPR List Host";
+    begin
+        Initialize(30, 1, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Move.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 30, Rec on row 3.
+    [Test]
+    procedure OpenEdit_N30R3_HostValidateUpdatesHost()
+    var
+        Walker: Codeunit "LT OPR Walker";
+        Host: TestPage "LT OPR List Host";
+    begin
+        Initialize(30, 3, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Upd.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 30, Rec on row 3.
+    [Test]
+    procedure OpenEdit_N30R3_HostValidateAsksPart()
+    var
+        Walker: Codeunit "LT OPR Walker";
+        Host: TestPage "LT OPR List Host";
+    begin
+        Initialize(30, 3, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.AskPart.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 30, Rec on row 3.
+    [Test]
+    procedure OpenEdit_N30R3_HostValidateMovesPart()
+    var
+        Walker: Codeunit "LT OPR Walker";
+        Host: TestPage "LT OPR List Host";
+    begin
+        Initialize(30, 3, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Move.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 30, Rec on row 15.
+    [Test]
+    procedure OpenEdit_N30R15_HostValidateUpdatesHost()
+    var
+        Walker: Codeunit "LT OPR Walker";
+        Host: TestPage "LT OPR List Host";
+    begin
+        Initialize(30, 15, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Upd.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 30, Rec on row 15.
+    [Test]
+    procedure OpenEdit_N30R15_HostValidateAsksPart()
+    var
+        Walker: Codeunit "LT OPR Walker";
+        Host: TestPage "LT OPR List Host";
+    begin
+        Initialize(30, 15, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.AskPart.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 30, Rec on row 15.
+    [Test]
+    procedure OpenEdit_N30R15_HostValidateMovesPart()
+    var
+        Walker: Codeunit "LT OPR Walker";
+        Host: TestPage "LT OPR List Host";
+    begin
+        Initialize(30, 15, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Move.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 30, Rec on row 30.
+    [Test]
+    procedure OpenEdit_N30R30_HostValidateUpdatesHost()
+    var
+        Walker: Codeunit "LT OPR Walker";
+        Host: TestPage "LT OPR List Host";
+    begin
+        Initialize(30, 30, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Upd.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 30, Rec on row 30.
+    [Test]
+    procedure OpenEdit_N30R30_HostValidateAsksPart()
+    var
+        Walker: Codeunit "LT OPR Walker";
+        Host: TestPage "LT OPR List Host";
+    begin
+        Initialize(30, 30, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.AskPart.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 30, Rec on row 30.
+    [Test]
+    procedure OpenEdit_N30R30_HostValidateMovesPart()
+    var
+        Walker: Codeunit "LT OPR Walker";
+        Host: TestPage "LT OPR List Host";
+    begin
+        Initialize(30, 30, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Move.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 60, Rec on row 2.
+    [Test]
+    procedure OpenEdit_N60R2_HostValidateUpdatesHost()
+    var
+        Walker: Codeunit "LT OPR Walker";
+        Host: TestPage "LT OPR List Host";
+    begin
+        Initialize(60, 2, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Upd.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 60, Rec on row 2.
+    [Test]
+    procedure OpenEdit_N60R2_HostValidateAsksPart()
+    var
+        Walker: Codeunit "LT OPR Walker";
+        Host: TestPage "LT OPR List Host";
+    begin
+        Initialize(60, 2, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.AskPart.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 60, Rec on row 2.
+    [Test]
+    procedure OpenEdit_N60R2_HostValidateMovesPart()
+    var
+        Walker: Codeunit "LT OPR Walker";
+        Host: TestPage "LT OPR List Host";
+    begin
+        Initialize(60, 2, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Move.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 60, Rec on row 30.
+    [Test]
+    procedure OpenEdit_N60R30_HostValidateUpdatesHost()
+    var
+        Walker: Codeunit "LT OPR Walker";
+        Host: TestPage "LT OPR List Host";
+    begin
+        Initialize(60, 30, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Upd.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 60, Rec on row 30.
+    [Test]
+    procedure OpenEdit_N60R30_HostValidateAsksPart()
+    var
+        Walker: Codeunit "LT OPR Walker";
+        Host: TestPage "LT OPR List Host";
+    begin
+        Initialize(60, 30, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.AskPart.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 60, Rec on row 30.
+    [Test]
+    procedure OpenEdit_N60R30_HostValidateMovesPart()
+    var
+        Walker: Codeunit "LT OPR Walker";
+        Host: TestPage "LT OPR List Host";
+    begin
+        Initialize(60, 30, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Move.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 60, Rec on row 60.
+    [Test]
+    procedure OpenEdit_N60R60_HostValidateUpdatesHost()
+    var
+        Walker: Codeunit "LT OPR Walker";
+        Host: TestPage "LT OPR List Host";
+    begin
+        Initialize(60, 60, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Upd.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 60, Rec on row 60.
+    [Test]
+    procedure OpenEdit_N60R60_HostValidateAsksPart()
+    var
+        Walker: Codeunit "LT OPR Walker";
+        Host: TestPage "LT OPR List Host";
+    begin
+        Initialize(60, 60, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.AskPart.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 60, Rec on row 60.
+    [Test]
+    procedure OpenEdit_N60R60_HostValidateMovesPart()
+    var
+        Walker: Codeunit "LT OPR Walker";
+        Host: TestPage "LT OPR List Host";
+    begin
+        Initialize(60, 60, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Move.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // The log of the second open without a repeated leading O<n>;. BC 29.0.54011.55816 sometimes logs the part's OnOpenPage
+    // twice at the second open of a warm open, so the count of O<n>; there is not measured.
+    local procedure OpenLog(Log: Text): Text
+    var
+        Pos: Integer;
+    begin
+        if not Log.StartsWith('O') then
+            exit(Log);
+        Pos := Log.IndexOf(';');
+        if (Pos = 0) or (Pos >= StrLen(Log)) then
+            exit(Log);
+        if Log.Substring(Pos + 1).StartsWith(Log.Substring(1, Pos)) then
+            exit(Log.Substring(Pos + 1));
+        exit(Log);
     end;
 }

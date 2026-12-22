@@ -29,16 +29,16 @@
 //   Rec's line and the same lines again; the host's Next reads the ask
 //   and B's lines from the first, then the first again; the host's Previous reads the ask and A's lines from the last down to
 //   the first, and the part stays on A's last line, which the close reads.
-// Not measured: a CardPart, a part with a link over a temporary source, a sort order other than the primary key ascending, other
-//   host types, OpenView, other (N, R) or (L, K) than the six and three above, the part's own moves, a page or table extension,
-//   a host with two parts, and A4 at (60, 58): on 29.0.54011.55816 its open logged the part's OnOpenPage once in one run and
-//   twice in another, so it is no cell here.
+// Not measured by the cells of this file: a CardPart, a part with a link over a temporary source, a sort order other than the
+//   primary key ascending, other host types, OpenView, other (N, R) or (L, K) than those above and below, the part's own moves,
+//   a page or table extension, a host with two parts.
 // Open log: on 29.0 the part's OnOpenPage is sometimes logged twice at the second open (O<n>;O<n>;), so the count of O<n>;
 //   there is not measured: each cell strips one repeated leading O<n>; (OpenLog, which says where it was seen) and asserts the
 //   rest of the log in full.
 // Round 11 (review of runner PR 10543): A1 to A3 with Rec on the last of 10, 30 and 60 rows; A4 with Rec on the last of 10, 30
-//   and 60 rows, on row 2 of 30 and row 1 of 60 (rows unread below only), and the (60, 58) cell dropped above, five times
-//   (_Try1 to _Try5, which also observe the second open's log as logged, 'openraw').
+//   and 60 rows, on row 2 of 30 and row 1 of 60 (rows unread below only), and at (60, 58) five times (_Try1 to _Try5, which
+//   also observe the second open's log as logged, 'openraw'). The (60, 58) write was left out in round 8d because its open
+//   logged the part's OnOpenPage once in one run and twice in another.
 // BC versions: 27-29
 
 // Rows numbered by No. with a second key on Seq (Seq = No.) and a Note.

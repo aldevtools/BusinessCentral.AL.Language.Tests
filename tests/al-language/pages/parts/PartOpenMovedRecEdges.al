@@ -22,17 +22,18 @@
 //   sets Seq descending before the part opens and the part's OnOpenPage finds a row with FindFirst or Find('-') without a Get,
 //   the OnOpenPage starts in the primary key ascending order (S(No.,Yes)), lands on row 1 and keeps that order; the open reads
 //   rows 1 to 7, then 1, and the close reads nothing.
-// Not measured: a CardPart, a part with a link or a stored source, other row counts or targets, a sort order other than Seq
-//   descending set by the host, other host types, OpenView, the host's code setting the primary key descending, a page or table
-//   extension, a find with a filter on Rec.
+// Not measured by the cells of this file: a CardPart, a part with a link or a stored source, other row counts or targets, a
+//   sort order other than Seq descending set by the host, other host types, OpenView, the host's code setting the primary key
+//   descending, a page or table extension.
 // Open log: on 29.0 the part's OnOpenPage is sometimes logged twice at the second open (O<n>;O<n>;), so the count of O<n>;
 //   there is not measured: each cell strips one repeated leading O<n>; (OpenLog, which says where it was seen) and asserts the
 //   rest of the log in full.
 // Round 11 (review of runner PR 10543): what a host-set order (Seq descending) does under further OnOpenPage bodies, over rows 1
 //   to 7: the part's OnOpenPage without any Rec access; FindFirst, Find('-'), Get(1), SetCurrentKey(Seq), SetCurrentKey("No.")
 //   and SetRange("No.", 2, 6) with the rows filled by the host's OnOpenPage before the order is set; Get(1),
-//   SetCurrentKey(Seq) and SetRange with the rows filled by the part's OnOpenPage first; and two controls without a host order
-//   (codeunit 57556, pages 57524 to 57527). G1 and G2 above cover FindFirst and Find('-') after a fill in OnOpenPage.
+//   SetCurrentKey(Seq), SetCurrentKey("No.") and SetRange with the rows filled by the part's OnOpenPage first; and controls
+//   without a host order for the no-access body and each of the six with the rows filled by the host (codeunit 57556, pages
+//   57524 to 57527). G1 and G2 above cover FindFirst and Find('-') after a fill in OnOpenPage.
 // BC versions: 27-29
 
 // Rows numbered by No. with a second key on Seq (Seq = No.).
@@ -980,6 +981,156 @@ codeunit 57555 "LT PX Edge Tests"
     begin
         Initialize(7, 0, 0);
         ResetWalker.Setup(true, 6, true);
+        Host.OpenEdit();
+        Host.Close();
+        ResetWalker.Take();
+        Host.OpenEdit();
+        if TryRowReset(Host, Row) then
+            Observer.Observe('open', Row + '|' + OpenLog(ResetWalker.Take()))
+        else begin
+            Observer.ObserveError('open error');
+            Observer.Observe('open', OpenLog(ResetWalker.Take()));
+        end;
+        Host.Close();
+        Observer.Observe('close', ResetWalker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: control with no order set by the host; the host fills the rows; the part's OnOpenPage runs FindFirst.
+    [Test]
+    procedure OpenEdit_NoHostOrder_RowsBefore_FindFirst()
+    var
+        Host: TestPage "LT PX Reset Host";
+        Row: Text;
+    begin
+        Initialize(7, 0, 0);
+        ResetWalker.Setup(false, 1, false);
+        Host.OpenEdit();
+        Host.Close();
+        ResetWalker.Take();
+        Host.OpenEdit();
+        if TryRowReset(Host, Row) then
+            Observer.Observe('open', Row + '|' + OpenLog(ResetWalker.Take()))
+        else begin
+            Observer.ObserveError('open error');
+            Observer.Observe('open', OpenLog(ResetWalker.Take()));
+        end;
+        Host.Close();
+        Observer.Observe('close', ResetWalker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: control with no order set by the host; the host fills the rows; the part's OnOpenPage runs FindMinus.
+    [Test]
+    procedure OpenEdit_NoHostOrder_RowsBefore_FindMinus()
+    var
+        Host: TestPage "LT PX Reset Host";
+        Row: Text;
+    begin
+        Initialize(7, 0, 0);
+        ResetWalker.Setup(false, 2, false);
+        Host.OpenEdit();
+        Host.Close();
+        ResetWalker.Take();
+        Host.OpenEdit();
+        if TryRowReset(Host, Row) then
+            Observer.Observe('open', Row + '|' + OpenLog(ResetWalker.Take()))
+        else begin
+            Observer.ObserveError('open error');
+            Observer.Observe('open', OpenLog(ResetWalker.Take()));
+        end;
+        Host.Close();
+        Observer.Observe('close', ResetWalker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: control with no order set by the host; the host fills the rows; the part's OnOpenPage runs GetFirstRow.
+    [Test]
+    procedure OpenEdit_NoHostOrder_RowsBefore_GetFirstRow()
+    var
+        Host: TestPage "LT PX Reset Host";
+        Row: Text;
+    begin
+        Initialize(7, 0, 0);
+        ResetWalker.Setup(false, 3, false);
+        Host.OpenEdit();
+        Host.Close();
+        ResetWalker.Take();
+        Host.OpenEdit();
+        if TryRowReset(Host, Row) then
+            Observer.Observe('open', Row + '|' + OpenLog(ResetWalker.Take()))
+        else begin
+            Observer.ObserveError('open error');
+            Observer.Observe('open', OpenLog(ResetWalker.Take()));
+        end;
+        Host.Close();
+        Observer.Observe('close', ResetWalker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: control with no order set by the host; the host fills the rows; the part's OnOpenPage runs SetCurrentKeySeq.
+    [Test]
+    procedure OpenEdit_NoHostOrder_RowsBefore_SetCurrentKeySeq()
+    var
+        Host: TestPage "LT PX Reset Host";
+        Row: Text;
+    begin
+        Initialize(7, 0, 0);
+        ResetWalker.Setup(false, 4, false);
+        Host.OpenEdit();
+        Host.Close();
+        ResetWalker.Take();
+        Host.OpenEdit();
+        if TryRowReset(Host, Row) then
+            Observer.Observe('open', Row + '|' + OpenLog(ResetWalker.Take()))
+        else begin
+            Observer.ObserveError('open error');
+            Observer.Observe('open', OpenLog(ResetWalker.Take()));
+        end;
+        Host.Close();
+        Observer.Observe('close', ResetWalker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: control with no order set by the host; the host fills the rows; the part's OnOpenPage runs SetCurrentKeyNo.
+    [Test]
+    procedure OpenEdit_NoHostOrder_RowsBefore_SetCurrentKeyNo()
+    var
+        Host: TestPage "LT PX Reset Host";
+        Row: Text;
+    begin
+        Initialize(7, 0, 0);
+        ResetWalker.Setup(false, 5, false);
+        Host.OpenEdit();
+        Host.Close();
+        ResetWalker.Take();
+        Host.OpenEdit();
+        if TryRowReset(Host, Row) then
+            Observer.Observe('open', Row + '|' + OpenLog(ResetWalker.Take()))
+        else begin
+            Observer.ObserveError('open error');
+            Observer.Observe('open', OpenLog(ResetWalker.Take()));
+        end;
+        Host.Close();
+        Observer.Observe('close', ResetWalker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host sets Seq descending; the part's OnOpenPage fills the rows, then runs SetCurrentKeyNo.
+    [Test]
+    procedure OpenEdit_HostSeqDesc_RowsInPart_SetCurrentKeyNo()
+    var
+        Host: TestPage "LT PX Reset Host";
+        Row: Text;
+    begin
+        Initialize(7, 0, 0);
+        ResetWalker.Setup(true, 5, true);
         Host.OpenEdit();
         Host.Close();
         ResetWalker.Take();

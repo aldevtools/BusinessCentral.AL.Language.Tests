@@ -18,9 +18,9 @@
 //   and back to R - 20 or row 1), for CurrPage.Update(true), CurrPage.Update(false) and CurrPage.Update() alike, at (N, R) =
 //   (10, 2), (30, 2) and (60, 25); the part stays on row R and the close reads P<R>. With the part on row 1 the SetValue runs
 //   the OnValidate (V1) without reading the row first, then reads the window again; the close reads nothing.
-// Not measured: a CardPart, a part with a link, a sort order other than the primary key ascending, other host types, OpenView,
-//   other (N, R) than the five and the two controls, Update called after other statements in OnValidate, the part's moves, a page
-//   or table extension, a host with two parts.
+// Not measured by the cells of this file: a CardPart, a part with a link, a sort order other than the primary key ascending,
+//   other host types, OpenView, other (N, R) than those above and below, Update called after other statements in OnValidate,
+//   the part's moves, a page or table extension, a host with two parts.
 // Round 11 (review of runner PR 10543): the same OnValidate with Update(true), Update(false) and Update() with Rec on the last
 //   row of 10, 30 and 60 (cells OpenEdit_N<rows>R<rows>_PartValidateUpdate*).
 // BC versions: 27-29

@@ -35,10 +35,13 @@
 // Open log: on 29.0 the part's OnOpenPage is sometimes logged twice at the second open (O<n>;O<n>;), so the count of O<n>;
 //   there is not measured: each cell strips one repeated leading O<n>; (OpenLog, which says where it was seen) and asserts the
 //   rest of the log in full.
-// Round 11 (review of runner PR 10543): D1 (_AskHost_UpdateTrue), D2 (_AskHost_UpdateNoArg), F3 (_HostActionUpdateTwice) and
-//   F2 (_HostNoteUpdateTrue) with the part on rows 1, 2, 3, the middle and the last of 10, 30 and 60 rows, without the
-//   positions measured above (cells OpenEdit_N<rows>R<row>_*). Fixed: one ListPart over a temporary source without a link, a
-//   ListPlus host, OpenEdit, primary key ascending; D1 and D2 on the asking host, F2 and F3 on a host that asks nothing.
+// Round 11 (review of runner PR 10543): D1 (_AskHost_UpdateTrue), D2 (_AskHost_UpdateNoArg), F3 (_HostActionUpdateTwice), F2
+//   (_HostNoteUpdateTrue) and F1 (_LinkedHostNoteUpdateTrue) with the part on rows 1, 2, 3, the middle and the last of 10, 30
+//   and 60 rows, without the positions measured above (cells OpenEdit_N<rows>R<row>_*; F1's rows are lines of A). Fixed: one
+//   ListPart, a ListPlus host, OpenEdit, primary key ascending; the part is over a temporary source without a link, in F1 over
+//   stored lines linked to the host's Code; D1 and D2 on the asking host, F1 to F3 on a host that asks nothing. The writes of
+//   F1 and F2 are not in a TryFunction: CurrPage.Update(true) saves the host's row, and these containers refuse a write inside
+//   one.
 // BC versions: 27-29
 
 // Rows numbered by No. with a second key on Seq (Seq = No.).
@@ -1785,6 +1788,286 @@ codeunit 57553 "LT PS Sequence Tests"
     procedure OpenEdit_N60R60_HostNoteUpdateTrue()
     var
         Host: TestPage "LT PS Moving Update Host";
+    begin
+        Initialize(60, 60);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: F1's stored linked part, lines 1 to 10 of A, Rec on line 1; a value typed into the host's Note.
+    [Test]
+    procedure OpenEdit_N10R1_LinkedHostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Linked Update Host";
+    begin
+        Initialize(10, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: F1's stored linked part, lines 1 to 10 of A, Rec on line 3; a value typed into the host's Note.
+    [Test]
+    procedure OpenEdit_N10R3_LinkedHostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Linked Update Host";
+    begin
+        Initialize(10, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: F1's stored linked part, lines 1 to 10 of A, Rec on line 5; a value typed into the host's Note.
+    [Test]
+    procedure OpenEdit_N10R5_LinkedHostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Linked Update Host";
+    begin
+        Initialize(10, 5);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: F1's stored linked part, lines 1 to 10 of A, Rec on line 10; a value typed into the host's Note.
+    [Test]
+    procedure OpenEdit_N10R10_LinkedHostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Linked Update Host";
+    begin
+        Initialize(10, 10);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: F1's stored linked part, lines 1 to 30 of A, Rec on line 1; a value typed into the host's Note.
+    [Test]
+    procedure OpenEdit_N30R1_LinkedHostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Linked Update Host";
+    begin
+        Initialize(30, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: F1's stored linked part, lines 1 to 30 of A, Rec on line 2; a value typed into the host's Note.
+    [Test]
+    procedure OpenEdit_N30R2_LinkedHostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Linked Update Host";
+    begin
+        Initialize(30, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: F1's stored linked part, lines 1 to 30 of A, Rec on line 3; a value typed into the host's Note.
+    [Test]
+    procedure OpenEdit_N30R3_LinkedHostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Linked Update Host";
+    begin
+        Initialize(30, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: F1's stored linked part, lines 1 to 30 of A, Rec on line 15; a value typed into the host's Note.
+    [Test]
+    procedure OpenEdit_N30R15_LinkedHostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Linked Update Host";
+    begin
+        Initialize(30, 15);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: F1's stored linked part, lines 1 to 30 of A, Rec on line 30; a value typed into the host's Note.
+    [Test]
+    procedure OpenEdit_N30R30_LinkedHostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Linked Update Host";
+    begin
+        Initialize(30, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: F1's stored linked part, lines 1 to 60 of A, Rec on line 1; a value typed into the host's Note.
+    [Test]
+    procedure OpenEdit_N60R1_LinkedHostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Linked Update Host";
+    begin
+        Initialize(60, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: F1's stored linked part, lines 1 to 60 of A, Rec on line 2; a value typed into the host's Note.
+    [Test]
+    procedure OpenEdit_N60R2_LinkedHostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Linked Update Host";
+    begin
+        Initialize(60, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: F1's stored linked part, lines 1 to 60 of A, Rec on line 3; a value typed into the host's Note.
+    [Test]
+    procedure OpenEdit_N60R3_LinkedHostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Linked Update Host";
+    begin
+        Initialize(60, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: F1's stored linked part, lines 1 to 60 of A, Rec on line 30; a value typed into the host's Note.
+    [Test]
+    procedure OpenEdit_N60R30_LinkedHostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Linked Update Host";
+    begin
+        Initialize(60, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: F1's stored linked part, lines 1 to 60 of A, Rec on line 60; a value typed into the host's Note.
+    [Test]
+    procedure OpenEdit_N60R60_LinkedHostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Linked Update Host";
     begin
         Initialize(60, 60);
         Host.OpenEdit();
