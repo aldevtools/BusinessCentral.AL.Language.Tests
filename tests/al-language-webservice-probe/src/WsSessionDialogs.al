@@ -325,10 +325,10 @@ codeunit 97883 "LT WS Session Dialogs"
         A: Record "Active Session";
     begin
         A.SetRange("Session ID", SessionId());
-        if A.IsEmpty() then
-            Observer.Observe('own row', 'No')
-        else
-            Observer.Observe('own row', 'Yes; ' + SessionRowFacts());
+        // Observed only when a row is there, and first: Verify reports the first difference, so the failure shows the row (corpus issue 2312).
+        if not A.IsEmpty() then
+            Observer.Observe('row', SessionRowFacts());
+        Observer.Observe('own row', Format(not A.IsEmpty()));
         Observer.Expect('own row', 'No');
         Observer.Verify();
     end;
