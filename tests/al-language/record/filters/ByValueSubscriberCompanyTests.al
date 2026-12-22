@@ -1,10 +1,10 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-events-in-al
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 54481..54522 (BVM *), declared in ByValueSubscriberObjects.al
+// Fixtures used: Probe Observer (codeunit 69160); own objects 51220..51261 (BVM *), declared in ByValueSubscriberObjects.al
 // Probe: a record handed by value to an event subscriber; this file holds a record switched to another company with ChangeCompany.
 // Measured on: BC 28.5 (standalone); the pull request CI proves 27.5 and 29.0.
 
-codeunit 54511 "BVM Company Tests"
+codeunit 51250 "BVM Company Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

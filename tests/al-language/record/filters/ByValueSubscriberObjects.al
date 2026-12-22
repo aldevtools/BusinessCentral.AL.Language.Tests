@@ -4,7 +4,7 @@
 // singleinstance-shared-on-purpose: "BVM Log" only carries what a subscriber saw to the test that raised the event; every
 // test clears it first, so no test reads what another codeunit left.
 
-table 54481 "BVM Row"
+table 51220 "BVM Row"
 {
     DataClassification = SystemMetadata;
 
@@ -30,7 +30,7 @@ table 54481 "BVM Row"
     }
 }
 
-table 54482 "BVM Entry"
+table 51221 "BVM Entry"
 {
     DataClassification = SystemMetadata;
 
@@ -48,7 +48,7 @@ table 54482 "BVM Entry"
     }
 }
 
-table 54483 "BVM Head"
+table 51222 "BVM Head"
 {
     DataClassification = SystemMetadata;
 
@@ -64,7 +64,7 @@ table 54483 "BVM Head"
     }
 }
 
-codeunit 54490 "BVM Log"
+codeunit 51229 "BVM Log"
 {
     SingleInstance = true;
 
@@ -103,7 +103,7 @@ codeunit 54490 "BVM Log"
     end;
 }
 
-codeunit 54491 "BVM Describe"
+codeunit 51230 "BVM Describe"
 {
     // Takes the record by var: describing adds no by-value hop of its own.
     procedure State(var R: Record "BVM Row") Res: Text
@@ -217,7 +217,7 @@ codeunit 54491 "BVM Describe"
     end;
 }
 
-codeunit 54492 "BVM Pub"
+codeunit 51231 "BVM Pub"
 {
     var
         GlobalRow: Record "BVM Row";
@@ -470,7 +470,7 @@ codeunit 54492 "BVM Pub"
     end;
 }
 
-codeunit 54493 "BVM Pub Single"
+codeunit 51232 "BVM Pub Single"
 {
     SingleInstance = true;
 
@@ -493,7 +493,7 @@ codeunit 54493 "BVM Pub Single"
     end;
 }
 
-codeunit 54494 "BVM Pub Props"
+codeunit 51233 "BVM Pub Props"
 {
     Access = Internal;
     Permissions = tabledata "BVM Row" = rimd;
@@ -517,7 +517,7 @@ codeunit 54494 "BVM Pub Props"
     end;
 }
 
-codeunit 54503 "BVM Pub Kinds"
+codeunit 51242 "BVM Pub Kinds"
 {
     procedure RaiseSubSingle(var R: Record "BVM Row"; AsVar: Boolean)
     begin
@@ -628,7 +628,7 @@ codeunit 54503 "BVM Pub Kinds"
     end;
 }
 
-codeunit 54495 "BVM Runner"
+codeunit 51234 "BVM Runner"
 {
     TableNo = "BVM Row";
 
@@ -653,7 +653,7 @@ codeunit 54495 "BVM Runner"
     end;
 }
 
-codeunit 54496 "BVM Sub"
+codeunit 51235 "BVM Sub"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVM Pub", 'OnBase', '', false, false)]
     local procedure HBase(R: Record "BVM Row")
@@ -892,7 +892,7 @@ codeunit 54496 "BVM Sub"
     end;
 }
 
-codeunit 54497 "BVM Sub Single"
+codeunit 51236 "BVM Sub Single"
 {
     SingleInstance = true;
 
@@ -913,7 +913,7 @@ codeunit 54497 "BVM Sub Single"
     end;
 }
 
-codeunit 54498 "BVM Sub Manual"
+codeunit 51237 "BVM Sub Manual"
 {
     EventSubscriberInstance = Manual;
 
@@ -952,7 +952,7 @@ codeunit 54498 "BVM Sub Manual"
     end;
 }
 
-codeunit 54499 "BVM Sub Props"
+codeunit 51238 "BVM Sub Props"
 {
     Access = Internal;
     Permissions = tabledata "BVM Row" = rimd;
@@ -974,7 +974,7 @@ codeunit 54499 "BVM Sub Props"
     end;
 }
 
-codeunit 54500 "BVM Sub Skip"
+codeunit 51239 "BVM Sub Skip"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"BVM Pub Kinds", 'OnSubSkip', '', true, true)]
     local procedure HSubSkip(R: Record "BVM Row")
@@ -1027,7 +1027,7 @@ codeunit 54500 "BVM Sub Skip"
     end;
 }
 
-codeunit 54501 "BVM Sub Element"
+codeunit 51240 "BVM Sub Element"
 {
     [EventSubscriber(ObjectType::Table, Database::"BVM Row", 'OnBeforeValidateEvent', 'Name', false, false)]
     local procedure ValidateByValue(Rec: Record "BVM Row"; xRec: Record "BVM Row")
@@ -1062,7 +1062,7 @@ codeunit 54501 "BVM Sub Element"
     end;
 }
 
-page 54520 "BVM Heads"
+page 51259 "BVM Heads"
 {
     PageType = List;
     SourceTable = "BVM Head";
@@ -1098,7 +1098,7 @@ page 54520 "BVM Heads"
     }
 }
 
-page 54523 "BVM Lines"
+page 51262 "BVM Lines"
 {
     PageType = List;
     SourceTable = "BVM Row";
@@ -1149,7 +1149,7 @@ page 54523 "BVM Lines"
     }
 }
 
-page 54522 "BVM Part"
+page 51261 "BVM Part"
 {
     PageType = ListPart;
     SourceTable = "BVM Row";
