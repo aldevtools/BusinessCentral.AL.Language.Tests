@@ -476,14 +476,15 @@ jobs:
       # whose selection is a subset run builds the same app without the .al files its test codeunits cannot reach. A full run
       # (master, schedule, dispatch, bump, label full-run), a change to a CI file, app.json, a shared fixture or a file with a
       # global effect, and any failure of this step build the full app. The leg falls back to the full app when the slim run fails.
-      # The side apps (OnPrem, OnPrem DotNet, Test Libraries, Try Writes, Install Session, Login Session, Implied Application) depend
+      # The side apps (OnPrem, OnPrem DotNet, Test Libraries, Try Writes, Install Session, Login Session, Implied Application,
+      # Subscriber Order, de-DE) depend
       # on al-language for a few objects each, and used to publish all of it. They get the slim app: the files that declare what they
       # name, plus everything slim-app.json keeps always. A side app with a test that reads a listing of the whole app takes the full
       # app, and every leg falls back to it when its slim run fails (bc-leg.yml). The step runs in every event, also on master.
       - id: slim_side
         name: Plan the slim al-language of the side apps
         continue-on-error: true
-        run: python3 .github/scripts/slim-app.py side --apps "tests/al-language-onprem,tests/al-language-onprem-dotnet,tests/al-language-testlibraries,tests/al-language-install-session,tests/al-language-login-session,tests/al-language-implied-app" --github
+        run: python3 .github/scripts/slim-app.py side --apps "tests/al-language-onprem,tests/al-language-onprem-dotnet,tests/al-language-testlibraries,tests/al-language-install-session,tests/al-language-login-session,tests/al-language-implied-app,tests/al-language-subord-app,tests/al-language-de-de" --github
 
       - id: slim
         name: Plan the slim app
@@ -1609,6 +1610,7 @@ jobs:
       base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-subord-app']) }}
+      slim_seeds_b64:       ${{ fromJson(needs.prepare.outputs.slim_side)['tests/al-language-subord-app'] }}
       runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
@@ -1746,6 +1748,7 @@ jobs:
       base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
       base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
       shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-de-de']) }}
+      slim_seeds_b64:       ${{ fromJson(needs.prepare.outputs.slim_side)['tests/al-language-de-de'] }}
       runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
       bc_version:           ${{ matrix.bc_version }}
       bc_country:           "w1"
