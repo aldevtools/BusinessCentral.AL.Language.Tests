@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-table-ext-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects in XRecNestedValidateObjects.al (76934-76941)
+// Fixtures used: Probe Observer (69160); own objects in XRecNestedValidateObjects.al (76934-76944)
 // Probe (al-runner issues 10948 and 6924): what xRec holds in the insert triggers when
 //   (a) a subscriber of an integration event raised by the table's OnInsert calls one record method on the var Rec (none, FieldNo,
 //       FieldName, FieldCaption, TableCaption, TableName, IsTemporary, RecordId, HasFilter, GetPosition), also with Rec.Validate

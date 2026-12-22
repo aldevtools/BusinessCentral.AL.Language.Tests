@@ -304,7 +304,7 @@ codeunit 76939 "LT XNV Nest"
 }
 
 // local object: the middle step of the chain host.
-codeunit 76940 "LT XNV Chain"
+codeunit 76943 "LT XNV Chain"
 {
     procedure Step(var Row: Record "LT XNV Row")
     var
@@ -315,7 +315,7 @@ codeunit 76940 "LT XNV Chain"
 }
 
 // local object: the subscribers of the table's own integration events.
-codeunit 76941 "LT XNV Subs"
+codeunit 76944 "LT XNV Subs"
 {
     [EventSubscriber(ObjectType::Table, Database::"LT XNV Row", 'OnInsertCheck', '', false, false)]
     local procedure OnInsertCheck(var Row: Record "LT XNV Row"; xRow: Record "LT XNV Row")
