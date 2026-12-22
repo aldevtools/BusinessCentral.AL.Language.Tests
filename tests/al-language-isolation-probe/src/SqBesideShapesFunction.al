@@ -42,10 +42,11 @@
 // M2 C, M2 F and M5 C each have a RunTests call of their own: a TestPage opened in a web-service session raises
 //   System.NotSupportedException (the same on 27.5, 28.5 and 29.0), so the B test of each is named ..._FailsOnPurpose,
 //   and the draws around it are asserted as before.
-// OBSERVE state: in E3 C the trapped Insert of the row's key again raised nothing at the statement in the earlier run ('an error was expected inside
-//   an ASSERTERROR statement'), so its A test now does a plain Insert, reads the cell's rows in a try function and ends with an error that shows the
-//   readings. Hypothesis, NOT measured: BC buffers the insert (no OnInsert, no BLOB, no AutoIncrement, return value unused) and the duplicate key
-//   error shows when the buffer is flushed, at the next statement on the table.
+// E3 C is PREDICTED, not measured yet, in this form: its A test does the Insert of the row's key again and then reads the table in one local
+//   procedure, under one asserterror. Predicted: the trapped code is DB:RecordExists, and the error undoes the rows since the last Commit(), so
+//   a=0. Measured on 27.5, 28.5 and 29.0: that Insert returns without an error (the table has no OnInsert, no BLOB and no AutoIncrement, and the
+//   return value is not used), and the next read of the table raises DB:RecordExists. An asserterror around Row.Insert() alone trapped nothing:
+//   the asserterror itself failed with 'an error was expected inside an ASSERTERROR statement'.
 // Not measured: a report or an XMLport in between; a run that fails inside a run; another isolation than Function.
 // Object ids: table 55778, page 55781, codeunits 55794-55805 and 55856-55868 (the free ids of the app's ranges): the helpers first, then the
 //   cells in the order of the RunTests calls.
@@ -606,47 +607,27 @@ codeunit 55856 "LT SQBS E3 C"
 
     [Test]
     procedure A_Draw()
-    var
-        Row: Record "LT SQPR Row";
-        Seen: Text;
-        FlushOk: Boolean;
     begin
         Cell.Open('BSE3C', 'a');
         Cell.TakeRange(3);
         Cell.TakeNext();
         Cell.InsertRow();
+        asserterror InsertAgainAndRead();
+        Cell.AddSteps('code=' + GetLastErrorCode() + ';');
+        Cell.CloseDraw();
+    end;
+
+    // The Insert of the row's key again returns without an error; the read of the table after it raises the error.
+    local procedure InsertAgainAndRead()
+    var
+        Row: Record "LT SQPR Row";
+        Written: Record "LT SQPR Row";
+    begin
         Row.Cell := 'BSE3C';
         Row.Id := 1;
         Row.Insert();
-        Seen := 'insert returned';
-        FlushOk := FlushRead();
-        Seen += '; flush read ok=' + Format(FlushOk) + ' code=' + GetLastErrorCode() + ' text=' + GetLastErrorText();
-        Seen += '; rows=' + RowIds();
-        Cell.CloseDraw();
-        Error('OBSERVE BSE3C: %1', Seen);
-    end;
-
-    // OBSERVE: a read of the cell's rows, in a try function so that the error it may raise is seen and the test goes on.
-    [TryFunction]
-    local procedure FlushRead()
-    var
-        Row: Record "LT SQPR Row";
-    begin
-        Row.SetRange(Cell, 'BSE3C');
-        Row.FindFirst();
-    end;
-
-    local procedure RowIds(): Text
-    var
-        Row: Record "LT SQPR Row";
-        Ids: Text;
-    begin
-        Row.SetRange(Cell, 'BSE3C');
-        if Row.FindSet() then
-            repeat
-                Ids += Format(Row.Id) + ',';
-            until Row.Next() = 0;
-        exit('[' + Ids + ']');
+        Written.SetRange(Cell, 'BSE3C');
+        Written.FindFirst();
     end;
 
     [Test]
