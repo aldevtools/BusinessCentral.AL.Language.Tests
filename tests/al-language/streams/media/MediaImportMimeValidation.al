@@ -2,14 +2,14 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); self-contained table 69983, codeunits 69984 and 69985 (local objects: the import runs in a codeunit
 //        of its own, Codeunit.Run, so that its error is observed and the test goes on)
-// Probe: aldevtools/BusinessCentral.AL.Runner#10777 (Media.ImportStream of image/webp passes in the runner on BC 27 and 28; real BC raises).
+// Probe: aldevtools/BusinessCentral.AL.Runner#10777 (Media.ImportStream of image/webp passes in the runner on BC 27 and 28; real BC rejects it).
 //        Which MIME types and which bytes Media.ImportStream and MediaSet.ImportStream (3 arguments) accept, and what Tenant Media then holds.
 // Measured: the Linux CI containers (bc-linux) BC 27.5, 28.5 and 29.0 (a standalone app, 2026-12-13), and the reporter's own repro on Windows sandbox
-//        containers BC 27.0.38460, 28.0.54819 and 29.0.54011 (image/webp, valid and truncated: BC 27 and 28 raise, BC 29 imports).
+//        containers BC 27.0.38460, 28.0.54819 and 29.0.54011 (image/webp, valid and truncated: BC 27 and 28 report an error, BC 29 imports).
 // Findings (the file asserts what bc-linux 27.5, 28.5 and 29.0 agree on with the Windows reporter and with Y48TenantMediaRows.al):
 //   * BC 27 and 28: a MIME type that starts with image/ (any letter case), except image/svg+xml, makes BC load the bytes as a picture; bytes that are no
-//     picture raise 'The media object could not be loaded because it is not a valid image type, such as JPEG, GIF, or PNG.' (ImageLoadError:Argument) and no
-//     Tenant Media row is made. PNG, JPEG, GIF, BMP, TIFF and icon files load; a PNG signature alone loads (TestMediaPngImport.al); the first 3 bytes of a
+//     picture give a null media id and the last error 'The media object could not be loaded because it is not a valid image type, such as JPEG, GIF, or PNG.'
+//     (ImageLoadError:Argument). Measured only for the call that consumes the return value (it traps the error); the statement form is not measured. PNG, JPEG, GIF, BMP, TIFF and icon files load; a PNG signature alone loads (TestMediaPngImport.al); the first 3 bytes of a
 //     JPEG (FF D8 FF) do not. The bytes decide, not the type: PNG bytes declared as image/jpeg import (StTMedia.al MediaImportStreamMime_JpegForPngBytes).
 //   * Every other MIME type (image/svg+xml, text/plain, application/octet-stream, application/pdf), the empty MIME type and the 2-argument import do not
 //     look at the bytes. Tenant Media "Mime Type" is the MIME type as given.
@@ -92,7 +92,7 @@ codeunit 69985 "LT MV Import Mime"
         Counter: Integer;
         NotAnImage: Label 'The media object could not be loaded because it is not a valid image type, such as JPEG, GIF, or PNG.', Locked = true;
 
-    // 'ok|mime=<Tenant Media Mime Type>' when the import made a media, 'NOT-IMAGE' for the not-a-picture error (and no row), 'error:<text>|<code>' for any other error.
+    // 'ok|mime=<Tenant Media Mime Type>' when the import made a media, 'NOT-IMAGE' for the not-a-picture error (and a null media id), 'error:<text>|<code>' for any other error.
     local procedure Outcome(Payload: Text; Mime: Text; Sets: Boolean): Text
     var
         Step: Codeunit "LT MV Step";
@@ -152,7 +152,7 @@ codeunit 69985 "LT MV Import Mime"
 
 #if not BC29PLUS
     [Test]
-    procedure Media_ImportStream_ImageMime_NotAPicture_Raises()
+    procedure Media_ImportStream_ImageMime_NotAPicture_ReturnsNullAndSetsLastError()
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -208,7 +208,7 @@ codeunit 69985 "LT MV Import Mime"
     end;
 
     [Test]
-    procedure MediaSet_ImportStream_ImageMime_NotAPicture_Raises()
+    procedure MediaSet_ImportStream_ImageMime_NotAPicture_ReturnsNullAndSetsLastError()
     var
         Observer: Codeunit "Probe Observer";
     begin
