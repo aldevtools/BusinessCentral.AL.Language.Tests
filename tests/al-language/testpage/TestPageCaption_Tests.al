@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpagetestpage-caption-method
 //                    https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpagefieldtestpagefield-caption-method
 // Scope: in-scope
-// Fixtures used: TP Caption Row (60992), TP Static Caption Card (60936), TP Dynamic Caption Card (60937),
+// Fixtures used: PXQ Row (69402), TP Static Caption Card (60936), TP Dynamic Caption Card (60937),
 //                 TP Field Caption Row (60993), TP Field Caption List (60938)
 //
 // TestPage.Caption() must return the page's real caption: the static Caption property when
@@ -18,7 +18,7 @@ codeunit 60954 "Test Page Caption Tests"
 
     local procedure Initialize()
     var
-        CaptionRow: Record "TP Caption Row";
+        CaptionRow: Record "PXQ Row";
         FieldCaptionRow: Record "TP Field Caption Row";
     begin
         CaptionRow.DeleteAll();

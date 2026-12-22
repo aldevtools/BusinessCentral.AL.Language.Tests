@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-insert-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 93810, codeunits 93811-93813 (writer Y71, gap cycle 7 spec G7-03)
+// Fixtures used: Probe Observer (codeunit 69160); own table 93810, codeunits 93812-93813, 53001 (writer Y71, gap cycle 7 spec G7-03); SH Trace (codeunit 53001)
 // NOT PROBED: the same scenarios when the row was inserted earlier in the SAME uncommitted transaction. BC ends such a test with 'An error occurred and the
 //        transaction is stopped' (also around asserterror), so no value can be asserted.
 // Probe: `if not R.Insert() then R.Modify();` when the row was already written, in the shapes Microsoft code uses for request records:
@@ -28,14 +28,14 @@ table 93810 "LT Y71 MI Tab"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT Y71 MI Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnInsert');
     end;
 
     trigger OnModify()
     var
-        Log: Codeunit "LT Y71 MI Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnModify');
     end;
@@ -57,31 +57,6 @@ table 93838 "LT Y71 MI Blob Tab"
     {
         key(PK; "No.") { Clustered = true; }
     }
-}
-
-codeunit 93811 "LT Y71 MI Log"
-{
-    SingleInstance = true;
-
-    var
-        Lines: Text;
-
-    procedure Add(Line: Text)
-    begin
-        if Lines <> '' then
-            Lines += ',';
-        Lines += Line;
-    end;
-
-    procedure Reset()
-    begin
-        Lines := '';
-    end;
-
-    procedure Text(): Text
-    begin
-        exit(Lines);
-    end;
 }
 
 codeunit 93812 "LT Y71 MI Helper"
@@ -122,7 +97,7 @@ codeunit 93812 "LT Y71 MI Helper"
     [EventSubscriber(ObjectType::Table, Database::"LT Y71 MI Tab", 'OnBeforeModifyEvent', '', false, false)]
     local procedure OnBeforeModify(var Rec: Record "LT Y71 MI Tab"; var xRec: Record "LT Y71 MI Tab"; RunTrigger: Boolean)
     var
-        Log: Codeunit "LT Y71 MI Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('BeforeModify:' + YesNo(RunTrigger));
     end;
@@ -308,7 +283,7 @@ codeunit 93813 "LT Y71 Failed Insert Modify"
 
     var
         Obs: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y71 MI Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed(WithCommit: Boolean)
     var
@@ -328,6 +303,7 @@ codeunit 93813 "LT Y71 Failed Insert Modify"
         if WithCommit then
             Commit();
         Log.Reset();
+        Log.SetSeparator(',', true);
     end;
 
     local procedure Scenario(Name: Text; Mode: Integer; WithCommitAtEnd: Boolean; ReadStored: Boolean)
@@ -339,6 +315,7 @@ codeunit 93813 "LT Y71 Failed Insert Modify"
         Helper.SetMode(Mode, WithCommitAtEnd);
         BindSubscription(Helper);
         Log.Reset();
+        Log.SetSeparator(',', true);
         if Helper.Run() then
             Obs.Observe(Name, 'ok')
         else begin
@@ -369,6 +346,8 @@ codeunit 93813 "LT Y71 Failed Insert Modify"
     [Test]
     procedure FailedInsert_ThenModify_BufferReadBefore_RowChangedElsewhere()
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed(true);
         Scenario('committed', 1, true, true);
         Obs.Expect('committed', 'raised');
@@ -386,6 +365,8 @@ codeunit 93813 "LT Y71 Failed Insert Modify"
     [Test]
     procedure FailedInsert_ThenModify_CommitBetween()
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed(true);
         Scenario('commit_between', 2, true, true);
         Obs.Expect('commit_between', 'raised');
@@ -401,6 +382,8 @@ codeunit 93813 "LT Y71 Failed Insert Modify"
     [Test]
     procedure FailedInsert_ThenModify_FreshBuffer()
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed(true);
         Scenario('committed', 3, true, true);
         Obs.Expect('committed', 'ok');
@@ -416,6 +399,8 @@ codeunit 93813 "LT Y71 Failed Insert Modify"
     [Test]
     procedure FailedInsertTrue_ThenModifyTrue()
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed(true);
         Scenario('committed', 4, true, true);
         Obs.Expect('committed', 'raised');
@@ -431,6 +416,8 @@ codeunit 93813 "LT Y71 Failed Insert Modify"
     [Test]
     procedure FailedInsert_ThenModify_AfterModifyAll()
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed(true);
         Scenario('committed', 5, true, true);
         Obs.Expect('committed', 'raised');
@@ -446,6 +433,8 @@ codeunit 93813 "LT Y71 Failed Insert Modify"
     [Test]
     procedure FailedInsert_ThenModify_NothingChangedElsewhere()
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed(true);
         Scenario('committed', 7, true, true);
         Obs.Expect('committed', 'ok');
@@ -459,6 +448,8 @@ codeunit 93813 "LT Y71 Failed Insert Modify"
     [Test]
     procedure FailedInsertTwice_ThenModify()
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed(true);
         Scenario('committed', 8, true, true);
         Obs.Expect('committed', 'raised');
@@ -474,6 +465,8 @@ codeunit 93813 "LT Y71 Failed Insert Modify"
     [Test]
     procedure Insert_AfterRowDeletedElsewhere()
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed(true);
         Scenario('committed', 9, true, true);
         Obs.Expect('committed', 'ok');
@@ -487,6 +480,8 @@ codeunit 93813 "LT Y71 Failed Insert Modify"
     [Test]
     procedure BlobTable_FailedInsert_ThenModify_BufferReadBefore()
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed(true);
         Scenario('blob_committed', 21, true, true);
         Obs.Expect('blob_committed', 'raised');
@@ -502,6 +497,8 @@ codeunit 93813 "LT Y71 Failed Insert Modify"
     [Test]
     procedure BlobTable_FailedInsert_ThenModify_FreshBuffer()
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Seed(true);
         Scenario('blob_committed', 23, true, true);
         Obs.Expect('blob_committed', 'ok');
@@ -520,6 +517,8 @@ codeunit 93813 "LT Y71 Failed Insert Modify"
         R2: Record "LT Y71 MI Tab" temporary;
         Done: Boolean;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Temp."No." := 'A';
         Temp.Name := 'orig';
         Temp.Qty := 1;

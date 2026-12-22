@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-the-user-interface
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); self-contained page 97536 and log codeunit 97535
+// Fixtures used: Probe Observer (69160); self-contained page 97536 and log codeunit 97535; SH Trace (codeunit 53001)
 // Probe: corpus issue "handler-less UI calls under the two BC test runners", writer Y53, 2026-11-01.
 //
 // BC runs tests in two ways, and they treat a UI call that has no handler differently:
@@ -23,28 +23,6 @@
 // (report/lt-report-requestpage/RptTriggerOrder.al), Notification.Send without a handler gives no
 // error (session/TestProbeSessionMiscContracts.al).
 // BC versions: 27, 28, 29
-
-codeunit 97535 "LT UiMode Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-}
 
 page 97536 "LT UiMode Card"
 {
@@ -69,14 +47,14 @@ page 97536 "LT UiMode Card"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT UiMode Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnOpenPage');
     end;
 
     trigger OnClosePage()
     var
-        Log: Codeunit "LT UiMode Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnClosePage');
     end;
@@ -88,13 +66,14 @@ codeunit 97538 "LT UiMode Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT UiMode Log";
+        Log: Codeunit "SH Trace";
 
     [Test]
     procedure PageRunModal_NoHandler_RefusedBeforeOnOpenPage()
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         asserterror Page.RunModal(Page::"LT UiMode Card");
         Observer.ObserveError('modal');
@@ -110,6 +89,7 @@ codeunit 97538 "LT UiMode Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        Log.Reset();
         Log.Take();
         asserterror Page.Run(Page::"LT UiMode Card");
         Observer.ObserveError('run');

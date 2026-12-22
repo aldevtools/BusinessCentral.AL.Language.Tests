@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testpage-methods
 // Scope: in-scope
-// Fixtures used: Assert (60021), and the objects declared below.
+// Fixtures used: Assert (60021), and the objects declared below; SH Trace (codeunit 53001)
 //
 // CLAIM: opening a host page through a TestPage runs each part's OnOpenPage, and an Error() raised
 // there fails the host's OpenView with that error. A host whose part opens cleanly opens, and its
@@ -22,28 +22,6 @@ table 67010 "POE Row"
     }
 }
 
-codeunit 67011 "POE Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 page 67010 "POE Error Part"
 {
     PageType = CardPart;
@@ -59,7 +37,7 @@ page 67010 "POE Error Part"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "POE Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('ErrorPartOpen');
         Error('POE part refused to open');
@@ -81,7 +59,7 @@ page 67011 "POE Clean Part"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "POE Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('CleanPartOpen');
     end;
@@ -105,7 +83,7 @@ page 67012 "POE Error Host"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "POE Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('HostOpen');
     end;
@@ -129,7 +107,7 @@ page 67013 "POE Clean Host"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "POE Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('HostOpen');
     end;
@@ -147,9 +125,10 @@ codeunit 67010 "POE Part Open Error Tests"
     procedure HostWithCleanPart_OpenView_RunsThePartsOnOpenPage()
     var
         Host: TestPage "POE Clean Host";
-        Log: Codeunit "POE Log";
+        Log: Codeunit "SH Trace";
         Opened: Text;
     begin
+        Log.Reset();
         Log.Take();
         Host.OpenView();
         Opened := Log.Take();
@@ -162,8 +141,9 @@ codeunit 67010 "POE Part Open Error Tests"
     procedure HostWithErroringPart_OpenView_FailsWithThePartsError()
     var
         Host: TestPage "POE Error Host";
-        Log: Codeunit "POE Log";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Log.Take();
         asserterror Host.OpenView();
         Assert.ExpectedError('POE part refused to open');
