@@ -1,3 +1,10 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-upgrade-codeunits
+// Scope: in-scope
+// Fixtures used: Probe Observer (69160); self-contained codeunits 67280-67283
+// The triggers of a codeunit with Subtype = Upgrade (OnCheckPreconditionsPerCompany, OnCheckPreconditionsPerDatabase, OnUpgradePerCompany, OnUpgradePerDatabase, OnValidateUpgradePerCompany, OnValidateUpgradePerDatabase):
+// what a test sees when it runs the codeunit with Codeunit.Run (an upgrade that really runs happens only at app upgrade, not in a test), and an upgrade codeunit without any of them.
+// The fixtures write nothing to the database: an upgrade that runs while the app is published has no effect.
+// BC versions: 27, 28, 29
 codeunit 67281 "LT P Upgrade Full"
 {
     Subtype = Upgrade;
