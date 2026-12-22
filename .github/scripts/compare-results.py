@@ -242,6 +242,21 @@ def find_base(runs, head, is_ancestor, fetch_manifest):
     return None, None, notes
 
 
+def newest_master_run(repo, head, work, gh_json, download, is_ancestor):
+    """find_base over the green master runs of BASE_EVENTS (BASE_CANDIDATES of each, newest created first), their
+    manifests downloaded into work/manifest-<run id>. Also the base of restructure-check.py."""
+    runs = sorted((r for e in BASE_EVENTS
+                   for r in gh_json('api', 'repos/%s/actions/workflows/ci.yml/runs?branch=master&event=%s&status=success'
+                                           '&per_page=%d' % (repo, e, BASE_CANDIDATES))['workflow_runs']),
+                  key=lambda r: r['created_at'], reverse=True)
+
+    def fetch(r):
+        d = os.path.join(work, 'manifest-%s' % r['id'])
+        download(r['id'], 'results-manifest', d)
+        return _manifest_in(d)
+    return find_base(runs, head, is_ancestor, fetch)
+
+
 def _gh_json(*args):
     return json.loads(subprocess.run(['gh', *args], check=True, capture_output=True, text=True).stdout)
 
@@ -343,16 +358,7 @@ def nightly(a, gh_json=_gh_json, download=_download, is_ancestor=_is_ancestor, s
     nightly_manifest = _manifest_in(a.manifest_dir)
     if nightly_manifest is None:
         raise SystemExit('no results-manifest.json of this run in %s' % a.manifest_dir)
-    runs = sorted((r for e in BASE_EVENTS
-                   for r in gh_json('api', 'repos/%s/actions/workflows/ci.yml/runs?branch=master&event=%s&status=success'
-                                           '&per_page=%d' % (a.repo, e, BASE_CANDIDATES))['workflow_runs']),
-                  key=lambda r: r['created_at'], reverse=True)
-
-    def fetch(r):
-        d = os.path.join(a.work, 'manifest-%s' % r['id'])
-        download(r['id'], 'results-manifest', d)
-        return _manifest_in(d)
-    run, base_manifest, notes = find_base(runs, a.head, is_ancestor, fetch)
+    run, base_manifest, notes = newest_master_run(a.repo, a.head, a.work, gh_json, download, is_ancestor)
     for n in notes:
         print(n)
     note, reuse, gone = None, None, None
