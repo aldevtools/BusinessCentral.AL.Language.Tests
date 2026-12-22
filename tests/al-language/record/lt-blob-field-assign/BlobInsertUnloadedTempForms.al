@@ -18,13 +18,12 @@
 //   M_FindSetModify: after FindSet, a Modify with no stream write, then Get.
 // Readings: own = the inserting record's own Blobs right after the Insert, without CalcFields; before and stored = the row read
 //   again with Get, HasValue before and the Blobs after CalcFields. The RecordRef cells read only the stored row.
-// Measured by an earlier CI run of this pull request on BC 27.5, 28.5 and 29.0, the same on all three. No content is stored and HasValue
-//   stays Yes until CalcFields loads it empty (as T12_FindFirst reads), except: the CalcFields control keeps the content; the database
-//   row of H_DatabaseTarget answers HasValue No at once (before = body=No raw=No ext=No); and M_FindSetModify, where the stored row
-//   keeps its content after a Modify with no stream write while the record's own Blob reads empty.
+// Measured by CI run 51027505112 on BC 27.5, 28.5 and 29.0, the same on all three. No content is stored and HasValue stays Yes until
+//   CalcFields loads it empty (as T12_FindFirst reads), except: the CalcFields control keeps the content; the database row of H_DatabaseTarget
+//   answers HasValue No at once (before = body=No raw=No ext=No); M_FindSetModify, where the stored row keeps its content after a Modify with
+//   no stream write while the record's own Blob reads empty; and H_DatabaseModify_FindSet and H_DatabaseModify_Get, where Db.Modify() raises
+//   no error, Db's own Blobs read Yes and empty and the database row keeps its content ('db', 'db-raw', 'db-ext').
 //   C_FindSet also matches the reading of BC 28.4 in issue 11072.
-// PREDICTED, not measured yet (from C11 and M1 of BlobInsertUnloaded.al): H_DatabaseModify_FindSet and H_DatabaseModify_Get. The record's own
-//   Blobs read Yes and empty, and the stored row keeps the database content.
 // BC versions: 27, 28, 29 by CI
 codeunit 73787 "LT BIU Temp Forms Tests"
 {
@@ -99,6 +98,8 @@ codeunit 73787 "LT BIU Temp Forms Tests"
 
     [Test]
     procedure T12_FindSet()
+    // CLAIM: after FindSet, an Insert of the same temporary record under a new key: the record's own Blobs read HasValue Yes and empty and
+    // the stored row holds no Blob content.
     var
         Observer: Codeunit "Probe Observer";
         T: Record "LT BIU Row" temporary;
@@ -120,6 +121,8 @@ codeunit 73787 "LT BIU Temp Forms Tests"
 
     [Test]
     procedure T12_FindSetNext()
+    // CLAIM: after FindSet and Next, an Insert of the same temporary record under a new key: the record's own Blobs read HasValue Yes and
+    // empty and the stored row holds no Blob content.
     var
         Observer: Codeunit "Probe Observer";
         T: Record "LT BIU Row" temporary;
@@ -142,6 +145,8 @@ codeunit 73787 "LT BIU Temp Forms Tests"
 
     [Test]
     procedure T12_FindLast()
+    // CLAIM: after FindLast, an Insert of the same temporary record under a new key: the record's own Blobs read HasValue Yes and empty and
+    // the stored row holds no Blob content.
     var
         Observer: Codeunit "Probe Observer";
         T: Record "LT BIU Row" temporary;
@@ -163,6 +168,8 @@ codeunit 73787 "LT BIU Temp Forms Tests"
 
     [Test]
     procedure T12_FindMinus()
+    // CLAIM: after Find('-'), an Insert of the same temporary record under a new key: the record's own Blobs read HasValue Yes and empty
+    // and the stored row holds no Blob content.
     var
         Observer: Codeunit "Probe Observer";
         T: Record "LT BIU Row" temporary;
@@ -184,6 +191,8 @@ codeunit 73787 "LT BIU Temp Forms Tests"
 
     [Test]
     procedure T12_FindPlus()
+    // CLAIM: after Find('+'), an Insert of the same temporary record under a new key: the record's own Blobs read HasValue Yes and empty
+    // and the stored row holds no Blob content.
     var
         Observer: Codeunit "Probe Observer";
         T: Record "LT BIU Row" temporary;
@@ -205,6 +214,8 @@ codeunit 73787 "LT BIU Temp Forms Tests"
 
     [Test]
     procedure T12_FindEquals()
+    // CLAIM: after Find('='), an Insert of the same temporary record under a new key: the record's own Blobs read HasValue Yes and empty
+    // and the stored row holds no Blob content.
     var
         Observer: Codeunit "Probe Observer";
         T: Record "LT BIU Row" temporary;
@@ -226,6 +237,8 @@ codeunit 73787 "LT BIU Temp Forms Tests"
 
     [Test]
     procedure T12_FindBefore()
+    // CLAIM: after Find('<'), an Insert of the same temporary record under a new key: the record's own Blobs read HasValue Yes and empty
+    // and the stored row holds no Blob content.
     var
         Observer: Codeunit "Probe Observer";
         T: Record "LT BIU Row" temporary;
@@ -249,6 +262,8 @@ codeunit 73787 "LT BIU Temp Forms Tests"
 
     [Test]
     procedure T12_FindAfter()
+    // CLAIM: after Find('>'), an Insert of the same temporary record under a new key: the record's own Blobs read HasValue Yes and empty
+    // and the stored row holds no Blob content.
     var
         Observer: Codeunit "Probe Observer";
         T: Record "LT BIU Row" temporary;
@@ -272,6 +287,8 @@ codeunit 73787 "LT BIU Temp Forms Tests"
 
     [Test]
     procedure T12_NextWithoutFind()
+    // CLAIM: after Next without a Find, an Insert of the same temporary record under a new key: the record's own Blobs read HasValue Yes
+    // and empty and the stored row holds no Blob content.
     var
         Observer: Codeunit "Probe Observer";
         T: Record "LT BIU Row" temporary;
@@ -295,6 +312,8 @@ codeunit 73787 "LT BIU Temp Forms Tests"
 
     [Test]
     procedure T12_GetBySystemIdGiven()
+    // CLAIM: after GetBySystemId of a given SystemId, an Insert of the same temporary record under a new key: the record's own Blobs read
+    // HasValue Yes and empty and the stored row holds no Blob content.
     var
         Observer: Codeunit "Probe Observer";
         T: Record "LT BIU Row" temporary;
@@ -317,6 +336,7 @@ codeunit 73787 "LT BIU Temp Forms Tests"
 
     [Test]
     procedure T12_RecordRefFindFirst()
+    // CLAIM: after a RecordRef FindFirst on a temporary row, an Insert under a new key stores no Blob content.
     var
         Observer: Codeunit "Probe Observer";
         T: Record "LT BIU Row" temporary;
@@ -343,6 +363,7 @@ codeunit 73787 "LT BIU Temp Forms Tests"
 
     [Test]
     procedure T12_RecordRefFindSet()
+    // CLAIM: after a RecordRef FindSet on a temporary row, an Insert under a new key stores no Blob content.
     var
         Observer: Codeunit "Probe Observer";
         T: Record "LT BIU Row" temporary;
@@ -369,6 +390,7 @@ codeunit 73787 "LT BIU Temp Forms Tests"
 
     [Test]
     procedure T12_RecordRefGet()
+    // CLAIM: after a RecordRef Get on a temporary row, an Insert under a new key stores no Blob content.
     var
         Observer: Codeunit "Probe Observer";
         T: Record "LT BIU Row" temporary;
@@ -397,6 +419,8 @@ codeunit 73787 "LT BIU Temp Forms Tests"
     // The shape of the issue: BC 28.4 stored no content (issue 11072), as on 27.5, 28.5 and 29.0.
     [Test]
     procedure C_FindSet()
+    // CLAIM: after FindSet, C := S and C.Insert() into a second temporary record: C's own Blobs read HasValue Yes and empty and the stored
+    // row holds no Blob content.
     var
         Observer: Codeunit "Probe Observer";
         S: Record "LT BIU Row" temporary;
@@ -422,6 +446,8 @@ codeunit 73787 "LT BIU Temp Forms Tests"
 
     [Test]
     procedure C_FindSetNext()
+    // CLAIM: after FindSet and Next, C := S and C.Insert() into a second temporary record: C's own Blobs read HasValue Yes and empty and
+    // the stored row holds no Blob content.
     var
         Observer: Codeunit "Probe Observer";
         S: Record "LT BIU Row" temporary;
@@ -447,6 +473,8 @@ codeunit 73787 "LT BIU Temp Forms Tests"
 
     [Test]
     procedure C_FindLast()
+    // CLAIM: after FindLast, C := S and C.Insert() into a second temporary record: C's own Blobs read HasValue Yes and empty and the stored
+    // row holds no Blob content.
     var
         Observer: Codeunit "Probe Observer";
         S: Record "LT BIU Row" temporary;
@@ -472,6 +500,8 @@ codeunit 73787 "LT BIU Temp Forms Tests"
 
     [Test]
     procedure C_FindMinus()
+    // CLAIM: after Find('-'), C := S and C.Insert() into a second temporary record: C's own Blobs read HasValue Yes and empty and the
+    // stored row holds no Blob content.
     var
         Observer: Codeunit "Probe Observer";
         S: Record "LT BIU Row" temporary;
@@ -497,6 +527,8 @@ codeunit 73787 "LT BIU Temp Forms Tests"
 
     [Test]
     procedure C_Get_Control()
+    // CLAIM: after Get, C := S and C.Insert() into a second temporary record: C's own Blobs read HasValue Yes and empty and the stored row
+    // holds no Blob content.
     var
         Observer: Codeunit "Probe Observer";
         S: Record "LT BIU Row" temporary;
@@ -521,6 +553,8 @@ codeunit 73787 "LT BIU Temp Forms Tests"
 
     [Test]
     procedure C_FindFirst_Control()
+    // CLAIM: after FindFirst, C := S and C.Insert() into a second temporary record: C's own Blobs read HasValue Yes and empty and the
+    // stored row holds no Blob content.
     var
         Observer: Codeunit "Probe Observer";
         S: Record "LT BIU Row" temporary;
@@ -547,6 +581,7 @@ codeunit 73787 "LT BIU Temp Forms Tests"
     // Control: CalcFields on the source before the copy.
     [Test]
     procedure C_FindSetCalcFields_Control()
+    // CLAIM: after FindSet and CalcFields on the source, C := S and C.Insert() keeps the content, in C's own Blobs and in the stored row.
     var
         Observer: Codeunit "Probe Observer";
         S: Record "LT BIU Row" temporary;
@@ -574,6 +609,7 @@ codeunit 73787 "LT BIU Temp Forms Tests"
     // C.Copy(S), C its own temporary table.
     [Test]
     procedure H_Copy()
+    // CLAIM: after FindSet, C.Copy(S) and C.Insert(): C's own Blobs read HasValue Yes and empty and the stored row holds no Blob content.
     var
         Observer: Codeunit "Probe Observer";
         S: Record "LT BIU Row" temporary;
@@ -598,6 +634,8 @@ codeunit 73787 "LT BIU Temp Forms Tests"
     // A by-value temporary parameter, inserted under a new key in the callee and read there.
     [Test]
     procedure H_ByValue()
+    // CLAIM: after FindSet, an Insert of a by-value temporary parameter under a new key: the parameter's Blobs read HasValue Yes and empty
+    // and the stored row holds no Blob content.
     var
         Observer: Codeunit "Probe Observer";
         S: Record "LT BIU Row" temporary;
@@ -619,6 +657,8 @@ codeunit 73787 "LT BIU Temp Forms Tests"
     // The target is a database record.
     [Test]
     procedure H_DatabaseTarget()
+    // CLAIM: after FindSet on a temporary row, Db := S and Db.Insert(): Db's own Blobs read HasValue Yes and empty, the stored database row
+    // answers HasValue No.
     var
         Observer: Codeunit "Probe Observer";
         S: Record "LT BIU Row" temporary;
@@ -646,6 +686,8 @@ codeunit 73787 "LT BIU Temp Forms Tests"
     // The target is a database row with other content, modified from a source read with FindSet.
     [Test]
     procedure H_DatabaseModify_FindSet()
+    // CLAIM: after FindSet on a temporary row, Db := S and Db.Modify(): Db's own Blobs read HasValue Yes and empty, the database row keeps
+    // its content.
     var
         Observer: Codeunit "Probe Observer";
         S: Record "LT BIU Row" temporary;
@@ -678,6 +720,8 @@ codeunit 73787 "LT BIU Temp Forms Tests"
     // The target is a database row with other content, modified from a source read with Get.
     [Test]
     procedure H_DatabaseModify_Get()
+    // CLAIM: after Get on a temporary row, Db := S and Db.Modify(): Db's own Blobs read HasValue Yes and empty, the database row keeps its
+    // content.
     var
         Observer: Codeunit "Probe Observer";
         S: Record "LT BIU Row" temporary;
@@ -709,6 +753,8 @@ codeunit 73787 "LT BIU Temp Forms Tests"
     // C.Copy(S, true) shares the table, so the copy goes under a new key and is read through S.
     [Test]
     procedure H_SharedTable()
+    // CLAIM: after FindSet, C.Copy(S, true) and C.Insert() under a new key: C's own Blobs read HasValue Yes and empty and the stored row
+    // holds no Blob content.
     var
         Observer: Codeunit "Probe Observer";
         S: Record "LT BIU Row" temporary;
@@ -736,6 +782,8 @@ codeunit 73787 "LT BIU Temp Forms Tests"
     // The source is Cleared before the Insert.
     [Test]
     procedure H_SourceCleared()
+    // CLAIM: after FindSet, C := S, Clear(S) and C.Insert(): C's own Blobs read HasValue Yes and empty and the stored row holds no Blob
+    // content.
     var
         Observer: Codeunit "Probe Observer";
         S: Record "LT BIU Row" temporary;
@@ -761,6 +809,8 @@ codeunit 73787 "LT BIU Temp Forms Tests"
     // A Modify with no stream write, then the row read again with Get: the stored content stays, the record's own Blob reads empty.
     [Test]
     procedure M_FindSetModify()
+    // CLAIM: after FindSet, a Modify with no stream write: the record's own Blobs read HasValue Yes and empty, the stored row keeps its
+    // content.
     var
         Observer: Codeunit "Probe Observer";
         T: Record "LT BIU Row" temporary;
