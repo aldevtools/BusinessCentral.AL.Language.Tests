@@ -15,16 +15,18 @@
 //   In the report's own places the statement is in a local procedure of the report that the trigger calls.
 //   E: "handler" says whether the request page reached the handler.
 //   H: each trigger writes marker 2; "note" says whether it was entered and whether it got past that write, "trig" lists the trigger table.
-// MEASURED in run 51171730137, the same on BC 27.5, 28.5 and 29.0: every cell as written here. A Snapshot report refuses a
-//   write from OnPreReport on, not in OnOpenPage of the request page; OnInitReport and the RequestPageHandler raise other errors.
-//   The Plain_ controls read the same without a TransactionType. A write made in OnOpenPage stays when the data item of the same run is then
-//   refused. A used Codeunit.Run with a write pending is refused by the caller before a report starts, so there is no cell for it.
-//   H: while the request page handler runs; "note" lists the handler steps reached ("handler", "called", "closed"). W: other run forms and
-//     other things pending in the caller; "note" as in H.
+// MEASURED in run 51171730137, the same on BC 27.5, 28.5 and 29.0: every cell as written here. A Snapshot report refuses a write from
+//   OnPreReport on, not in OnOpenPage of the request page; OnInitReport and the RequestPageHandler raise other errors. Without a
+//   TransactionType the Plain_ controls of the request page (OnOpenPage and the handler) read the same, while OnInitReport and the data
+//   item write. A write made in OnOpenPage stays when the data item of the same run is then refused. A used Codeunit.Run with a write
+//   pending is refused by the caller before a report starts, so there is no cell for it.
+//   K: while the request page handler runs; "note" lists the handler steps reached ("handler", "called", "closed"). W: other run forms and
+//     other things pending in the caller; "note" as in K.
 //   While the handler runs, a write in a page trigger, through Codeunit.Run or on a TestPage is kept; DeleteAll, ModifyAll, Rename and an
 //   Insert of the handler itself (also after Commit or Codeunit.Run) raise DB:BWTMissing; a TryFunction Insert raises TryFunctionWrite.
-//   With something pending in the caller every run form raises DB:Ok, except SaveAs, which raises ReportProcessingOnly first. A request
-//   page action is not reachable from a TestRequestPage, so there is no cell for it.
+//   With a pending Insert of the caller every run form raises DB:Ok, except SaveAs, which raises ReportProcessingOnly first. A pending
+//   LockTable, DeleteAll or ModifyAll of no row is measured with the static Report.Run only, which raises DB:Ok. A request page action is
+//   not reachable from a TestRequestPage, so there is no cell for it.
 // BC versions: 27, 28, 29 by CI
 
 // local object: a table whose triggers write a second table.
@@ -1217,6 +1219,8 @@ codeunit 67750 "LT RSW Tests"
     [HandlerFunctions('PlainWritingHandler')]
     procedure Plain_RequestPageHandler_Insert_RaisesNoTransaction()
     // CLAIM: Control of F without a TransactionType: the Insert in the RequestPageHandler raises the same error.
+    //   RequestPageHandler_InsertBeforeOk in tests/al-language/ui-handlers/AzHandlerTests.al pins the same error; kept here as the control
+    //   next to the Snapshot cell.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1280,7 +1284,7 @@ codeunit 67750 "LT RSW Tests"
     [Test]
     [HandlerFunctions('CellHandler')]
     procedure Snapshot_Handler_OnValidate_RowKept()
-    // CLAIM: (H) While the request page handler of a Snapshot report runs, no transaction open: an Insert in a request page control's
+    // CLAIM: (K) While the request page handler of a Snapshot report runs, no transaction open: an Insert in a request page control's
     //   OnValidate, run by SetValue: the run returns and the row is kept.
     var
         Observer: Codeunit "Probe Observer";
@@ -1299,7 +1303,7 @@ codeunit 67750 "LT RSW Tests"
     [Test]
     [HandlerFunctions('CellHandler')]
     procedure Snapshot_Handler_QueryClose_RowKept()
-    // CLAIM: (H) While the request page handler of a Snapshot report runs, no transaction open: an Insert in the request page's
+    // CLAIM: (K) While the request page handler of a Snapshot report runs, no transaction open: an Insert in the request page's
     //   OnQueryClosePage: the run returns and the row is kept.
     var
         Observer: Codeunit "Probe Observer";
@@ -1318,7 +1322,7 @@ codeunit 67750 "LT RSW Tests"
     [Test]
     [HandlerFunctions('CellHandler')]
     procedure Snapshot_Handler_ClosePage_RowKept()
-    // CLAIM: (H) While the request page handler of a Snapshot report runs, no transaction open: an Insert in the request page's
+    // CLAIM: (K) While the request page handler of a Snapshot report runs, no transaction open: an Insert in the request page's
     //   OnClosePage: the run returns and the row is kept.
     var
         Observer: Codeunit "Probe Observer";
@@ -1337,7 +1341,7 @@ codeunit 67750 "LT RSW Tests"
     [Test]
     [HandlerFunctions('CellHandler')]
     procedure Snapshot_Handler_CodeunitRun_RowKept()
-    // CLAIM: (H) While the request page handler of a Snapshot report runs, no transaction open: an Insert in a codeunit the handler runs
+    // CLAIM: (K) While the request page handler of a Snapshot report runs, no transaction open: an Insert in a codeunit the handler runs
     //   with a statement Codeunit.Run: the run returns and the row is kept.
     var
         Observer: Codeunit "Probe Observer";
@@ -1356,7 +1360,7 @@ codeunit 67750 "LT RSW Tests"
     [Test]
     [HandlerFunctions('CellHandler')]
     procedure Snapshot_Handler_CodeunitRunUsed_RowKept()
-    // CLAIM: (H) While the request page handler of a Snapshot report runs, no transaction open: the same with the result of Codeunit.Run
+    // CLAIM: (K) While the request page handler of a Snapshot report runs, no transaction open: the same with the result of Codeunit.Run
     //   used: the run returns and the row is kept.
     var
         Observer: Codeunit "Probe Observer";
@@ -1375,7 +1379,7 @@ codeunit 67750 "LT RSW Tests"
     [Test]
     [HandlerFunctions('CellHandler')]
     procedure Snapshot_Handler_TryFunction_RaisesTryFunctionWrite()
-    // CLAIM: (H) While the request page handler of a Snapshot report runs, no transaction open: an Insert in a [TryFunction] the handler
+    // CLAIM: (K) While the request page handler of a Snapshot report runs, no transaction open: an Insert in a [TryFunction] the handler
     //   calls: the run raises that INSERT is not allowed in a TryFunction; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
@@ -1394,7 +1398,7 @@ codeunit 67750 "LT RSW Tests"
     [Test]
     [HandlerFunctions('CellHandler')]
     procedure Snapshot_Handler_TestPage_EditKept()
-    // CLAIM: (H) While the request page handler of a Snapshot report runs, no transaction open: a field of row 1 edited on a TestPage the
+    // CLAIM: (K) While the request page handler of a Snapshot report runs, no transaction open: a field of row 1 edited on a TestPage the
     //   handler opens: the run returns and the edit is kept.
     var
         Observer: Codeunit "Probe Observer";
@@ -1413,7 +1417,7 @@ codeunit 67750 "LT RSW Tests"
     [Test]
     [HandlerFunctions('CellHandler')]
     procedure Snapshot_Handler_DeleteAll_RaisesNoTransaction()
-    // CLAIM: (H) While the request page handler of a Snapshot report runs, no transaction open: DeleteAll in the handler: the run raises
+    // CLAIM: (K) While the request page handler of a Snapshot report runs, no transaction open: DeleteAll in the handler: the run raises
     //   that no transaction is started; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
@@ -1432,7 +1436,7 @@ codeunit 67750 "LT RSW Tests"
     [Test]
     [HandlerFunctions('CellHandler')]
     procedure Snapshot_Handler_ModifyAll_RaisesNoTransaction()
-    // CLAIM: (H) While the request page handler of a Snapshot report runs, no transaction open: ModifyAll in the handler: the run raises
+    // CLAIM: (K) While the request page handler of a Snapshot report runs, no transaction open: ModifyAll in the handler: the run raises
     //   that no transaction is started; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
@@ -1451,7 +1455,7 @@ codeunit 67750 "LT RSW Tests"
     [Test]
     [HandlerFunctions('CellHandler')]
     procedure Snapshot_Handler_Rename_RaisesNoTransaction()
-    // CLAIM: (H) While the request page handler of a Snapshot report runs, no transaction open: Rename of row 1 in the handler: the run
+    // CLAIM: (K) While the request page handler of a Snapshot report runs, no transaction open: Rename of row 1 in the handler: the run
     //   raises that no transaction is started; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
@@ -1470,7 +1474,7 @@ codeunit 67750 "LT RSW Tests"
     [Test]
     [HandlerFunctions('CellHandler')]
     procedure Snapshot_Handler_CommitThenInsert_RaisesNoTransaction()
-    // CLAIM: (H) While the request page handler of a Snapshot report runs, no transaction open: Commit and then an Insert in the handler:
+    // CLAIM: (K) While the request page handler of a Snapshot report runs, no transaction open: Commit and then an Insert in the handler:
     //   the run raises that no transaction is started; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
@@ -1489,7 +1493,7 @@ codeunit 67750 "LT RSW Tests"
     [Test]
     [HandlerFunctions('CellHandler')]
     procedure Snapshot_Handler_CodeunitRunThenInsert_RaisesNoTransaction()
-    // CLAIM: (H) While the request page handler of a Snapshot report runs, no transaction open: a Codeunit.Run that inserts, then an Insert
+    // CLAIM: (K) While the request page handler of a Snapshot report runs, no transaction open: a Codeunit.Run that inserts, then an Insert
     //   of the handler: the run raises that no transaction is started; the codeunit's row stays and the handler's is not written.
     var
         Observer: Codeunit "Probe Observer";
