@@ -485,18 +485,18 @@ codeunit 92947 "LT Y49 Blob Save Moves"
         exit(Got3(A) + '/' + Got3(C));
     end;
 
-    local procedure Holders(var A: Record "LT Y49 Blob Move Row"; Saved: Boolean; How: Text; Modify: Boolean; Then: Text): Text
+    local procedure Holders(var A: Record "LT Y49 Blob Move Row"; Saved: Boolean; How: Text; Modify: Boolean; StepName: Text): Text
     var
         C: Record "LT Y49 Blob Move Row";
         Res: Text;
     begin
         Start(A, Saved);
         HandOver(A, C, How, Modify);
-        if Then = '' then
+        if StepName = '' then
             exit(Both(A, C));
         Store(C, Modify);
         Res := Both(A, C);
-        case Then of
+        case StepName of
             'calc target':
                 C.CalcFields(Bin);
             'write source':
