@@ -1,6 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/recordref/recordref-fieldindex-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); table 81840 "LT FKS Second Row" of FvcIntegerIntoPkDateSteps.al; own tables 59266 to 59274, 59286 to 59289 and 59292,
+// Fixtures used: Probe Observer (69160); table 81840 "LT FKS Second Row" of FvcIntegerIntoPkDateSteps.al;
+//   own tables 59241, 59242, 59247, 59251, 59266 to 59274, 59286 to 59289
+//   and 59292,
 //   tableextensions 59266, 59273 to 59275 and 59286 to 59291, one of them of "Entry/Exit Point" (282) of the Base Application; tableextensions 59293 to 59296 in FieldIndexKeyOrderExt1.al to FieldIndexKeyOrderExt3.al; test codeunit 59266. Order_DateSecond and the Write_ tests use table 81840 of the other file
 // local object: the place of the primary key among the fields is what the cells need.
 // Probe (AL Runner issues 9264 and 10886): which field is RecordRef.FieldIndex(n) in a table of an app whose primary key is not its first field? Platform tables list
@@ -10,6 +12,13 @@
 //     KeyLast (keylast): the key field is the last one; a field of a table extension
 //     KeyLastTemporary (keylasttemp): the same table opened as temporary
 //     KeyLastGetTable (keylastgettable): the same table by RR.GetTable of a Record
+//     TableTypeTemporary (tabletypetemp): a table with TableType = Temporary whose key is its last field, fields 1 to 3, opened by
+//       RR.Open(id), without the temporary flag
+//     TableTypeTemporaryFlag (tabletypetempflag): the same table opened by RR.Open(id, true)
+//     TableTypeTemporaryGetTable (tabletypetempgettable): the same table by RR.GetTable of a Record
+//     TableTypeCRM, TableTypeCDS (tt_<type>): tables of that TableType, fields declared 3, 1, 2 with the key field 2 (a Guid), opened by
+//       RR.Open(id, true) with no table connection; TableTypeNormal (tt_normal) is the control with TableType = Normal stated. TableType
+//       ExternalSQL, Exchange and MicrosoftGraph are not here: the compiler refuses them in a cloud app (AL0447)
 //     TwoKeys (twokeys): the key has field 4 and then field 2
 //     DeclaredOrder (declared): the fields are declared as 5, 1, 3, 2 and the key is field 3
 //     FlowFields (flow): field 2 is a FlowFilter, field 3 a FlowField, and the key is field 4
@@ -31,7 +40,7 @@
 //     DateSecond (datesecond): the table of FieldIndexTwo in corpus pull request 2321: the Date, its key, is field 2
 // Cells Write_, on "LT FKS Second Row": FieldIndexTwo (write2): the Number of FieldIndex(2), then 1 is written through it in a used TryFunction;
 //     BooleanByNumber (writebool): the same write through RR.Field(1), a Boolean. Readings: _number, _try, _after (Format(FR.Value, 0, 9)), _date (field 2).
-// MEASURED in run 49852077077, the same on 27.5, 28.5 and 29.0: the key fields in the order of the key, then the other fields in the order they are
+// MEASURED in run 51057980778, the same on 27.5, 28.5 and 29.0: the key fields in the order of the key, then the other fields in the order they are
 //   declared (not by number), then the FlowFilters, then the FlowFields, each in the declared order (FlowDeclared: 1, 7, 5, 2, 6, 3). The fields of table
 //   extensions follow those of the table: ExtensionDeclared 1, 59275, 59274, 59273; TwoExtensions 1, 59274, 59273; ThreeExtensions 1, 59287, 59286,
 //   59288, so the extensions of one file by their place in it (by id 59286, 59288, 59287, by name 59288, 59287, 59286, by number 59286, 59287, 59288).
@@ -41,6 +50,8 @@
 //   FieldIndex(2) of "LT FKS Second Row" is the Boolean, and a 1 written into it is Yes.
 //   ThreeFiles 1, 59297, 59296, 59299, 59298, so by the name of the file and then the place in it (by id 59298, 59296, 59299,
 //   59297, by the name of the extension 59299, 59298, 59296, 59297, by number 59296, 59297, 59298, 59299).
+//   A TableType does not change the order: TableTypeTemporary, TableTypeTemporaryFlag and TableTypeTemporaryGetTable give 3, 1, 2, and
+//   TableTypeCRM, TableTypeCDS and TableTypeNormal 2, 3, 1: the key first.
 // Not measured: table extensions of two apps or in files of different folders, KeyRef.FieldIndex, disabled and Removed fields, system fields.
 // BC versions: 27, 28, 29 by CI
 table 59266 "LT FIX Key Last"
@@ -65,6 +76,74 @@ tableextension 59266 "LT FIX Key Last Ext" extends "LT FIX Key Last"
     fields
     {
         field(59266; "LT FIX Added"; Integer) { DataClassification = SystemMetadata; }
+    }
+}
+
+table 59241 "LT FIX Table Type Temp"
+{
+    TableType = Temporary;
+
+    fields
+    {
+        field(1; A; Integer) { }
+        field(2; B; Integer) { }
+        field(3; C; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; C) { Clustered = true; }
+    }
+}
+
+table 59242 "LT FIX TT Crm"
+{
+    TableType = CRM;
+
+    fields
+    {
+        field(3; C; Integer) { }
+        field(1; A; Integer) { }
+        field(2; K; Guid) { }
+    }
+
+    keys
+    {
+        key(PK; K) { Clustered = true; }
+    }
+}
+
+table 59247 "LT FIX TT Cds"
+{
+    TableType = CDS;
+
+    fields
+    {
+        field(3; C; Integer) { }
+        field(1; A; Integer) { }
+        field(2; K; Guid) { }
+    }
+
+    keys
+    {
+        key(PK; K) { Clustered = true; }
+    }
+}
+
+table 59251 "LT FIX TT Normal"
+{
+    TableType = Normal;
+
+    fields
+    {
+        field(3; C; Integer) { }
+        field(1; A; Integer) { }
+        field(2; K; Guid) { }
+    }
+
+    keys
+    {
+        key(PK; K) { Clustered = true; }
     }
 }
 
@@ -413,6 +492,19 @@ codeunit 59266 "LT FIX Field Index Tests"
         FR.Value := X;
     end;
 
+    // A refused open is a reading of its own: the error code and text are the failure message.
+    local procedure OpenTemporary(var RR: RecordRef; TableNo: Integer)
+    begin
+        if not TryOpenTemporary(RR, TableNo) then
+            Error('open refused: %1 | %2', GetLastErrorCode(), GetLastErrorText());
+    end;
+
+    [TryFunction]
+    local procedure TryOpenTemporary(var RR: RecordRef; TableNo: Integer)
+    begin
+        RR.Open(TableNo, true);
+    end;
+
     local procedure CheckOrder(var RR: RecordRef; Cell: Text; FieldTotal: Text; Order: Text)
     var
         Observer: Codeunit "Probe Observer";
@@ -458,6 +550,67 @@ codeunit 59266 "LT FIX Field Index Tests"
     begin
         RR.Open(Database::"LT FIX Key Last");
         CheckOrder(RR, 'keylast', '4', '3,1,2,59266');
+    end;
+
+    // A table with TableType = Temporary whose key is its last field, opened without the temporary flag: the table property alone.
+    [Test]
+    procedure Order_TableTypeTemporary()
+    var
+        RR: RecordRef;
+    begin
+        RR.Open(Database::"LT FIX Table Type Temp");
+        CheckOrder(RR, 'tabletypetemp', '3', '3,1,2');
+    end;
+
+    // The same table opened with the temporary flag, as KeyLastTemporary opens a normal table.
+    [Test]
+    procedure Order_TableTypeTemporaryFlag()
+    var
+        RR: RecordRef;
+    begin
+        RR.Open(Database::"LT FIX Table Type Temp", true);
+        CheckOrder(RR, 'tabletypetempflag', '3', '3,1,2');
+    end;
+
+    // The same table by RR.GetTable of a Record variable, as KeyLastGetTable.
+    [Test]
+    procedure Order_TableTypeTemporaryGetTable()
+    var
+        Row: Record "LT FIX Table Type Temp";
+        RR: RecordRef;
+    begin
+        RR.GetTable(Row);
+        CheckOrder(RR, 'tabletypetempgettable', '3', '3,1,2');
+    end;
+
+    [Test]
+    procedure Order_TableTypeCRM()
+    // CLAIM: A table with TableType = CRM, fields declared 3, 1, 2, key 2, opened as temporary: the key first, then the declared order.
+    var
+        RR: RecordRef;
+    begin
+        OpenTemporary(RR, Database::"LT FIX TT Crm");
+        CheckOrder(RR, 'tt_crm', '3', '2,3,1');
+    end;
+
+    [Test]
+    procedure Order_TableTypeCDS()
+    // CLAIM: A table with TableType = CDS, fields declared 3, 1, 2, key 2, opened as temporary: the key first, then the declared order.
+    var
+        RR: RecordRef;
+    begin
+        OpenTemporary(RR, Database::"LT FIX TT Cds");
+        CheckOrder(RR, 'tt_cds', '3', '2,3,1');
+    end;
+
+    [Test]
+    procedure Order_TableTypeNormal()
+    // CLAIM: Control: a table with TableType = Normal stated, fields declared 3, 1, 2, key 2: the key first, then the declared order.
+    var
+        RR: RecordRef;
+    begin
+        OpenTemporary(RR, Database::"LT FIX TT Normal");
+        CheckOrder(RR, 'tt_normal', '3', '2,3,1');
     end;
 
     // The same table opened as temporary.
