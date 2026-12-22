@@ -344,7 +344,7 @@ codeunit 62820 "IA Implied App Tests"
     [Test]
     procedure Deps_S_ModuleInfoList()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "IA Observer";
     begin
         Observer.Observe('dependencies', DepsOf('5486410b-0889-560e-a749-c5f3a7de466c'));
         Observer.Observe('current_module_info', CurrentDepsOf(62840));
@@ -358,7 +358,7 @@ codeunit 62820 "IA Implied App Tests"
     [Test]
     procedure Deps_T_ModuleInfoList()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "IA Observer";
     begin
         Observer.Observe('dependencies', DepsOf('d28dc875-e2fa-5a68-a394-09fd1043c93a'));
         Observer.Observe('current_module_info', CurrentDepsOf(62845));
@@ -372,7 +372,7 @@ codeunit 62820 "IA Implied App Tests"
     [Test]
     procedure Deps_U_ModuleInfoList()
     var
-        Observer: Codeunit "Probe Observer";
+        Observer: Codeunit "IA Observer";
     begin
         Observer.Observe('dependencies', DepsOf('95e0e187-5ec7-5305-9e6d-c367d3ce8990'));
         Observer.Observe('current_module_info', CurrentDepsOf(62850));

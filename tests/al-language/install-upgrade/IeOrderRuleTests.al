@@ -79,10 +79,10 @@ codeunit 50286 "LT IE Order Rule Tests"
         Observer.Observe('OnCompanyOpen other company', OrdersOf('OnCompanyOpen', 'other company'));
         Observer.Observe('OnCompanyOpenCompleted session company', OrdersOf('OnCompanyOpenCompleted', 'session company'));
         Observer.Observe('OnCompanyOpenCompleted other company', OrdersOf('OnCompanyOpenCompleted', 'other company'));
-        Observer.Expect('OnCompanyOpen session company', 'U;VU;VUW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;');
-        Observer.Expect('OnCompanyOpen other company', 'U;VU;VUW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;');
-        Observer.Expect('OnCompanyOpenCompleted session company', 'U;VU;VUW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;');
-        Observer.Expect('OnCompanyOpenCompleted other company', 'U;VU;VUW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;');
+        Observer.Expect('OnCompanyOpen session company', 'U;VU;VUW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;');
+        Observer.Expect('OnCompanyOpen other company', 'U;VU;VUW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;');
+        Observer.Expect('OnCompanyOpenCompleted session company', 'U;VU;VUW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;');
+        Observer.Expect('OnCompanyOpenCompleted other company', 'U;VU;VUW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;VUYW;');
         Observer.Verify();
     end;
 }
