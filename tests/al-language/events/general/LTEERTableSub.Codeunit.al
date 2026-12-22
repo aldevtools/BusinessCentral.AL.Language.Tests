@@ -1,7 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-events-in-al
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); self-contained table 61500, page 61501, report 61502, extensions 61500-61503,
-//   subscribers 61503-61508, test codeunit 61509; tableextension 67870 and subscriber codeunit 67871 (al-runner 8557, below)
+//   subscribers 61503-61508, test codeunit 61509; tableextension 67870 and subscriber codeunit 67871 (al-runner 8557, below);
+//   pageextensions 67872-67873 and subscriber codeunits 67874-67875 (al-runner 8557, page extensions of pages of other apps, below)
 // Probe (outside issue al-runner 8060): the Event Subscription row of a subscriber to an event that a table, page or report
 // extension declares, bound to the base object (ObjectType::Table / Page / Report). Every column is read: Event Type, Publisher
 // Object Type and ID, Published Function, Active, Error Information, Subscriber Instance; and how many rows a filter on the
@@ -13,6 +14,10 @@
 //   declares: local, internal, public, internal with IncludeSender, local with IncludeSender; the row of a Static-Automatic subscriber in the
 //   same app. Values of these tests: BC 28.5 (28.5.54976.59776); 27.5 and 29.0 by CI. Not pinned here: a subscriber in another app than the
 //   extension, Manual or SingleInstance subscribers of these events, BusinessEvent on Customer, the whole-table read.
+// Added (al-runner 8557): EER_CardExt_* and EER_LinesExt_* - an integration event (local, internal, public) that a page extension of a page of
+//   ANOTHER app declares: the Base Application page Customer Card and the System Application page Retention Policy Setup Lines; the row of a
+//   Static-Automatic subscriber in the same app as the extension. Values of these tests: BC 28.5 (28.5.54976.59776); 27.5 and 29.0 by CI.
+//   Not pinned here: IncludeSender or BusinessEvent on these page extensions, Manual or SingleInstance subscribers, a subscriber in a third app.
 // BC versions: 27, 28, 29
 
 table 61500 "LT EER Rec"
@@ -209,6 +214,83 @@ codeunit 67871 "LT EER Customer Sub"
 
     [EventSubscriber(ObjectType::Table, Database::Customer, 'OnCustExtLocalSender', '', false, false)]
     local procedure OnCustExtLocalSenderSub(var Sender: Record Customer)
+    begin
+    end;
+}
+
+// local object: pageextension of the Base Application page Customer Card; the events it declares are the definition under test (standing rule 2). Nothing raises these events.
+// al-runner 8557: a page extension of a page of another app, one event per access shape.
+pageextension 67872 "LT EER Cust Card Ext" extends "Customer Card"
+{
+    [IntegrationEvent(false, false)]
+    local procedure OnCardExtLocal()
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    internal procedure OnCardExtInternal()
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    procedure OnCardExtPublic()
+    begin
+    end;
+}
+
+// local object: pageextension of the System Application page Retention Policy Setup Lines (the reporter's shape); same events as above.
+pageextension 67873 "LT EER Ret Lines Ext" extends "Retention Policy Setup Lines"
+{
+    [IntegrationEvent(false, false)]
+    local procedure OnLinesExtLocal()
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    internal procedure OnLinesExtInternal()
+    begin
+    end;
+
+    [IntegrationEvent(false, false)]
+    procedure OnLinesExtPublic()
+    begin
+    end;
+}
+
+// local object: the subscribers whose Event Subscription rows are read (standing rule 2).
+codeunit 67874 "LT EER Card Ext Sub"
+{
+    [EventSubscriber(ObjectType::Page, Page::"Customer Card", 'OnCardExtLocal', '', false, false)]
+    local procedure OnCardExtLocalSub()
+    begin
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"Customer Card", 'OnCardExtInternal', '', false, false)]
+    local procedure OnCardExtInternalSub()
+    begin
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"Customer Card", 'OnCardExtPublic', '', false, false)]
+    local procedure OnCardExtPublicSub()
+    begin
+    end;
+}
+
+// local object: the subscribers whose Event Subscription rows are read (standing rule 2).
+codeunit 67875 "LT EER Lines Ext Sub"
+{
+    [EventSubscriber(ObjectType::Page, Page::"Retention Policy Setup Lines", 'OnLinesExtLocal', '', false, false)]
+    local procedure OnLinesExtLocalSub()
+    begin
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"Retention Policy Setup Lines", 'OnLinesExtInternal', '', false, false)]
+    local procedure OnLinesExtInternalSub()
+    begin
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"Retention Policy Setup Lines", 'OnLinesExtPublic', '', false, false)]
+    local procedure OnLinesExtPublicSub()
     begin
     end;
 }
@@ -424,6 +506,95 @@ codeunit 61509 "LT EER Rows"
         Observer.Observe('inactive', Format(E.Count()));
         Observer.Expect('count', '5');
         Observer.Expect('inactive', '0');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EER_CardExt_LocalEvent_BaseAppPage()
+    // CLAIM: a local integration event of a page extension of a Base Application page gives the row of a Static-Automatic subscriber in the same app, with the base page as publisher.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('row', DumpCustomerRow(Codeunit::"LT EER Card Ext Sub", 'OnCardExtLocalSub'));
+        Observer.Expect('row', 'Event Type=Integration;Publisher Object Type=Page;Publisher Object ID=21;Published Function=OnCardExtLocal;Active=Yes;Number of Calls=0;Subscriber Instance=Static-Automatic;Active Manual Instances=0;Error Information=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EER_CardExt_InternalEvent_BaseAppPage()
+    // CLAIM: an internal integration event of such a page extension gives the same row as a local one.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('row', DumpCustomerRow(Codeunit::"LT EER Card Ext Sub", 'OnCardExtInternalSub'));
+        Observer.Expect('row', 'Event Type=Integration;Publisher Object Type=Page;Publisher Object ID=21;Published Function=OnCardExtInternal;Active=Yes;Number of Calls=0;Subscriber Instance=Static-Automatic;Active Manual Instances=0;Error Information=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EER_CardExt_PublicEvent_BaseAppPage()
+    // CLAIM: a public integration event of such a page extension gives the same row as a local one.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('row', DumpCustomerRow(Codeunit::"LT EER Card Ext Sub", 'OnCardExtPublicSub'));
+        Observer.Expect('row', 'Event Type=Integration;Publisher Object Type=Page;Publisher Object ID=21;Published Function=OnCardExtPublic;Active=Yes;Number of Calls=0;Subscriber Instance=Static-Automatic;Active Manual Instances=0;Error Information=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EER_LinesExt_LocalEvent_SystemAppPage()
+    // CLAIM: a local integration event of a page extension of a System Application page gives the same kind of row, with that base page as publisher.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('row', DumpCustomerRow(Codeunit::"LT EER Lines Ext Sub", 'OnLinesExtLocalSub'));
+        Observer.Expect('row', 'Event Type=Integration;Publisher Object Type=Page;Publisher Object ID=3902;Published Function=OnLinesExtLocal;Active=Yes;Number of Calls=0;Subscriber Instance=Static-Automatic;Active Manual Instances=0;Error Information=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EER_LinesExt_InternalEvent_SystemAppPage()
+    // CLAIM: an internal integration event of a page extension of a System Application page gives the same row as a local one.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('row', DumpCustomerRow(Codeunit::"LT EER Lines Ext Sub", 'OnLinesExtInternalSub'));
+        Observer.Expect('row', 'Event Type=Integration;Publisher Object Type=Page;Publisher Object ID=3902;Published Function=OnLinesExtInternal;Active=Yes;Number of Calls=0;Subscriber Instance=Static-Automatic;Active Manual Instances=0;Error Information=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EER_LinesExt_PublicEvent_SystemAppPage()
+    // CLAIM: a public integration event of a page extension of a System Application page gives the same row as a local one.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Observer.Observe('row', DumpCustomerRow(Codeunit::"LT EER Lines Ext Sub", 'OnLinesExtPublicSub'));
+        Observer.Expect('row', 'Event Type=Integration;Publisher Object Type=Page;Publisher Object ID=3902;Published Function=OnLinesExtPublic;Active=Yes;Number of Calls=0;Subscriber Instance=Static-Automatic;Active Manual Instances=0;Error Information=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure EER_PageExt_OtherAppPages_OneRowPerEvent()
+    // CLAIM: each of the two page extensions gives exactly three rows for its subscriber codeunit, none of them inactive.
+    var
+        E: Record "Event Subscription";
+        Observer: Codeunit "Probe Observer";
+    begin
+        E.SetRange("Subscriber Codeunit ID", Codeunit::"LT EER Card Ext Sub");
+        Observer.Observe('card count', Format(E.Count()));
+        E.SetRange(Active, false);
+        Observer.Observe('card inactive', Format(E.Count()));
+        E.SetRange(Active);
+        E.SetRange("Subscriber Codeunit ID", Codeunit::"LT EER Lines Ext Sub");
+        Observer.Observe('lines count', Format(E.Count()));
+        E.SetRange(Active, false);
+        Observer.Observe('lines inactive', Format(E.Count()));
+        Observer.Expect('card count', '3');
+        Observer.Expect('card inactive', '0');
+        Observer.Expect('lines count', '3');
+        Observer.Expect('lines inactive', '0');
         Observer.Verify();
     end;
 }
