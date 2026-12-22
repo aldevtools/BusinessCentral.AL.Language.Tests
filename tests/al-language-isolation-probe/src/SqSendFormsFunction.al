@@ -376,6 +376,8 @@ codeunit 64834 "LT SQSF X1 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the log of the cell reads a: Next gives S+0, Next gives S+1, Current is S+1; b: Current is S+1, Next gives S+2; c: Current is
+    //   S+2, Next gives S+3; z: Current is S+3; rows left a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('X1C', 'a:next=S+0;next=S+1;cur=S+1; | b:cur=S+1;next=S+2; | c:cur=S+2;next=S+3; | z:cur=S+3; # a=0 b=0 c=0 z=0');
     end;
@@ -424,6 +426,8 @@ codeunit 64835 "LT SQSF X1 F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the log of the cell reads a: Next gives S+0, Next gives S+1, Current is S+1; b: Current is S+1, Next gives S+2; c: Current is
+    //   S+2, Next gives S+3; z: Current is S+3; rows left a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('X1F', 'a:next=S+0;next=S+1;cur=S+1; | b:cur=S+1;next=S+2; | c:cur=S+2;next=S+3; | z:cur=S+3; # a=0 b=0 c=0 z=0');
     end;
@@ -471,6 +475,8 @@ codeunit 64836 "LT SQSF X2 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the log of the cell reads a: Next gives S+0, Next gives S+1, Current is S+1; b: Current is S+1, Next gives S+2; c: Current is
+    //   S+2, Next gives S+3; z: Current is S+3; rows left a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('X2C', 'a:next=S+0;next=S+1;cur=S+1; | b:cur=S+1;next=S+2; | c:cur=S+2;next=S+3; | z:cur=S+3; # a=0 b=0 c=0 z=0');
     end;
@@ -518,6 +524,8 @@ codeunit 64837 "LT SQSF X2 F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the log of the cell reads a: Next gives S+0, Next gives S+1, Current is S+1; b: Current is S+1, Next gives S+2; c: Current is
+    //   S+2, Next gives S+3; z: Current is S+3; rows left a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('X2F', 'a:next=S+0;next=S+1;cur=S+1; | b:cur=S+1;next=S+2; | c:cur=S+2;next=S+3; | z:cur=S+3; # a=0 b=0 c=0 z=0');
     end;
@@ -576,6 +584,9 @@ codeunit 64838 "LT SQSF R3 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the log of the cell reads a: Next gives S+0, the report's Next of the second sequence gives T+0, SaveAs returns true, the saved
+    //   stream is not empty, the second sequence's Current is T+0, Current is S+0; b: Current is S+0, the second sequence's Current is T+0,
+    //   Next gives S+1, Current is S+1; c: Current is S+1, Next gives S+2; z: Current is S+2; rows left a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('R3C', 'a:next=S+0;sidenext=T+0;saved=Yes;content=Yes;sidecur=T+0;cur=S+0;' +
             ' | b:cur=S+0;sidecur=T+0;next=S+1;cur=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=0 b=0 c=0 z=0');
@@ -631,6 +642,9 @@ codeunit 64839 "LT SQSF R1 F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the log of the cell reads a: Next gives S+0, the report's Next of the second sequence gives T+0, SaveAs returns true, the saved
+    //   stream is not empty, the second sequence's Current is T+0, Current is S+0; b: Current is S+0, the second sequence's Current is T+0,
+    //   Next gives S+1, Current is S+1; c: Current is S+1, Next gives S+2; z: Current is S+2; rows left a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('R1F', 'a:next=S+0;sidenext=T+0;saved=Yes;content=Yes;sidecur=T+0;cur=S+0;' +
             ' | b:cur=S+0;sidecur=T+0;next=S+1;cur=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=0 b=0 c=0 z=0');
@@ -689,6 +703,9 @@ codeunit 64840 "LT SQSF R2 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the log of the cell reads a: Next gives S+0, the report's Next of the second sequence gives T+0, SaveAs returns true, the saved
+    //   stream is not empty, the second sequence's Current is T+0, Current is S+0; b: Current is S+0, the second sequence's Current is T+0,
+    //   Next gives S+1, Current is S+1; c: Current is S+1, Next gives S+2; z: Current is S+2; rows left a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('R2C', 'a:next=S+0;sidenext=T+0;saved=Yes;content=Yes;sidecur=T+0;cur=S+0;' +
             ' | b:cur=S+0;sidecur=T+0;next=S+1;cur=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=0 b=0 c=0 z=0');
@@ -735,6 +752,8 @@ codeunit 64841 "LT SQSF B1 F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the log of the cell reads a: Next gives S+0, Current is S+0; b: Current is S+0, Next gives S+1; c: Current is S+1, Next gives
+    //   S+2; z: Current is S+2; rows left a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('B1F', 'a:next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=0 b=0 c=0 z=0');
     end;
@@ -784,6 +803,8 @@ codeunit 64842 "LT SQSF B2 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the log of the cell reads a: Next gives S+0, Next gives S+1, Next gives S+2, Current is S+2; b: Current is S+2, Next gives S+3;
+    //   c: Current is S+3, Next gives S+4; z: Current is S+4; rows left a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('B2C', 'a:next=S+0;next=S+1;next=S+2;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
@@ -833,6 +854,8 @@ codeunit 64843 "LT SQSF B2B F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the log of the cell reads a: Next gives S+0, Next gives S+1, Next gives S+2, Current is S+2; b: Current is S+2, Next gives S+3;
+    //   c: Current is S+3, Next gives S+4; z: Current is S+4; rows left a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('B2BF', 'a:next=S+0;next=S+1;next=S+2;cur=S+2; | b:cur=S+2;next=S+3; | c:cur=S+3;next=S+4; | z:cur=S+4; # a=0 b=0 c=0 z=0');
     end;
@@ -881,6 +904,8 @@ codeunit 64844 "LT SQSF B3 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the log of the cell reads a: Next gives S+0, Next gives S+1, Current is S+1; b: Current is S+1, Next gives S+2; c: Current is
+    //   S+2, Next gives S+3; z: Current is S+3; rows left a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('B3C', 'a:next=S+0;next=S+1;cur=S+1; | b:cur=S+1;next=S+2; | c:cur=S+2;next=S+3; | z:cur=S+3; # a=0 b=0 c=0 z=0');
     end;
@@ -926,6 +951,8 @@ codeunit 64847 "LT SQSF D1 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the log of the cell reads a: Next gives S+0, Current is S+0; b: Current is S+0, Next gives S+1; c: Current is S+1, Next gives
+    //   S+2; z: Current is S+2; rows left a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('D1C', 'a:next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=0 b=0 c=0 z=0');
     end;
@@ -974,6 +1001,8 @@ codeunit 64848 "LT SQSF E1 F"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the log of the cell reads a: Next gives S+0, Current is S+0; b: Current is S+0, Next gives S+1; c: Current is S+1, Next gives
+    //   S+2; z: Current is S+2; rows left a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('E1F', 'a:next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=0 b=0 c=0 z=0');
     end;
@@ -1098,6 +1127,8 @@ codeunit 64849 "LT SQSF E2 C"
 
     [Test]
     procedure Z_Report()
+    // CLAIM: the log of the cell reads a: Next gives S+0, Current is S+0; b: Current is S+0, Next gives S+1; c: Current is S+1, Next gives
+    //   S+2; z: Current is S+2; rows left a=0 b=0 c=0 z=0.
     begin
         Cell.VerifyCell('E2C', 'a:next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=0 b=0 c=0 z=0');
     end;

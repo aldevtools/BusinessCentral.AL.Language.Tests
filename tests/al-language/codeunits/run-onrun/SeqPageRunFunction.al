@@ -84,6 +84,9 @@ codeunit 99515 "SQPH PH1 C"
 
     [Test]
     procedure Z_Numbers()
+    // CLAIM: the numbers of the cell read a: the first draw is the seed, Next gives S+0, Next gives S+1, Current is S+1; b: Current is S+1,
+    //   Next gives S+2; c: Current is S+2, Next gives S+3; z: Current is S+3, on every version: the Page.Run into the trapped TestPage undoes
+    //   no draw.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -95,6 +98,8 @@ codeunit 99515 "SQPH PH1 C"
 
     [Test]
     procedure Z_Rows()
+    // CLAIM: under Function isolation (BC 28 and later) only the row of test a is left (a=1 b=0 c=0 z=0); BC 27 does not apply it and leaves
+    //   a=1 b=1 c=2 z=3.
     var
         Observer: Codeunit "Probe Observer";
     begin
