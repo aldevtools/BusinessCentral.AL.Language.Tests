@@ -113,6 +113,48 @@ tableextension 55433 "LT XRN Row Ext" extends "LT XRN Row"
     var
         Log: Codeunit "LT XRN Log";
 
+    trigger OnInsert()
+    begin
+        Log.Site('E.I');
+        Log.Put('x=');
+        Log.Put(xRec.K);
+        Log.Put('/');
+        Log.Put(xRec.A);
+        Log.Put('/');
+        Log.Put(xRec.B);
+        Log.Put('/');
+        Log.Put(xRec.C);
+        Log.Put(' r=');
+        Log.Put(Rec.K);
+        Log.Put('/');
+        Log.Put(Rec.A);
+        Log.Put('/');
+        Log.Put(Rec.B);
+        Log.Put('/');
+        Log.Put(Rec.C);
+    end;
+
+    trigger OnAfterInsert()
+    begin
+        Log.Site('E.AI');
+        Log.Put('x=');
+        Log.Put(xRec.K);
+        Log.Put('/');
+        Log.Put(xRec.A);
+        Log.Put('/');
+        Log.Put(xRec.B);
+        Log.Put('/');
+        Log.Put(xRec.C);
+        Log.Put(' r=');
+        Log.Put(Rec.K);
+        Log.Put('/');
+        Log.Put(Rec.A);
+        Log.Put('/');
+        Log.Put(Rec.B);
+        Log.Put('/');
+        Log.Put(Rec.C);
+    end;
+
     trigger OnBeforeModify()
     begin
         Log.Site('E.BM');

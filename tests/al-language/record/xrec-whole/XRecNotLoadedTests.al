@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-setloadfields-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); own objects 55432-55435 in XRecNotLoadedObjects.al.
-// Probe (al-runner 10948): what xRec and Rec hold in Modify(true), Rename and DeleteAll(true) table and table extension
-//   triggers, and in Insert(false) and Delete(false) event subscribers, when the record variable did not load every field.
+// Probe (al-runner 10948): what xRec and Rec hold in Modify(true), Rename, DeleteAll(true), Insert(true) and Delete(true)
+//   table and table extension triggers, and in Insert(false) and Delete(false) event subscribers, when the record variable did not load every field.
 //   The subscribers read xRec through a table procedure on Rec, because the Insert and Delete events have no xRec parameter.
 // Setups: Load_* = SetLoadFields(A) and Get. CopyPart_* = the same on another variable, then Copy. CopyFull_* = Get of every
 //   field on another variable, then Copy. After that, another variable changes C in the database (K1; DeleteAll: K1 and K2).
@@ -14,6 +14,10 @@
 //   - CopyFull_* keeps the values of the copy (C is the old value). Modify(true) writes the old C over the other change, and
 //     Rename stores the old C under the new key. DeleteAll(true) reads the rows again and shows the changed C.
 //   - Insert(false) with a new key after the read: the unloaded fields come from the row that was read, and are stored.
+//   - *_Init*: SetLoadFields(A) (none in LocalFullLoad_*), FindFirst, Init, a new key, then the write. Global, local and
+//     ReadUncommitted variables give the same values. In OnInsert and OnAfterInsert xRec equals Rec; the fields that were not
+//     loaded are blank and are stored blank. Delete(true) of the existing row K2 fails with DB:RecordChanged after OnDelete,
+//     also without SetLoadFields; xRec and Rec hold the key and blank fields.
 //   - Not measured: whether BC loads the missing fields before the first trigger or when the first site reads them (every
 //     first site here reads all fields). XRecWholeTests.al Row_LoadFields_DeleteTrue reads Variant copies only.
 // BC versions: 27, 28, 29
@@ -24,6 +28,11 @@ codeunit 55436 "LT XRN NotLoaded Tests"
 
     var
         Log: Codeunit "LT XRN Log";
+        // one global record variable per test, so no test sees another test's variable state
+        GlobalInsertRec: Record "LT XRN Row";
+        UncommittedInsertRec: Record "LT XRN Row";
+        GlobalDeleteRec: Record "LT XRN Row";
+        UncommittedDeleteRec: Record "LT XRN Row";
 
     local procedure Start()
     var
@@ -457,6 +466,190 @@ codeunit 55436 "LT XRN NotLoaded Tests"
         Observer.Expect('1', 'S.BD x=K1/a1/b1/c1 r=K1/a1/b1/c1');
         Observer.Expect('2', 'S.AD x=K1/a1/b1/c1 r=K1/a1/b1/c1');
         Observer.Expect('db', 'K2/a2/b2/c2;K3/a3/b3/c3;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Global_InitInsertTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        GlobalInsertRec.Reset();
+        GlobalInsertRec.SetLoadFields(A);
+        GlobalInsertRec.FindFirst();
+        GlobalInsertRec.Init();
+        GlobalInsertRec.K := 'K7';
+        GlobalInsertRec.B := 'new';
+        GlobalInsertRec.Insert(true);
+        Flush(Observer);
+        ObserveStored(Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('1', 'E.I x=K7//new/ r=K7//new/');
+        Observer.Expect('2', 'E.AI x=K7//new/ r=K7//new/');
+        Observer.Expect('db', 'K1/a1/b1/c1;K2/a2/b2/c2;K3/a3/b3/c3;K7//new/;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Local_InitInsertTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRN Row";
+    begin
+        Start();
+        R.Reset();
+        R.SetLoadFields(A);
+        R.FindFirst();
+        R.Init();
+        R.K := 'K7';
+        R.B := 'new';
+        R.Insert(true);
+        Flush(Observer);
+        ObserveStored(Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('1', 'E.I x=K7//new/ r=K7//new/');
+        Observer.Expect('2', 'E.AI x=K7//new/ r=K7//new/');
+        Observer.Expect('db', 'K1/a1/b1/c1;K2/a2/b2/c2;K3/a3/b3/c3;K7//new/;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GlobalUncommitted_InitInsertTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        UncommittedInsertRec.Reset();
+        UncommittedInsertRec.SetLoadFields(A);
+        UncommittedInsertRec.ReadIsolation := IsolationLevel::ReadUncommitted;
+        UncommittedInsertRec.FindFirst();
+        UncommittedInsertRec.Init();
+        UncommittedInsertRec.K := 'K7';
+        UncommittedInsertRec.B := 'new';
+        UncommittedInsertRec.Insert(true);
+        Flush(Observer);
+        ObserveStored(Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('1', 'E.I x=K7//new/ r=K7//new/');
+        Observer.Expect('2', 'E.AI x=K7//new/ r=K7//new/');
+        Observer.Expect('db', 'K1/a1/b1/c1;K2/a2/b2/c2;K3/a3/b3/c3;K7//new/;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Global_InitDeleteTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        GlobalDeleteRec.Reset();
+        GlobalDeleteRec.SetLoadFields(A);
+        GlobalDeleteRec.FindFirst();
+        GlobalDeleteRec.Init();
+        GlobalDeleteRec.K := 'K2';
+        asserterror GlobalDeleteRec.Delete(true);
+        Observer.ObserveError('err');
+        Flush(Observer);
+        Observer.Expect('err|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('err|code', 'DB:RecordChanged');
+        Observer.Expect('lines', '3');
+        Observer.Expect('1', 'E.BD x=K2/// r=K2///');
+        Observer.Expect('2', 'T.D x=K2/// r=K2///');
+        Observer.Expect('3', 'E.D x=K2/// r=K2///');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Local_InitDeleteTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRN Row";
+    begin
+        Start();
+        R.Reset();
+        R.SetLoadFields(A);
+        R.FindFirst();
+        R.Init();
+        R.K := 'K2';
+        asserterror R.Delete(true);
+        Observer.ObserveError('err');
+        Flush(Observer);
+        Observer.Expect('err|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('err|code', 'DB:RecordChanged');
+        Observer.Expect('lines', '3');
+        Observer.Expect('1', 'E.BD x=K2/// r=K2///');
+        Observer.Expect('2', 'T.D x=K2/// r=K2///');
+        Observer.Expect('3', 'E.D x=K2/// r=K2///');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure GlobalUncommitted_InitDeleteTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        UncommittedDeleteRec.Reset();
+        UncommittedDeleteRec.SetLoadFields(A);
+        UncommittedDeleteRec.ReadIsolation := IsolationLevel::ReadUncommitted;
+        UncommittedDeleteRec.FindFirst();
+        UncommittedDeleteRec.Init();
+        UncommittedDeleteRec.K := 'K2';
+        asserterror UncommittedDeleteRec.Delete(true);
+        Observer.ObserveError('err');
+        Flush(Observer);
+        Observer.Expect('err|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('err|code', 'DB:RecordChanged');
+        Observer.Expect('lines', '3');
+        Observer.Expect('1', 'E.BD x=K2/// r=K2///');
+        Observer.Expect('2', 'T.D x=K2/// r=K2///');
+        Observer.Expect('3', 'E.D x=K2/// r=K2///');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LocalFullLoad_InitInsertTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRN Row";
+    begin
+        Start();
+        R.Reset();
+        R.FindFirst();
+        R.Init();
+        R.K := 'K7';
+        R.B := 'new';
+        R.Insert(true);
+        Flush(Observer);
+        ObserveStored(Observer);
+        Observer.Expect('lines', '2');
+        Observer.Expect('1', 'E.I x=K7//new/ r=K7//new/');
+        Observer.Expect('2', 'E.AI x=K7//new/ r=K7//new/');
+        Observer.Expect('db', 'K1/a1/b1/c1;K2/a2/b2/c2;K3/a3/b3/c3;K7//new/;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LocalFullLoad_InitDeleteTrue()
+    var
+        Observer: Codeunit "Probe Observer";
+        R: Record "LT XRN Row";
+    begin
+        Start();
+        R.Reset();
+        R.FindFirst();
+        R.Init();
+        R.K := 'K2';
+        asserterror R.Delete(true);
+        Observer.ObserveError('err');
+        Flush(Observer);
+        Observer.Expect('err|text', 'Sorry, we just updated this page. Reopen it, and try again.');
+        Observer.Expect('err|code', 'DB:RecordChanged');
+        Observer.Expect('lines', '3');
+        Observer.Expect('1', 'E.BD x=K2/// r=K2///');
+        Observer.Expect('2', 'T.D x=K2/// r=K2///');
+        Observer.Expect('3', 'E.D x=K2/// r=K2///');
         Observer.Verify();
     end;
 }
