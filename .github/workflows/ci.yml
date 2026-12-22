@@ -1722,12 +1722,67 @@ jobs:
       rdlc_renderer:        true
       rdlc_trust_layouts:   true
 
+  # The test app tests/al-language-de-de, in a job of its own: tests whose result needs a de-DE session (language and format region 1031).
+  # The other legs run in en-US. The app's install codeunit (DeDeInstall.al) sets Language ID and Locale ID of every "User Personalization"
+  # row to 1031 when the app is published; the tier's test session starts after the publish and takes both from that row. No bc-linux
+  # input is needed. A de-DE test goes into this app, never into tests/al-language: that app's legs would run it in en-US and fail.
+  # Objects in 62900..62949.
+  #
+  # Not a required status check yet: its checks are named "BC de-DE <ver> / test".
+  test-de-de:
+    name: BC de-DE ${{ matrix.bc_version }}
+    needs: [prepare, base]
+    # Runs whatever the result of the job base: without its database the legs publish their own apps.
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    uses: ./.github/workflows/bc-leg.yml
+    permissions:
+      contents: read
+      actions: write
+    with:
+      # Publish once: the database of the job base (every app of its list is in it), or '' to publish them here.
+      base_database:        ${{ needs.base.result == 'success' && format('database-base-{0}', matrix.bc_version) || '' }}
+      base_app_dirs:        ${{ needs.prepare.outputs.base_app_dirs }}
+      shards:               ${{ toJson(fromJson(needs.prepare.outputs.shards)[matrix.bc_version]['tests/al-language-de-de']) }}
+      runner_image:         "ghcr.io/aldevtools/msdyn365bc.on.linux/bc-runner:rdlc-b1d553bd533df6d89e98b1643b42934c8ba20306"
+      bc_version:           ${{ matrix.bc_version }}
+      bc_country:           "w1"
+      # al-language is published because the test app depends on it (Probe Observer). Same publish order as test-install-session.
+      app_dirs: |
+        tests/al-language-internals-fixture
+        tests/al-language-xapp-a
+        tests/al-language-xapp-d
+        tests/al-language-xapp-b
+        tests/al-language-xapp-c
+        tests/al-language-xapp-n
+        tests/al-language-xapp-t
+        tests/al-language-xapp-e
+        tests/al-language-xapp-p
+        tests/al-language-xapp-q
+        tests/al-language-xapp-r
+        tests/al-language-xapp-m
+        tests/al-language-xapp-f
+        tests/al-language-support
+        tests/al-language
+      test_app_dirs:        "tests/al-language-de-de"
+      codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-de-de'] || '62900..62949' }}
+      preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
+      al_tool_version:      "30.0.43.45776-beta"
+      runtime_version:      ${{ matrix.runtime }}
+      # The build the prepare job resolved for this version, the same for every shard (provenance.py resolve).
+      bc_artifact_url:      ${{ matrix.bc_artifact_url }}
+      sql_image:            "ghcr.io/aldevtools/msdyn365bc.on.linux/mssql:2022-fts"
+      rdlc_renderer:        true
+      rdlc_trust_layouts:   true
+
   # Publish once: the base databases are only needed to re-run a failed job that restores one. When every job that uses them passed
   # there is nothing left to re-run, so delete them (0.55 GB per BC version).
   base-cleanup:
     name: Delete the base databases
-    needs: [base, test, test-install-session, test-login-session, test-implied-app, test-subscriber-order]
-    if: ${{ !cancelled() && needs.base.result == 'success' && needs.test.result == 'success' && needs.test-install-session.result == 'success' && needs.test-login-session.result == 'success' && needs.test-implied-app.result == 'success' && needs.test-subscriber-order.result == 'success' }}
+    needs: [base, test, test-install-session, test-login-session, test-implied-app, test-subscriber-order, test-de-de]
+    if: ${{ !cancelled() && needs.base.result == 'success' && needs.test.result == 'success' && needs.test-install-session.result == 'success' && needs.test-login-session.result == 'success' && needs.test-implied-app.result == 'success' && needs.test-subscriber-order.result == 'success' && needs.test-de-de.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -1752,7 +1807,7 @@ jobs:
   # (provenance.py check-manifest). Pull request runs and dispatched runs with an input do not write it.
   manifest:
     name: Results manifest
-    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-https-geturl, test-install-session, test-login-session, test-implied-app, test-subscriber-order, test-subscriber-cells, test-geturl-shapes-a, test-geturl-shapes-b, test-geturl-shapes-c, test-geturl-bounds, test-geturl-service-objects]
+    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-https-geturl, test-install-session, test-login-session, test-implied-app, test-subscriber-order, test-subscriber-cells, test-de-de, test-geturl-shapes-a, test-geturl-shapes-b, test-geturl-shapes-c, test-geturl-bounds, test-geturl-service-objects]
     if: ${{ needs.prepare.outputs.full_master == 'true' && success() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -1862,7 +1917,7 @@ jobs:
   # the legs and reads their JUnit files. A required check of the master ruleset (owner, 2026-12-05).
   restructure-check:
     name: Restructure keeps every result
-    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-https-geturl, test-install-session, test-login-session, test-implied-app, test-geturl-shapes-a, test-geturl-shapes-b, test-geturl-shapes-c, test-geturl-bounds, test-geturl-service-objects, test-webservice, test-subscriber-order, test-subscriber-cells]
+    needs: [prepare, test, test-onprem, test-onprem-dotnet, test-testlibraries, test-trywrite-allowed, test-https-geturl, test-install-session, test-login-session, test-implied-app, test-geturl-shapes-a, test-geturl-shapes-b, test-geturl-shapes-c, test-geturl-bounds, test-geturl-service-objects, test-webservice, test-subscriber-order, test-subscriber-cells, test-de-de]
     if: ${{ !cancelled() && github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
