@@ -16,13 +16,18 @@
 //   X1 to X4: an export whose root element is a temporary table element with MinOccurs = Zero and MaxOccurs = Once, and OnPostXmlPort
 //     copying the record: X1 two rows, C := Rec, a new key, Insert; X2 two rows, a new key on Rec itself, Insert; X3 and X4 the same
 //     with one row. The shape of the root element follows XpRootTableOnceZeroRows.al.
+//   D1, D2: a database row 'hello-1', read without CalcFields, assigned to a temporary table's own row 'own', Note changed, Modify; D2 after
+//     C.Get. E1 to E4: a row T9 inserted or renamed from a record that never loaded the Blob, then modified; E4 with the Blob loaded.
+//   "T9 before CalcFields" is HasValue of the row read through another variable, before any CalcFields.
 // MEASURED by a CI run of an earlier head, before the tests were named by their outcome, the same on BC 27.5, 28.5 and 29.0: all 16 cells as
 //   written here. No content travels from a variable that never loaded it, so a Modify leaves the stored Blob as it was, under its own key
 //   and under another row's (P6); the Note is the writer's. In X1 to X4 the inserted record holds no content; the record OnPostXmlPort sees
 //   is the second row with two rows and the first with one.
+// PREDICTED, not measured yet: D1, D2 and E1 to E4. D1 and D2 keep the own content, E1 to E3 stay without content, E4 stores. HasValue
+//   before CalcFields is a guess (No) in every one; it is compared last.
 // BC versions: 27, 28, 29 by CI
 
-// local object: the temporary rows.
+// local object: the rows, temporary everywhere except as the source of D1 and D2.
 table 73792 "LT PCM Row"
 {
     DataClassification = SystemMetadata;
@@ -86,6 +91,18 @@ codeunit 73790 "LT PCM Probe"
             exit('no row');
         Reader.CalcFields(Body);
         exit(StrSubstNo('note=%1 %2', Reader.Note, Show(Reader)));
+    end;
+
+    // HasValue of the row read through another variable on Rec's table, before any CalcFields.
+    procedure HasBeforeCalc(var Rec: Record "LT PCM Row" temporary; Name: Code[20]): Text
+    var
+        Reader: Record "LT PCM Row" temporary;
+    begin
+        Reader.Copy(Rec, true);
+        Reader.Reset();
+        if not Reader.Get(Name) then
+            exit('no row');
+        exit(Format(Reader.Body.HasValue()));
     end;
 
     procedure Show(var Rec: Record "LT PCM Row" temporary): Text
@@ -523,9 +540,177 @@ codeunit 73791 "LT PCM Tests"
         Observer.Verify();
     end;
 
-    // Every test starts here: no last error. The rows are temporary, so nothing else is left over from an earlier test.
-    local procedure Initialize()
+    [Test]
+    procedure Database_Assign_NeverRead_KeepsOwnContent()
+    // CLAIM: (D1) C := D from a database record read without CalcFields, onto a temporary table's own row, Note changed, C.Modify: C's row
+    //   keeps its own content.
+    var
+        Observer: Codeunit "Probe Observer";
+        Probe: Codeunit "LT PCM Probe";
+        Source: Record "LT PCM Row";
+        D: Record "LT PCM Row";
+        C: Record "LT PCM Row" temporary;
+        OutS: OutStream;
     begin
+        Initialize();
+        Source."No." := 'T1';
+        Source.Note := 'd';
+        Source.Body.CreateOutStream(OutS);
+        OutS.WriteText('hello-1');
+        Source.Insert();
+        Probe.Seed(C, 'T1', 'c', 'own');
+        D.Get('T1');
+        C := D;
+        C.Note := 'n';
+        C.Modify();
+        Observer.Observe('stored', Probe.Stored(C, 'T1'));
+        Observer.Observe('has before CalcFields', Probe.HasBeforeCalc(C, 'T1'));
+        Observer.Expect('stored', 'note=n hasValue=Yes text=[own]');
+        Observer.Expect('has before CalcFields', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Database_Assign_AfterGet_KeepsOwnContent()
+    // CLAIM: (D2) As D1 after C.Get: the same.
+    var
+        Observer: Codeunit "Probe Observer";
+        Probe: Codeunit "LT PCM Probe";
+        Source: Record "LT PCM Row";
+        D: Record "LT PCM Row";
+        C: Record "LT PCM Row" temporary;
+        OutS: OutStream;
+    begin
+        Initialize();
+        Source."No." := 'T1';
+        Source.Note := 'd';
+        Source.Body.CreateOutStream(OutS);
+        OutS.WriteText('hello-1');
+        Source.Insert();
+        Probe.Seed(C, 'T1', 'c', 'own');
+        C.Get('T1');
+        D.Get('T1');
+        C := D;
+        C.Note := 'n';
+        C.Modify();
+        Observer.Observe('stored', Probe.Stored(C, 'T1'));
+        Observer.Observe('has before CalcFields', Probe.HasBeforeCalc(C, 'T1'));
+        Observer.Expect('stored', 'note=n hasValue=Yes text=[own]');
+        Observer.Expect('has before CalcFields', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LeftEmpty_Insert_OtherModify_StaysEmpty()
+    // CLAIM: (E1) A row inserted from a record that never loaded the Blob, then Modify of it by another variable holding T1's unloaded
+    //   content under its key: the row stays without content.
+    var
+        Observer: Codeunit "Probe Observer";
+        Probe: Codeunit "LT PCM Probe";
+        A: Record "LT PCM Row" temporary;
+        B: Record "LT PCM Row" temporary;
+    begin
+        Initialize();
+        Probe.Seed(A, 'T1', '', 'hello-1');
+        B.Copy(A, true);
+        A.Get('T1');
+        A."No." := 'T9';
+        A.Insert();
+        B.Get('T1');
+        B."No." := 'T9';
+        B.Note := 'b';
+        B.Modify();
+        Observer.Observe('T9', Probe.Stored(A, 'T9'));
+        Observer.Observe('T9 before CalcFields', Probe.HasBeforeCalc(A, 'T9'));
+        Observer.Expect('T9', 'note=b hasValue=No text=[]');
+        Observer.Expect('T9 before CalcFields', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LeftEmpty_Insert_SameModify_StaysEmpty()
+    // CLAIM: (E2) The same with A itself changing Note and doing Modify after its Insert.
+    var
+        Observer: Codeunit "Probe Observer";
+        Probe: Codeunit "LT PCM Probe";
+        A: Record "LT PCM Row" temporary;
+        B: Record "LT PCM Row" temporary;
+    begin
+        Initialize();
+        Probe.Seed(A, 'T1', '', 'hello-1');
+        B.Copy(A, true);
+        A.Get('T1');
+        A."No." := 'T9';
+        A.Insert();
+        A.Note := 'a';
+        A.Modify();
+        Observer.Observe('T9', Probe.Stored(A, 'T9'));
+        Observer.Observe('T9 before CalcFields', Probe.HasBeforeCalc(A, 'T9'));
+        Observer.Expect('T9', 'note=a hasValue=No text=[]');
+        Observer.Expect('T9 before CalcFields', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure LeftEmpty_Rename_OtherModify_StaysEmpty()
+    // CLAIM: (E3) T1 renamed to T9 by a record that never loaded the Blob, then Modify by another variable holding T2's unloaded content
+    //   under key T9: T9 is without content.
+    var
+        Observer: Codeunit "Probe Observer";
+        Probe: Codeunit "LT PCM Probe";
+        A: Record "LT PCM Row" temporary;
+        B: Record "LT PCM Row" temporary;
+    begin
+        Initialize();
+        Probe.Seed(A, 'T1', '', 'hello-1');
+        Probe.Seed(A, 'T2', '', 'hello-2');
+        B.Copy(A, true);
+        A.Get('T1');
+        A.Rename('T9');
+        B.Get('T2');
+        B."No." := 'T9';
+        B.Note := 'b';
+        B.Modify();
+        Observer.Observe('T9', Probe.Stored(A, 'T9'));
+        Observer.Observe('T9 before CalcFields', Probe.HasBeforeCalc(A, 'T9'));
+        Observer.Expect('T9', 'note=b hasValue=No text=[]');
+        Observer.Expect('T9 before CalcFields', 'No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Loaded_Control_StoresContent()
+    // CLAIM: (E4) The control of E1 with B.CalcFields(Body) before the key change: the Modify stores T1's content in T9.
+    var
+        Observer: Codeunit "Probe Observer";
+        Probe: Codeunit "LT PCM Probe";
+        A: Record "LT PCM Row" temporary;
+        B: Record "LT PCM Row" temporary;
+    begin
+        Initialize();
+        Probe.Seed(A, 'T1', '', 'hello-1');
+        B.Copy(A, true);
+        A.Get('T1');
+        A."No." := 'T9';
+        A.Insert();
+        B.Get('T1');
+        B.CalcFields(Body);
+        B."No." := 'T9';
+        B.Note := 'b';
+        B.Modify();
+        Observer.Observe('T9', Probe.Stored(A, 'T9'));
+        Observer.Observe('T9 before CalcFields', Probe.HasBeforeCalc(A, 'T9'));
+        Observer.Expect('T9', 'note=b hasValue=Yes text=[hello-1]');
+        Observer.Expect('T9 before CalcFields', 'No');
+        Observer.Verify();
+    end;
+
+    // Every test starts here: no last error and no row in the database. The other rows are temporary.
+    local procedure Initialize()
+    var
+        Stored: Record "LT PCM Row";
+    begin
+        Stored.DeleteAll();
         ClearLastError();
     end;
 }
