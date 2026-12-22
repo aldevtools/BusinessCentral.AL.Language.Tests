@@ -15,17 +15,16 @@
 //   In the report's own places the statement is in a local procedure of the report that the trigger calls.
 //   E: "handler" says whether the request page reached the handler.
 //   H: each trigger writes marker 2; "note" says whether it was entered and whether it got past that write, "trig" lists the trigger table.
-// MEASURED by CI runs of earlier heads, the same on BC 27.5, 28.5 and 29.0: the A to J cells as written here. A Snapshot report refuses a
+// MEASURED in run 51171730137, the same on BC 27.5, 28.5 and 29.0: every cell as written here. A Snapshot report refuses a
 //   write from OnPreReport on, not in OnOpenPage of the request page; OnInitReport and the RequestPageHandler raise other errors.
 //   The Plain_ controls read the same without a TransactionType. A write made in OnOpenPage stays when the data item of the same run is then
 //   refused. A used Codeunit.Run with a write pending is refused by the caller before a report starts, so there is no cell for it.
 //   H: while the request page handler runs; "note" lists the handler steps reached ("handler", "called", "closed"). W: other run forms and
 //     other things pending in the caller; "note" as in H.
-// MEASURED by an earlier CI run of this pull request, the same on BC 27.5, 28.5 and 29.0: the H and W cells as written here. While the handler
-//   runs, a write in a page trigger, through Codeunit.Run or on a TestPage is kept; DeleteAll, ModifyAll, Rename and an Insert of the handler
-//   itself (also after Commit or Codeunit.Run) raise DB:BWTMissing; a TryFunction Insert raises TryFunctionWrite. With something pending in the
-//   caller every run form raises DB:Ok, except SaveAs, which raises ReportProcessingOnly first. A request page action is not reachable from a
-//   TestRequestPage, so there is no cell for it.
+//   While the handler runs, a write in a page trigger, through Codeunit.Run or on a TestPage is kept; DeleteAll, ModifyAll, Rename and an
+//   Insert of the handler itself (also after Commit or Codeunit.Run) raise DB:BWTMissing; a TryFunction Insert raises TryFunctionWrite.
+//   With something pending in the caller every run form raises DB:Ok, except SaveAs, which raises ReportProcessingOnly first. A request
+//   page action is not reachable from a TestRequestPage, so there is no cell for it.
 // BC versions: 27, 28, 29 by CI
 
 // local object: a table whose triggers write a second table.
