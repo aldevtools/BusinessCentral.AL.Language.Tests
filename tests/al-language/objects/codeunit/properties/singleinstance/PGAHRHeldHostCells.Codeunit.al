@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-events-in-al (IncludeSender)
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onqueryclosepage-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects "HR *" (64000-64049)
+// Fixtures used: Probe Observer (codeunit 69160); own objects "HR *" (64000-64075, not contiguous)
 // Probe (values from runs on BC 27.5, 28.5 and 29.0, the same on all three). Area: a page left open at the end of a test, or closed by
 //   TestPage.Close(), and the procedure of its part called by a later test (al-runner issue 6924, runner pull request 11054 review round 1).
 //   Follows PGAHAHolder.Codeunit.al (F01-F16) and PGAHDHeldDocumentHost.Codeunit.al. The host page raises an IncludeSender event in
@@ -26,7 +26,7 @@
 // local object: the page triggers, the page extensions and the SingleInstance holder are what the probe checks
 // BC versions: 27, 28, 29
 
-table 64000 "HR Doc"
+table 64074 "HR Doc"
 {
     DataClassification = SystemMetadata;
 
@@ -1482,7 +1482,7 @@ codeunit 64021 "HR Keeper"
     end;
 }
 
-codeunit 64022 "HR Op Runner"
+codeunit 64075 "HR Op Runner"
 {
     trigger OnRun()
     var
