@@ -26,6 +26,14 @@
 //   then 21). A Worksheet host that asks asks four times at the open, not at its Next, and twice at the close.
 // Not measured: other row counts or targets, a stored part linked on another field, a part with an OnAfterGetCurrRecord, the host's
 //   other moves, OpenView, parts of other kinds mixed with a Document or Worksheet host.
+// Round 11 (review of runner PR 10543): D1's ListPlus hosts with 1, 2 and 3 ListParts, asking nothing and asking, with the
+//   part's Next (part 1), the host's Next and the host's Previous alone, in pairs and longer: PartNext, HostPrevious (from
+//   the first host row, which does not move), PartNext twice, PartNext/HostNext in both orders, HostNext twice,
+//   HostNext/HostPrevious, HostNext twice then HostPrevious twice, and HostNext followed by PartNext/HostPrevious in both
+//   orders; with 2 ListParts also part 2's Next alone and before the host's Next. Not repeated here: the host's Next alone
+//   (above), and PartNext/HostNext and HostNext twice with 1 ListPart (PartOpenMovedRecSequences.al C1 to C4). Fixed: rows 1
+//   to 30, Rec on row 2, OpenEdit, ListParts over temporary sources. Not measured: part 3's own Next, a part's Previous, First
+//   or Last in a sequence, a host GoToRecord or GoToKey, a value typed between moves, a landed host Previous as the first call.
 // BC versions: 27-29
 
 // Rows numbered by No. with a second key on Seq (Seq = No.).
@@ -2132,6 +2140,1528 @@ codeunit 97617 "LT PD Part Count Tests"
         Observer.Expect('hostnext', 'Yes|B|21/21|P21;' + Reads('P', 22, 25) + 'P21;' + Reads('Q', 21, 25) + 'Q21;');
         Observer.Expect('close', '');
         Observer.Verify();
+    end;
+
+    // One move on host 01 (1 host Next, 2 host Previous, 3 part 1 Next).
+    [TryFunction]
+    local procedure TryMove01(var Host: TestPage "LT PD Host 01"; Op: Integer; var Result: Text)
+    begin
+        case Op of
+            1:
+                Result := Format(Host.Next()) + '|' + Host.Code.Value() + '|' + Host.Lines."No.".Value();
+            2:
+                Result := Format(Host.Previous()) + '|' + Host.Code.Value() + '|' + Host.Lines."No.".Value();
+            3:
+                Result := Format(Host.Lines.Next()) + '|' + Host.Code.Value() + '|' + Host.Lines."No.".Value();
+        end;
+    end;
+
+    local procedure ObserveMove01(var Host: TestPage "LT PD Host 01"; Name: Text; Op: Integer)
+    var
+        Result: Text;
+    begin
+        if TryMove01(Host, Op, Result) then
+            Observer.Observe(Name, Result + '|' + Walker.Take())
+        else begin
+            Observer.ObserveError(Name + ' error');
+            Observer.Observe(Name, Walker.Take());
+        end;
+    end;
+
+    // Round 11: 1 ListParts, a host that asks nothing; PartNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_1ListParts_NoAsk_PartNext()
+    var
+        Host: TestPage "LT PD Host 01";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove01(Host, 'step1 PartNext', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 1 ListParts, a host that asks nothing; HostPrevious; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_1ListParts_NoAsk_HostPrevious()
+    var
+        Host: TestPage "LT PD Host 01";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove01(Host, 'step1 HostPrevious', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 1 ListParts, a host that asks nothing; PartNext, PartNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_1ListParts_NoAsk_PartNext_PartNext()
+    var
+        Host: TestPage "LT PD Host 01";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove01(Host, 'step1 PartNext', 3);
+        ObserveMove01(Host, 'step2 PartNext', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 1 ListParts, a host that asks nothing; HostNext, PartNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_1ListParts_NoAsk_HostNext_PartNext()
+    var
+        Host: TestPage "LT PD Host 01";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove01(Host, 'step1 HostNext', 1);
+        ObserveMove01(Host, 'step2 PartNext', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 1 ListParts, a host that asks nothing; HostNext, HostPrevious; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_1ListParts_NoAsk_HostNext_HostPrevious()
+    var
+        Host: TestPage "LT PD Host 01";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove01(Host, 'step1 HostNext', 1);
+        ObserveMove01(Host, 'step2 HostPrevious', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 1 ListParts, a host that asks nothing; HostNext, HostNext, HostPrevious, HostPrevious; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_1ListParts_NoAsk_HostNext_HostNext_HostPrevious_HostPrevious()
+    var
+        Host: TestPage "LT PD Host 01";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove01(Host, 'step1 HostNext', 1);
+        ObserveMove01(Host, 'step2 HostNext', 1);
+        ObserveMove01(Host, 'step3 HostPrevious', 2);
+        ObserveMove01(Host, 'step4 HostPrevious', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 1 ListParts, a host that asks nothing; HostNext, PartNext, HostPrevious; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_1ListParts_NoAsk_HostNext_PartNext_HostPrevious()
+    var
+        Host: TestPage "LT PD Host 01";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove01(Host, 'step1 HostNext', 1);
+        ObserveMove01(Host, 'step2 PartNext', 3);
+        ObserveMove01(Host, 'step3 HostPrevious', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 1 ListParts, a host that asks nothing; HostNext, HostPrevious, PartNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_1ListParts_NoAsk_HostNext_HostPrevious_PartNext()
+    var
+        Host: TestPage "LT PD Host 01";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove01(Host, 'step1 HostNext', 1);
+        ObserveMove01(Host, 'step2 HostPrevious', 2);
+        ObserveMove01(Host, 'step3 PartNext', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // One move on host 02 (1 host Next, 2 host Previous, 3 part 1 Next).
+    [TryFunction]
+    local procedure TryMove02(var Host: TestPage "LT PD Host 02"; Op: Integer; var Result: Text)
+    begin
+        case Op of
+            1:
+                Result := Format(Host.Next()) + '|' + Host.Code.Value() + '|' + Host.Lines."No.".Value();
+            2:
+                Result := Format(Host.Previous()) + '|' + Host.Code.Value() + '|' + Host.Lines."No.".Value();
+            3:
+                Result := Format(Host.Lines.Next()) + '|' + Host.Code.Value() + '|' + Host.Lines."No.".Value();
+        end;
+    end;
+
+    local procedure ObserveMove02(var Host: TestPage "LT PD Host 02"; Name: Text; Op: Integer)
+    var
+        Result: Text;
+    begin
+        if TryMove02(Host, Op, Result) then
+            Observer.Observe(Name, Result + '|' + Walker.Take())
+        else begin
+            Observer.ObserveError(Name + ' error');
+            Observer.Observe(Name, Walker.Take());
+        end;
+    end;
+
+    // Round 11: 1 ListParts, a host that asks each part's Update(false); PartNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_1ListParts_AskUpdateFalse_PartNext()
+    var
+        Host: TestPage "LT PD Host 02";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove02(Host, 'step1 PartNext', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 1 ListParts, a host that asks each part's Update(false); HostPrevious; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_1ListParts_AskUpdateFalse_HostPrevious()
+    var
+        Host: TestPage "LT PD Host 02";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove02(Host, 'step1 HostPrevious', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 1 ListParts, a host that asks each part's Update(false); PartNext, PartNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_1ListParts_AskUpdateFalse_PartNext_PartNext()
+    var
+        Host: TestPage "LT PD Host 02";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove02(Host, 'step1 PartNext', 3);
+        ObserveMove02(Host, 'step2 PartNext', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 1 ListParts, a host that asks each part's Update(false); HostNext, PartNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_1ListParts_AskUpdateFalse_HostNext_PartNext()
+    var
+        Host: TestPage "LT PD Host 02";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove02(Host, 'step1 HostNext', 1);
+        ObserveMove02(Host, 'step2 PartNext', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 1 ListParts, a host that asks each part's Update(false); HostNext, HostPrevious; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_1ListParts_AskUpdateFalse_HostNext_HostPrevious()
+    var
+        Host: TestPage "LT PD Host 02";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove02(Host, 'step1 HostNext', 1);
+        ObserveMove02(Host, 'step2 HostPrevious', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 1 ListParts, a host that asks each part's Update(false); HostNext, HostNext, HostPrevious, HostPrevious; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_1ListParts_AskUpdateFalse_HostNext_HostNext_HostPrevious_HostPrevious()
+    var
+        Host: TestPage "LT PD Host 02";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove02(Host, 'step1 HostNext', 1);
+        ObserveMove02(Host, 'step2 HostNext', 1);
+        ObserveMove02(Host, 'step3 HostPrevious', 2);
+        ObserveMove02(Host, 'step4 HostPrevious', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 1 ListParts, a host that asks each part's Update(false); HostNext, PartNext, HostPrevious; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_1ListParts_AskUpdateFalse_HostNext_PartNext_HostPrevious()
+    var
+        Host: TestPage "LT PD Host 02";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove02(Host, 'step1 HostNext', 1);
+        ObserveMove02(Host, 'step2 PartNext', 3);
+        ObserveMove02(Host, 'step3 HostPrevious', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 1 ListParts, a host that asks each part's Update(false); HostNext, HostPrevious, PartNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_1ListParts_AskUpdateFalse_HostNext_HostPrevious_PartNext()
+    var
+        Host: TestPage "LT PD Host 02";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove02(Host, 'step1 HostNext', 1);
+        ObserveMove02(Host, 'step2 HostPrevious', 2);
+        ObserveMove02(Host, 'step3 PartNext', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // One move on host 03 (1 host Next, 2 host Previous, 3 part 1 Next, 4 part 2 Next).
+    [TryFunction]
+    local procedure TryMove03(var Host: TestPage "LT PD Host 03"; Op: Integer; var Result: Text)
+    begin
+        case Op of
+            1:
+                Result := Format(Host.Next()) + '|' + Host.Code.Value() + '|' + Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value();
+            2:
+                Result := Format(Host.Previous()) + '|' + Host.Code.Value() + '|' + Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value();
+            3:
+                Result := Format(Host.Lines.Next()) + '|' + Host.Code.Value() + '|' + Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value();
+            4:
+                Result := Format(Host.Lines2.Next()) + '|' + Host.Code.Value() + '|' + Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value();
+        end;
+    end;
+
+    local procedure ObserveMove03(var Host: TestPage "LT PD Host 03"; Name: Text; Op: Integer)
+    var
+        Result: Text;
+    begin
+        if TryMove03(Host, Op, Result) then
+            Observer.Observe(Name, Result + '|' + Walker.Take())
+        else begin
+            Observer.ObserveError(Name + ' error');
+            Observer.Observe(Name, Walker.Take());
+        end;
+    end;
+
+    // Round 11: 2 ListParts, a host that asks nothing; PartNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_NoAsk_PartNext()
+    var
+        Host: TestPage "LT PD Host 03";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove03(Host, 'step1 PartNext', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 2 ListParts, a host that asks nothing; HostPrevious; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_NoAsk_HostPrevious()
+    var
+        Host: TestPage "LT PD Host 03";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove03(Host, 'step1 HostPrevious', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 2 ListParts, a host that asks nothing; PartNext, PartNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_NoAsk_PartNext_PartNext()
+    var
+        Host: TestPage "LT PD Host 03";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove03(Host, 'step1 PartNext', 3);
+        ObserveMove03(Host, 'step2 PartNext', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 2 ListParts, a host that asks nothing; PartNext, HostNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_NoAsk_PartNext_HostNext()
+    var
+        Host: TestPage "LT PD Host 03";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove03(Host, 'step1 PartNext', 3);
+        ObserveMove03(Host, 'step2 HostNext', 1);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 2 ListParts, a host that asks nothing; HostNext, PartNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_NoAsk_HostNext_PartNext()
+    var
+        Host: TestPage "LT PD Host 03";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove03(Host, 'step1 HostNext', 1);
+        ObserveMove03(Host, 'step2 PartNext', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 2 ListParts, a host that asks nothing; HostNext, HostNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_NoAsk_HostNext_HostNext()
+    var
+        Host: TestPage "LT PD Host 03";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove03(Host, 'step1 HostNext', 1);
+        ObserveMove03(Host, 'step2 HostNext', 1);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 2 ListParts, a host that asks nothing; HostNext, HostPrevious; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_NoAsk_HostNext_HostPrevious()
+    var
+        Host: TestPage "LT PD Host 03";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove03(Host, 'step1 HostNext', 1);
+        ObserveMove03(Host, 'step2 HostPrevious', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 2 ListParts, a host that asks nothing; HostNext, HostNext, HostPrevious, HostPrevious; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_NoAsk_HostNext_HostNext_HostPrevious_HostPrevious()
+    var
+        Host: TestPage "LT PD Host 03";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove03(Host, 'step1 HostNext', 1);
+        ObserveMove03(Host, 'step2 HostNext', 1);
+        ObserveMove03(Host, 'step3 HostPrevious', 2);
+        ObserveMove03(Host, 'step4 HostPrevious', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 2 ListParts, a host that asks nothing; HostNext, PartNext, HostPrevious; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_NoAsk_HostNext_PartNext_HostPrevious()
+    var
+        Host: TestPage "LT PD Host 03";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove03(Host, 'step1 HostNext', 1);
+        ObserveMove03(Host, 'step2 PartNext', 3);
+        ObserveMove03(Host, 'step3 HostPrevious', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 2 ListParts, a host that asks nothing; HostNext, HostPrevious, PartNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_NoAsk_HostNext_HostPrevious_PartNext()
+    var
+        Host: TestPage "LT PD Host 03";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove03(Host, 'step1 HostNext', 1);
+        ObserveMove03(Host, 'step2 HostPrevious', 2);
+        ObserveMove03(Host, 'step3 PartNext', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 2 ListParts, a host that asks nothing; Part2Next; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_NoAsk_Part2Next()
+    var
+        Host: TestPage "LT PD Host 03";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove03(Host, 'step1 Part2Next', 4);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 2 ListParts, a host that asks nothing; Part2Next, HostNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_NoAsk_Part2Next_HostNext()
+    var
+        Host: TestPage "LT PD Host 03";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove03(Host, 'step1 Part2Next', 4);
+        ObserveMove03(Host, 'step2 HostNext', 1);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // One move on host 04 (1 host Next, 2 host Previous, 3 part 1 Next, 4 part 2 Next).
+    [TryFunction]
+    local procedure TryMove04(var Host: TestPage "LT PD Host 04"; Op: Integer; var Result: Text)
+    begin
+        case Op of
+            1:
+                Result := Format(Host.Next()) + '|' + Host.Code.Value() + '|' + Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value();
+            2:
+                Result := Format(Host.Previous()) + '|' + Host.Code.Value() + '|' + Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value();
+            3:
+                Result := Format(Host.Lines.Next()) + '|' + Host.Code.Value() + '|' + Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value();
+            4:
+                Result := Format(Host.Lines2.Next()) + '|' + Host.Code.Value() + '|' + Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value();
+        end;
+    end;
+
+    local procedure ObserveMove04(var Host: TestPage "LT PD Host 04"; Name: Text; Op: Integer)
+    var
+        Result: Text;
+    begin
+        if TryMove04(Host, Op, Result) then
+            Observer.Observe(Name, Result + '|' + Walker.Take())
+        else begin
+            Observer.ObserveError(Name + ' error');
+            Observer.Observe(Name, Walker.Take());
+        end;
+    end;
+
+    // Round 11: 2 ListParts, a host that asks each part's Update(false); PartNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_PartNext()
+    var
+        Host: TestPage "LT PD Host 04";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove04(Host, 'step1 PartNext', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_PartNext_More1()
+    begin
+        Observer.More();
+    end;
+
+    // Round 11: 2 ListParts, a host that asks each part's Update(false); HostPrevious; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostPrevious()
+    var
+        Host: TestPage "LT PD Host 04";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove04(Host, 'step1 HostPrevious', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostPrevious_More1()
+    begin
+        Observer.More();
+    end;
+
+    // Round 11: 2 ListParts, a host that asks each part's Update(false); PartNext, PartNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_PartNext_PartNext()
+    var
+        Host: TestPage "LT PD Host 04";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove04(Host, 'step1 PartNext', 3);
+        ObserveMove04(Host, 'step2 PartNext', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_PartNext_PartNext_More1()
+    begin
+        Observer.More();
+    end;
+
+    // Round 11: 2 ListParts, a host that asks each part's Update(false); PartNext, HostNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_PartNext_HostNext()
+    var
+        Host: TestPage "LT PD Host 04";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove04(Host, 'step1 PartNext', 3);
+        ObserveMove04(Host, 'step2 HostNext', 1);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_PartNext_HostNext_More1()
+    begin
+        Observer.More();
+    end;
+
+    // Round 11: 2 ListParts, a host that asks each part's Update(false); HostNext, PartNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostNext_PartNext()
+    var
+        Host: TestPage "LT PD Host 04";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove04(Host, 'step1 HostNext', 1);
+        ObserveMove04(Host, 'step2 PartNext', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostNext_PartNext_More1()
+    begin
+        Observer.More();
+    end;
+
+    // Round 11: 2 ListParts, a host that asks each part's Update(false); HostNext, HostNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostNext_HostNext()
+    var
+        Host: TestPage "LT PD Host 04";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove04(Host, 'step1 HostNext', 1);
+        ObserveMove04(Host, 'step2 HostNext', 1);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostNext_HostNext_More1()
+    begin
+        Observer.More();
+    end;
+
+    // Round 11: 2 ListParts, a host that asks each part's Update(false); HostNext, HostPrevious; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostNext_HostPrevious()
+    var
+        Host: TestPage "LT PD Host 04";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove04(Host, 'step1 HostNext', 1);
+        ObserveMove04(Host, 'step2 HostPrevious', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostNext_HostPrevious_More1()
+    begin
+        Observer.More();
+    end;
+
+    // Round 11: 2 ListParts, a host that asks each part's Update(false); HostNext, HostNext, HostPrevious, HostPrevious; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostNext_HostNext_HostPrevious_HostPrevious()
+    var
+        Host: TestPage "LT PD Host 04";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove04(Host, 'step1 HostNext', 1);
+        ObserveMove04(Host, 'step2 HostNext', 1);
+        ObserveMove04(Host, 'step3 HostPrevious', 2);
+        ObserveMove04(Host, 'step4 HostPrevious', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostNext_HostNext_HostPrevious_HostPrevious_More1()
+    begin
+        Observer.More();
+    end;
+
+    // Round 11: 2 ListParts, a host that asks each part's Update(false); HostNext, PartNext, HostPrevious; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostNext_PartNext_HostPrevious()
+    var
+        Host: TestPage "LT PD Host 04";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove04(Host, 'step1 HostNext', 1);
+        ObserveMove04(Host, 'step2 PartNext', 3);
+        ObserveMove04(Host, 'step3 HostPrevious', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostNext_PartNext_HostPrevious_More1()
+    begin
+        Observer.More();
+    end;
+
+    // Round 11: 2 ListParts, a host that asks each part's Update(false); HostNext, HostPrevious, PartNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostNext_HostPrevious_PartNext()
+    var
+        Host: TestPage "LT PD Host 04";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove04(Host, 'step1 HostNext', 1);
+        ObserveMove04(Host, 'step2 HostPrevious', 2);
+        ObserveMove04(Host, 'step3 PartNext', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostNext_HostPrevious_PartNext_More1()
+    begin
+        Observer.More();
+    end;
+
+    // Round 11: 2 ListParts, a host that asks each part's Update(false); Part2Next; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_Part2Next()
+    var
+        Host: TestPage "LT PD Host 04";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove04(Host, 'step1 Part2Next', 4);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_Part2Next_More1()
+    begin
+        Observer.More();
+    end;
+
+    // Round 11: 2 ListParts, a host that asks each part's Update(false); Part2Next, HostNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_Part2Next_HostNext()
+    var
+        Host: TestPage "LT PD Host 04";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove04(Host, 'step1 Part2Next', 4);
+        ObserveMove04(Host, 'step2 HostNext', 1);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_Part2Next_HostNext_More1()
+    begin
+        Observer.More();
+    end;
+
+    // One move on host 05 (1 host Next, 2 host Previous, 3 part 1 Next, 4 part 2 Next).
+    [TryFunction]
+    local procedure TryMove05(var Host: TestPage "LT PD Host 05"; Op: Integer; var Result: Text)
+    begin
+        case Op of
+            1:
+                Result := Format(Host.Next()) + '|' + Host.Code.Value() + '|' + Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '/' + Host.Lines3."No.".Value();
+            2:
+                Result := Format(Host.Previous()) + '|' + Host.Code.Value() + '|' + Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '/' + Host.Lines3."No.".Value();
+            3:
+                Result := Format(Host.Lines.Next()) + '|' + Host.Code.Value() + '|' + Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '/' + Host.Lines3."No.".Value();
+            4:
+                Result := Format(Host.Lines2.Next()) + '|' + Host.Code.Value() + '|' + Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '/' + Host.Lines3."No.".Value();
+        end;
+    end;
+
+    local procedure ObserveMove05(var Host: TestPage "LT PD Host 05"; Name: Text; Op: Integer)
+    var
+        Result: Text;
+    begin
+        if TryMove05(Host, Op, Result) then
+            Observer.Observe(Name, Result + '|' + Walker.Take())
+        else begin
+            Observer.ObserveError(Name + ' error');
+            Observer.Observe(Name, Walker.Take());
+        end;
+    end;
+
+    // Round 11: 3 ListParts, a host that asks nothing; PartNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_3ListParts_NoAsk_PartNext()
+    var
+        Host: TestPage "LT PD Host 05";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '/' + Host.Lines3."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove05(Host, 'step1 PartNext', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 3 ListParts, a host that asks nothing; HostPrevious; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_3ListParts_NoAsk_HostPrevious()
+    var
+        Host: TestPage "LT PD Host 05";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '/' + Host.Lines3."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove05(Host, 'step1 HostPrevious', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 3 ListParts, a host that asks nothing; PartNext, PartNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_3ListParts_NoAsk_PartNext_PartNext()
+    var
+        Host: TestPage "LT PD Host 05";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '/' + Host.Lines3."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove05(Host, 'step1 PartNext', 3);
+        ObserveMove05(Host, 'step2 PartNext', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 3 ListParts, a host that asks nothing; PartNext, HostNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_3ListParts_NoAsk_PartNext_HostNext()
+    var
+        Host: TestPage "LT PD Host 05";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '/' + Host.Lines3."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove05(Host, 'step1 PartNext', 3);
+        ObserveMove05(Host, 'step2 HostNext', 1);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 3 ListParts, a host that asks nothing; HostNext, PartNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_3ListParts_NoAsk_HostNext_PartNext()
+    var
+        Host: TestPage "LT PD Host 05";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '/' + Host.Lines3."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove05(Host, 'step1 HostNext', 1);
+        ObserveMove05(Host, 'step2 PartNext', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 3 ListParts, a host that asks nothing; HostNext, HostNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_3ListParts_NoAsk_HostNext_HostNext()
+    var
+        Host: TestPage "LT PD Host 05";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '/' + Host.Lines3."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove05(Host, 'step1 HostNext', 1);
+        ObserveMove05(Host, 'step2 HostNext', 1);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 3 ListParts, a host that asks nothing; HostNext, HostPrevious; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_3ListParts_NoAsk_HostNext_HostPrevious()
+    var
+        Host: TestPage "LT PD Host 05";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '/' + Host.Lines3."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove05(Host, 'step1 HostNext', 1);
+        ObserveMove05(Host, 'step2 HostPrevious', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 3 ListParts, a host that asks nothing; HostNext, HostNext, HostPrevious, HostPrevious; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_3ListParts_NoAsk_HostNext_HostNext_HostPrevious_HostPrevious()
+    var
+        Host: TestPage "LT PD Host 05";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '/' + Host.Lines3."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove05(Host, 'step1 HostNext', 1);
+        ObserveMove05(Host, 'step2 HostNext', 1);
+        ObserveMove05(Host, 'step3 HostPrevious', 2);
+        ObserveMove05(Host, 'step4 HostPrevious', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 3 ListParts, a host that asks nothing; HostNext, PartNext, HostPrevious; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_3ListParts_NoAsk_HostNext_PartNext_HostPrevious()
+    var
+        Host: TestPage "LT PD Host 05";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '/' + Host.Lines3."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove05(Host, 'step1 HostNext', 1);
+        ObserveMove05(Host, 'step2 PartNext', 3);
+        ObserveMove05(Host, 'step3 HostPrevious', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: 3 ListParts, a host that asks nothing; HostNext, HostPrevious, PartNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_3ListParts_NoAsk_HostNext_HostPrevious_PartNext()
+    var
+        Host: TestPage "LT PD Host 05";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '/' + Host.Lines3."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove05(Host, 'step1 HostNext', 1);
+        ObserveMove05(Host, 'step2 HostPrevious', 2);
+        ObserveMove05(Host, 'step3 PartNext', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // One move on host 06 (1 host Next, 2 host Previous, 3 part 1 Next, 4 part 2 Next).
+    [TryFunction]
+    local procedure TryMove06(var Host: TestPage "LT PD Host 06"; Op: Integer; var Result: Text)
+    begin
+        case Op of
+            1:
+                Result := Format(Host.Next()) + '|' + Host.Code.Value() + '|' + Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '/' + Host.Lines3."No.".Value();
+            2:
+                Result := Format(Host.Previous()) + '|' + Host.Code.Value() + '|' + Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '/' + Host.Lines3."No.".Value();
+            3:
+                Result := Format(Host.Lines.Next()) + '|' + Host.Code.Value() + '|' + Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '/' + Host.Lines3."No.".Value();
+            4:
+                Result := Format(Host.Lines2.Next()) + '|' + Host.Code.Value() + '|' + Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '/' + Host.Lines3."No.".Value();
+        end;
+    end;
+
+    local procedure ObserveMove06(var Host: TestPage "LT PD Host 06"; Name: Text; Op: Integer)
+    var
+        Result: Text;
+    begin
+        if TryMove06(Host, Op, Result) then
+            Observer.Observe(Name, Result + '|' + Walker.Take())
+        else begin
+            Observer.ObserveError(Name + ' error');
+            Observer.Observe(Name, Walker.Take());
+        end;
+    end;
+
+    // Round 11: 3 ListParts, a host that asks each part's Update(false); PartNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_PartNext()
+    var
+        Host: TestPage "LT PD Host 06";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '/' + Host.Lines3."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove06(Host, 'step1 PartNext', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_PartNext_More1()
+    begin
+        Observer.More();
+    end;
+
+    // Round 11: 3 ListParts, a host that asks each part's Update(false); HostPrevious; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostPrevious()
+    var
+        Host: TestPage "LT PD Host 06";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '/' + Host.Lines3."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove06(Host, 'step1 HostPrevious', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostPrevious_More1()
+    begin
+        Observer.More();
+    end;
+
+    // Round 11: 3 ListParts, a host that asks each part's Update(false); PartNext, PartNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_PartNext_PartNext()
+    var
+        Host: TestPage "LT PD Host 06";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '/' + Host.Lines3."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove06(Host, 'step1 PartNext', 3);
+        ObserveMove06(Host, 'step2 PartNext', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_PartNext_PartNext_More1()
+    begin
+        Observer.More();
+    end;
+
+    // Round 11: 3 ListParts, a host that asks each part's Update(false); PartNext, HostNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_PartNext_HostNext()
+    var
+        Host: TestPage "LT PD Host 06";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '/' + Host.Lines3."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove06(Host, 'step1 PartNext', 3);
+        ObserveMove06(Host, 'step2 HostNext', 1);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_PartNext_HostNext_More1()
+    begin
+        Observer.More();
+    end;
+
+    // Round 11: 3 ListParts, a host that asks each part's Update(false); HostNext, PartNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostNext_PartNext()
+    var
+        Host: TestPage "LT PD Host 06";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '/' + Host.Lines3."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove06(Host, 'step1 HostNext', 1);
+        ObserveMove06(Host, 'step2 PartNext', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostNext_PartNext_More1()
+    begin
+        Observer.More();
+    end;
+
+    // Round 11: 3 ListParts, a host that asks each part's Update(false); HostNext, HostNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostNext_HostNext()
+    var
+        Host: TestPage "LT PD Host 06";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '/' + Host.Lines3."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove06(Host, 'step1 HostNext', 1);
+        ObserveMove06(Host, 'step2 HostNext', 1);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostNext_HostNext_More1()
+    begin
+        Observer.More();
+    end;
+
+    // Round 11: 3 ListParts, a host that asks each part's Update(false); HostNext, HostPrevious; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostNext_HostPrevious()
+    var
+        Host: TestPage "LT PD Host 06";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '/' + Host.Lines3."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove06(Host, 'step1 HostNext', 1);
+        ObserveMove06(Host, 'step2 HostPrevious', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostNext_HostPrevious_More1()
+    begin
+        Observer.More();
+    end;
+
+    // Round 11: 3 ListParts, a host that asks each part's Update(false); HostNext, HostNext, HostPrevious, HostPrevious; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostNext_HostNext_HostPrevious_HostPrevious()
+    var
+        Host: TestPage "LT PD Host 06";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '/' + Host.Lines3."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove06(Host, 'step1 HostNext', 1);
+        ObserveMove06(Host, 'step2 HostNext', 1);
+        ObserveMove06(Host, 'step3 HostPrevious', 2);
+        ObserveMove06(Host, 'step4 HostPrevious', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostNext_HostNext_HostPrevious_HostPrevious_More1()
+    begin
+        Observer.More();
+    end;
+
+    // Round 11: 3 ListParts, a host that asks each part's Update(false); HostNext, PartNext, HostPrevious; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostNext_PartNext_HostPrevious()
+    var
+        Host: TestPage "LT PD Host 06";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '/' + Host.Lines3."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove06(Host, 'step1 HostNext', 1);
+        ObserveMove06(Host, 'step2 PartNext', 3);
+        ObserveMove06(Host, 'step3 HostPrevious', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostNext_PartNext_HostPrevious_More1()
+    begin
+        Observer.More();
+    end;
+
+    // Round 11: 3 ListParts, a host that asks each part's Update(false); HostNext, HostPrevious, PartNext; then Close.
+    [Test]
+    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostNext_HostPrevious_PartNext()
+    var
+        Host: TestPage "LT PD Host 06";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '/' + Host.Lines2."No.".Value() + '/' + Host.Lines3."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveMove06(Host, 'step1 HostNext', 1);
+        ObserveMove06(Host, 'step2 HostPrevious', 2);
+        ObserveMove06(Host, 'step3 PartNext', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostNext_HostPrevious_PartNext_More1()
+    begin
+        Observer.More();
+    end;
+
+    // The log of the second open without a repeated leading O<n>;. BC 29.0.54011.55816 sometimes logs the part's OnOpenPage
+    // twice at the second open of a warm open, so the count of O<n>; there is not measured.
+    local procedure OpenLog(Log: Text): Text
+    var
+        Pos: Integer;
+    begin
+        if not Log.StartsWith('O') then
+            exit(Log);
+        Pos := Log.IndexOf(';');
+        if (Pos = 0) or (Pos >= StrLen(Log)) then
+            exit(Log);
+        if Log.Substring(Pos + 1).StartsWith(Log.Substring(1, Pos)) then
+            exit(Log.Substring(Pos + 1));
+        exit(Log);
     end;
 
     local procedure Reads(Prefix: Text; FromNo: Integer; ToNo: Integer) Log: Text

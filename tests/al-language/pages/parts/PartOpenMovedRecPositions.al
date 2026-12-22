@@ -36,6 +36,9 @@
 // Open log: on 29.0 the part's OnOpenPage is sometimes logged twice at the second open (O<n>;O<n>;), so the count of O<n>;
 //   there is not measured: each cell strips one repeated leading O<n>; (OpenLog, which says where it was seen) and asserts the
 //   rest of the log in full.
+// Round 11 (review of runner PR 10543): A1 to A3 with Rec on the last of 10, 30 and 60 rows; A4 with Rec on the last of 10, 30
+//   and 60 rows, on row 2 of 30 and row 1 of 60 (rows unread below only), and the (60, 58) cell dropped above, five times
+//   (_Try1 to _Try5, which also observe the second open's log as logged, 'openraw').
 // BC versions: 27-29
 
 // Rows numbered by No. with a second key on Seq (Seq = No.) and a Note.
@@ -738,6 +741,402 @@ codeunit 57551 "LT PP Position Tests"
         Observer.Expect('hostprevious', 'Yes|A|18|U(G);' + Reads('P', 18, 11));
         Observer.Expect('close', 'P18;');
         Observer.Verify();
+    end;
+
+    // A value typed into the part's Note; false when it raises (the test records the error and goes on).
+    [TryFunction]
+    local procedure TryNote(var Host: TestPage "LT PP Moving Host"; var Result: Text)
+    begin
+        Host.Lines.Note.SetValue('X');
+        Result := Host.Lines."No.".Value();
+    end;
+
+    local procedure ObserveNote(var Host: TestPage "LT PP Moving Host"; Name: Text)
+    var
+        Result: Text;
+    begin
+        if TryNote(Host, Result) then
+            Observer.Observe(Name, Result + '|' + Walker.Take())
+        else begin
+            Observer.ObserveError(Name + ' error');
+            Observer.Observe(Name, Walker.Take());
+        end;
+    end;
+
+    // Round 11: a host action that only logs A, rows 1 to 10, Rec on the last row.
+    [Test]
+    procedure OpenEdit_N10R10_HostAction_LogsA()
+    var
+        Host: TestPage "LT PP Moving Host";
+    begin
+        Initialize(10, 10);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'call', 1);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: an action of the part that only logs B, rows 1 to 10, Rec on the last row.
+    [Test]
+    procedure OpenEdit_N10R10_PartAction_LogsB()
+    var
+        Host: TestPage "LT PP Moving Host";
+    begin
+        Initialize(10, 10);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'call', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a host action that logs A and calls CurrPage.Update(false), rows 1 to 10, Rec on the last row.
+    [Test]
+    procedure OpenEdit_N10R10_HostAction_LogsAThenUpdateFalse()
+    var
+        Host: TestPage "LT PP Moving Host";
+    begin
+        Initialize(10, 10);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'call', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a host action that only logs A, rows 1 to 30, Rec on the last row.
+    [Test]
+    procedure OpenEdit_N30R30_HostAction_LogsA()
+    var
+        Host: TestPage "LT PP Moving Host";
+    begin
+        Initialize(30, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'call', 1);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: an action of the part that only logs B, rows 1 to 30, Rec on the last row.
+    [Test]
+    procedure OpenEdit_N30R30_PartAction_LogsB()
+    var
+        Host: TestPage "LT PP Moving Host";
+    begin
+        Initialize(30, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'call', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a host action that logs A and calls CurrPage.Update(false), rows 1 to 30, Rec on the last row.
+    [Test]
+    procedure OpenEdit_N30R30_HostAction_LogsAThenUpdateFalse()
+    var
+        Host: TestPage "LT PP Moving Host";
+    begin
+        Initialize(30, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'call', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a host action that only logs A, rows 1 to 60, Rec on the last row.
+    [Test]
+    procedure OpenEdit_N60R60_HostAction_LogsA()
+    var
+        Host: TestPage "LT PP Moving Host";
+    begin
+        Initialize(60, 60);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'call', 1);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: an action of the part that only logs B, rows 1 to 60, Rec on the last row.
+    [Test]
+    procedure OpenEdit_N60R60_PartAction_LogsB()
+    var
+        Host: TestPage "LT PP Moving Host";
+    begin
+        Initialize(60, 60);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'call', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a host action that logs A and calls CurrPage.Update(false), rows 1 to 60, Rec on the last row.
+    [Test]
+    procedure OpenEdit_N60R60_HostAction_LogsAThenUpdateFalse()
+    var
+        Host: TestPage "LT PP Moving Host";
+    begin
+        Initialize(60, 60);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'call', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the part's Note, whose OnValidate logs V<n>, rows 1 to 10, Rec on row 10.
+    [Test]
+    procedure OpenEdit_N10R10_PartField_ValidatedWrite()
+    var
+        Host: TestPage "LT PP Moving Host";
+    begin
+        Initialize(10, 10);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNote(Host, 'call');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the part's Note, whose OnValidate logs V<n>, rows 1 to 30, Rec on row 30.
+    [Test]
+    procedure OpenEdit_N30R30_PartField_ValidatedWrite()
+    var
+        Host: TestPage "LT PP Moving Host";
+    begin
+        Initialize(30, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNote(Host, 'call');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the part's Note, whose OnValidate logs V<n>, rows 1 to 60, Rec on row 60.
+    [Test]
+    procedure OpenEdit_N60R60_PartField_ValidatedWrite()
+    var
+        Host: TestPage "LT PP Moving Host";
+    begin
+        Initialize(60, 60);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNote(Host, 'call');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the part's Note, whose OnValidate logs V<n>, rows 1 to 30, Rec on row 2.
+    [Test]
+    procedure OpenEdit_N30R2_PartField_ValidatedWrite()
+    var
+        Host: TestPage "LT PP Moving Host";
+    begin
+        Initialize(30, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNote(Host, 'call');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the part's Note, whose OnValidate logs V<n>, rows 1 to 60, Rec on row 1.
+    [Test]
+    procedure OpenEdit_N60R1_PartField_ValidatedWrite()
+    var
+        Host: TestPage "LT PP Moving Host";
+    begin
+        Initialize(60, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveNote(Host, 'call');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the logging write with rows unread above only (row 58 of 60), try 1 of 5 of the same cell.
+    [Test]
+    procedure OpenEdit_N60R58_PartField_ValidatedWrite_Try1()
+    var
+        Host: TestPage "LT PP Moving Host";
+        Log: Text;
+    begin
+        Initialize(60, 58);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Log := Walker.Take();
+        Observer.Observe('openraw', Log);
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Log));
+        ObserveNote(Host, 'call');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the logging write with rows unread above only (row 58 of 60), try 2 of 5 of the same cell.
+    [Test]
+    procedure OpenEdit_N60R58_PartField_ValidatedWrite_Try2()
+    var
+        Host: TestPage "LT PP Moving Host";
+        Log: Text;
+    begin
+        Initialize(60, 58);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Log := Walker.Take();
+        Observer.Observe('openraw', Log);
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Log));
+        ObserveNote(Host, 'call');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the logging write with rows unread above only (row 58 of 60), try 3 of 5 of the same cell.
+    [Test]
+    procedure OpenEdit_N60R58_PartField_ValidatedWrite_Try3()
+    var
+        Host: TestPage "LT PP Moving Host";
+        Log: Text;
+    begin
+        Initialize(60, 58);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Log := Walker.Take();
+        Observer.Observe('openraw', Log);
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Log));
+        ObserveNote(Host, 'call');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the logging write with rows unread above only (row 58 of 60), try 4 of 5 of the same cell.
+    [Test]
+    procedure OpenEdit_N60R58_PartField_ValidatedWrite_Try4()
+    var
+        Host: TestPage "LT PP Moving Host";
+        Log: Text;
+    begin
+        Initialize(60, 58);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Log := Walker.Take();
+        Observer.Observe('openraw', Log);
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Log));
+        ObserveNote(Host, 'call');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the logging write with rows unread above only (row 58 of 60), try 5 of 5 of the same cell.
+    [Test]
+    procedure OpenEdit_N60R58_PartField_ValidatedWrite_Try5()
+    var
+        Host: TestPage "LT PP Moving Host";
+        Log: Text;
+    begin
+        Initialize(60, 58);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Log := Walker.Take();
+        Observer.Observe('openraw', Log);
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Log));
+        ObserveNote(Host, 'call');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
     end;
 
     // The log of the second open without a repeated leading O<n>;. On BC 29.0.54011.55816 the part's OnOpenPage is sometimes

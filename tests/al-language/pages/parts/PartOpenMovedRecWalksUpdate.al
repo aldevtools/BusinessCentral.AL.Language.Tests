@@ -32,6 +32,9 @@
 // Not measured: a CardPart, a part with a link or a stored source, a sort order other than the primary key ascending, other host
 //   types, OpenView, other row counts or targets, the part's own Update, a host action that calls CurrPage.Lines.Page procedures,
 //   a page or table extension.
+// Round 11 (review of runner PR 10543): the host actions with CurrPage.Update(true) and CurrPage.Update() on a host that asks
+//   nothing, with the window's rows unread above only (30 of 30) and on both sides (30 of 60), cells OpenEdit_N<rows>R<row>_
+//   PlainHost_*, as controls of the asking host's positions in PartOpenMovedRecSequences.al.
 // BC versions: 27-29
 
 // Rows numbered by No. with a second key on Seq (Seq = No.).
@@ -760,6 +763,98 @@ codeunit 97191 "LT PL Walk Update Tests"
         Observer.Expect('action', '2|P2;U(G);A;U(G);P2;U(G);' + Reads('P', 2, 21) + 'P2;P1;');
         Observer.Expect('close', 'P2;');
         Observer.Verify();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update(true) on a host that asks nothing, rows 1 to 30, Rec on row 30.
+    [Test]
+    procedure OpenEdit_N30R30_PlainHost_UpdateTrue()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(30, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'action', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update() on a host that asks nothing, rows 1 to 30, Rec on row 30.
+    [Test]
+    procedure OpenEdit_N30R30_PlainHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(30, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'action', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update(true) on a host that asks nothing, rows 1 to 60, Rec on row 30.
+    [Test]
+    procedure OpenEdit_N60R30_PlainHost_UpdateTrue()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(60, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'action', 2);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update() on a host that asks nothing, rows 1 to 60, Rec on row 30.
+    [Test]
+    procedure OpenEdit_N60R30_PlainHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PL Moving Host";
+    begin
+        Initialize(60, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAction(Host, 'action', 3);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // The log of the second open without a repeated leading O<n>;. BC 29.0.54011.55816 sometimes logs the part's OnOpenPage
+    // twice at the second open of a warm open, so the count of O<n>; there is not measured.
+    local procedure OpenLog(Log: Text): Text
+    var
+        Pos: Integer;
+    begin
+        if not Log.StartsWith('O') then
+            exit(Log);
+        Pos := Log.IndexOf(';');
+        if (Pos = 0) or (Pos >= StrLen(Log)) then
+            exit(Log);
+        if Log.Substring(Pos + 1).StartsWith(Log.Substring(1, Pos)) then
+            exit(Log.Substring(Pos + 1));
+        exit(Log);
     end;
 
     local procedure Reads(Prefix: Text; FromNo: Integer; ToNo: Integer) Log: Text

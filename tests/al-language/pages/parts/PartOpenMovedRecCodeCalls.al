@@ -31,6 +31,9 @@
 //   reads 15 down to 11, and the close P15;.
 // Not measured: other row counts or targets, a CardPart, the part's custom action on a linked part, a field of the host or part with
 //   a table trigger, a page or table extension, OpenView, a host with two parts, a Cancel action.
+// Round 11 (review of runner PR 10543): the action of OpenEdit_HostActionAsksPart_ThenClose (cells OpenEdit_N<rows>R<row>_
+//   HostActionAsksPart) with the part on rows 1, 2, 3, the middle and the last of 10, 30 and 60 rows, without the (30, 2)
+//   measured above. Fixed: one ListPart over a temporary source without a link, a ListPlus host, OpenEdit, primary key ascending.
 // BC versions: 27-29
 
 // Rows numbered by No. with a second key on Seq (Seq = No.).
@@ -1108,6 +1111,302 @@ codeunit 97619 "LT PE Call Tests"
         Observer.Expect('hostfirst', 'Yes|A|15|U(G);' + Reads('P', 15, 11));
         Observer.Expect('close', 'P15;');
         Observer.Verify();
+    end;
+
+    // Round 11: the host action that logs A and asks the part's Update(false), rows 1 to 10, Rec on row 1.
+    [Test]
+    procedure OpenEdit_N10R1_HostActionAsksPart()
+    var
+        Host: TestPage "LT PE Host PingAsks";
+    begin
+        Initialize();
+        Walker.Setup(10, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveOp4(Host, 'action', 9);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and asks the part's Update(false), rows 1 to 10, Rec on row 2.
+    [Test]
+    procedure OpenEdit_N10R2_HostActionAsksPart()
+    var
+        Host: TestPage "LT PE Host PingAsks";
+    begin
+        Initialize();
+        Walker.Setup(10, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveOp4(Host, 'action', 9);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and asks the part's Update(false), rows 1 to 10, Rec on row 3.
+    [Test]
+    procedure OpenEdit_N10R3_HostActionAsksPart()
+    var
+        Host: TestPage "LT PE Host PingAsks";
+    begin
+        Initialize();
+        Walker.Setup(10, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveOp4(Host, 'action', 9);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and asks the part's Update(false), rows 1 to 10, Rec on row 5.
+    [Test]
+    procedure OpenEdit_N10R5_HostActionAsksPart()
+    var
+        Host: TestPage "LT PE Host PingAsks";
+    begin
+        Initialize();
+        Walker.Setup(10, 5);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveOp4(Host, 'action', 9);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and asks the part's Update(false), rows 1 to 10, Rec on row 10.
+    [Test]
+    procedure OpenEdit_N10R10_HostActionAsksPart()
+    var
+        Host: TestPage "LT PE Host PingAsks";
+    begin
+        Initialize();
+        Walker.Setup(10, 10);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveOp4(Host, 'action', 9);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and asks the part's Update(false), rows 1 to 30, Rec on row 1.
+    [Test]
+    procedure OpenEdit_N30R1_HostActionAsksPart()
+    var
+        Host: TestPage "LT PE Host PingAsks";
+    begin
+        Initialize();
+        Walker.Setup(30, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveOp4(Host, 'action', 9);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and asks the part's Update(false), rows 1 to 30, Rec on row 3.
+    [Test]
+    procedure OpenEdit_N30R3_HostActionAsksPart()
+    var
+        Host: TestPage "LT PE Host PingAsks";
+    begin
+        Initialize();
+        Walker.Setup(30, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveOp4(Host, 'action', 9);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and asks the part's Update(false), rows 1 to 30, Rec on row 15.
+    [Test]
+    procedure OpenEdit_N30R15_HostActionAsksPart()
+    var
+        Host: TestPage "LT PE Host PingAsks";
+    begin
+        Initialize();
+        Walker.Setup(30, 15);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveOp4(Host, 'action', 9);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and asks the part's Update(false), rows 1 to 30, Rec on row 30.
+    [Test]
+    procedure OpenEdit_N30R30_HostActionAsksPart()
+    var
+        Host: TestPage "LT PE Host PingAsks";
+    begin
+        Initialize();
+        Walker.Setup(30, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveOp4(Host, 'action', 9);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and asks the part's Update(false), rows 1 to 60, Rec on row 1.
+    [Test]
+    procedure OpenEdit_N60R1_HostActionAsksPart()
+    var
+        Host: TestPage "LT PE Host PingAsks";
+    begin
+        Initialize();
+        Walker.Setup(60, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveOp4(Host, 'action', 9);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and asks the part's Update(false), rows 1 to 60, Rec on row 2.
+    [Test]
+    procedure OpenEdit_N60R2_HostActionAsksPart()
+    var
+        Host: TestPage "LT PE Host PingAsks";
+    begin
+        Initialize();
+        Walker.Setup(60, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveOp4(Host, 'action', 9);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and asks the part's Update(false), rows 1 to 60, Rec on row 3.
+    [Test]
+    procedure OpenEdit_N60R3_HostActionAsksPart()
+    var
+        Host: TestPage "LT PE Host PingAsks";
+    begin
+        Initialize();
+        Walker.Setup(60, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveOp4(Host, 'action', 9);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and asks the part's Update(false), rows 1 to 60, Rec on row 30.
+    [Test]
+    procedure OpenEdit_N60R30_HostActionAsksPart()
+    var
+        Host: TestPage "LT PE Host PingAsks";
+    begin
+        Initialize();
+        Walker.Setup(60, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveOp4(Host, 'action', 9);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and asks the part's Update(false), rows 1 to 60, Rec on row 60.
+    [Test]
+    procedure OpenEdit_N60R60_HostActionAsksPart()
+    var
+        Host: TestPage "LT PE Host PingAsks";
+    begin
+        Initialize();
+        Walker.Setup(60, 60);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveOp4(Host, 'action', 9);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // The log of the second open without a repeated leading O<n>;. BC 29.0.54011.55816 sometimes logs the part's OnOpenPage
+    // twice at the second open of a warm open, so the count of O<n>; there is not measured.
+    local procedure OpenLog(Log: Text): Text
+    var
+        Pos: Integer;
+    begin
+        if not Log.StartsWith('O') then
+            exit(Log);
+        Pos := Log.IndexOf(';');
+        if (Pos = 0) or (Pos >= StrLen(Log)) then
+            exit(Log);
+        if Log.Substring(Pos + 1).StartsWith(Log.Substring(1, Pos)) then
+            exit(Log.Substring(Pos + 1));
+        exit(Log);
     end;
 
     local procedure Reads(Prefix: Text; FromNo: Integer; ToNo: Integer) Log: Text

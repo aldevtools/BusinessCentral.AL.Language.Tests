@@ -35,6 +35,10 @@
 // Open log: on 29.0 the part's OnOpenPage is sometimes logged twice at the second open (O<n>;O<n>;), so the count of O<n>;
 //   there is not measured: each cell strips one repeated leading O<n>; (OpenLog, which says where it was seen) and asserts the
 //   rest of the log in full.
+// Round 11 (review of runner PR 10543): D1 (_AskHost_UpdateTrue), D2 (_AskHost_UpdateNoArg), F3 (_HostActionUpdateTwice) and
+//   F2 (_HostNoteUpdateTrue) with the part on rows 1, 2, 3, the middle and the last of 10, 30 and 60 rows, without the
+//   positions measured above (cells OpenEdit_N<rows>R<row>_*). Fixed: one ListPart over a temporary source without a link, a
+//   ListPlus host, OpenEdit, primary key ascending; D1 and D2 on the asking host, F2 and F3 on a host that asks nothing.
 // BC versions: 27-29
 
 // Rows numbered by No. with a second key on Seq (Seq = No.).
@@ -716,6 +720,1084 @@ codeunit 57553 "LT PS Sequence Tests"
         Observer.Expect('action', 'A|2|P2;A;' + Reads('P', 2, 10) + 'P2;P1;');
         Observer.Expect('close', 'P2;');
         Observer.Verify();
+    end;
+
+    // Round 11: the asking host's action that logs A and calls CurrPage.Update(true), rows 1 to 10, Rec on row 1.
+    [Test]
+    procedure OpenEdit_N10R1_AskHost_UpdateTrue()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(10, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 4);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the asking host's action that logs A and calls CurrPage.Update(), rows 1 to 10, Rec on row 1.
+    [Test]
+    procedure OpenEdit_N10R1_AskHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(10, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 5);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update(false) twice, rows 1 to 10, Rec on row 1.
+    [Test]
+    procedure OpenEdit_N10R1_HostActionUpdateTwice()
+    var
+        Host: TestPage "LT PS Twice Host";
+    begin
+        Initialize(10, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveTwice(Host, 'action');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host's Note, whose OnValidate calls CurrPage.Update(true), rows 1 to 10, Rec on row 1.
+    [Test]
+    procedure OpenEdit_N10R1_HostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Moving Update Host";
+    begin
+        Initialize(10, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the asking host's action that logs A and calls CurrPage.Update(true), rows 1 to 10, Rec on row 2.
+    [Test]
+    procedure OpenEdit_N10R2_AskHost_UpdateTrue()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(10, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 4);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the asking host's action that logs A and calls CurrPage.Update(), rows 1 to 10, Rec on row 2.
+    [Test]
+    procedure OpenEdit_N10R2_AskHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(10, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 5);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the asking host's action that logs A and calls CurrPage.Update(true), rows 1 to 10, Rec on row 3.
+    [Test]
+    procedure OpenEdit_N10R3_AskHost_UpdateTrue()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(10, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 4);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the asking host's action that logs A and calls CurrPage.Update(), rows 1 to 10, Rec on row 3.
+    [Test]
+    procedure OpenEdit_N10R3_AskHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(10, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 5);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update(false) twice, rows 1 to 10, Rec on row 3.
+    [Test]
+    procedure OpenEdit_N10R3_HostActionUpdateTwice()
+    var
+        Host: TestPage "LT PS Twice Host";
+    begin
+        Initialize(10, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveTwice(Host, 'action');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host's Note, whose OnValidate calls CurrPage.Update(true), rows 1 to 10, Rec on row 3.
+    [Test]
+    procedure OpenEdit_N10R3_HostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Moving Update Host";
+    begin
+        Initialize(10, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the asking host's action that logs A and calls CurrPage.Update(true), rows 1 to 10, Rec on row 5.
+    [Test]
+    procedure OpenEdit_N10R5_AskHost_UpdateTrue()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(10, 5);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 4);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the asking host's action that logs A and calls CurrPage.Update(), rows 1 to 10, Rec on row 5.
+    [Test]
+    procedure OpenEdit_N10R5_AskHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(10, 5);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 5);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update(false) twice, rows 1 to 10, Rec on row 5.
+    [Test]
+    procedure OpenEdit_N10R5_HostActionUpdateTwice()
+    var
+        Host: TestPage "LT PS Twice Host";
+    begin
+        Initialize(10, 5);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveTwice(Host, 'action');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host's Note, whose OnValidate calls CurrPage.Update(true), rows 1 to 10, Rec on row 5.
+    [Test]
+    procedure OpenEdit_N10R5_HostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Moving Update Host";
+    begin
+        Initialize(10, 5);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the asking host's action that logs A and calls CurrPage.Update(true), rows 1 to 10, Rec on row 10.
+    [Test]
+    procedure OpenEdit_N10R10_AskHost_UpdateTrue()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(10, 10);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 4);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the asking host's action that logs A and calls CurrPage.Update(), rows 1 to 10, Rec on row 10.
+    [Test]
+    procedure OpenEdit_N10R10_AskHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(10, 10);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 5);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update(false) twice, rows 1 to 10, Rec on row 10.
+    [Test]
+    procedure OpenEdit_N10R10_HostActionUpdateTwice()
+    var
+        Host: TestPage "LT PS Twice Host";
+    begin
+        Initialize(10, 10);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveTwice(Host, 'action');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host's Note, whose OnValidate calls CurrPage.Update(true), rows 1 to 10, Rec on row 10.
+    [Test]
+    procedure OpenEdit_N10R10_HostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Moving Update Host";
+    begin
+        Initialize(10, 10);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the asking host's action that logs A and calls CurrPage.Update(true), rows 1 to 30, Rec on row 1.
+    [Test]
+    procedure OpenEdit_N30R1_AskHost_UpdateTrue()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(30, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 4);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the asking host's action that logs A and calls CurrPage.Update(), rows 1 to 30, Rec on row 1.
+    [Test]
+    procedure OpenEdit_N30R1_AskHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(30, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 5);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update(false) twice, rows 1 to 30, Rec on row 1.
+    [Test]
+    procedure OpenEdit_N30R1_HostActionUpdateTwice()
+    var
+        Host: TestPage "LT PS Twice Host";
+    begin
+        Initialize(30, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveTwice(Host, 'action');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host's Note, whose OnValidate calls CurrPage.Update(true), rows 1 to 30, Rec on row 1.
+    [Test]
+    procedure OpenEdit_N30R1_HostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Moving Update Host";
+    begin
+        Initialize(30, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update(false) twice, rows 1 to 30, Rec on row 2.
+    [Test]
+    procedure OpenEdit_N30R2_HostActionUpdateTwice()
+    var
+        Host: TestPage "LT PS Twice Host";
+    begin
+        Initialize(30, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveTwice(Host, 'action');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host's Note, whose OnValidate calls CurrPage.Update(true), rows 1 to 30, Rec on row 2.
+    [Test]
+    procedure OpenEdit_N30R2_HostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Moving Update Host";
+    begin
+        Initialize(30, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the asking host's action that logs A and calls CurrPage.Update(true), rows 1 to 30, Rec on row 3.
+    [Test]
+    procedure OpenEdit_N30R3_AskHost_UpdateTrue()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(30, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 4);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the asking host's action that logs A and calls CurrPage.Update(), rows 1 to 30, Rec on row 3.
+    [Test]
+    procedure OpenEdit_N30R3_AskHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(30, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 5);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update(false) twice, rows 1 to 30, Rec on row 3.
+    [Test]
+    procedure OpenEdit_N30R3_HostActionUpdateTwice()
+    var
+        Host: TestPage "LT PS Twice Host";
+    begin
+        Initialize(30, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveTwice(Host, 'action');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host's Note, whose OnValidate calls CurrPage.Update(true), rows 1 to 30, Rec on row 3.
+    [Test]
+    procedure OpenEdit_N30R3_HostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Moving Update Host";
+    begin
+        Initialize(30, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the asking host's action that logs A and calls CurrPage.Update(true), rows 1 to 30, Rec on row 15.
+    [Test]
+    procedure OpenEdit_N30R15_AskHost_UpdateTrue()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(30, 15);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 4);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the asking host's action that logs A and calls CurrPage.Update(), rows 1 to 30, Rec on row 15.
+    [Test]
+    procedure OpenEdit_N30R15_AskHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(30, 15);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 5);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update(false) twice, rows 1 to 30, Rec on row 15.
+    [Test]
+    procedure OpenEdit_N30R15_HostActionUpdateTwice()
+    var
+        Host: TestPage "LT PS Twice Host";
+    begin
+        Initialize(30, 15);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveTwice(Host, 'action');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host's Note, whose OnValidate calls CurrPage.Update(true), rows 1 to 30, Rec on row 15.
+    [Test]
+    procedure OpenEdit_N30R15_HostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Moving Update Host";
+    begin
+        Initialize(30, 15);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the asking host's action that logs A and calls CurrPage.Update(true), rows 1 to 30, Rec on row 30.
+    [Test]
+    procedure OpenEdit_N30R30_AskHost_UpdateTrue()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(30, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 4);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the asking host's action that logs A and calls CurrPage.Update(), rows 1 to 30, Rec on row 30.
+    [Test]
+    procedure OpenEdit_N30R30_AskHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(30, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 5);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update(false) twice, rows 1 to 30, Rec on row 30.
+    [Test]
+    procedure OpenEdit_N30R30_HostActionUpdateTwice()
+    var
+        Host: TestPage "LT PS Twice Host";
+    begin
+        Initialize(30, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveTwice(Host, 'action');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host's Note, whose OnValidate calls CurrPage.Update(true), rows 1 to 30, Rec on row 30.
+    [Test]
+    procedure OpenEdit_N30R30_HostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Moving Update Host";
+    begin
+        Initialize(30, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the asking host's action that logs A and calls CurrPage.Update(true), rows 1 to 60, Rec on row 1.
+    [Test]
+    procedure OpenEdit_N60R1_AskHost_UpdateTrue()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(60, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 4);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the asking host's action that logs A and calls CurrPage.Update(), rows 1 to 60, Rec on row 1.
+    [Test]
+    procedure OpenEdit_N60R1_AskHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(60, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 5);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update(false) twice, rows 1 to 60, Rec on row 1.
+    [Test]
+    procedure OpenEdit_N60R1_HostActionUpdateTwice()
+    var
+        Host: TestPage "LT PS Twice Host";
+    begin
+        Initialize(60, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveTwice(Host, 'action');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host's Note, whose OnValidate calls CurrPage.Update(true), rows 1 to 60, Rec on row 1.
+    [Test]
+    procedure OpenEdit_N60R1_HostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Moving Update Host";
+    begin
+        Initialize(60, 1);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the asking host's action that logs A and calls CurrPage.Update(true), rows 1 to 60, Rec on row 2.
+    [Test]
+    procedure OpenEdit_N60R2_AskHost_UpdateTrue()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(60, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 4);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the asking host's action that logs A and calls CurrPage.Update(), rows 1 to 60, Rec on row 2.
+    [Test]
+    procedure OpenEdit_N60R2_AskHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(60, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 5);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update(false) twice, rows 1 to 60, Rec on row 2.
+    [Test]
+    procedure OpenEdit_N60R2_HostActionUpdateTwice()
+    var
+        Host: TestPage "LT PS Twice Host";
+    begin
+        Initialize(60, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveTwice(Host, 'action');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host's Note, whose OnValidate calls CurrPage.Update(true), rows 1 to 60, Rec on row 2.
+    [Test]
+    procedure OpenEdit_N60R2_HostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Moving Update Host";
+    begin
+        Initialize(60, 2);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the asking host's action that logs A and calls CurrPage.Update(true), rows 1 to 60, Rec on row 3.
+    [Test]
+    procedure OpenEdit_N60R3_AskHost_UpdateTrue()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(60, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 4);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the asking host's action that logs A and calls CurrPage.Update(), rows 1 to 60, Rec on row 3.
+    [Test]
+    procedure OpenEdit_N60R3_AskHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(60, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 5);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update(false) twice, rows 1 to 60, Rec on row 3.
+    [Test]
+    procedure OpenEdit_N60R3_HostActionUpdateTwice()
+    var
+        Host: TestPage "LT PS Twice Host";
+    begin
+        Initialize(60, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveTwice(Host, 'action');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host's Note, whose OnValidate calls CurrPage.Update(true), rows 1 to 60, Rec on row 3.
+    [Test]
+    procedure OpenEdit_N60R3_HostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Moving Update Host";
+    begin
+        Initialize(60, 3);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the asking host's action that logs A and calls CurrPage.Update(true), rows 1 to 60, Rec on row 30.
+    [Test]
+    procedure OpenEdit_N60R30_AskHost_UpdateTrue()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(60, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 4);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the asking host's action that logs A and calls CurrPage.Update(), rows 1 to 60, Rec on row 30.
+    [Test]
+    procedure OpenEdit_N60R30_AskHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(60, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 5);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update(false) twice, rows 1 to 60, Rec on row 30.
+    [Test]
+    procedure OpenEdit_N60R30_HostActionUpdateTwice()
+    var
+        Host: TestPage "LT PS Twice Host";
+    begin
+        Initialize(60, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveTwice(Host, 'action');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host's Note, whose OnValidate calls CurrPage.Update(true), rows 1 to 60, Rec on row 30.
+    [Test]
+    procedure OpenEdit_N60R30_HostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Moving Update Host";
+    begin
+        Initialize(60, 30);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the asking host's action that logs A and calls CurrPage.Update(true), rows 1 to 60, Rec on row 60.
+    [Test]
+    procedure OpenEdit_N60R60_AskHost_UpdateTrue()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(60, 60);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 4);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the asking host's action that logs A and calls CurrPage.Update(), rows 1 to 60, Rec on row 60.
+    [Test]
+    procedure OpenEdit_N60R60_AskHost_UpdateNoArg()
+    var
+        Host: TestPage "LT PS Ask Host";
+    begin
+        Initialize(60, 60);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveAskingHost(Host, 'action', 5);
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: the host action that logs A and calls CurrPage.Update(false) twice, rows 1 to 60, Rec on row 60.
+    [Test]
+    procedure OpenEdit_N60R60_HostActionUpdateTwice()
+    var
+        Host: TestPage "LT PS Twice Host";
+    begin
+        Initialize(60, 60);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        ObserveTwice(Host, 'action');
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
+    end;
+
+    // Round 11: a value typed into the host's Note, whose OnValidate calls CurrPage.Update(true), rows 1 to 60, Rec on row 60.
+    [Test]
+    procedure OpenEdit_N60R60_HostNoteUpdateTrue()
+    var
+        Host: TestPage "LT PS Moving Update Host";
+    begin
+        Initialize(60, 60);
+        Host.OpenEdit();
+        Host.Close();
+        Walker.Take();
+        Host.OpenEdit();
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
+        Host.Note.SetValue('X');
+        Observer.Observe('setvalue', Host.Code.Value() + '|' + Host.Lines."No.".Value() + '|' + Walker.Take());
+        Host.Close();
+        Observer.Observe('close', Walker.Take());
+        Cleanup();
+        Observer.Finish();
     end;
 
     // The log of the second open without a repeated leading O<n>;. On BC 29.0.54011.55816 the part's OnOpenPage is sometimes
