@@ -6,14 +6,18 @@
 // Probe: al-runner issue 10754: what SetValue on a TestPage opened with OpenView does, by source (temporary or stored), field
 //   (primary key, other field, variable), part, page type, trigger, value and route.
 // Result (27.5, 28.5 and 29.0 alike):
-//   - The single primary key field of an existing row is not changed by SetValue, on OpenView, OpenEdit and view run mode, over a
-//     temporary or stored table, a Card or a List, and in a part: no error, the control keeps the old value, also for a text longer
-//     than the field. No rename runs. A table or page OnValidate on the key still runs, and then an overlong text raises.
-//   - A field of a composite primary key shows the typed value (also overlong), but no rename runs and Close leaves the row.
-//   - A new row (OpenNew, New()) takes the key; an overlong key raises at Close.
-//   - A field outside the key is written, on OpenView too (page Editable()=false); overlong Text or Code raises at Close, not at
-//     SetValue. An Integer given 'abc' raises at SetValue.
-// Each cell asserts one string: page and control Editable(), whether the SetValue failed, its error text, the value the control reads
+//   - SetValue of another value on the single primary key field of an existing row does not change it, on OpenView, OpenEdit and view
+//     run mode, over a temporary or stored table, a Card or a List, and in a part: no error, the control keeps the old value. No rename
+//     runs. A table or page OnValidate on the key still runs. A text longer than the field also raises nothing on OpenView without
+//     such a trigger; with one it raises and no trigger runs.
+//   - A field of a composite primary key shows the typed value (also overlong on a stored Card), but no rename runs and Close leaves
+//     the row.
+//   - A new row (OpenNew, New()): the control takes the typed key; an overlong key raises at Close.
+//   - A field outside the key is written, on OpenView too; overlong Text or Code raises at Close, not at SetValue. An Integer given
+//     'abc' raises at SetValue.
+// Not measured: a composite key on a temporary table, a key field of a stored part row, a page extension or event subscriber on the
+//   field, RunModal and Trap other than through RunPageMode = View.
+// The first cells assert one string: page and control Editable(), whether the SetValue failed, its error text, the value the control reads
 //   after it, the OnValidate log (t = table field, p = page control) and either how Close ended (temporary) or the rows before and after
 //   Close (stored).
 // Key cells (the end of the codeunit): composite, Integer and secondary keys, table and page triggers on the key (log: n = table
@@ -1501,7 +1505,7 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseD(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> 'ed=No/No;ok=Yes;err=;value=ABCDEFGHIJKLMNOPQRSTUVWXYZ01234;log=;rows=H/name/C/T/R/1,;close=No/The length of the string is 31, but it must be less than or equal to 30 characters. Value: ABCDEFGHIJKLMNO' then
+        if Seen <> 'ed=No/No;ok=Yes;err=;value=ABCDEFGHIJKLMNOPQRSTUVWXYZ01234;log=;rows=H/name/C/T/R/1,;close=No/The length of the string is 31, but it must be less than or equal to 30 characters. Value: ABCDEFGHIJKLMNOPQRSTUVWXYZ01234;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -2777,7 +2781,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Pairs();
         P.Close();
         Seen += ';closed=' + Pairs() + ';endlog=' + Log.Dump();
-        if Seen <> 'ed=Yes;ok=No;err=Validation error for Field: K2Ctl,  Message = ''Your entry of ''abc'' is not an acceptable value for ''K2''. The value "abc" can''t be evaluated into type Integer. (Select Refresh to discar' then
+        if Seen <> 'ed=Yes;ok=No;err=Validation error for Field: K2Ctl,  Message = ''Your entry of ''abc'' is not an acceptable value for ''K2''. The value "abc" can''t be evaluated into type Integer. (Select Refresh to discard errors)'';value=1;log=;rows=H/1/name,;closed=H/1/name,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -2837,7 +2841,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Keyeds();
         P.Close();
         Seen += ';closed=' + Keyeds() + ';endlog=' + Log.Dump();
-        if Seen <> 'ed=Yes;ok=No;err=Validation error for Field: IdCtl,  Message = ''The length of the string is 11, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJK (Select Refresh to discard errors' then
+        if Seen <> 'ed=Yes;ok=No;err=Validation error for Field: IdCtl,  Message = ''The length of the string is 11, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJK (Select Refresh to discard errors)'';value=H;log=;rows=H/name,;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -2897,7 +2901,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Keyeds();
         P.Close();
         Seen += ';closed=' + Keyeds() + ';endlog=' + Log.Dump();
-        if Seen <> 'ed=Yes;ok=No;err=Validation error for Field: IdCtl,  Message = ''The length of the string is 11, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJK (Select Refresh to discard errors' then
+        if Seen <> 'ed=Yes;ok=No;err=Validation error for Field: IdCtl,  Message = ''The length of the string is 11, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJK (Select Refresh to discard errors)'';value=H;log=;rows=H/name,;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -2957,7 +2961,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + KeyRows();
         P.Close();
         Seen += ';closed=' + KeyRows() + ';endlog=' + Log.Dump();
-        if Seen <> 'ed=Yes;ok=No;err=Validation error for Field: HostNo,  Message = ''The length of the string is 11, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJK (Select Refresh to discard error' then
+        if Seen <> 'ed=Yes;ok=No;err=Validation error for Field: HostNo,  Message = ''The length of the string is 11, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJK (Select Refresh to discard errors)'';value=H;log=;rows=H/name,;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -3109,7 +3113,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Pairs();
         P.Close();
         Seen += ';closed=' + Pairs() + ';endlog=' + Log.Dump();
-        if Seen <> 'ed=No;ok=No;err=Validation error for Field: K2Ctl,  Message = ''Your entry of ''abc'' is not an acceptable value for ''K2''. The value "abc" can''t be evaluated into type Integer. (Select Refresh to discard' then
+        if Seen <> 'ed=No;ok=No;err=Validation error for Field: K2Ctl,  Message = ''Your entry of ''abc'' is not an acceptable value for ''K2''. The value "abc" can''t be evaluated into type Integer. (Select Refresh to discard errors)'';value=1;log=;rows=H/1/name,;closed=H/1/name,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -3169,7 +3173,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Keyeds();
         P.Close();
         Seen += ';closed=' + Keyeds() + ';endlog=' + Log.Dump();
-        if Seen <> 'ed=No;ok=No;err=Validation error for Field: IdCtl,  Message = ''The length of the string is 11, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJK (Select Refresh to discard errors)' then
+        if Seen <> 'ed=No;ok=No;err=Validation error for Field: IdCtl,  Message = ''The length of the string is 11, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJK (Select Refresh to discard errors)'';value=H;log=;rows=H/name,;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -3229,7 +3233,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + Keyeds();
         P.Close();
         Seen += ';closed=' + Keyeds() + ';endlog=' + Log.Dump();
-        if Seen <> 'ed=No;ok=No;err=Validation error for Field: IdCtl,  Message = ''The length of the string is 11, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJK (Select Refresh to discard errors)' then
+        if Seen <> 'ed=No;ok=No;err=Validation error for Field: IdCtl,  Message = ''The length of the string is 11, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJK (Select Refresh to discard errors)'';value=H;log=;rows=H/name,;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -3289,7 +3293,7 @@ codeunit 69308 "TVM Tests"
         Seen += ';rows=' + KeyRows();
         P.Close();
         Seen += ';closed=' + KeyRows() + ';endlog=' + Log.Dump();
-        if Seen <> 'ed=No;ok=No;err=Validation error for Field: HostNo,  Message = ''The length of the string is 11, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJK (Select Refresh to discard errors' then
+        if Seen <> 'ed=No;ok=No;err=Validation error for Field: HostNo,  Message = ''The length of the string is 11, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJK (Select Refresh to discard errors)'';value=H;log=;rows=H/name,;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
@@ -3362,6 +3366,118 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseTempCard(P)) + '/' + GetLastErrorText();
         if Seen <> 'ed=No;ok=Yes;err=;value=ABCDEFGHIJK;log=;close=No/The length of the string is 11, but it must be less than or equal to 10 characters. Value: ABCDEFGHIJK' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure D_Edit_HostNo_Long_NoTrigger()
+    var
+        P: TestPage "TVM Stored Card";
+        Seen: Text;
+    begin
+        Initialize();
+        Fill();
+        P.OpenEdit();
+        Seen := 'ed=' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetStoredCardHostNo(P, 'ABCDEFGHIJK'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + KeyRows();
+        P.Close();
+        Seen += ';closed=' + KeyRows() + ';endlog=' + Log.Dump();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure B_Edit_HostNo_Long_NoTrigger()
+    var
+        P: TestPage "TVM Temp Card";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenEdit();
+        Seen := 'ed=' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetTempCardHostNo(P, 'ABCDEFGHIJK'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseTempCard(P)) + '/' + GetLastErrorText();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure C_Edit_PartNoCtl_Long()
+    var
+        P: TestPage "TVM Temp Card With Part";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenEdit();
+        Seen := 'ed=' + Format(P.Lines.NoCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetTempCardWithPartNoCtlPart(P, 'ABCDEFGHIJK'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.Lines.NoCtl.Value() + ';log=' + Log.Dump();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseTempCardWithPart(P)) + '/' + GetLastErrorText();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure D_View_HostNo_Long_NoTrigger()
+    var
+        P: TestPage "TVM Stored Card";
+        Seen: Text;
+    begin
+        Initialize();
+        Fill();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetStoredCardHostNo(P, 'ABCDEFGHIJK'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        Seen += ';rows=' + KeyRows();
+        P.Close();
+        Seen += ';closed=' + KeyRows() + ';endlog=' + Log.Dump();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure B_View_HostNo_Long_NoTrigger()
+    var
+        P: TestPage "TVM Temp Card";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.HostNo.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetTempCardHostNo(P, 'ABCDEFGHIJK'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.HostNo.Value() + ';log=' + Log.Dump();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseTempCard(P)) + '/' + GetLastErrorText();
+        if Seen <> '' then
+            Error('%1', Seen);
+    end;
+
+    [Test]
+    procedure C_View_PartNoCtl_Long()
+    var
+        P: TestPage "TVM Temp Card With Part";
+        Seen: Text;
+    begin
+        Initialize();
+        P.OpenView();
+        Seen := 'ed=' + Format(P.Lines.NoCtl.Editable());
+        ClearLastError();
+        Seen += ';ok=' + Format(TrySetTempCardWithPartNoCtlPart(P, 'ABCDEFGHIJK'));
+        Seen += ';err=' + GetLastErrorText() + ';value=' + P.Lines.NoCtl.Value() + ';log=' + Log.Dump();
+        ClearLastError();
+        Seen += ';close=' + Format(TryCloseTempCardWithPart(P)) + '/' + GetLastErrorText();
+        if Seen <> '' then
             Error('%1', Seen);
     end;
 
