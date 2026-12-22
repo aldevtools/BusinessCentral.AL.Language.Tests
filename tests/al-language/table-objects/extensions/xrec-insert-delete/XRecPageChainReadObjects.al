@@ -58,7 +58,7 @@ codeunit 54231 "LT XPR Chain"
     var
         Log: Codeunit "LT XPR Log";
     begin
-        Log.Add('cu rp=' + Loc.ReadXRecM());
+        Log.Add('cu rp=' + Loc.ReadXRecXpr());
     end;
 
     procedure Two(var Loc: Record Location)
@@ -77,7 +77,7 @@ codeunit 54231 "LT XPR Chain"
     var
         Log: Codeunit "LT XPR Log";
     begin
-        Log.Add('local rp=' + Loc.ReadXRecM());
+        Log.Add('local rp=' + Loc.ReadXRecXpr());
     end;
 
     procedure Three(var Loc: Record Location)
@@ -103,7 +103,7 @@ codeunit 54231 "LT XPR Chain"
             'assign':
                 Loc.Name := 'ASG';
         end;
-        Log.Add('cu-act rp=' + Loc.ReadXRecM() + ' r=' + Loc.Code + '|' + Loc.Name + ' rf=[' + Loc.GetFilters() + ']');
+        Log.Add('cu-act rp=' + Loc.ReadXRecXpr() + ' r=' + Loc.Code + '|' + Loc.Name + ' rf=[' + Loc.GetFilters() + ']');
     end;
 
     procedure NoRead(var Loc: Record Location)
@@ -120,7 +120,7 @@ codeunit 54232 "LT XPR Chain 2"
     var
         Log: Codeunit "LT XPR Log";
     begin
-        Log.Add('cu2 rp=' + Loc.ReadXRecM());
+        Log.Add('cu2 rp=' + Loc.ReadXRecXpr());
     end;
 
     procedure Mid(var Loc: Record Location)
@@ -132,7 +132,7 @@ codeunit 54232 "LT XPR Chain 2"
     var
         Log: Codeunit "LT XPR Log";
     begin
-        Log.Add('cu2 local rp=' + Loc.ReadXRecM());
+        Log.Add('cu2 local rp=' + Loc.ReadXRecXpr());
     end;
 }
 
@@ -147,7 +147,7 @@ codeunit 54233 "LT XPR Chain Impl" implements "LT XPR IChain"
     var
         Log: Codeunit "LT XPR Log";
     begin
-        Log.Add('iface rp=' + Loc.ReadXRecM());
+        Log.Add('iface rp=' + Loc.ReadXRecXpr());
     end;
 }
 
@@ -390,7 +390,7 @@ tableextension 54236 "LT XPR Location Ext" extends Location
         exit(xRec.Code + '|' + xRec."Name" + '|' + Format(xRec."Name 2" = ''));
     end;
 
-    procedure ReadXRecM(): Text
+    procedure ReadXRecXpr(): Text
     begin
         exit(xRec.Code + '|' + xRec."Name" + '|' + Format(xRec."Name 2" = ''));
     end;
