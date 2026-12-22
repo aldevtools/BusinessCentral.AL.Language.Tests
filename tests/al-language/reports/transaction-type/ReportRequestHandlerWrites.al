@@ -15,12 +15,11 @@
 //   AutoRollback and NoTransaction are the TransactionModel of the test; under AutoRollback nothing is committed before the run.
 // Observations: "raised" whether the run raised, "text" and "code" of the error, "rows" (Id:Tag of every row, read inside the block for a run
 //   that returns, after the rollback for one that raises), and "order" of the triggers and handler steps.
-// MEASURED by earlier CI runs of this pull request, the same on BC 27.5, 28.5 and 29.0: the first 61 cells as written here.
+// MEASURED by earlier CI runs of this pull request, the same on BC 27.5, 28.5 and 29.0: all 67 cells as written here.
 //   With a write of the test pending, the run raises DB:Ok before the request page opens, whatever the handler would do, also for Read and
 //   Commit. With nothing pending, the handler's own code (also through a procedure of another codeunit, a subscriber, a table trigger or a
-//   RecordRef, and a LockTable) has no transaction; what it starts (a page trigger, a TestPage, Codeunit.Run, a report) has one; under
+//   RecordRef, and a LockTable or Truncate) has no transaction; what it starts (a page trigger, a TestPage, Codeunit.Run, a report) has one; under
 //   AutoRollback everything writes. After a raise the page closes with Cancel. A TryFunction write raises TryFunctionWrite.
-// The six cells after the first 61 only observe (Observer.Finish()).
 // BC versions: 27, 28, 29 by CI
 
 // local object: the rows the cells write.
@@ -1486,78 +1485,110 @@ codeunit 67764 "LT RHW Tests"
 
     [Test]
     [HandlerFunctions('WriteInSnapshotHandler')]
-    procedure Handler_SnapshotSubscriber_None_Ok_Observed()
+    procedure Handler_SnapshotSubscriber_None_Ok_RaisesNoTransaction()
     // CLAIM: A Snapshot report, no open transaction, an Insert by a subscriber of an integration event the handler raises in the handler:
-    //   what the run raises, leaves and triggers.
+    //   the run raises that no transaction is started; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Subscriber', 'Ok');
         Run('Snapshot', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'A transaction must be started before changes can be made to the database.');
+        Observer.Expect('code', 'DB:BWTMissing');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', 'open,start,query Cancel Yes,close');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInSnapshotHandler')]
-    procedure Handler_SnapshotValidateTrigger_None_Ok_Observed()
-    // CLAIM: A Snapshot report, no open transaction, an Insert by a field's OnValidate that Validate runs in the handler: what the run
-    //   raises, leaves and triggers.
+    procedure Handler_SnapshotValidateTrigger_None_Ok_RaisesNoTransaction()
+    // CLAIM: A Snapshot report, no open transaction, an Insert by a field's OnValidate that Validate runs in the handler: the run raises
+    //   that no transaction is started; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('ValidateTrigger', 'Ok');
         Run('Snapshot', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'A transaction must be started before changes can be made to the database.');
+        Observer.Expect('code', 'DB:BWTMissing');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', 'open,start,query Cancel Yes,close');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInSnapshotHandler')]
-    procedure Handler_SnapshotTempInsertTrigger_None_Ok_Observed()
+    procedure Handler_SnapshotTempInsertTrigger_None_Ok_RaisesNoTransaction()
     // CLAIM: A Snapshot report, no open transaction, an Insert by the OnInsert trigger that Insert(true) on a temporary record runs in the
-    //   handler: what the run raises, leaves and triggers.
+    //   handler: the run raises that no transaction is started; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('TempInsertTrigger', 'Ok');
         Run('Snapshot', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'A transaction must be started before changes can be made to the database.');
+        Observer.Expect('code', 'DB:BWTMissing');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', 'open,start,query Cancel Yes,close');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInSnapshotHandler')]
-    procedure Handler_SnapshotTruncate_None_Ok_Observed()
-    // CLAIM: A Snapshot report, no open transaction, Truncate() of the table in the handler: what the run raises, leaves and triggers.
+    procedure Handler_SnapshotTruncate_None_Ok_RaisesNoTransaction()
+    // CLAIM: A Snapshot report, no open transaction, Truncate() of the table in the handler: the run raises that no transaction is started;
+    //   nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Truncate', 'Ok');
         Run('Snapshot', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'A transaction must be started before changes can be made to the database.');
+        Observer.Expect('code', 'DB:BWTMissing');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', 'open,start,query Cancel Yes,close');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_TempInsertTrigger_None_Ok_Observed()
-    // CLAIM: No open transaction, an Insert by the OnInsert trigger that Insert(true) on a temporary record runs in the handler: what the
-    //   run raises, leaves and triggers.
+    procedure Handler_TempInsertTrigger_None_Ok_RaisesNoTransaction()
+    // CLAIM: No open transaction, an Insert by the OnInsert trigger that Insert(true) on a temporary record runs in the handler: the run
+    //   raises that no transaction is started; nothing is written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('TempInsertTrigger', 'Ok');
         Run('None', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'A transaction must be started before changes can be made to the database.');
+        Observer.Expect('code', 'DB:BWTMissing');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', 'open,start,query Cancel Yes,close');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('WriteInHandler')]
-    procedure Handler_Truncate_None_Ok_Observed()
-    // CLAIM: No open transaction, Truncate() of the table in the handler: what the run raises, leaves and triggers.
+    procedure Handler_Truncate_None_Ok_RaisesNoTransaction()
+    // CLAIM: No open transaction, Truncate() of the table in the handler: the run raises that no transaction is started; nothing is
+    //   written.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize('Truncate', 'Ok');
         Run('None', Observer);
-        Observer.Finish();
+        Observer.Expect('raised', 'Yes');
+        Observer.Expect('text', 'A transaction must be started before changes can be made to the database.');
+        Observer.Expect('code', 'DB:BWTMissing');
+        Observer.Expect('rows', '1:stored');
+        Observer.Expect('order', 'open,start,query Cancel Yes,close');
+        Observer.Verify();
     end;
 
     var
