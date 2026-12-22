@@ -35,18 +35,18 @@
 //   E3 C: an Insert of a row whose key exists.
 //   E4 F: an Evaluate without a return value that fails.
 //   E5 C: NumberSequence.Current of a sequence that does not exist.
-// PREDICTED, not measured yet: no test in between, failed, with a TestPage, a trapped error or a run, and no trapped error of any kind undoes a draw; a trapped error undoes
-//   the rows since the last Commit(), and the end of a test all rows. The codes of E1 and E2 are predicted Dialog and that of E3 DB:RecordExists. E5:
-//   AL, as tests/al-language/metadata/platform-tables/PlTNumberSequence.al:310 pins for Current of a sequence that does not exist. E4 had no
-//   prediction (no corpus test pins the code of a failed Evaluate into an Integer): the earlier run read Evaluate on 27.5, 28.5 and 29.0.
+// Measured by CI run 51018954504 on BC 27.5, 28.5 and 29.0, the same on all three: no test in between, failed, with a TestPage, a trapped error or
+//   a run, and no trapped error of any kind undoes a draw; a trapped error undoes the rows since the last Commit(), and the end of a test all
+//   rows. The code of E1 and E2 is Dialog, of E3 DB:RecordExists, of E4 (a failed Evaluate into an Integer) Evaluate, and of E5 AL, as
+//   tests/al-language/metadata/platform-tables/PlTNumberSequence.al:310 pins for Current of a sequence that does not exist.
 // M2 C, M2 F and M5 C each have a RunTests call of their own: a TestPage opened in a web-service session raises
 //   System.NotSupportedException (the same on 27.5, 28.5 and 29.0), so the B test of each is named ..._FailsOnPurpose,
 //   and the draws around it are asserted as before.
-// E3 C is PREDICTED, not measured yet, in this form: its A test does the Insert of the row's key again and then reads the table in one local
-//   procedure, under one asserterror. Predicted: the trapped code is DB:RecordExists, and the error undoes the rows since the last Commit(), so
-//   a=0. Measured on 27.5, 28.5 and 29.0: that Insert returns without an error (the table has no OnInsert, no BLOB and no AutoIncrement, and the
-//   return value is not used), and the next read of the table raises DB:RecordExists. An asserterror around Row.Insert() alone trapped nothing:
-//   the asserterror itself failed with 'an error was expected inside an ASSERTERROR statement'.
+// E3 C: its A test does the Insert of the row's key again and then reads the table in one local procedure, under one asserterror. Measured by
+//   the same run: the trapped code is DB:RecordExists, and the error undoes the rows since the last Commit(). That Insert returns without an
+//   error (the table has no OnInsert, no BLOB and no AutoIncrement, and the return value is not used), and the next read of the table raises
+//   DB:RecordExists. Read by an earlier form of this cell: an asserterror around Row.Insert() alone trapped nothing; the asserterror itself
+//   failed with 'an error was expected inside an ASSERTERROR statement'.
 // Not measured: a report or an XMLport in between; a run that fails inside a run; another isolation than Function.
 // Object ids: table 55778, page 55781, codeunits 55794-55805 and 55856-55868 (the free ids of the app's ranges): the helpers first, then the
 //   cells in the order of the RunTests calls.
