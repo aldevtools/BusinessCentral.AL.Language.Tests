@@ -280,59 +280,59 @@ codeunit 70015 "LT MCW Tests"
     begin
         Differences := '';
         Check('C0', Run_C0_V('H.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.c|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.c|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c|rows=|g=0');
         Check('C1', Run_C1_V('A.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:A.c|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c H.c H.cx H.ce H.cf|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:A.c|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c H.c H.cx H.ce H.cf|rows=|g=0');
         Check('C2', Run_C2_V('B.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:B.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c A.c A.cx A.ce A.cf H.c H.cx H.ce H.cf|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:B.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c A.c A.cx A.ce A.cf H.c H.cx H.ce H.cf|rows=|g=0');
         Check('C3', Run_C3_V('C.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:C.c|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce H.cf|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:C.c|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce H.cf|rows=|g=0');
         Check('L0', Run_L0_V('H.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.c|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.c|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c|rows=|g=0');
         Check('L1', Run_L1_V('A.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:A.c|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c H.c H.cx H.ce H.cf|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:A.c|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c H.c H.cx H.ce H.cf|rows=|g=0');
         Check('L2', Run_L2_V('B.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:B.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c A.c A.cx A.ce A.cf H.c H.cx H.ce H.cf|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:B.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c A.c A.cx A.ce A.cf H.c H.cx H.ce H.cf|rows=|g=0');
         Check('L3', Run_L3_V('C.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:C.c|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce H.cf|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:C.c|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce H.cf|rows=|g=0');
         Check('Q0', Run_Q0_V('H.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.c|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.c|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c|rows=|g=0');
         Check('Q1', Run_Q1_V('A.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:A.c|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c H.c H.cx H.ce H.cf|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:A.c|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c H.c H.cx H.ce H.cf|rows=|g=0');
         Check('Q2', Run_Q2_V('B.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:B.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c A.c A.cx A.ce A.cf H.c H.cx H.ce H.cf|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:B.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c A.c A.cx A.ce A.cf H.c H.cx H.ce H.cf|rows=|g=0');
         Check('Q3', Run_Q3_V('C.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:C.c|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce H.cf|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:C.c|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce H.cf|rows=|g=0');
         Check('N0', Run_N0_V('H.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.c|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.c|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c|rows=|g=0');
         Check('N1', Run_N1_V('A.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:A.c|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c H.c H.cx H.ce H.cf|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:A.c|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c H.c H.cx H.ce H.cf|rows=|g=0');
         Check('N2', Run_N2_V('B.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:B.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c A.c A.cx A.ce A.cf H.c H.cx H.ce H.cf|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:B.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c A.c A.cx A.ce A.cf H.c H.cx H.ce H.cf|rows=|g=0');
         Check('N3', Run_N3_V('C.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:C.c|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce H.cf|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:C.c|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce H.cf|rows=|g=0');
         Check('D0', Run_D0_V('H.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.c|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.c|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c|rows=|g=0');
         Check('D1', Run_D1_V('A.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:A.c|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c H.c H.cx H.ce H.cf|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:A.c|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c H.c H.cx H.ce H.cf|rows=|g=0');
         Check('D2', Run_D2_V('B.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:B.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c A.c A.cx A.ce A.cf H.c H.cx H.ce H.cf|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:B.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c A.c A.cx A.ce A.cf H.c H.cx H.ce H.cf|rows=|g=0');
         Check('D3', Run_D3_V('C.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:C.c|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce H.cf|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:C.c|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce H.cf|rows=|g=0');
         Check('W0', Run_W0_V('H.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.c|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.c|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c|rows=|g=0');
         Check('W1', Run_W1_V('A.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:A.c|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c H.c H.cx H.ce H.cf|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:A.c|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c H.c H.cx H.ce H.cf|rows=|g=0');
         Check('W2', Run_W2_V('B.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:B.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c A.c A.cx A.ce A.cf H.c H.cx H.ce H.cf|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:B.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c A.c A.cx A.ce A.cf H.c H.cx H.ce H.cf|rows=|g=0');
         Check('W3', Run_W3_V('C.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:C.c|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce H.cf|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:C.c|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce H.cf|rows=|g=0');
         Check('F1', Run_F1_V('A.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:A.c|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c H.c H.cx H.ce H.cf|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:A.c|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c H.c H.cx H.ce H.cf|rows=|g=0');
         Check('F2', Run_F2_V('B.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:B.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c A.c A.cx A.ce A.cf H.c H.cx H.ce H.cf|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:B.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c A.c A.cx A.ce A.cf H.c H.cx H.ce H.cf|rows=|g=0');
         Check('F3', Run_F3_V('C.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:C.c|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce H.cf|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:C.c|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce H.cf|rows=|g=0');
         Assert.AreEqual('', Differences, 'Rows that differ from BC');
     end;
 
@@ -343,59 +343,59 @@ codeunit 70015 "LT MCW Tests"
     begin
         Differences := '';
         Check('C0', Run_C0_V('H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx|rows=|g=0');
         Check('C1', Run_C1_V('A.cx=E;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:A.cx|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:A.cx|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx H.c H.cx|rows=|g=0');
         Check('C2', Run_C2_V('B.cx=E;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:B.cx|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:B.cx|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('C3', Run_C3_V('C.cx=E;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:C.cx|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:C.cx|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('L0', Run_L0_V('H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx|rows=|g=0');
         Check('L1', Run_L1_V('A.cx=E;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:A.cx|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:A.cx|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx H.c H.cx|rows=|g=0');
         Check('L2', Run_L2_V('B.cx=E;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:B.cx|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:B.cx|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('L3', Run_L3_V('C.cx=E;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:C.cx|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:C.cx|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('Q0', Run_Q0_V('H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx|rows=|g=0');
         Check('Q1', Run_Q1_V('A.cx=E;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:A.cx|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:A.cx|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx H.c H.cx|rows=|g=0');
         Check('Q2', Run_Q2_V('B.cx=E;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:B.cx|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:B.cx|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('Q3', Run_Q3_V('C.cx=E;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:C.cx|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:C.cx|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('N0', Run_N0_V('H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx|rows=|g=0');
         Check('N1', Run_N1_V('A.cx=E;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:A.cx|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:A.cx|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx H.c H.cx|rows=|g=0');
         Check('N2', Run_N2_V('B.cx=E;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:B.cx|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:B.cx|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('N3', Run_N3_V('C.cx=E;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:C.cx|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:C.cx|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('D0', Run_D0_V('H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx|rows=|g=0');
         Check('D1', Run_D1_V('A.cx=E;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:A.cx|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:A.cx|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx H.c H.cx|rows=|g=0');
         Check('D2', Run_D2_V('B.cx=E;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:B.cx|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:B.cx|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('D3', Run_D3_V('C.cx=E;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:C.cx|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:C.cx|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('W0', Run_W0_V('H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx|rows=|g=0');
         Check('W1', Run_W1_V('A.cx=E;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:A.cx|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:A.cx|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx H.c H.cx|rows=|g=0');
         Check('W2', Run_W2_V('B.cx=E;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:B.cx|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:B.cx|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('W3', Run_W3_V('C.cx=E;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:C.cx|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:C.cx|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('F1', Run_F1_V('A.cx=E;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:A.cx|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:A.cx|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx H.c H.cx|rows=|g=0');
         Check('F2', Run_F2_V('B.cx=E;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:B.cx|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:B.cx|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('F3', Run_F3_V('C.cx=E;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:C.cx|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:C.cx|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Assert.AreEqual('', Differences, 'Rows that differ from BC');
     end;
 
@@ -406,59 +406,59 @@ codeunit 70015 "LT MCW Tests"
     begin
         Differences := '';
         Check('C0', Run_C0_V('H.ce=WKE', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.ce|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.ce|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
         Check('C1', Run_C1_V('H.ce=WKE', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.ce|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.ce|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
         Check('C2', Run_C2_V('H.ce=WKE', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.ce|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.ce|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
         Check('C3', Run_C3_V('H.ce=WKE', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.ce|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx C.ce C.cf B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.ce|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx C.ce C.cf B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
         Check('L0', Run_L0_V('H.ce=WKE', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.ce|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.ce|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
         Check('L1', Run_L1_V('H.ce=WKE', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.ce|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.ce|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
         Check('L2', Run_L2_V('H.ce=WKE', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.ce|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.ce|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
         Check('L3', Run_L3_V('H.ce=WKE', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.ce|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx C.ce C.cf B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.ce|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx C.ce C.cf B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
         Check('Q0', Run_Q0_V('H.ce=WKE', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.ce|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.ce|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
         Check('Q1', Run_Q1_V('H.ce=WKE', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.ce|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.ce|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
         Check('Q2', Run_Q2_V('H.ce=WKE', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.ce|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.ce|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
         Check('Q3', Run_Q3_V('H.ce=WKE', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.ce|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx C.ce C.cf B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.ce|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx C.ce C.cf B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
         Check('N0', Run_N0_V('H.ce=WKE', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.ce|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.ce|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
         Check('N1', Run_N1_V('H.ce=WKE', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.ce|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.ce|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
         Check('N2', Run_N2_V('H.ce=WKE', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.ce|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.ce|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
         Check('N3', Run_N3_V('H.ce=WKE', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.ce|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx C.ce C.cf B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.ce|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx C.ce C.cf B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
         Check('D0', Run_D0_V('H.ce=WKE', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.ce|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.ce|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
         Check('D1', Run_D1_V('H.ce=WKE', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.ce|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.ce|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
         Check('D2', Run_D2_V('H.ce=WKE', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.ce|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.ce|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
         Check('D3', Run_D3_V('H.ce=WKE', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.ce|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx C.ce C.cf B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.ce|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx C.ce C.cf B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
         Check('W0', Run_W0_V('H.ce=WKE', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.ce|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.ce|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
         Check('W1', Run_W1_V('H.ce=WKE', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.ce|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.ce|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
         Check('W2', Run_W2_V('H.ce=WKE', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.ce|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.ce|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
         Check('W3', Run_W3_V('H.ce=WKE', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.ce|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx C.ce C.cf B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.ce|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx C.ce C.cf B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
         Check('F1', Run_F1_V('H.ce=WKE', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.ce|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.ce|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
         Check('F2', Run_F2_V('H.ce=WKE', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.ce|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.ce|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
         Check('F3', Run_F3_V('H.ce=WKE', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.ce|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx C.ce C.cf B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.ce|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx C.ce C.cf B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx H.ce|rows=H.CE,PRE,|g=0');
         Assert.AreEqual('', Differences, 'Rows that differ from BC');
     end;
 
@@ -469,59 +469,59 @@ codeunit 70015 "LT MCW Tests"
     begin
         Differences := '';
         Check('C0', Run_C0_V('H.c=W;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx|rows=|g=0');
         Check('C1', Run_C1_V('A.c=W;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('C2', Run_C2_V('B.c=W;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('C3', Run_C3_V('C.c=W;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx C.ce C.cf B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx C.ce C.cf B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('L0', Run_L0_V('H.c=W;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx|rows=|g=0');
         Check('L1', Run_L1_V('A.c=W;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('L2', Run_L2_V('B.c=W;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('L3', Run_L3_V('C.c=W;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx C.ce C.cf B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx C.ce C.cf B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('Q0', Run_Q0_V('H.c=W;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx|rows=|g=0');
         Check('Q1', Run_Q1_V('A.c=W;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('Q2', Run_Q2_V('B.c=W;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('Q3', Run_Q3_V('C.c=W;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx C.ce C.cf B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx C.ce C.cf B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('N0', Run_N0_V('H.c=W;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx|rows=|g=0');
         Check('N1', Run_N1_V('A.c=W;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('N2', Run_N2_V('B.c=W;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('N3', Run_N3_V('C.c=W;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx C.ce C.cf B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx C.ce C.cf B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('D0', Run_D0_V('H.c=W;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx|rows=|g=0');
         Check('D1', Run_D1_V('A.c=W;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('D2', Run_D2_V('B.c=W;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('D3', Run_D3_V('C.c=W;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx C.ce C.cf B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx C.ce C.cf B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('W0', Run_W0_V('H.c=W;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c H.cx|rows=|g=0');
         Check('W1', Run_W1_V('A.c=W;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('W2', Run_W2_V('B.c=W;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('W3', Run_W3_V('C.c=W;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx C.ce C.cf B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx C.ce C.cf B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('F1', Run_F1_V('A.c=W;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('F2', Run_F2_V('B.c=W;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Check('F3', Run_F3_V('C.c=W;H.cx=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.cx|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx C.ce C.cf B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cx|t=hd C.q(None) C.qx(None) C.qe(1) C.qf(1) B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) C.c C.cx C.ce C.cf B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c H.cx|rows=|g=0');
         Assert.AreEqual('', Differences, 'Rows that differ from BC');
     end;
 
@@ -597,75 +597,75 @@ codeunit 70015 "LT MCW Tests"
         Check('C2 V H.q=E', Run_C2_V('H.q=E', false),
           'err=MissingUIHandler:Unhandled UI: Message E:H.q|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK)|rows=|g=0');
         Check('C2 V H.c=E', Run_C2_V('H.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c|rows=|g=0');
         Check('C2 VA H.q=E', Run_C2_VA('H.q=E', false),
           'err=MissingUIHandler:Unhandled UI: Message E:H.q|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK)|rows=|g=0');
         Check('C2 VA H.c=E', Run_C2_VA('H.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c|rows=|g=0');
         Check('C2 VT H.q=E', Run_C2_VT('H.q=E', false),
           'err=MissingUIHandler:Unhandled UI: Message E:H.q|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(LookupCancel)|rows=|g=0');
         Check('C2 VT H.c=E', Run_C2_VT('H.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(LookupCancel) H.qx(LookupCancel) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(LookupCancel) H.qx(LookupCancel) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c|rows=|g=0');
         Check('C2 VF H.q=E', Run_C2_VF('H.q=E', false),
           'err=MissingUIHandler:Unhandled UI: Message E:H.q|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK)|rows=|g=0');
         Check('C2 VF H.c=E', Run_C2_VF('H.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c|rows=|g=0');
         Check('C2 S H.q=E', Run_C2_S('H.q=E', false),
           'err=MissingUIHandler:Unhandled UI: Message E:H.q|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK)|rows=|g=-1');
         Check('C2 S H.c=E', Run_C2_S('H.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c|rows=|g=-1');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c|rows=|g=-1');
         Check('C2 SA H.q=E', Run_C2_SA('H.q=E', false),
           'err=MissingUIHandler:Unhandled UI: Message E:H.q|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(LookupCancel)|rows=|g=-1');
         Check('C2 SA H.c=E', Run_C2_SA('H.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(LookupCancel) H.qx(LookupCancel) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c|rows=|g=-1');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(LookupCancel) H.qx(LookupCancel) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c|rows=|g=-1');
         Check('C2 SR H.q=E', Run_C2_SR('H.q=E', false),
           'err=MissingUIHandler:Unhandled UI: Message E:H.q|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK)|rows=|g=-1');
         Check('C2 SR H.c=E', Run_C2_SR('H.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c|rows=|g=-1');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c|rows=|g=-1');
         Check('C2 SRA H.q=E', Run_C2_SRA('H.q=E', false),
           'err=MissingUIHandler:Unhandled UI: Message E:H.q|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(LookupCancel)|rows=|g=-1');
         Check('C2 SRA H.c=E', Run_C2_SRA('H.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(LookupCancel) H.qx(LookupCancel) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c|rows=|g=-1');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(LookupCancel) H.qx(LookupCancel) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c|rows=|g=-1');
         Check('C2 V action error H.q=E', Run_C2_V('H.q=E', true),
           'err=MissingUIHandler:Unhandled UI: Message E:H.q|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK)|rows=|g=0');
         Check('C2 V action error H.c=E', Run_C2_V('H.c=E', true),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.c|t=hd B.q(None) B.qx(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qe(1) H.qf(1) B.c B.cx B.ce B.cf A.c A.cx A.ce A.cf H.c|rows=|g=0');
         Check('L0 V H.q=E', Run_L0_V('H.q=E', false),
           'err=MissingUIHandler:Unhandled UI: Message E:H.q|t=hd H.q(OK)|rows=|g=0');
         Check('L0 V H.c=E', Run_L0_V('H.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.c|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.c|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c|rows=|g=0');
         Check('L0 VA H.q=E', Run_L0_VA('H.q=E', false),
           'err=MissingUIHandler:Unhandled UI: Message E:H.q|t=hd H.q(OK)|rows=|g=0');
         Check('L0 VA H.c=E', Run_L0_VA('H.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.c|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.c|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c|rows=|g=0');
         Check('L0 VT H.q=E', Run_L0_VT('H.q=E', false),
           'err=MissingUIHandler:Unhandled UI: Message E:H.q|t=hd H.q(LookupCancel)|rows=|g=0');
         Check('L0 VT H.c=E', Run_L0_VT('H.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.c|t=hd H.q(LookupCancel) H.qx(LookupCancel) H.qe(1) H.qf(1) H.c|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.c|t=hd H.q(LookupCancel) H.qx(LookupCancel) H.qe(1) H.qf(1) H.c|rows=|g=0');
         Check('L0 VF H.q=E', Run_L0_VF('H.q=E', false),
           'err=MissingUIHandler:Unhandled UI: Message E:H.q|t=hd H.q(OK)|rows=|g=0');
         Check('L0 VF H.c=E', Run_L0_VF('H.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.c|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.c|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c|rows=|g=0');
         Check('L0 S H.q=E', Run_L0_S('H.q=E', false),
           'err=MissingUIHandler:Unhandled UI: Message E:H.q|t=hd H.q(OK)|rows=|g=-1');
         Check('L0 S H.c=E', Run_L0_S('H.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.c|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c|rows=|g=-1');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.c|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c|rows=|g=-1');
         Check('L0 SA H.q=E', Run_L0_SA('H.q=E', false),
           'err=MissingUIHandler:Unhandled UI: Message E:H.q|t=hd H.q(LookupCancel)|rows=|g=-1');
         Check('L0 SA H.c=E', Run_L0_SA('H.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.c|t=hd H.q(LookupCancel) H.qx(LookupCancel) H.qe(1) H.qf(1) H.c|rows=|g=-1');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.c|t=hd H.q(LookupCancel) H.qx(LookupCancel) H.qe(1) H.qf(1) H.c|rows=|g=-1');
         Check('L0 SR H.q=E', Run_L0_SR('H.q=E', false),
           'err=MissingUIHandler:Unhandled UI: Message E:H.q|t=hd H.q(OK)|rows=|g=-1');
         Check('L0 SR H.c=E', Run_L0_SR('H.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.c|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c|rows=|g=-1');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.c|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c|rows=|g=-1');
         Check('L0 SRA H.q=E', Run_L0_SRA('H.q=E', false),
           'err=MissingUIHandler:Unhandled UI: Message E:H.q|t=hd H.q(LookupCancel)|rows=|g=-1');
         Check('L0 SRA H.c=E', Run_L0_SRA('H.c=E', false),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.c|t=hd H.q(LookupCancel) H.qx(LookupCancel) H.qe(1) H.qf(1) H.c|rows=|g=-1');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.c|t=hd H.q(LookupCancel) H.qx(LookupCancel) H.qe(1) H.qf(1) H.c|rows=|g=-1');
         Check('L0 V action error H.q=E', Run_L0_V('H.q=E', true),
           'err=MissingUIHandler:Unhandled UI: Message E:H.q|t=hd H.q(OK)|rows=|g=0');
         Check('L0 V action error H.c=E', Run_L0_V('H.c=E', true),
-          'err=TestWrapped:One or more errors occurred while closing the page.\E:H.c|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c|rows=|g=0');
+          'err=TestWrapped:One or more errors occurred while closing the page.\\E:H.c|t=hd H.q(OK) H.qx(OK) H.qe(1) H.qf(1) H.c|rows=|g=0');
         Assert.AreEqual('', Differences, 'Rows that differ from BC');
     end;
 
