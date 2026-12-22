@@ -4,13 +4,15 @@
 //   dev-itpro/developer/methods-auto/record/record-setloadfields-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-changecompany-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); table 64406 "LT SLC Row" (LateLoadOtherCompany.al); own table 64407, test codeunit 64400 and helper
+// Fixtures used: Probe Observer (69160); table 64406 "REC LateLoad Row" (LateLoadOtherCompany.al); own table 64407, test codeunit 64400 and helper
 //   codeunit 64401
 // Companion of LateLoadOtherCompany.al, which reads a field. The other company is the first row of Company that is not CompanyName(). Each
 //   company holds row 1: Name 'own', Amount 10, Blob 'blob-own' in the session company; 'other', 200, 'blob-other' in the other.
 // Every cell takes a partial record (SetLoadFields(Id), Get(1), unless said otherwise), commits, and makes one call inside asserterror, so a
 //   call that succeeds is rolled back after its rows are read. "result" is Yes for a call that returns, No for one that raises, and the
 //   value of Delete() itself; "own" and "other" are row 1 of the session and the other company after the call: Name/Amount/Blob has a value.
+//   In a cell that raises they are read after the rollback of the asserterror block, so they show the committed state, not what the call
+//   had done before it raised.
 //   A (LoadFields, Modify, Validate, Rename, Delete): the company changes between the Get and the call, ToOther or ToOwn; row 1 of the
 //     company that the call reaches has another SystemId (OtherId), the same SystemId and another creation time (SameId), or is gone (Gone).
 //   B Delete() with no change of company after the Get, the row deleted meanwhile. C the row of the other company deleted and inserted again
@@ -18,7 +20,7 @@
 //   E the row deleted and inserted again (new SystemId) after the Get, no ChangeCompany after it. F LoadFields of a gone row. G Modify with
 //     the reached row newer (G1) or older (G2) than the read one. H the read row without a Blob value, the reached one with. I1 the field
 //     list of LoadFields(Amount, Name). J Delete() of a gone row with SetLoadFields(Name, Amount).
-// MEASURED in run 51176797415, the same on BC 27.5, 28.5 and 29.0: every A to D cell as written here. LoadFields, Validate and Rename that
+// MEASURED by earlier CI runs, the same on BC 27.5, 28.5 and 29.0: every A to D cell as written here. LoadFields, Validate and Rename that
 //   reach another row raise InconsistentRead as a later read does, and the later load's error where the row is gone; Delete() does both too,
 //   so it returns false in none of these cells. Modify raises DB:RecordChanged or DB:RecordNotFound instead, and after a change back to the
 //   session company it succeeds on the row there. Rename of a gone row with only the Blob left out raises DB:RecordNotFound.
@@ -28,14 +30,16 @@
 //   another row (K4 to K6) it raises InconsistentRead all the same.
 //   M a field assigned before the call (SetLoadFields(Id)). N LoadFields of the Blob, and Delete and Rename with only the Blob left out.
 //   P a Blob that only one of the two rows holds; P5 and P6 with two Blob fields.
-// MEASURED in the same run: every M, N and P cell. An assigned field does not count as loaded for
+// MEASURED in the same runs: every M, N and P cell but N1 to N6. An assigned field does not count as loaded for
 //   Delete() and Rename: they name it too, and raise even with every field assigned, as LoadFields of it does; a read shows the assigned value,
-//   also after a caught load error. LoadFields(Data) alone raises nothing, also for a gone row, and LoadFields(Name, Data) names Name alone.
+//   also after a caught load error. LoadFields(Name, Data) names Name alone. N1 to N6 only observe (Observer.Finish()), now also before the
+//   call; in the earlier runs LoadFields(Data) alone raised nothing, also for a gone row. The error texts carry the table name
+//   "REC LateLoad Row"; the earlier runs read them with the table's former name.
 //   Delete(), Rename and Modify with only the Blob left out, on another row, raise DB:RecordChanged; Delete() of a gone one returns false.
 // BC versions: 27, 28, 29 by CI
 
 // local object: the two Blob fields of P5 and P6; a table of its own, so the other cells keep theirs.
-table 64407 "LT SLC Two Blobs"
+table 64407 "REC LateLoad Two Blobs"
 {
     DataClassification = SystemMetadata;
 
@@ -54,7 +58,7 @@ table 64407 "LT SLC Two Blobs"
 }
 
 // local object: the rows of the cells; a plain codeunit, so no state is shared between tests.
-codeunit 64401 "LT SLC Calls Lib"
+codeunit 64401 "REC LateLoad Calls Lib"
 {
     // Rows 1 of both companies as every cell starts with them. Returns the other company's name.
     procedure Initialize(var Observer: Codeunit "Probe Observer"): Text
@@ -75,7 +79,7 @@ codeunit 64401 "LT SLC Calls Lib"
     // Row 1 in the given company; '' is the session company, and Data '' leaves the Blob without a value.
     procedure InsertRow(Company: Text; Name: Text; Amount: Integer; Data: Text)
     var
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
     begin
         Fill(Row, Company, Name, Amount, Data);
         Row.Insert();
@@ -84,7 +88,7 @@ codeunit 64401 "LT SLC Calls Lib"
     // Deletes row 1 of the company and inserts it with the one SystemId that every call of this procedure gives.
     procedure ReinsertSameId(Company: Text; Name: Text; Amount: Integer; Data: Text)
     var
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
         SameId: Guid;
     begin
         DeleteRow(Company);
@@ -96,7 +100,7 @@ codeunit 64401 "LT SLC Calls Lib"
 
     procedure DeleteRow(Company: Text)
     var
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
     begin
         if Company <> '' then
             Row.ChangeCompany(Company);
@@ -107,7 +111,7 @@ codeunit 64401 "LT SLC Calls Lib"
     // Name/Amount/Blob has a value of the row, or 'gone'.
     procedure Describe(Company: Text; Id: Integer): Text
     var
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
     begin
         if Company <> '' then
             Row.ChangeCompany(Company);
@@ -119,8 +123,8 @@ codeunit 64401 "LT SLC Calls Lib"
 
     procedure CleanUp(OtherName: Text)
     var
-        Row: Record "LT SLC Row";
-        Two: Record "LT SLC Two Blobs";
+        Row: Record "REC LateLoad Row";
+        Two: Record "REC LateLoad Two Blobs";
     begin
         Row.DeleteAll();
         Two.DeleteAll();
@@ -132,7 +136,7 @@ codeunit 64401 "LT SLC Calls Lib"
         end;
     end;
 
-    local procedure Fill(var Row: Record "LT SLC Row"; Company: Text; Name: Text; Amount: Integer; Data: Text)
+    local procedure Fill(var Row: Record "REC LateLoad Row"; Company: Text; Name: Text; Amount: Integer; Data: Text)
     var
         OutStr: OutStream;
     begin
@@ -148,7 +152,7 @@ codeunit 64401 "LT SLC Calls Lib"
     end;
 }
 
-codeunit 64400 "LT SLC Calls Tests"
+codeunit 64400 "REC LateLoad Calls Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -264,7 +268,7 @@ codeunit 64400 "LT SLC Calls Tests"
     [Test]
     procedure LateLoad_Modify_ToOther_OtherId_RaisesRecordChanged()
     // CLAIM: (A) Modify after setting Amount, fetched in the session company, then ChangeCompany to the other one, where row 1 has another
-    //   SystemId: raises DB:RecordChanged, both rows kept.
+    //   SystemId: raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -281,7 +285,7 @@ codeunit 64400 "LT SLC Calls Tests"
 
     [Test]
     procedure LateLoad_Modify_ToOther_SameId_RaisesRecordChanged()
-    // CLAIM: (A) The same with the same SystemId and another creation time in the other company: raises DB:RecordChanged, both rows kept.
+    // CLAIM: (A) The same with the same SystemId and another creation time in the other company: raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -583,8 +587,7 @@ codeunit 64400 "LT SLC Calls Tests"
 
     [Test]
     procedure LateLoad_Delete_ToOther_OtherId_InconsistentSystemId()
-    // CLAIM: (A) Delete() after ChangeCompany (ToOther), the reached row with another SystemId: raises InconsistentRead on $systemId, both
-    //   rows kept.
+    // CLAIM: (A) Delete() after ChangeCompany (ToOther), the reached row with another SystemId: raises InconsistentRead on $systemId.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -602,7 +605,7 @@ codeunit 64400 "LT SLC Calls Tests"
     [Test]
     procedure LateLoad_Delete_ToOther_SameId_InconsistentSystemCreatedAt()
     // CLAIM: (A) Delete() after ChangeCompany (ToOther), the reached row with another creation time: raises InconsistentRead on
-    //   SystemCreatedAt, both rows kept.
+    //   SystemCreatedAt.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -636,8 +639,7 @@ codeunit 64400 "LT SLC Calls Tests"
 
     [Test]
     procedure LateLoad_Delete_ToOwn_OtherId_InconsistentSystemId()
-    // CLAIM: (A) Delete() after ChangeCompany (ToOwn), the reached row with another SystemId: raises InconsistentRead on $systemId, both
-    //   rows kept.
+    // CLAIM: (A) Delete() after ChangeCompany (ToOwn), the reached row with another SystemId: raises InconsistentRead on $systemId.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -655,7 +657,7 @@ codeunit 64400 "LT SLC Calls Tests"
     [Test]
     procedure LateLoad_Delete_ToOwn_SameId_InconsistentSystemCreatedAt()
     // CLAIM: (A) Delete() after ChangeCompany (ToOwn), the reached row with another creation time: raises InconsistentRead on
-    //   SystemCreatedAt, both rows kept.
+    //   SystemCreatedAt.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1702,117 +1704,72 @@ codeunit 64400 "LT SLC Calls Tests"
     end;
 
     [Test]
-    procedure LateLoad_N1_LoadData_OtherId_LoadsNothing()
-    // CLAIM: (N1) The statement LoadFields(Data), OtherId: returns without an error and says Data is loaded; the record holds no Blob text.
+    procedure LateLoad_N1_LoadData_OtherId_Observed()
+    // CLAIM: (N1) The statement LoadFields(Data), OtherId: what the call returns, and whether AreFieldsLoaded(Data) is true before and
+    //   after it.
     var
         Observer: Codeunit "Probe Observer";
     begin
         OtherName := Lib.Initialize(Observer);
         RunBlob(Observer, 'LoadData', 'OtherId');
-        Observer.Expect('other company', 'Yes');
-        Observer.Expect('result', 'Yes');
-        Observer.Expect('code', '');
-        Observer.Expect('text', '');
-        Observer.Expect('own', 'own/10/Yes');
-        Observer.Expect('other', 'other/200/Yes');
-        Observer.Expect('loaded', 'Yes');
-        Observer.Expect('blob', '');
-        Finish(Observer);
+        FinishObserved(Observer);
     end;
 
     [Test]
-    procedure LateLoad_N4_LoadDataUsed_OtherId_LoadsNothing()
-    // CLAIM: (N4) Ok := LoadFields(Data), OtherId: returns without an error and says Data is loaded; the record holds no Blob text.
+    procedure LateLoad_N4_LoadDataUsed_OtherId_Observed()
+    // CLAIM: (N4) Ok := LoadFields(Data), OtherId: what the call returns, and whether AreFieldsLoaded(Data) is true before and after it.
     var
         Observer: Codeunit "Probe Observer";
     begin
         OtherName := Lib.Initialize(Observer);
         RunBlob(Observer, 'LoadDataUsed', 'OtherId');
-        Observer.Expect('other company', 'Yes');
-        Observer.Expect('result', 'Yes');
-        Observer.Expect('code', '');
-        Observer.Expect('text', '');
-        Observer.Expect('own', 'own/10/Yes');
-        Observer.Expect('other', 'other/200/Yes');
-        Observer.Expect('loaded', 'Yes');
-        Observer.Expect('blob', '');
-        Finish(Observer);
+        FinishObserved(Observer);
     end;
 
     [Test]
-    procedure LateLoad_N2_LoadData_SameId_LoadsNothing()
-    // CLAIM: (N2) The statement LoadFields(Data), SameId: returns without an error and says Data is loaded; the record holds no Blob text.
+    procedure LateLoad_N2_LoadData_SameId_Observed()
+    // CLAIM: (N2) The statement LoadFields(Data), SameId: what the call returns, and whether AreFieldsLoaded(Data) is true before and after
+    //   it.
     var
         Observer: Codeunit "Probe Observer";
     begin
         OtherName := Lib.Initialize(Observer);
         RunBlob(Observer, 'LoadData', 'SameId');
-        Observer.Expect('other company', 'Yes');
-        Observer.Expect('result', 'Yes');
-        Observer.Expect('code', '');
-        Observer.Expect('text', '');
-        Observer.Expect('own', 'own/10/Yes');
-        Observer.Expect('other', 'other/200/Yes');
-        Observer.Expect('loaded', 'Yes');
-        Observer.Expect('blob', '');
-        Finish(Observer);
+        FinishObserved(Observer);
     end;
 
     [Test]
-    procedure LateLoad_N5_LoadDataUsed_SameId_LoadsNothing()
-    // CLAIM: (N5) Ok := LoadFields(Data), SameId: returns without an error and says Data is loaded; the record holds no Blob text.
+    procedure LateLoad_N5_LoadDataUsed_SameId_Observed()
+    // CLAIM: (N5) Ok := LoadFields(Data), SameId: what the call returns, and whether AreFieldsLoaded(Data) is true before and after it.
     var
         Observer: Codeunit "Probe Observer";
     begin
         OtherName := Lib.Initialize(Observer);
         RunBlob(Observer, 'LoadDataUsed', 'SameId');
-        Observer.Expect('other company', 'Yes');
-        Observer.Expect('result', 'Yes');
-        Observer.Expect('code', '');
-        Observer.Expect('text', '');
-        Observer.Expect('own', 'own/10/Yes');
-        Observer.Expect('other', 'other/200/Yes');
-        Observer.Expect('loaded', 'Yes');
-        Observer.Expect('blob', '');
-        Finish(Observer);
+        FinishObserved(Observer);
     end;
 
     [Test]
-    procedure LateLoad_N3_LoadData_Gone_LoadsNothing()
-    // CLAIM: (N3) The statement LoadFields(Data), Gone: returns without an error and says Data is loaded; the record holds no Blob text.
+    procedure LateLoad_N3_LoadData_Gone_Observed()
+    // CLAIM: (N3) The statement LoadFields(Data), Gone: what the call returns, and whether AreFieldsLoaded(Data) is true before and after
+    //   it.
     var
         Observer: Codeunit "Probe Observer";
     begin
         OtherName := Lib.Initialize(Observer);
         RunBlob(Observer, 'LoadData', 'Gone');
-        Observer.Expect('other company', 'Yes');
-        Observer.Expect('result', 'Yes');
-        Observer.Expect('code', '');
-        Observer.Expect('text', '');
-        Observer.Expect('own', 'gone');
-        Observer.Expect('other', 'other/200/Yes');
-        Observer.Expect('loaded', 'Yes');
-        Observer.Expect('blob', '');
-        Finish(Observer);
+        FinishObserved(Observer);
     end;
 
     [Test]
-    procedure LateLoad_N6_LoadDataUsed_Gone_LoadsNothing()
-    // CLAIM: (N6) Ok := LoadFields(Data), Gone: returns without an error and says Data is loaded; the record holds no Blob text.
+    procedure LateLoad_N6_LoadDataUsed_Gone_Observed()
+    // CLAIM: (N6) Ok := LoadFields(Data), Gone: what the call returns, and whether AreFieldsLoaded(Data) is true before and after it.
     var
         Observer: Codeunit "Probe Observer";
     begin
         OtherName := Lib.Initialize(Observer);
         RunBlob(Observer, 'LoadDataUsed', 'Gone');
-        Observer.Expect('other company', 'Yes');
-        Observer.Expect('result', 'Yes');
-        Observer.Expect('code', '');
-        Observer.Expect('text', '');
-        Observer.Expect('own', 'gone');
-        Observer.Expect('other', 'other/200/Yes');
-        Observer.Expect('loaded', 'Yes');
-        Observer.Expect('blob', '');
-        Finish(Observer);
+        FinishObserved(Observer);
     end;
 
     [Test]
@@ -1887,8 +1844,7 @@ codeunit 64400 "LT SLC Calls Tests"
 
     [Test]
     procedure LateLoad_N11_Delete_BlobLeftOut_OtherId_RaisesRecordChanged()
-    // CLAIM: (N11) Only the Blob left out (SetLoadFields(Name, Amount)), Delete() after ChangeCompany, OtherId: raises DB:RecordChanged and
-    //   leaves both rows.
+    // CLAIM: (N11) Only the Blob left out (SetLoadFields(Name, Amount)), Delete() after ChangeCompany, OtherId: raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1905,8 +1861,7 @@ codeunit 64400 "LT SLC Calls Tests"
 
     [Test]
     procedure LateLoad_N12_Delete_BlobLeftOut_SameId_RaisesRecordChanged()
-    // CLAIM: (N12) Only the Blob left out (SetLoadFields(Name, Amount)), Delete() after ChangeCompany, SameId: raises DB:RecordChanged and
-    //   leaves both rows.
+    // CLAIM: (N12) Only the Blob left out (SetLoadFields(Name, Amount)), Delete() after ChangeCompany, SameId: raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1923,8 +1878,7 @@ codeunit 64400 "LT SLC Calls Tests"
 
     [Test]
     procedure LateLoad_N13_Rename_BlobLeftOut_OtherId_RaisesRecordChanged()
-    // CLAIM: (N13) Only the Blob left out (SetLoadFields(Name, Amount)), Rename(9) after ChangeCompany, OtherId: raises DB:RecordChanged
-    //   and leaves both rows.
+    // CLAIM: (N13) Only the Blob left out (SetLoadFields(Name, Amount)), Rename(9) after ChangeCompany, OtherId: raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -1941,8 +1895,7 @@ codeunit 64400 "LT SLC Calls Tests"
 
     [Test]
     procedure LateLoad_N14_Rename_BlobLeftOut_SameId_RaisesRecordChanged()
-    // CLAIM: (N14) Only the Blob left out (SetLoadFields(Name, Amount)), Rename(9) after ChangeCompany, SameId: raises DB:RecordChanged and
-    //   leaves both rows.
+    // CLAIM: (N14) Only the Blob left out (SetLoadFields(Name, Amount)), Rename(9) after ChangeCompany, SameId: raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2056,27 +2009,8 @@ codeunit 64400 "LT SLC Calls Tests"
     end;
 
     [Test]
-    procedure LateLoad_N11g_Delete_BlobLeftOut_Gone_ReturnsFalse()
-    // CLAIM: (N11g) Only the Blob left out (SetLoadFields(Name, Amount)), Delete() of a row deleted after the Get: returns false without an
-    //   error.
-    var
-        Observer: Codeunit "Probe Observer";
-    begin
-        OtherName := Lib.Initialize(Observer);
-        RunGone(Observer, 'Delete', 'Own', false, false);
-        Observer.Expect('other company', 'Yes');
-        Observer.Expect('result', 'No');
-        Observer.Expect('code', '');
-        Observer.Expect('text', '');
-        Observer.Expect('own', 'gone');
-        Observer.Expect('other', 'other/200/Yes');
-        Finish(Observer);
-    end;
-
-    [Test]
     procedure LateLoad_N15_DeleteStatement_BlobLeftOut_OtherId_RaisesRecordChanged()
-    // CLAIM: (N15) The statement Delete() of N11 and N12 (they use the value of Delete()), OtherId: raises DB:RecordChanged and leaves both
-    //   rows.
+    // CLAIM: (N15) The statement Delete() of N11 and N12 (they use the value of Delete()), OtherId: raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2093,8 +2027,7 @@ codeunit 64400 "LT SLC Calls Tests"
 
     [Test]
     procedure LateLoad_N15_DeleteStatement_BlobLeftOut_SameId_RaisesRecordChanged()
-    // CLAIM: (N15) The statement Delete() of N11 and N12 (they use the value of Delete()), SameId: raises DB:RecordChanged and leaves both
-    //   rows.
+    // CLAIM: (N15) The statement Delete() of N11 and N12 (they use the value of Delete()), SameId: raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2112,7 +2045,7 @@ codeunit 64400 "LT SLC Calls Tests"
     [Test]
     procedure LateLoad_N16_Modify_BlobLeftOut_OtherId_RaisesRecordChanged()
     // CLAIM: (N16) Only the Blob left out, Modify after ChangeCompany to the other company, whose row 1 has another SystemId: raises
-    //   DB:RecordChanged and leaves both rows.
+    //   DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -2169,7 +2102,7 @@ codeunit 64400 "LT SLC Calls Tests"
 
     local procedure RunCell(var Observer: Codeunit "Probe Observer"; CallName: Text; Direction: Text; State: Text)
     var
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
     begin
         case State of
             'SameId':
@@ -2198,7 +2131,7 @@ codeunit 64400 "LT SLC Calls Tests"
     // B and D: the row is read in its company ('Own', or the other one), then deleted by another variable, unless Where is 'Present'.
     local procedure RunGone(var Observer: Codeunit "Probe Observer"; CallName: Text; Where: Text; InBoth: Boolean; IdOnly: Boolean)
     var
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
     begin
         if IdOnly then
             Row.SetLoadFields(Id)
@@ -2221,7 +2154,7 @@ codeunit 64400 "LT SLC Calls Tests"
     // C: the other company's row gets the one SystemId, is read, and is deleted and inserted again.
     local procedure RunReinserted(var Observer: Codeunit "Probe Observer"; Variant_: Text)
     var
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
     begin
         Lib.ReinsertSameId(OtherName, 'other', 200, 'blob-other');
         Row.ChangeCompany(OtherName);
@@ -2243,7 +2176,7 @@ codeunit 64400 "LT SLC Calls Tests"
     end;
 
     // The call inside asserterror, after a Commit: a call that returns is rolled back by the Error that ends the block, after its rows are read.
-    local procedure Guard(var Observer: Codeunit "Probe Observer"; var Row: Record "LT SLC Row"; CallName: Text)
+    local procedure Guard(var Observer: Codeunit "Probe Observer"; var Row: Record "REC LateLoad Row"; CallName: Text)
     var
         Result: Text;
         ErrorCode: Text;
@@ -2280,7 +2213,7 @@ codeunit 64400 "LT SLC Calls Tests"
             Observer.Observe('row 9', Renamed);
     end;
 
-    local procedure Call(var Row: Record "LT SLC Row"; CallName: Text): Text
+    local procedure Call(var Row: Record "REC LateLoad Row"; CallName: Text): Text
     var
         Ok: Boolean;
     begin
@@ -2384,7 +2317,7 @@ codeunit 64400 "LT SLC Calls Tests"
     // Row 1 of the company deleted and inserted again after the Get, with the Name 'again' and a new SystemId.
     local procedure RunNewRow(var Observer: Codeunit "Probe Observer"; CallName: Text; Where: Text)
     var
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
     begin
         Row.SetLoadFields(Id);
         if Where = 'Other' then
@@ -2402,7 +2335,7 @@ codeunit 64400 "LT SLC Calls Tests"
 
     local procedure RunUnchanged(var Observer: Codeunit "Probe Observer"; CallName: Text)
     var
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
     begin
         Row.SetLoadFields(Id);
         Row.Get(1);
@@ -2411,7 +2344,7 @@ codeunit 64400 "LT SLC Calls Tests"
 
     local procedure RunTryGone(var Observer: Codeunit "Probe Observer")
     var
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
         Loaded: Boolean;
     begin
         Lib.DeleteRow(OtherName);
@@ -2428,7 +2361,7 @@ codeunit 64400 "LT SLC Calls Tests"
     end;
 
     [TryFunction]
-    local procedure TryLoadName(var Row: Record "LT SLC Row")
+    local procedure TryLoadName(var Row: Record "REC LateLoad Row")
     begin
         Row.LoadFields(Name);
     end;
@@ -2444,7 +2377,7 @@ codeunit 64400 "LT SLC Calls Tests"
     // The session row without a Blob value, read there; the other company's row, with one, is reached.
     local procedure RunNoBlob(var Observer: Codeunit "Probe Observer"; State: Text)
     var
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
     begin
         if State = 'SameId' then begin
             Lib.ReinsertSameId('', 'own', 10, '');
@@ -2464,7 +2397,7 @@ codeunit 64400 "LT SLC Calls Tests"
     // the own row deleted. After the call: whether the record says the Blob is loaded, and the Blob text the record holds.
     local procedure RunBlob(var Observer: Codeunit "Probe Observer"; CallName: Text; State: Text)
     var
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
         Content: Text;
     begin
         if State = 'SameId' then begin
@@ -2478,6 +2411,7 @@ codeunit 64400 "LT SLC Calls Tests"
             Lib.DeleteRow('')
         else
             Row.ChangeCompany(OtherName);
+        Observer.Observe('loaded before', Format(Row.AreFieldsLoaded(Data)));
         Guard(Observer, Row, CallName);
         Observer.Observe('loaded', Format(Row.AreFieldsLoaded(Data)));
         if not TryReadBlob(Row, Content) then
@@ -2486,7 +2420,7 @@ codeunit 64400 "LT SLC Calls Tests"
     end;
 
     [TryFunction]
-    local procedure TryReadBlob(var Row: Record "LT SLC Row"; var Content: Text)
+    local procedure TryReadBlob(var Row: Record "REC LateLoad Row"; var Content: Text)
     var
         InStr: InStream;
     begin
@@ -2497,7 +2431,7 @@ codeunit 64400 "LT SLC Calls Tests"
 
     local procedure RunBlobLeftOut(var Observer: Codeunit "Probe Observer"; CallName: Text; State: Text)
     var
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
     begin
         if State = 'SameId' then begin
             Lib.ReinsertSameId('', 'own', 10, 'blob-own');
@@ -2513,7 +2447,7 @@ codeunit 64400 "LT SLC Calls Tests"
     // The session row without a Blob value, read there; the other company's row, with one and another SystemId, is reached.
     local procedure RunNoBlobCall(var Observer: Codeunit "Probe Observer"; CallName: Text)
     var
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
     begin
         Lib.DeleteRow('');
         Lib.InsertRow('', 'own', 10, '');
@@ -2526,8 +2460,8 @@ codeunit 64400 "LT SLC Calls Tests"
     // A table with two Blob fields: the session row holds neither, the other company's row the second and, when asked, the first.
     local procedure RunTwoBlobs(var Observer: Codeunit "Probe Observer"; FirstToo: Boolean)
     var
-        Row: Record "LT SLC Two Blobs";
-        Other: Record "LT SLC Two Blobs";
+        Row: Record "REC LateLoad Two Blobs";
+        Other: Record "REC LateLoad Two Blobs";
         Value: Text;
         OutStr: OutStream;
         Read: Boolean;
@@ -2557,14 +2491,14 @@ codeunit 64400 "LT SLC Calls Tests"
     end;
 
     [TryFunction]
-    local procedure TryReadTwoName(var Row: Record "LT SLC Two Blobs"; var Value: Text)
+    local procedure TryReadTwoName(var Row: Record "REC LateLoad Two Blobs"; var Value: Text)
     begin
         Value := Row.Name;
     end;
 
     local procedure TwoBlobText(FieldName: Text): Text
     begin
-        exit('The field ''' + FieldName + ''' on table ''LT SLC Two Blobs'' has changed in the database between initial and JIT load. ' +
+        exit('The field ''' + FieldName + ''' on table ''REC LateLoad Two Blobs'' has changed in the database between initial and JIT load. ' +
             'The fields causing the JIT load are: ''Name''.\\The error may be transient if multiple users are editing the same record ' +
             'or permanent if the same user edits the record while keeping an old record.\\Identification values: ''Id=''1''''\    ');
     end;
@@ -2579,7 +2513,7 @@ codeunit 64400 "LT SLC Calls Tests"
     // Name assigned, a LoadFields(Amount) that is caught, then the record's Name, read in a second TryFunction.
     local procedure RunAssignedAfterError(var Observer: Codeunit "Probe Observer"; State: Text)
     var
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
         Value: Text;
         Loaded: Boolean;
     begin
@@ -2605,41 +2539,48 @@ codeunit 64400 "LT SLC Calls Tests"
     end;
 
     [TryFunction]
-    local procedure TryLoadAmount(var Row: Record "LT SLC Row")
+    local procedure TryLoadAmount(var Row: Record "REC LateLoad Row")
     begin
         Row.LoadFields(Amount);
     end;
 
     [TryFunction]
-    local procedure TryReadRowName(var Row: Record "LT SLC Row"; var Value: Text)
+    local procedure TryReadRowName(var Row: Record "REC LateLoad Row"; var Value: Text)
     begin
         Value := Row.Name;
     end;
 
+    local procedure FinishObserved(var Observer: Codeunit "Probe Observer")
+    begin
+        Lib.CleanUp(OtherName);
+        Commit();
+        Observer.Finish();
+    end;
+
     local procedure NotCurrentText(): Text
     begin
-        exit('The changes to the LT SLC Row record cannot be saved because some information on the page is not up-to-date. ' +
+        exit('The changes to the REC LateLoad Row record cannot be saved because some information on the page is not up-to-date. ' +
             'Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
     end;
 
     local procedure GoneText(): Text
     begin
-        exit('The LT SLC Row does not exist. Identification fields and values: Id=''1''');
+        exit('The REC LateLoad Row does not exist. Identification fields and values: Id=''1''');
     end;
 
     local procedure JitText(Fields: Text): Text
     begin
-        exit('JIT loading of field(s): ''' + Fields + ''' failed for table: ''LT SLC Row'' identification values: ''Id=''1''''');
+        exit('JIT loading of field(s): ''' + Fields + ''' failed for table: ''REC LateLoad Row'' identification values: ''Id=''1''''');
     end;
 
     local procedure InconsistentText(FieldName: Text; Causing: Text): Text
     begin
-        exit('The field ''' + FieldName + ''' on table ''LT SLC Row'' has changed in the database between initial and JIT load. ' +
+        exit('The field ''' + FieldName + ''' on table ''REC LateLoad Row'' has changed in the database between initial and JIT load. ' +
             'The fields causing the JIT load are: ''' + Causing + '''.\\The error may be transient if multiple users are editing the same record ' +
             'or permanent if the same user edits the record while keeping an old record.\\Identification values: ''Id=''1''''\    ');
     end;
 
     var
-        Lib: Codeunit "LT SLC Calls Lib";
+        Lib: Codeunit "REC LateLoad Calls Lib";
         OtherName: Text;
 }

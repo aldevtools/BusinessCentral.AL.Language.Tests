@@ -25,7 +25,7 @@
 //   B1 the Blob, not loaded: CalcFields and its text. RF1 RecordRef.Open in the other company, SetLoadFields, FindFirst, read Name. RF2
 //   RecordRef.GetTable of a partial record of the other company. C1 SetLoadFields(Name), read Name. C2 L1 in the session company.
 // record/system-fields/GetBySystemIdOtherCompanyEffects.al (F2) loads Name itself with GetBySystemId; the late load after it is L5 here.
-// MEASURED in run 51176797415, the same on BC 27.5, 28.5 and 29.0: L1 to L9, L12, G1 to G5, B1, RF1, RF2, C1 and C2 as written
+// MEASURED by earlier CI runs, the same on BC 27.5, 28.5 and 29.0: L1 to L9, L12, G1 to G5, B1, RF1, RF2, C1 and C2 as written
 //   here (every later load reads the record's company; G1, G3, G4, G5 and L12 raise the error of a later load whose row is gone, as
 //   LTPGJitLoadGone.Codeunit.al measured it, and the list of G4 does not name the Blob). L10, L11, L13 and L14 raise InconsistentRead on the
 //   field named in the test: $systemId where the SystemIds differ, SystemCreatedAt where only that differs between two rows with a Blob,
@@ -34,7 +34,7 @@
 // BC versions: 27, 28, 29 by CI
 
 // local object: a per-company table that only these cells write.
-table 64406 "LT SLC Row"
+table 64406 "REC LateLoad Row"
 {
     DataClassification = SystemMetadata;
 
@@ -52,7 +52,7 @@ table 64406 "LT SLC Row"
     }
 }
 
-codeunit 64404 "LT SLC Tests"
+codeunit 64404 "REC LateLoad Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -62,7 +62,7 @@ codeunit 64404 "LT SLC Tests"
     // CLAIM: (L1) After ChangeCompany, a field left out by SetLoadFields and read after Get comes from the other company.
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
         OtherName: Text;
     begin
         OtherName := Initialize(Observer);
@@ -81,7 +81,7 @@ codeunit 64404 "LT SLC Tests"
     // CLAIM: (L2) The same with SetLoadFields before ChangeCompany.
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
         OtherName: Text;
     begin
         OtherName := Initialize(Observer);
@@ -100,7 +100,7 @@ codeunit 64404 "LT SLC Tests"
     // CLAIM: (L3) The same after FindFirst.
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
         OtherName: Text;
     begin
         OtherName := Initialize(Observer);
@@ -119,7 +119,7 @@ codeunit 64404 "LT SLC Tests"
     // CLAIM: (L4) The same in both rows of a FindSet.
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
         Names: Text;
         OtherName: Text;
     begin
@@ -142,8 +142,8 @@ codeunit 64404 "LT SLC Tests"
     // CLAIM: (L5) After GetBySystemId in the other company, a field left out by SetLoadFields and read later comes from the other company.
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLC Row";
-        Second: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
+        Second: Record "REC LateLoad Row";
         OtherName: Text;
     begin
         OtherName := Initialize(Observer);
@@ -165,7 +165,7 @@ codeunit 64404 "LT SLC Tests"
     // CLAIM: (L6) LoadFields(Name) after Get returns true and loads the other company's Name.
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
         OtherName: Text;
     begin
         OtherName := Initialize(Observer);
@@ -186,7 +186,7 @@ codeunit 64404 "LT SLC Tests"
     // CLAIM: (L7) AreFieldsLoaded(Name) is false before the later read and true after it.
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
         OtherName: Text;
     begin
         OtherName := Initialize(Observer);
@@ -209,7 +209,7 @@ codeunit 64404 "LT SLC Tests"
     // CLAIM: (L8) Modify of a partial record after setting Amount, Name never read: only the other company's row changes, its Name kept.
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
         OtherName: Text;
     begin
         OtherName := Initialize(Observer);
@@ -232,7 +232,7 @@ codeunit 64404 "LT SLC Tests"
     // CLAIM: (L9) A later load on a row that is only in the other company reads it.
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
         OtherName: Text;
     begin
         OtherName := Initialize(Observer);
@@ -252,7 +252,7 @@ codeunit 64404 "LT SLC Tests"
     //   $systemId: the row read by then has another SystemId.
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
         Value: Text;
         Read: Boolean;
         OtherName: Text;
@@ -265,7 +265,7 @@ codeunit 64404 "LT SLC Tests"
         Read := TryReadName(Row, Value);
         Observer.Observe('result', Format(Read) + '|' + Value + '|' + GetLastErrorCode() + '|' + GetLastErrorText());
         Observer.Expect('other company', 'Yes');
-        Observer.Expect('result', 'No||InconsistentRead|The field ''$systemId'' on table ''LT SLC Row'' has changed in the database between initial and JIT load. The fields causing the JIT load are: ''Name''.\\The error may be transient if multiple users are editing the same record or permanent if the same user edits the record while keeping an old record.\\Identification values: ''Id=''1''''\    ');
+        Observer.Expect('result', 'No||InconsistentRead|The field ''$systemId'' on table ''REC LateLoad Row'' has changed in the database between initial and JIT load. The fields causing the JIT load are: ''Name''.\\The error may be transient if multiple users are editing the same record or permanent if the same user edits the record while keeping an old record.\\Identification values: ''Id=''1''''\    ');
         Observer.Verify();
         CleanUp(OtherName);
     end;
@@ -276,7 +276,7 @@ codeunit 64404 "LT SLC Tests"
     //   InconsistentRead the same way.
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
         Value: Text;
         Read: Boolean;
         OtherName: Text;
@@ -290,7 +290,7 @@ codeunit 64404 "LT SLC Tests"
         Read := TryReadName(Row, Value);
         Observer.Observe('result', Format(Read) + '|' + Value + '|' + GetLastErrorCode() + '|' + GetLastErrorText());
         Observer.Expect('other company', 'Yes');
-        Observer.Expect('result', 'No||InconsistentRead|The field ''$systemId'' on table ''LT SLC Row'' has changed in the database between initial and JIT load. The fields causing the JIT load are: ''Name''.\\The error may be transient if multiple users are editing the same record or permanent if the same user edits the record while keeping an old record.\\Identification values: ''Id=''1''''\    ');
+        Observer.Expect('result', 'No||InconsistentRead|The field ''$systemId'' on table ''REC LateLoad Row'' has changed in the database between initial and JIT load. The fields causing the JIT load are: ''Name''.\\The error may be transient if multiple users are editing the same record or permanent if the same user edits the record while keeping an old record.\\Identification values: ''Id=''1''''\    ');
         Observer.Verify();
         CleanUp(OtherName);
     end;
@@ -300,8 +300,8 @@ codeunit 64404 "LT SLC Tests"
     // CLAIM: (L12) As L10 with row 1 deleted in the other company before the ChangeCompany: the later read raises.
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLC Row";
-        Second: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
+        Second: Record "REC LateLoad Row";
         Value: Text;
         Read: Boolean;
         OtherName: Text;
@@ -317,7 +317,7 @@ codeunit 64404 "LT SLC Tests"
         Read := TryReadName(Row, Value);
         Observer.Observe('result', Format(Read) + '|' + Value + '|' + GetLastErrorCode() + '|' + GetLastErrorText());
         Observer.Expect('other company', 'Yes');
-        Observer.Expect('result', 'No||JustInTimeFieldLoad|JIT loading of field(s): ''Name'' failed for table: ''LT SLC Row'' identification values: ''Id=''1''''');
+        Observer.Expect('result', 'No||JustInTimeFieldLoad|JIT loading of field(s): ''Name'' failed for table: ''REC LateLoad Row'' identification values: ''Id=''1''''');
         Observer.Verify();
         CleanUp(OtherName);
     end;
@@ -328,9 +328,9 @@ codeunit 64404 "LT SLC Tests"
     //   raises InconsistentRead on SystemCreatedAt.
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLC Row";
-        Own: Record "LT SLC Row";
-        Other: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
+        Own: Record "REC LateLoad Row";
+        Other: Record "REC LateLoad Row";
         Value: Text;
         Result: Text;
         Read: Boolean;
@@ -354,7 +354,7 @@ codeunit 64404 "LT SLC Tests"
         Observer.Observe('result', Result);
         Observer.Expect('other company', 'Yes');
         Observer.Expect('same id and time', 'Yes|No');
-        Observer.Expect('result', 'No||InconsistentRead|The field ''SystemCreatedAt'' on table ''LT SLC Row'' has changed in the database between initial and JIT load. The fields causing the JIT load are: ''Name''.\\The error may be transient if multiple users are editing the same record or permanent if the same user edits the record while keeping an old record.\\Identification values: ''Id=''1''''\    ');
+        Observer.Expect('result', 'No||InconsistentRead|The field ''SystemCreatedAt'' on table ''REC LateLoad Row'' has changed in the database between initial and JIT load. The fields causing the JIT load are: ''Name''.\\The error may be transient if multiple users are editing the same record or permanent if the same user edits the record while keeping an old record.\\Identification values: ''Id=''1''''\    ');
         Observer.Verify();
         CleanUp(OtherName);
     end;
@@ -365,8 +365,8 @@ codeunit 64404 "LT SLC Tests"
     //   between the Get and the later read of Name: that read raises InconsistentRead on the Blob field Data.
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLC Row";
-        Second: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
+        Second: Record "REC LateLoad Row";
         Value: Text;
         Result: Text;
         Read: Boolean;
@@ -397,7 +397,7 @@ codeunit 64404 "LT SLC Tests"
         Observer.Observe('result', Result);
         Observer.Expect('other company', 'Yes');
         Observer.Expect('same id and time', 'Yes|No');
-        Observer.Expect('result', 'No||InconsistentRead|The field ''Data'' on table ''LT SLC Row'' has changed in the database between initial and JIT load. The fields causing the JIT load are: ''Name''.\\The error may be transient if multiple users are editing the same record or permanent if the same user edits the record while keeping an old record.\\Identification values: ''Id=''1''''\    ');
+        Observer.Expect('result', 'No||InconsistentRead|The field ''Data'' on table ''REC LateLoad Row'' has changed in the database between initial and JIT load. The fields causing the JIT load are: ''Name''.\\The error may be transient if multiple users are editing the same record or permanent if the same user edits the record while keeping an old record.\\Identification values: ''Id=''1''''\    ');
         Observer.Verify();
         CleanUp(OtherName);
     end;
@@ -408,8 +408,8 @@ codeunit 64404 "LT SLC Tests"
     //   SystemCreatedAt.
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLC Row";
-        Second: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
+        Second: Record "REC LateLoad Row";
         Value: Text;
         Result: Text;
         Read: Boolean;
@@ -449,7 +449,7 @@ codeunit 64404 "LT SLC Tests"
         Observer.Expect('other company', 'Yes');
         Observer.Expect('same id and time', 'Yes|No');
         Observer.Expect('has blob', 'Yes|Yes');
-        Observer.Expect('result', 'No||InconsistentRead|The field ''SystemCreatedAt'' on table ''LT SLC Row'' has changed in the database between initial and JIT load. The fields causing the JIT load are: ''Name''.\\The error may be transient if multiple users are editing the same record or permanent if the same user edits the record while keeping an old record.\\Identification values: ''Id=''1''''\    ');
+        Observer.Expect('result', 'No||InconsistentRead|The field ''SystemCreatedAt'' on table ''REC LateLoad Row'' has changed in the database between initial and JIT load. The fields causing the JIT load are: ''Name''.\\The error may be transient if multiple users are editing the same record or permanent if the same user edits the record while keeping an old record.\\Identification values: ''Id=''1''''\    ');
         Observer.Verify();
         CleanUp(OtherName);
     end;
@@ -460,9 +460,9 @@ codeunit 64404 "LT SLC Tests"
     //   Data.
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLC Row";
-        Own: Record "LT SLC Row";
-        Other: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
+        Own: Record "REC LateLoad Row";
+        Other: Record "REC LateLoad Row";
         Value: Text;
         Result: Text;
         Read: Boolean;
@@ -490,7 +490,7 @@ codeunit 64404 "LT SLC Tests"
         Observer.Expect('other company', 'Yes');
         Observer.Expect('same id and time', 'Yes|No');
         Observer.Expect('has blob', 'Yes|No');
-        Observer.Expect('result', 'No||InconsistentRead|The field ''Data'' on table ''LT SLC Row'' has changed in the database between initial and JIT load. The fields causing the JIT load are: ''Name''.\\The error may be transient if multiple users are editing the same record or permanent if the same user edits the record while keeping an old record.\\Identification values: ''Id=''1''''\    ');
+        Observer.Expect('result', 'No||InconsistentRead|The field ''Data'' on table ''REC LateLoad Row'' has changed in the database between initial and JIT load. The fields causing the JIT load are: ''Name''.\\The error may be transient if multiple users are editing the same record or permanent if the same user edits the record while keeping an old record.\\Identification values: ''Id=''1''''\    ');
         Observer.Verify();
         CleanUp(OtherName);
     end;
@@ -501,9 +501,9 @@ codeunit 64404 "LT SLC Tests"
     //   read of Name raises InconsistentRead on the Blob field Data, which is named before $systemId.
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLC Row";
-        Own: Record "LT SLC Row";
-        Other: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
+        Own: Record "REC LateLoad Row";
+        Other: Record "REC LateLoad Row";
         Value: Text;
         Result: Text;
         Read: Boolean;
@@ -533,7 +533,7 @@ codeunit 64404 "LT SLC Tests"
         Observer.Expect('other company', 'Yes');
         Observer.Expect('same id', 'No');
         Observer.Expect('has blob', 'Yes|No');
-        Observer.Expect('result', 'No||InconsistentRead|The field ''Data'' on table ''LT SLC Row'' has changed in the database between initial and JIT load. The fields causing the JIT load are: ''Name''.\\The error may be transient if multiple users are editing the same record or permanent if the same user edits the record while keeping an old record.\\Identification values: ''Id=''1''''\    ');
+        Observer.Expect('result', 'No||InconsistentRead|The field ''Data'' on table ''REC LateLoad Row'' has changed in the database between initial and JIT load. The fields causing the JIT load are: ''Name''.\\The error may be transient if multiple users are editing the same record or permanent if the same user edits the record while keeping an old record.\\Identification values: ''Id=''1''''\    ');
         Observer.Verify();
         CleanUp(OtherName);
     end;
@@ -543,8 +543,8 @@ codeunit 64404 "LT SLC Tests"
     // CLAIM: (G1) With the row deleted in the other company after the Get, reading Name raises although the own company has the row.
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLC Row";
-        Second: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
+        Second: Record "REC LateLoad Row";
         Value: Text;
         OtherName: Text;
     begin
@@ -558,7 +558,7 @@ codeunit 64404 "LT SLC Tests"
         asserterror Value := Row.Name;
         Observer.ObserveError('gone');
         Observer.Expect('other company', 'Yes');
-        Observer.Expect('gone|text', 'JIT loading of field(s): ''Name'' failed for table: ''LT SLC Row'' identification values: ''Id=''1''''');
+        Observer.Expect('gone|text', 'JIT loading of field(s): ''Name'' failed for table: ''REC LateLoad Row'' identification values: ''Id=''1''''');
         Observer.Expect('gone|code', 'JustInTimeFieldLoad');
         Observer.Verify();
         CleanUp(OtherName);
@@ -569,8 +569,8 @@ codeunit 64404 "LT SLC Tests"
     // CLAIM: (G2) With the row deleted in the own company after the Get, reading Name gives the other company's value.
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLC Row";
-        Second: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
+        Second: Record "REC LateLoad Row";
         OtherName: Text;
     begin
         OtherName := Initialize(Observer);
@@ -591,8 +591,8 @@ codeunit 64404 "LT SLC Tests"
     // CLAIM: (G3) As G1 with Validate(Name): the same error.
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLC Row";
-        Second: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
+        Second: Record "REC LateLoad Row";
         Value: Text;
         OtherName: Text;
     begin
@@ -606,7 +606,7 @@ codeunit 64404 "LT SLC Tests"
         asserterror Row.Validate(Name, 'changed');
         Observer.ObserveError('gone');
         Observer.Expect('other company', 'Yes');
-        Observer.Expect('gone|text', 'JIT loading of field(s): ''Name'' failed for table: ''LT SLC Row'' identification values: ''Id=''1''''');
+        Observer.Expect('gone|text', 'JIT loading of field(s): ''Name'' failed for table: ''REC LateLoad Row'' identification values: ''Id=''1''''');
         Observer.Expect('gone|code', 'JustInTimeFieldLoad');
         Observer.Verify();
         CleanUp(OtherName);
@@ -617,8 +617,8 @@ codeunit 64404 "LT SLC Tests"
     // CLAIM: (G4) As G1 with Rename: the error names the unloaded fields.
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLC Row";
-        Second: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
+        Second: Record "REC LateLoad Row";
         Value: Text;
         OtherName: Text;
     begin
@@ -632,7 +632,7 @@ codeunit 64404 "LT SLC Tests"
         asserterror Row.Rename(5);
         Observer.ObserveError('gone');
         Observer.Expect('other company', 'Yes');
-        Observer.Expect('gone|text', 'JIT loading of field(s): ''Name, Amount'' failed for table: ''LT SLC Row'' identification values: ''Id=''1''''');
+        Observer.Expect('gone|text', 'JIT loading of field(s): ''Name, Amount'' failed for table: ''REC LateLoad Row'' identification values: ''Id=''1''''');
         Observer.Expect('gone|code', 'JustInTimeFieldLoad');
         Observer.Verify();
         CleanUp(OtherName);
@@ -643,8 +643,8 @@ codeunit 64404 "LT SLC Tests"
     // CLAIM: (G5) As G4 in the session company, without ChangeCompany: the error names the unloaded fields, the Blob not among them.
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLC Row";
-        Second: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
+        Second: Record "REC LateLoad Row";
         OtherName: Text;
     begin
         OtherName := Initialize(Observer);
@@ -655,7 +655,7 @@ codeunit 64404 "LT SLC Tests"
         asserterror Row.Rename(5);
         Observer.ObserveError('gone');
         Observer.Expect('other company', 'Yes');
-        Observer.Expect('gone|text', 'JIT loading of field(s): ''Name, Amount'' failed for table: ''LT SLC Row'' identification values: ''Id=''1''''');
+        Observer.Expect('gone|text', 'JIT loading of field(s): ''Name, Amount'' failed for table: ''REC LateLoad Row'' identification values: ''Id=''1''''');
         Observer.Expect('gone|code', 'JustInTimeFieldLoad');
         Observer.Verify();
         CleanUp(OtherName);
@@ -666,7 +666,7 @@ codeunit 64404 "LT SLC Tests"
     // CLAIM: (B1) CalcFields of the Blob, not loaded, reads the other company's Blob.
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
         InStr: InStream;
         Line: Text;
         OtherName: Text;
@@ -694,7 +694,7 @@ codeunit 64404 "LT SLC Tests"
         OtherName: Text;
     begin
         OtherName := Initialize(Observer);
-        RR.Open(Database::"LT SLC Row", false, OtherName);
+        RR.Open(Database::"REC LateLoad Row", false, OtherName);
         RR.SetLoadFields(1);
         RR.FindFirst();
         Observer.Observe('name', Format(RR.Field(2).Value));
@@ -710,7 +710,7 @@ codeunit 64404 "LT SLC Tests"
     // CLAIM: (RF2) RecordRef.GetTable of a partial record of the other company reads that company's Name.
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
         RR: RecordRef;
         OtherName: Text;
     begin
@@ -732,7 +732,7 @@ codeunit 64404 "LT SLC Tests"
     // CLAIM: (C1) The control: with Name in SetLoadFields it is the other company's.
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
         OtherName: Text;
     begin
         OtherName := Initialize(Observer);
@@ -751,7 +751,7 @@ codeunit 64404 "LT SLC Tests"
     // CLAIM: (C2) The control: without ChangeCompany the later load reads the session company.
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
         OtherName: Text;
     begin
         OtherName := Initialize(Observer);
@@ -765,7 +765,7 @@ codeunit 64404 "LT SLC Tests"
     end;
 
     [TryFunction]
-    local procedure TryReadName(var Row: Record "LT SLC Row"; var Value: Text)
+    local procedure TryReadName(var Row: Record "REC LateLoad Row"; var Value: Text)
     begin
         Value := Row.Name;
     end;
@@ -788,7 +788,7 @@ codeunit 64404 "LT SLC Tests"
     // One row in the given company; '' is the session company, and Data '' leaves the Blob without a value.
     local procedure InsertRow(Company: Text; Id: Integer; Name: Text; Amount: Integer; Data: Text)
     var
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
         OutStr: OutStream;
     begin
         if Company <> '' then
@@ -807,7 +807,7 @@ codeunit 64404 "LT SLC Tests"
     // Row 1 of the company again, with the SystemId that both companies get.
     local procedure ReinsertRowOne(Company: Text; Name: Text; Amount: Integer; Data: Text)
     var
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
         OutStr: OutStream;
         SameId: Guid;
     begin
@@ -833,7 +833,7 @@ codeunit 64404 "LT SLC Tests"
     // Id=Name/Amount of row 1 of the company; '' is the session company.
     local procedure Describe(Company: Text): Text
     var
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
     begin
         if Company <> '' then
             Row.ChangeCompany(Company);
@@ -844,7 +844,7 @@ codeunit 64404 "LT SLC Tests"
 
     local procedure CleanUp(OtherName: Text)
     var
-        Row: Record "LT SLC Row";
+        Row: Record "REC LateLoad Row";
     begin
         Row.DeleteAll();
         if OtherName <> '' then begin
