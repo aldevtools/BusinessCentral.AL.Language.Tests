@@ -26,6 +26,9 @@
 //   '<>%1' alike, also 31 and 33 hex letters and 32 characters with a G. 32 hex characters in lower case are read as the Guid whatever the
 //   case (digits, mixed); 32 lower-case hex letters give the Guid ABCDEFAB-CDEF-ABCD-EFAB-CDEFABCDEFAB (no error): '%1' selects no row,
 //   '<>%1' both rows.
+// Existing pins, not repeated here (Record cells only; the FieldRef cells stay in this file): GuidFieldTextFilter.al Label codeunit 97973 has
+//   the unpadded Guid Label and the Label XY, and its abc cells with a Text variable, a Code[50] variable and a literal have S5 ABC;
+//   GuidFieldTextFilterMore.al low32 (codeunits 97132, 97133 and 97135) has the lower-case 32 hex digits of S6.
 // BC versions: 27, 28, 29 by CI
 
 codeunit 94021 "GSL Shape Record Helper"
@@ -1471,21 +1474,6 @@ codeunit 94021 "GSL Shape Record Helper"
     end;
 
     [TryFunction]
-    local procedure TryRecS4_LblGuid(var R: Record "GSL Row"; FilterText: Text)
-    var
-        V2: Label '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
-    begin
-        R.SetFilter(G, FilterText, V2);
-    end;
-
-    procedure RecS4_LblGuid(FilterText: Text): Text
-    var
-        R: Record "GSL Row";
-    begin
-        exit(RecOutcome(TryRecS4_LblGuid(R, FilterText), R));
-    end;
-
-    [TryFunction]
     local procedure TryRecS4_LblGuidB11(var R: Record "GSL Row"; FilterText: Text)
     var
         V2: Label ' {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} ';
@@ -1561,21 +1549,6 @@ codeunit 94021 "GSL Shape Record Helper"
     end;
 
     [TryFunction]
-    local procedure TryRecS4_LblXy(var R: Record "GSL Row"; FilterText: Text)
-    var
-        V2: Label 'XY';
-    begin
-        R.SetFilter(G, FilterText, V2);
-    end;
-
-    procedure RecS4_LblXy(FilterText: Text): Text
-    var
-        R: Record "GSL Row";
-    begin
-        exit(RecOutcome(TryRecS4_LblXy(R, FilterText), R));
-    end;
-
-    [TryFunction]
     local procedure TryRecS5_A_Txt(var R: Record "GSL Row"; FilterText: Text)
     var
         V2: Text;
@@ -1618,51 +1591,6 @@ codeunit 94021 "GSL Shape Record Helper"
         R: Record "GSL Row";
     begin
         exit(RecOutcome(TryRecS5_A_Lit(R, FilterText), R));
-    end;
-
-    [TryFunction]
-    local procedure TryRecS5_Abc_Txt(var R: Record "GSL Row"; FilterText: Text)
-    var
-        V2: Text;
-    begin
-        V2 := 'ABC';
-        R.SetFilter(G, FilterText, V2);
-    end;
-
-    procedure RecS5_Abc_Txt(FilterText: Text): Text
-    var
-        R: Record "GSL Row";
-    begin
-        exit(RecOutcome(TryRecS5_Abc_Txt(R, FilterText), R));
-    end;
-
-    [TryFunction]
-    local procedure TryRecS5_Abc_Code(var R: Record "GSL Row"; FilterText: Text)
-    var
-        V2: Code[50];
-    begin
-        V2 := 'ABC';
-        R.SetFilter(G, FilterText, V2);
-    end;
-
-    procedure RecS5_Abc_Code(FilterText: Text): Text
-    var
-        R: Record "GSL Row";
-    begin
-        exit(RecOutcome(TryRecS5_Abc_Code(R, FilterText), R));
-    end;
-
-    [TryFunction]
-    local procedure TryRecS5_Abc_Lit(var R: Record "GSL Row"; FilterText: Text)
-    begin
-        R.SetFilter(G, FilterText, 'ABC');
-    end;
-
-    procedure RecS5_Abc_Lit(FilterText: Text): Text
-    var
-        R: Record "GSL Row";
-    begin
-        exit(RecOutcome(TryRecS5_Abc_Lit(R, FilterText), R));
     end;
 
     [TryFunction]
@@ -2203,51 +2131,6 @@ codeunit 94021 "GSL Shape Record Helper"
         R: Record "GSL Row";
     begin
         exit(RecOutcome(TryRecS5_D31_Lit(R, FilterText), R));
-    end;
-
-    [TryFunction]
-    local procedure TryRecS6_LoHexDigits_Txt(var R: Record "GSL Row"; FilterText: Text)
-    var
-        V2: Text;
-    begin
-        V2 := '1f2e3d4c5b6a49788695a4b3c2d1e0f9';
-        R.SetFilter(G, FilterText, V2);
-    end;
-
-    procedure RecS6_LoHexDigits_Txt(FilterText: Text): Text
-    var
-        R: Record "GSL Row";
-    begin
-        exit(RecOutcome(TryRecS6_LoHexDigits_Txt(R, FilterText), R));
-    end;
-
-    [TryFunction]
-    local procedure TryRecS6_LoHexDigits_Code(var R: Record "GSL Row"; FilterText: Text)
-    var
-        V2: Code[50];
-    begin
-        V2 := '1f2e3d4c5b6a49788695a4b3c2d1e0f9';
-        R.SetFilter(G, FilterText, V2);
-    end;
-
-    procedure RecS6_LoHexDigits_Code(FilterText: Text): Text
-    var
-        R: Record "GSL Row";
-    begin
-        exit(RecOutcome(TryRecS6_LoHexDigits_Code(R, FilterText), R));
-    end;
-
-    [TryFunction]
-    local procedure TryRecS6_LoHexDigits_Lit(var R: Record "GSL Row"; FilterText: Text)
-    begin
-        R.SetFilter(G, FilterText, '1f2e3d4c5b6a49788695a4b3c2d1e0f9');
-    end;
-
-    procedure RecS6_LoHexDigits_Lit(FilterText: Text): Text
-    var
-        R: Record "GSL Row";
-    begin
-        exit(RecOutcome(TryRecS6_LoHexDigits_Lit(R, FilterText), R));
     end;
 
     [TryFunction]
@@ -6630,21 +6513,6 @@ codeunit 94023 "GSL Shape Record Tests"
     end;
 
     [Test]
-    procedure Rec_S4_LblGuid()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-        Shape: Codeunit "GSL Shape Record Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('eq', Shape.RecS4_LblGuid('%1'));
-        Probe.Observe('ne', Shape.RecS4_LblGuid('<>%1'));
-        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Verify();
-    end;
-
-    [Test]
     procedure Rec_S4_LblGuidB11()
     var
         Probe: Codeunit "Probe Observer";
@@ -6720,21 +6588,6 @@ codeunit 94023 "GSL Shape Record Tests"
     end;
 
     [Test]
-    procedure Rec_S4_LblXy()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-        Shape: Codeunit "GSL Shape Record Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('eq', Shape.RecS4_LblXy('%1'));
-        Probe.Observe('ne', Shape.RecS4_LblXy('<>%1'));
-        Probe.Expect('eq', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
-        Probe.Expect('ne', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
-        Probe.Verify();
-    end;
-
-    [Test]
     procedure Rec_S5_A()
     var
         Probe: Codeunit "Probe Observer";
@@ -6748,29 +6601,6 @@ codeunit 94023 "GSL Shape Record Tests"
         Probe.Observe('ne_Code', Shape.RecS5_A_Code('<>%1'));
         Probe.Observe('eq_Lit', Shape.RecS5_A_Lit('%1'));
         Probe.Observe('ne_Lit', Shape.RecS5_A_Lit('<>%1'));
-        Probe.Expect('eq_Txt', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
-        Probe.Expect('ne_Txt', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
-        Probe.Expect('eq_Code', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
-        Probe.Expect('ne_Code', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
-        Probe.Expect('eq_Lit', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
-        Probe.Expect('ne_Lit', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
-        Probe.Verify();
-    end;
-
-    [Test]
-    procedure Rec_S5_Abc()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-        Shape: Codeunit "GSL Shape Record Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('eq_Txt', Shape.RecS5_Abc_Txt('%1'));
-        Probe.Observe('ne_Txt', Shape.RecS5_Abc_Txt('<>%1'));
-        Probe.Observe('eq_Code', Shape.RecS5_Abc_Code('%1'));
-        Probe.Observe('ne_Code', Shape.RecS5_Abc_Code('<>%1'));
-        Probe.Observe('eq_Lit', Shape.RecS5_Abc_Lit('%1'));
-        Probe.Observe('ne_Lit', Shape.RecS5_Abc_Lit('<>%1'));
         Probe.Expect('eq_Txt', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
         Probe.Expect('ne_Txt', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
         Probe.Expect('eq_Code', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
@@ -7053,29 +6883,6 @@ codeunit 94023 "GSL Shape Record Tests"
         Probe.Expect('ne_Code', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
         Probe.Expect('eq_Lit', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
         Probe.Expect('ne_Lit', 'E: Invalid format of GUID string. The correct format of the GUID string is: CDEF7890-ABCD-0123-1234-567890ABCDEF where 0-9, A-F symbolizes hexadecimal digits. | InvalidGuidFormat');
-        Probe.Verify();
-    end;
-
-    [Test]
-    procedure Rec_S6_LoHexDigits()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-        Shape: Codeunit "GSL Shape Record Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('eq_Txt', Shape.RecS6_LoHexDigits_Txt('%1'));
-        Probe.Observe('ne_Txt', Shape.RecS6_LoHexDigits_Txt('<>%1'));
-        Probe.Observe('eq_Code', Shape.RecS6_LoHexDigits_Code('%1'));
-        Probe.Observe('ne_Code', Shape.RecS6_LoHexDigits_Code('<>%1'));
-        Probe.Observe('eq_Lit', Shape.RecS6_LoHexDigits_Lit('%1'));
-        Probe.Observe('ne_Lit', Shape.RecS6_LoHexDigits_Lit('<>%1'));
-        Probe.Expect('eq_Txt', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Expect('ne_Txt', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Expect('eq_Code', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Expect('ne_Code', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Expect('eq_Lit', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Expect('ne_Lit', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
         Probe.Verify();
     end;
 

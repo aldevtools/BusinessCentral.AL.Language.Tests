@@ -17,6 +17,9 @@
 //   of blanks, at either end or both, are dropped; the filter selects the same row as the unpadded Guid. 32 hex digits without hyphens or braces
 //   are read as a Guid (digits or letters A to F only): '%1' selects the matching row, '<>%1' the other rows, GetFilter shows the Guid with hyphens
 //   and braces in upper case.
+// Existing pins, not repeated here: GuidFieldTextFilter.al (hex32, codeunits 97971, 97972 and 97974) has the Record cells of the 32 hex digits
+//   (literal, Text, Code); SFKProbe.Codeunit.al Gsf_RecTxt_TwoValuesOr (datatypes/fieldref/setrange) has the Record pair of two Text variables;
+//   GuidSetFilterTextCells.al has the other same-source two-value cells (Record Code variable pair, FieldRef Text and Code variable pairs).
 // BC versions: 27, 28, 29 by CI
 
 codeunit 94004 "GSL Mixed Helper"
@@ -151,24 +154,6 @@ codeunit 94004 "GSL Mixed Helper"
     end;
 
     [TryFunction]
-    local procedure TryRecMix_TextVar_TextVar(var R: Record "GSL Row")
-    var
-        T1: Text;
-        T2: Text;
-    begin
-        T1 := '{00000000-0000-0000-0000-000000000000}';
-        T2 := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
-        R.SetFilter(G, '%1|%2', T1, T2);
-    end;
-
-    procedure RecMix_TextVar_TextVar(): Text
-    var
-        R: Record "GSL Row";
-    begin
-        exit(RecOutcome(TryRecMix_TextVar_TextVar(R), R));
-    end;
-
-    [TryFunction]
     local procedure TryRecMix_TextVar_CodeVar(var R: Record "GSL Row")
     var
         T1: Text;
@@ -252,24 +237,6 @@ codeunit 94004 "GSL Mixed Helper"
         R: Record "GSL Row";
     begin
         exit(RecOutcome(TryRecMix_CodeVar_TextVar(R), R));
-    end;
-
-    [TryFunction]
-    local procedure TryRecMix_CodeVar_CodeVar(var R: Record "GSL Row")
-    var
-        C1: Code[50];
-        C2: Code[50];
-    begin
-        C1 := '{00000000-0000-0000-0000-000000000000}';
-        C2 := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
-        R.SetFilter(G, '%1|%2', C1, C2);
-    end;
-
-    procedure RecMix_CodeVar_CodeVar(): Text
-    var
-        R: Record "GSL Row";
-    begin
-        exit(RecOutcome(TryRecMix_CodeVar_CodeVar(R), R));
     end;
 
     [TryFunction]
@@ -609,30 +576,6 @@ codeunit 94004 "GSL Mixed Helper"
     end;
 
     [TryFunction]
-    local procedure TryFrMix_TextVar_TextVar(var F: FieldRef)
-    var
-        T1: Text;
-        T2: Text;
-    begin
-        T1 := '{00000000-0000-0000-0000-000000000000}';
-        T2 := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
-        F.SetFilter('%1|%2', T1, T2);
-    end;
-
-    procedure FrMix_TextVar_TextVar(): Text
-    var
-        RecRef: RecordRef;
-        F: FieldRef;
-        Result: Text;
-    begin
-        RecRef.Open(Database::"GSL Row");
-        F := RecRef.Field(2);
-        Result := FrOutcome(TryFrMix_TextVar_TextVar(F), F, RecRef);
-        RecRef.Close();
-        exit(Result);
-    end;
-
-    [TryFunction]
     local procedure TryFrMix_TextVar_CodeVar(var F: FieldRef)
     var
         T1: Text;
@@ -744,30 +687,6 @@ codeunit 94004 "GSL Mixed Helper"
         RecRef.Open(Database::"GSL Row");
         F := RecRef.Field(2);
         Result := FrOutcome(TryFrMix_CodeVar_TextVar(F), F, RecRef);
-        RecRef.Close();
-        exit(Result);
-    end;
-
-    [TryFunction]
-    local procedure TryFrMix_CodeVar_CodeVar(var F: FieldRef)
-    var
-        C1: Code[50];
-        C2: Code[50];
-    begin
-        C1 := '{00000000-0000-0000-0000-000000000000}';
-        C2 := '{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9}';
-        F.SetFilter('%1|%2', C1, C2);
-    end;
-
-    procedure FrMix_CodeVar_CodeVar(): Text
-    var
-        RecRef: RecordRef;
-        F: FieldRef;
-        Result: Text;
-    begin
-        RecRef.Open(Database::"GSL Row");
-        F := RecRef.Field(2);
-        Result := FrOutcome(TryFrMix_CodeVar_CodeVar(F), F, RecRef);
         RecRef.Close();
         exit(Result);
     end;
@@ -1119,19 +1038,6 @@ codeunit 94005 "GSL Mixed Record Tests"
     end;
 
     [Test]
-    procedure Rec_Mix_TextVar_TextVar()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-        Mixed: Codeunit "GSL Mixed Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('or', Mixed.RecMix_TextVar_TextVar());
-        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
-        Probe.Verify();
-    end;
-
-    [Test]
     procedure Rec_Mix_TextVar_CodeVar()
     var
         Probe: Codeunit "Probe Observer";
@@ -1192,19 +1098,6 @@ codeunit 94005 "GSL Mixed Record Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.RecMix_CodeVar_TextVar());
-        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
-        Probe.Verify();
-    end;
-
-    [Test]
-    procedure Rec_Mix_CodeVar_CodeVar()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-        Mixed: Codeunit "GSL Mixed Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('or', Mixed.RecMix_CodeVar_CodeVar());
         Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
         Probe.Verify();
     end;
@@ -1415,21 +1308,6 @@ codeunit 94005 "GSL Mixed Record Tests"
     end;
 
     [Test]
-    procedure Rec_Hex32_Txt()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-        Mixed: Codeunit "GSL Mixed Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('eq', Helper.RecTxt('%1', '1F2E3D4C5B6A49788695A4B3C2D1E0F9'));
-        Probe.Observe('ne', Helper.RecTxt('<>%1', '1F2E3D4C5B6A49788695A4B3C2D1E0F9'));
-        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Verify();
-    end;
-
-    [Test]
     procedure Rec_Hex32Letters_Txt()
     var
         Probe: Codeunit "Probe Observer";
@@ -1520,21 +1398,6 @@ codeunit 94005 "GSL Mixed Record Tests"
     end;
 
     [Test]
-    procedure Rec_Hex32_Code()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-        Mixed: Codeunit "GSL Mixed Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('eq', Helper.RecCode('%1', '1F2E3D4C5B6A49788695A4B3C2D1E0F9'));
-        Probe.Observe('ne', Helper.RecCode('<>%1', '1F2E3D4C5B6A49788695A4B3C2D1E0F9'));
-        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Verify();
-    end;
-
-    [Test]
     procedure Rec_Hex32Letters_Code()
     var
         Probe: Codeunit "Probe Observer";
@@ -1619,21 +1482,6 @@ codeunit 94005 "GSL Mixed Record Tests"
         Helper.Seed();
         Probe.Observe('eq', Mixed.RecLit(9));
         Probe.Observe('ne', Mixed.RecLit(10));
-        Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
-        Probe.Verify();
-    end;
-
-    [Test]
-    procedure Rec_Hex32_Lit()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-        Mixed: Codeunit "GSL Mixed Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('eq', Mixed.RecLit(11));
-        Probe.Observe('ne', Mixed.RecLit(12));
         Probe.Expect('eq', 'ok: {1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
         Probe.Expect('ne', 'ok: <>{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=1');
         Probe.Verify();
@@ -1738,19 +1586,6 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
     end;
 
     [Test]
-    procedure Fr_Mix_TextVar_TextVar()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-        Mixed: Codeunit "GSL Mixed Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('or', Mixed.FrMix_TextVar_TextVar());
-        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
-        Probe.Verify();
-    end;
-
-    [Test]
     procedure Fr_Mix_TextVar_CodeVar()
     var
         Probe: Codeunit "Probe Observer";
@@ -1811,19 +1646,6 @@ codeunit 94006 "GSL Mixed FieldRef Tests"
     begin
         Helper.Seed();
         Probe.Observe('or', Mixed.FrMix_CodeVar_TextVar());
-        Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
-        Probe.Verify();
-    end;
-
-    [Test]
-    procedure Fr_Mix_CodeVar_CodeVar()
-    var
-        Probe: Codeunit "Probe Observer";
-        Helper: Codeunit "GSL Helper";
-        Mixed: Codeunit "GSL Mixed Helper";
-    begin
-        Helper.Seed();
-        Probe.Observe('or', Mixed.FrMix_CodeVar_CodeVar());
         Probe.Expect('or', 'ok: {00000000-0000-0000-0000-000000000000}|{1F2E3D4C-5B6A-4978-8695-A4B3C2D1E0F9} n=2');
         Probe.Verify();
     end;
