@@ -10,7 +10,7 @@
 //   "text"; "name", "amount" and "loaded Name", "loaded Amount" are the record variable's after the call; "own", "other" and "row 9" are the
 //   rows (Name/Amount/Blob has a value). In a cell that raises the rows are read after the rollback of the asserterror block, so they show the
 //   committed state, not what the call had done before it raised.
-// MEASURED by earlier runs of this pull request, the same on BC 27.5, 28.5 and 29.0: all 42 cells. An assigned field does not count as loaded
+// MEASURED in run 51198990962, the same on BC 27.5, 28.5 and 29.0: every cell as written here. An assigned field does not count as loaded
 //   (A1), a Validate without an OnValidate trigger loads all fields (B1), one that runs a trigger loads nothing (G2, G3), and a read or
 //   Validate of an assigned field raises nothing, also for a gone row or another company's; LoadFields of it raises or answers false there.
 //   LoadFields(Name) with nothing assigned loads every field (G1). C, D, E, G4, G5 and G11 raise DB:RecordChanged. With an older row in the
