@@ -6,9 +6,10 @@
 //   GRN Inner, GRN Outer Ignore, GRN Outer Error, GRN Outer Plain, GRN Tests)
 // Probe: from a partner suite (al-runner issue 6924). A document check codeunit (SingleInstance, TableNo = the document header) is
 //   run guarded by its caller (Ok := Check.Run(Header)). Its OnRun calls a local [CommitBehavior(CommitBehavior::Ignore)] procedure
-//   that runs the posting codeunit guarded in preview mode with the header as record argument (Valid := Post.Run(Header), the
-//   posting codeunit a global of the check codeunit). The posting codeunit marks tables with Consistent(false) (the header table
-//   through its own variable, or other tables) and ends with Error(''); the check codeunit then ends with Error(text) or Error('').
+//   that runs a posting preview guarded with the header as record argument (Valid := Post.Run(Header), the posting codeunit a
+//   global of the check codeunit). The cells use no preview code: the nested codeunit only marks tables with Consistent(false)
+//   (the header table through its own variable, or other tables) and ends with Error(''); the check codeunit then ends with
+//   Error(text) or Error('').
 //   The nested shape measured so far (GRCMode.Codeunit.al, Preview_OuterGuardedRun_InnerStartsStateAndFails) has no record
 //   argument and a CommitBehavior::Error procedure; GRRMode.Codeunit.al lists nested runs with a record argument as not measured.
 // Area: a guarded run (Var.Run(Doc)) of an outer SingleInstance codeunit with TableNo, which nests a second guarded run in a local
@@ -22,13 +23,15 @@
 //   Each cell reads the return value of the outer run, its last error (text and code), the log the outer codeunit wrote right
 //   after the nested run (its return value, last error code and text), whether a Commit in the caller raises, and the durable rows.
 // Result: measured on 27.5, 28.5 and 29.0, identical on all three for all 36 cells: the nested run returns No with last error
-//   code Dialog and an empty text, its rows are rolled back and its Consistent(false) marks are dropped with it; the outer
+//   code Dialog and an empty text, its rows are rolled back and its Consistent(false) marks are dropped with it (shown by the
+//   caller's Commit not raising: no cell reads a mark inside the outer codeunit after the nested run); the outer
 //   run then returns No with its own error (code Dialog, text empty or check failed), Yes for Ends; a Commit in the caller
 //   does not raise; only the doc row of the setup is durable. CommitBehavior (Ignore, Error, none), the record argument and
 //   the marked table (the run's own table, another table, two tables) change nothing.
 // Not measured: other call forms of either run (Codeunit.Run(Id, Rec), Codeunit.Run(Id)); a Commit or a write in the outer
 //   codeunit before or after the nested run; marks the caller or the outer codeunit set; a nested run that ends normally with a
-//   mark held; a nested run that marks through its record argument.
+//   mark held; a nested run that marks through its record argument; a read of the marks inside the outer codeunit after the
+//   nested run; a caller that does not commit after the run.
 // local object: the tests must commit (a guarded Codeunit.Run commits), and the codeunits are the code under test.
 // BC versions: 27.5, 28.5, 29.0
 

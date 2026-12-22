@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-update-method
 // Scope: in-scope (Cloud-compatible) -- every member is driven from a [Test] with no client
-// Fixtures used: ALT Page Update Temp New Row (60963), ALT Page Update Temp New Card (60974),
+// Fixtures used: ALT Page Update New Row (60998), ALT Page Update Temp New Card (60974),
 //   ALT Page Update Temp Trace (60871); shared Assert (60021)
 // BC versions: 27.0+
 //

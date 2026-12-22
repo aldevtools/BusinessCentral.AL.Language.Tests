@@ -205,15 +205,8 @@ codeunit 86577 "SQRC Subs"
     end;
 }
 
-// The codeunit that U9 runs: it writes nothing.
-codeunit 86578 "SQRC Empty"
-{
-    trigger OnRun()
-    begin
-    end;
-}
-
 // The codeunit that U1 to U5 and U8 run: it inserts one row.
+
 codeunit 86579 "SQRC Row Writer"
 {
     TableNo = "SQRC Row";
@@ -362,7 +355,7 @@ codeunit 86583 "SQRC Cell"
 
     procedure RunEmptyGuarded()
     begin
-        if Codeunit.Run(Codeunit::"SQRC Empty") then
+        if Codeunit.Run(Codeunit::"NTC Plain Codeunit") then
             Line += 'run=Yes;'
         else
             Line += 'run=No:' + GetLastErrorText() + ';';

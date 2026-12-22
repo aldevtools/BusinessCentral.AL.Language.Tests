@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-obsoletestate-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160)
+// Fixtures used: Probe Observer (69160); SH Trace (codeunit 53001)
 // Probe (corpus issue 663 item 7): ObsoleteState = Pending with ObsoleteReason or ObsoleteTag (or both) left out, on a table, page, query, report and
 // permission set. It compiles; using such an object from code only gives the warning AL0432 "Table 'x' is marked for removal. " (empty reason; a
 // warning, so it cannot be a must-not-compile case). The objects still work. Object ids 86080-86086.
@@ -69,7 +69,7 @@ report 86083 "LT DH Obs NoReason Report"
         {
             trigger OnAfterGetRecord()
             var
-                Log: Codeunit "LT DH Obs NoReason Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add(Format(Source.Id));
             end;
@@ -83,28 +83,6 @@ permissionset 86084 "LT DH Obs NoTag PS"
     ObsoleteState = Pending;
     ObsoleteReason = 'Reason without a tag.';
     Permissions = tabledata "LT DH Obs NoReason Table" = RI;
-}
-
-codeunit 86085 "LT DH Obs NoReason Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 codeunit 86086 "LT DH Obs NoReason Tests"
@@ -130,7 +108,9 @@ codeunit 86086 "LT DH Obs NoReason Tests"
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT DH Obs NoReason Table";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Seed();
         Row.Get(2);
         Row.Name := 'changed';
@@ -149,7 +129,9 @@ codeunit 86086 "LT DH Obs NoReason Tests"
         Observer: Codeunit "Probe Observer";
         Row: Record "LT DH Obs NoReason Table";
         Pg: TestPage "LT DH Obs NoTag Card";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Seed();
         Pg.OpenEdit();
         Pg.GoToKey(1);
@@ -169,7 +151,9 @@ codeunit 86086 "LT DH Obs NoReason Tests"
         Observer: Codeunit "Probe Observer";
         Q: Query "LT DH Obs NoReason Query";
         Rows: Text;
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Seed();
         Q.Open();
         while Q.Read() do
@@ -184,8 +168,9 @@ codeunit 86086 "LT DH Obs NoReason Tests"
     procedure PendingNoReason_Report_Runs()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT DH Obs NoReason Log";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Seed();
         Log.Take();
         Report.Run(Report::"LT DH Obs NoReason Report");
@@ -200,7 +185,9 @@ codeunit 86086 "LT DH Obs NoReason Tests"
         Observer: Codeunit "Probe Observer";
         Declared: Record "Metadata Permission";
         Grant: Text;
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
         Declared.SetRange("Role ID", 'LT DH OBS NOTAG PS');
         Declared.SetRange("Object Type", Declared."Object Type"::"Table Data");
         Declared.SetRange("Object ID", Database::"LT DH Obs NoReason Table");

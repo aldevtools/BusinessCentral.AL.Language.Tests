@@ -1,5 +1,5 @@
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), tables 85061, 85062, 85064 and enum 85063 (CqOddLeadObjects.al)
+// Fixtures used: Probe Observer (codeunit 69160), tables 85061, 85062, 85064 and enum 86271 (CqOddLeadObjects.al)
 // Topic: corpus issue 672 (odd AL behavior leads, part G), items 32 to 46: Duration and Option arithmetic, Round, 0T, for loops,
 // DecimalPlaces, BigInteger narrowing in FlowFields, Integer overflow, Power, Code length, IncStr, MaxStrLen of var parameters,
 // backslashes and line breaks in Message and Error.
@@ -345,17 +345,17 @@ codeunit 85060 "LT CQ Odd Leads"
     begin
         Src.DeleteAll();
         Flow.DeleteAll();
-        AddSrc(3000000000L, 1, Enum::"LT CQ E"::A, 0);
-        AddSrc(5, 2, Enum::"LT CQ E"::B, 1);
-        AddSrc(6, 2, Enum::"LT CQ E"::B, 1);
-        AddSrc(2000000000, 3, Enum::"LT CQ E"::A, 0);
-        AddSrc(2000000001, 3, Enum::"LT CQ E"::A, 0);
+        AddSrc(3000000000L, 1, Enum::"CKK Color"::A, 0);
+        AddSrc(5, 2, Enum::"CKK Color"::B, 1);
+        AddSrc(6, 2, Enum::"CKK Color"::B, 1);
+        AddSrc(2000000000, 3, Enum::"CKK Color"::A, 0);
+        AddSrc(2000000001, 3, Enum::"CKK Color"::A, 0);
         Flow.Init();
         Flow.Id := 1;
         Flow.Insert();
     end;
 
-    local procedure AddSrc(Id: BigInteger; Other: Integer; En: Enum "LT CQ E"; Int: Integer)
+    local procedure AddSrc(Id: BigInteger; Other: Integer; En: Enum "CKK Color"; Int: Integer)
     var
         Src: Record "LT CQ Src";
     begin
@@ -483,7 +483,7 @@ codeunit 85060 "LT CQ Odd Leads"
         Observer: Codeunit "Probe Observer";
         Alignment: Option Left,Center,Right;
         Other: Option Left,Center,Right;
-        E: Enum "LT CQ E";
+        E: Enum "CKK Color";
         I: Integer;
     begin
         Alignment := Alignment::Center;

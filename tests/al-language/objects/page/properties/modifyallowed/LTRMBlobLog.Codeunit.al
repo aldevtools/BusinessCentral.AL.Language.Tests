@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-modifyallowed-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects 88270 - 88276 (writer RM)
+// Fixtures used: Probe Observer (69160); own objects 88270 - 88276 (writer RM); SH Trace (codeunit 53001)
 // Probe: observed on the corpus CI matrix; every literal asserted below is what the BC service tier produced.
 // Facts: an action that changes nothing in Rec on a List with Editable = false and Insert/Modify/DeleteAllowed false (the shape of page
 //   5339 "Integration Synch. Error List"), over a table with a Blob field and over the same table without it: the action runs, its Message
@@ -48,7 +48,7 @@ table 88271 "LT RM Blob Error"
 
     trigger OnModify()
     var
-        Log: Codeunit "LT RM Blob Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('T');
     end;
@@ -73,7 +73,7 @@ table 88272 "LT RM Plain Error"
 
     trigger OnModify()
     var
-        Log: Codeunit "LT RM Blob Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('T');
     end;
@@ -166,7 +166,7 @@ page 88273 "LT RM Blob Errors"
     end;
 
     var
-        Log: Codeunit "LT RM Blob Log";
+        Log: Codeunit "SH Trace";
         SourceRecordText: Text;
         HasRow: Boolean;
         NoLongerExistsMsg: Label 'The record %1 no longer exists.', Comment = '%1 = the record';
@@ -235,34 +235,10 @@ page 88274 "LT RM Plain Errors"
     end;
 
     var
-        Log: Codeunit "LT RM Blob Log";
+        Log: Codeunit "SH Trace";
         SourceRecordText: Text;
         HasRow: Boolean;
         NoLongerExistsMsg: Label 'The record %1 no longer exists.', Comment = '%1 = the record';
-}
-
-codeunit 88275 "LT RM Blob Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Reset()
-    begin
-        Entries := '';
-    end;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
 }
 
 codeunit 88276 "LT RM Read Only Blob Tests"
@@ -272,7 +248,7 @@ codeunit 88276 "LT RM Read Only Blob Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT RM Blob Log";
+        Log: Codeunit "SH Trace";
         ShownMessages: Text;
 
     local procedure GoneRecordId(): RecordId
@@ -318,6 +294,7 @@ codeunit 88276 "LT RM Read Only Blob Tests"
         BlobError: Record "LT RM Blob Error";
         Errors: TestPage "LT RM Blob Errors";
     begin
+        Log.Reset();
         InsertBlobRow(BlobError, false);
         Errors.OpenView();
         Errors.GoToRecord(BlobError);
@@ -342,6 +319,7 @@ codeunit 88276 "LT RM Read Only Blob Tests"
         PlainError: Record "LT RM Plain Error";
         Errors: TestPage "LT RM Plain Errors";
     begin
+        Log.Reset();
         PlainError.DeleteAll();
         PlainError.Init();
         PlainError.Job := 1;
@@ -372,6 +350,7 @@ codeunit 88276 "LT RM Read Only Blob Tests"
         BlobError: Record "LT RM Blob Error";
         Errors: TestPage "LT RM Blob Errors";
     begin
+        Log.Reset();
         InsertBlobRow(BlobError, false);
         Errors.OpenEdit();
         Errors.GoToRecord(BlobError);
@@ -396,6 +375,7 @@ codeunit 88276 "LT RM Read Only Blob Tests"
         BlobError: Record "LT RM Blob Error";
         Errors: TestPage "LT RM Blob Errors";
     begin
+        Log.Reset();
         InsertBlobRow(BlobError, false);
         Errors.OpenView();
         Errors.First();
@@ -422,6 +402,7 @@ codeunit 88276 "LT RM Read Only Blob Tests"
         BlobError: Record "LT RM Blob Error";
         Errors: TestPage "LT RM Blob Errors";
     begin
+        Log.Reset();
         InsertBlobRow(BlobError, true);
         Errors.OpenView();
         Errors.GoToRecord(BlobError);
@@ -449,6 +430,7 @@ codeunit 88276 "LT RM Read Only Blob Tests"
         BlobError: Record "LT RM Blob Error";
         Errors: TestPage "LT RM Blob Errors";
     begin
+        Log.Reset();
         InsertBlobRow(BlobError, true);
         Errors.OpenEdit();
         Errors.GoToRecord(BlobError);

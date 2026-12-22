@@ -1,34 +1,12 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-ext-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); table 90498 of UpPageExt.al; own codeunits 90507 (log) and 90509 (tests), pages 90503 and 90505-90509, page extensions 90504 and 90505-90509
+// Fixtures used: Probe Observer (codeunit 69160); table 90498 of UpPageExt.al; own codeunits 90507 (log) and 90509 (tests), pages 90503 and 90505-90509, page extensions 90504 and 90505-90509; SH Trace (codeunit 53001)
 // Probe (writer UP, al-runner issue 6217): addafter() / addlast() of a promoted category group the page does not declare (Category_Category7,
 //   Category_Category12, Category_New) on a page that declares only Category_Process and Category_Category4; one page and extension per anchor, the
 //   extension's action and actionref invoked from a TestPage. Already pinned: addafter(Category_New / Report / Process) on a page without actions
 //   (pages/W1ActionAreasPromoted.al:82), addlast/addfirst(Category_Category4) (pages/lt-page-ext-promoted/PageExtPromotedCategoryRisky.al). An unknown
 //   anchor is AL0271 (must-not-compile case 2290).
 // BC versions: 27-29
-
-codeunit 90507 "LT UP Promoted Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        R: Text;
-    begin
-        R := Entries;
-        Entries := '';
-        exit(R);
-    end;
-}
 
 page 90503 "LT UP Prom Seven After"
 {
@@ -57,7 +35,7 @@ page 90503 "LT UP Prom Seven After"
                 Caption = 'Post';
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT UP Promoted Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('Post');
                 end;
@@ -90,7 +68,7 @@ pageextension 90504 "LT UP Prom Seven After Ext" extends "LT UP Prom Seven After
                 Caption = 'Extra';
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT UP Promoted Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('Extra');
                 end;
@@ -134,7 +112,7 @@ page 90505 "LT UP Prom Seven Last"
                 Caption = 'Post';
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT UP Promoted Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('Post');
                 end;
@@ -167,7 +145,7 @@ pageextension 90505 "LT UP Prom Seven Last Ext" extends "LT UP Prom Seven Last"
                 Caption = 'Extra';
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT UP Promoted Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('Extra');
                 end;
@@ -207,7 +185,7 @@ page 90506 "LT UP Prom Twelve After"
                 Caption = 'Post';
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT UP Promoted Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('Post');
                 end;
@@ -240,7 +218,7 @@ pageextension 90506 "LT UP Prom Twelve After Ext" extends "LT UP Prom Twelve Aft
                 Caption = 'Extra';
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT UP Promoted Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('Extra');
                 end;
@@ -284,7 +262,7 @@ page 90507 "LT UP Prom New Last"
                 Caption = 'Post';
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT UP Promoted Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('Post');
                 end;
@@ -317,7 +295,7 @@ pageextension 90507 "LT UP Prom New Last Ext" extends "LT UP Prom New Last"
                 Caption = 'Extra';
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT UP Promoted Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('Extra');
                 end;
@@ -357,7 +335,7 @@ page 90508 "LT UP Prom New After"
                 Caption = 'Post';
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT UP Promoted Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('Post');
                 end;
@@ -390,7 +368,7 @@ pageextension 90508 "LT UP Prom New After Ext" extends "LT UP Prom New After"
                 Caption = 'Extra';
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT UP Promoted Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('Extra');
                 end;
@@ -434,7 +412,7 @@ page 90509 "LT UP Prom Declared After"
                 Caption = 'Post';
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT UP Promoted Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('Post');
                 end;
@@ -467,7 +445,7 @@ pageextension 90509 "LT UP Prom Declared After Ext" extends "LT UP Prom Declared
                 Caption = 'Extra';
                 trigger OnAction()
                 var
-                    Log: Codeunit "LT UP Promoted Log";
+                    Log: Codeunit "SH Trace";
                 begin
                     Log.Add('Extra');
                 end;
@@ -498,7 +476,7 @@ codeunit 90509 "LT UP Promoted Tests"
         Row.Insert();
     end;
 
-    local procedure Report(var Observer: Codeunit "Probe Observer"; var Log: Codeunit "LT UP Promoted Log"; Name: Text; Ok: Boolean)
+    local procedure Report(var Observer: Codeunit "Probe Observer"; var Log: Codeunit "SH Trace"; Name: Text; Ok: Boolean)
     begin
         if Ok then
             Observer.Observe(Name, 'ok|' + Log.Take())
@@ -522,9 +500,10 @@ codeunit 90509 "LT UP Promoted Tests"
     procedure UP_PageExt_SevenAfter_addafter_CategoryCategory7()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT UP Promoted Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "LT UP Prom Seven After";
     begin
+        Log.Reset();
         SeedRow();
         Log.Take();
         Pg.OpenView();
@@ -562,9 +541,10 @@ codeunit 90509 "LT UP Promoted Tests"
     procedure UP_PageExt_SevenLast_addlast_CategoryCategory7()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT UP Promoted Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "LT UP Prom Seven Last";
     begin
+        Log.Reset();
         SeedRow();
         Log.Take();
         Pg.OpenView();
@@ -602,9 +582,10 @@ codeunit 90509 "LT UP Promoted Tests"
     procedure UP_PageExt_TwelveAfter_addafter_CategoryCategory12()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT UP Promoted Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "LT UP Prom Twelve After";
     begin
+        Log.Reset();
         SeedRow();
         Log.Take();
         Pg.OpenView();
@@ -642,9 +623,10 @@ codeunit 90509 "LT UP Promoted Tests"
     procedure UP_PageExt_NewLast_addlast_CategoryNew()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT UP Promoted Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "LT UP Prom New Last";
     begin
+        Log.Reset();
         SeedRow();
         Log.Take();
         Pg.OpenView();
@@ -682,9 +664,10 @@ codeunit 90509 "LT UP Promoted Tests"
     procedure UP_PageExt_NewAfter_addafter_CategoryNew()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT UP Promoted Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "LT UP Prom New After";
     begin
+        Log.Reset();
         SeedRow();
         Log.Take();
         Pg.OpenView();
@@ -722,9 +705,10 @@ codeunit 90509 "LT UP Promoted Tests"
     procedure UP_PageExt_DeclaredAfter_addafter_CategoryCategory4()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT UP Promoted Log";
+        Log: Codeunit "SH Trace";
         Pg: TestPage "LT UP Prom Declared After";
     begin
+        Log.Reset();
         SeedRow();
         Log.Take();
         Pg.OpenView();

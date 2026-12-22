@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onopenpage-page-trigger
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); from testpage/PnF06FindListMoves.al the tables "LT SF Day Row" (89310, temporary) and
-//   "LT SF Day Host" (89311); own tables 71976 and 71909, pages 71977 to 71983, 71985 to 71987, 71990, 71991, 71910 to 71920,
+//   "LT SF Day Host" (89311); own tables 71976 and 73035, pages 71977 to 71983, 71985 to 71987, 71990, 71991, 71910 to 71920,
 //   71992 and 71993, page extension 71984, codeunit 71989 (a copy of the walker of pages/parts/PartOpenReadsTwiceOpenPage.al), test
 //   codeunit 71988
 // local object: where a part opens when its OnOpenPage leaves Rec on a row other than the first of its view.
@@ -477,27 +477,12 @@ page 71987 "LT OPF Stored Host"
     end;
 }
 
-// A temporary table keyed by an Integer, for a row on the blank primary key (0) that is not the first of the view.
-table 71909 "LT OPF Number Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 // A ListPart whose OnOpenPage fills rows -2 to 2 and gets row 0, the blank primary key, the third row of its view.
+
 page 71910 "LT OPF Blank Get Part"
 {
     PageType = ListPart;
-    SourceTable = "LT OPF Number Row";
+    SourceTable = "LT EnT Session Rec";
     SourceTableTemporary = true;
     Editable = false;
     InsertAllowed = false;
@@ -861,7 +846,7 @@ page 71920 "LT OPF Document Host"
 page 71992 "LT OPF Zero Kept Part"
 {
     PageType = ListPart;
-    SourceTable = "LT OPF Number Row";
+    SourceTable = "LT EnT Session Rec";
     SourceTableTemporary = true;
     Editable = false;
     InsertAllowed = false;
