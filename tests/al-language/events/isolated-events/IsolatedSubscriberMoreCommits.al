@@ -13,9 +13,10 @@
 //   I1 a used instance import (XmlPortVar.SetSource; if XmlPortVar.Import() then;). I2 the statement form.
 //   Q1 a report with TransactionType = Snapshot. Q2 with Browse. Q3 a report with a request page, answered by a RequestPageHandler, no
 //     TransactionType. Q4 the same with Update.
-//   N1 to N4 are tests with TransactionModel::None, the rows seeded in a used Codeunit.Run: N1 a statement Codeunit.Run, N2 a statement
-//     Xmlport.Import, N3 a page action invoked on a TestPage, N4 a report.
-// An error of BC's own is observed as the last error, not trapped away.
+//   N1 to N4 are tests with TransactionModel::None, the rows seeded as in every test by a used Codeunit.Run: N1 a statement Codeunit.Run, N2 a
+//     statement Xmlport.Import, N3 a page action invoked on a TestPage, N4 a report.
+// An error of BC's own is observed as the last error, not trapped away. 'last error' is observed first, so such an error (a Browse report
+//   that may not write, a kind refused under None) is the difference the run reports.
 // PREDICTED, not measured yet. I1, Q1, Q3 and Q4 commit, so row 30 stays and row 20 is undone; I2 does not commit, so both are undone. For Q2
 //   (whether a report of TransactionType Browse can write at all) and for every N cell nothing measured speaks: predicted like the others,
 //   N1 to N4 as if each kind left row 30 committed and the subscriber could still insert row 20.
@@ -161,7 +162,7 @@ codeunit 69664 "TxB Ic X30"
     end;
 }
 
-// local object: the rows 1, 2 and 3, for the tests that may not write themselves.
+// local object: the rows 1, 2 and 3.
 codeunit 69665 "TxB Ic Seeder"
 {
     trigger OnRun()
@@ -337,7 +338,7 @@ codeunit 69661 "TxB Ic Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Seed();
+        Initialize();
         RaiseAndObserve('I1', Observer);
         Observer.Expect('last error', 'txb ic subscriber fails');
         Observer.Expect('rows', '1=caller,2=caller,3=caller,30=import');
@@ -351,7 +352,7 @@ codeunit 69661 "TxB Ic Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Seed();
+        Initialize();
         RaiseAndObserve('KI1', Observer);
         Observer.Expect('last error', '');
         Observer.Expect('rows', '1=caller,2=caller,3=caller,20=subscriber,30=import');
@@ -365,7 +366,7 @@ codeunit 69661 "TxB Ic Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Seed();
+        Initialize();
         RaiseAndObserve('I2', Observer);
         Observer.Expect('last error', 'txb ic subscriber fails');
         Observer.Expect('rows', '1=caller,2=caller,3=caller');
@@ -379,7 +380,7 @@ codeunit 69661 "TxB Ic Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Seed();
+        Initialize();
         RaiseAndObserve('KI2', Observer);
         Observer.Expect('last error', '');
         Observer.Expect('rows', '1=caller,2=caller,3=caller,20=subscriber,30=import');
@@ -393,7 +394,7 @@ codeunit 69661 "TxB Ic Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Seed();
+        Initialize();
         RaiseAndObserve('Q1', Observer);
         Observer.Expect('last error', 'txb ic subscriber fails');
         Observer.Expect('rows', '1=caller,2=caller,3=caller,30=report');
@@ -407,7 +408,7 @@ codeunit 69661 "TxB Ic Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Seed();
+        Initialize();
         RaiseAndObserve('KQ1', Observer);
         Observer.Expect('last error', '');
         Observer.Expect('rows', '1=caller,2=caller,3=caller,20=subscriber,30=report');
@@ -421,7 +422,7 @@ codeunit 69661 "TxB Ic Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Seed();
+        Initialize();
         RaiseAndObserve('Q2', Observer);
         Observer.Expect('last error', 'txb ic subscriber fails');
         Observer.Expect('rows', '1=caller,2=caller,3=caller,30=report');
@@ -435,7 +436,7 @@ codeunit 69661 "TxB Ic Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Seed();
+        Initialize();
         RaiseAndObserve('KQ2', Observer);
         Observer.Expect('last error', '');
         Observer.Expect('rows', '1=caller,2=caller,3=caller,20=subscriber,30=report');
@@ -450,7 +451,7 @@ codeunit 69661 "TxB Ic Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Seed();
+        Initialize();
         RaiseAndObserve('Q3', Observer);
         Observer.Expect('last error', 'txb ic subscriber fails');
         Observer.Expect('rows', '1=caller,2=caller,3=caller,30=report');
@@ -465,7 +466,7 @@ codeunit 69661 "TxB Ic Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Seed();
+        Initialize();
         RaiseAndObserve('KQ3', Observer);
         Observer.Expect('last error', '');
         Observer.Expect('rows', '1=caller,2=caller,3=caller,20=subscriber,30=report');
@@ -480,7 +481,7 @@ codeunit 69661 "TxB Ic Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Seed();
+        Initialize();
         RaiseAndObserve('Q4', Observer);
         Observer.Expect('last error', 'txb ic subscriber fails');
         Observer.Expect('rows', '1=caller,2=caller,3=caller,30=report');
@@ -495,7 +496,7 @@ codeunit 69661 "TxB Ic Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        Seed();
+        Initialize();
         RaiseAndObserve('KQ4', Observer);
         Observer.Expect('last error', '');
         Observer.Expect('rows', '1=caller,2=caller,3=caller,20=subscriber,30=report');
@@ -510,7 +511,7 @@ codeunit 69661 "TxB Ic Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        SeedInRun();
+        Initialize();
         RaiseAndObserve('N1', Observer);
         Observer.Expect('last error', 'txb ic subscriber fails');
         Observer.Expect('rows', '1=caller,2=caller,3=caller,30=run');
@@ -525,7 +526,7 @@ codeunit 69661 "TxB Ic Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        SeedInRun();
+        Initialize();
         RaiseAndObserve('KN1', Observer);
         Observer.Expect('last error', '');
         Observer.Expect('rows', '1=caller,2=caller,3=caller,20=subscriber,30=run');
@@ -540,7 +541,7 @@ codeunit 69661 "TxB Ic Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        SeedInRun();
+        Initialize();
         RaiseAndObserve('N2', Observer);
         Observer.Expect('last error', 'txb ic subscriber fails');
         Observer.Expect('rows', '1=caller,2=caller,3=caller,30=import');
@@ -555,7 +556,7 @@ codeunit 69661 "TxB Ic Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        SeedInRun();
+        Initialize();
         RaiseAndObserve('KN2', Observer);
         Observer.Expect('last error', '');
         Observer.Expect('rows', '1=caller,2=caller,3=caller,20=subscriber,30=import');
@@ -570,7 +571,7 @@ codeunit 69661 "TxB Ic Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        SeedInRun();
+        Initialize();
         RaiseAndObserve('N3', Observer);
         Observer.Expect('last error', 'txb ic subscriber fails');
         Observer.Expect('rows', '1=caller,2=caller,3=caller,30=page');
@@ -585,7 +586,7 @@ codeunit 69661 "TxB Ic Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        SeedInRun();
+        Initialize();
         RaiseAndObserve('KN3', Observer);
         Observer.Expect('last error', '');
         Observer.Expect('rows', '1=caller,2=caller,3=caller,20=subscriber,30=page');
@@ -600,7 +601,7 @@ codeunit 69661 "TxB Ic Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        SeedInRun();
+        Initialize();
         RaiseAndObserve('N4', Observer);
         Observer.Expect('last error', 'txb ic subscriber fails');
         Observer.Expect('rows', '1=caller,2=caller,3=caller,30=report');
@@ -615,7 +616,7 @@ codeunit 69661 "TxB Ic Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        SeedInRun();
+        Initialize();
         RaiseAndObserve('KN4', Observer);
         Observer.Expect('last error', '');
         Observer.Expect('rows', '1=caller,2=caller,3=caller,20=subscriber,30=report');
@@ -632,15 +633,9 @@ codeunit 69661 "TxB Ic Tests"
         Observer.Observe('rows', Rows());
     end;
 
-    // Rows 1, 2 and 3, committed.
-    local procedure Seed()
-    begin
-        Codeunit.Run(Codeunit::"TxB Ic Seeder");
-        Commit();
-    end;
-
-    // The same where the test itself has no transaction: the used Run begins and commits its own.
-    local procedure SeedInRun()
+    // Every test starts here: rows 1, 2 and 3, committed. The seeding is a used Codeunit.Run, which begins and commits a transaction of its
+    // own, so it works in the TransactionModel::None tests too, where the test itself may not write.
+    local procedure Initialize()
     begin
         if not Codeunit.Run(Codeunit::"TxB Ic Seeder") then
             Error(GetLastErrorText());
