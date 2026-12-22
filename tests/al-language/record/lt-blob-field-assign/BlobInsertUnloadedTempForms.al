@@ -13,14 +13,18 @@
 //   C_*: the issue's copy form, C := S; C.Insert() into a second temporary record under the same key.
 //   H_*: after FindSet, the copy by Copy(S), by a by-value parameter, into a database record, by Copy(S, true) and with S
 //     Cleared before the Insert.
+//   H_DatabaseModify_*: the database table holds a row T1 with other content ('db', 'db-raw', 'db-ext'); S is read with FindSet or
+//     Get, then Db := S and Db.Modify().
 //   M_FindSetModify: after FindSet, a Modify with no stream write, then Get.
 // Readings: own = the inserting record's own Blobs right after the Insert, without CalcFields; before and stored = the row read
 //   again with Get, HasValue before and the Blobs after CalcFields. The RecordRef cells read only the stored row.
-// Measured by this pull request's CI run 50935075186 on BC 27.5, 28.5 and 29.0, the same on all three. No content is stored and HasValue
+// Measured by an earlier CI run of this pull request on BC 27.5, 28.5 and 29.0, the same on all three. No content is stored and HasValue
 //   stays Yes until CalcFields loads it empty (as T12_FindFirst reads), except: the CalcFields control keeps the content; the database
 //   row of H_DatabaseTarget answers HasValue No at once (before = body=No raw=No ext=No); and M_FindSetModify, where the stored row
 //   keeps its content after a Modify with no stream write while the record's own Blob reads empty.
 //   C_FindSet also matches the reading of BC 28.4 in issue 11072.
+// PREDICTED, not measured yet (from C11 and M1 of BlobInsertUnloaded.al): H_DatabaseModify_FindSet and H_DatabaseModify_Get. The record's own
+//   Blobs read Yes and empty, and the stored row keeps the database content.
 // BC versions: 27, 28, 29 by CI
 codeunit 73787 "LT BIU Temp Forms Tests"
 {
@@ -636,6 +640,69 @@ codeunit 73787 "LT BIU Temp Forms Tests"
         Observer.Expect('stored_body', 'hasValue=No text=[]');
         Observer.Expect('stored_raw', 'hasValue=No text=[]');
         Observer.Expect('stored_ext', 'hasValue=No text=[]');
+        Observer.Verify();
+    end;
+
+    // The target is a database row with other content, modified from a source read with FindSet.
+    [Test]
+    procedure H_DatabaseModify_FindSet()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "LT BIU Row" temporary;
+        Existing: Record "LT BIU Row";
+        Db: Record "LT BIU Row";
+        Probe: Codeunit "LT BIU Probe";
+    begin
+        SeedTempRows(S);
+        Existing.DeleteAll();
+        Existing.Init();
+        Existing."No." := 'T1';
+        Probe.Write(Existing, 'db', 'db-raw', 'db-ext');
+        Existing.Insert();
+        S.SetRange("No.", 'T1');
+        S.FindSet();
+        Db := S;
+        Db.Modify();
+        Probe.Own(Observer, Db);
+        Probe.Stored(Observer, 'T1');
+        Observer.Expect('own_body', 'hasValue=Yes text=[]');
+        Observer.Expect('own_raw', 'hasValue=Yes text=[]');
+        Observer.Expect('own_ext', 'hasValue=Yes text=[]');
+        Observer.Expect('before', 'body=Yes raw=Yes ext=Yes');
+        Observer.Expect('stored_body', 'hasValue=Yes text=[db]');
+        Observer.Expect('stored_raw', 'hasValue=Yes text=[db-raw]');
+        Observer.Expect('stored_ext', 'hasValue=Yes text=[db-ext]');
+        Observer.Verify();
+    end;
+
+    // The target is a database row with other content, modified from a source read with Get.
+    [Test]
+    procedure H_DatabaseModify_Get()
+    var
+        Observer: Codeunit "Probe Observer";
+        S: Record "LT BIU Row" temporary;
+        Existing: Record "LT BIU Row";
+        Db: Record "LT BIU Row";
+        Probe: Codeunit "LT BIU Probe";
+    begin
+        SeedTempRows(S);
+        Existing.DeleteAll();
+        Existing.Init();
+        Existing."No." := 'T1';
+        Probe.Write(Existing, 'db', 'db-raw', 'db-ext');
+        Existing.Insert();
+        S.Get('T1');
+        Db := S;
+        Db.Modify();
+        Probe.Own(Observer, Db);
+        Probe.Stored(Observer, 'T1');
+        Observer.Expect('own_body', 'hasValue=Yes text=[]');
+        Observer.Expect('own_raw', 'hasValue=Yes text=[]');
+        Observer.Expect('own_ext', 'hasValue=Yes text=[]');
+        Observer.Expect('before', 'body=Yes raw=Yes ext=Yes');
+        Observer.Expect('stored_body', 'hasValue=Yes text=[db]');
+        Observer.Expect('stored_raw', 'hasValue=Yes text=[db-raw]');
+        Observer.Expect('stored_ext', 'hasValue=Yes text=[db-ext]');
         Observer.Verify();
     end;
 
