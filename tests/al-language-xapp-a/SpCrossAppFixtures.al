@@ -2,10 +2,10 @@
 // Scope: in-scope
 // Fixtures: base pages in app A for the page extensions of the sales-prices-shape probe (tests/al-language/testpage/SpCrossAppTests.al): a table with the rows
 //   A G1, B G2, C G1, D G2, E G1, F G2, a log table with its codeunit (the log of RzFixtures.al, moved into app A) and two List pages.
-// Object ids 93969 - 93973 (block of app A).
+// Object ids 93971 - 93973, 93978, 93979 (block of app A).
 // BC versions: 27, 28, 29
 
-table 93969 "LT SP XA Row"
+table 93978 "LT SP XA Row"
 {
     DataClassification = SystemMetadata;
 
@@ -21,7 +21,7 @@ table 93969 "LT SP XA Row"
     }
 }
 
-table 93970 "LT SP XA Log"
+table 93979 "LT SP XA Log"
 {
     DataClassification = SystemMetadata;
 

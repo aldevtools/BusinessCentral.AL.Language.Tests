@@ -2,7 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); LT RZ Line / LT RZ Log Mgt (RzFixtures.al, writer RZ)
 // Probe: pages P22, P23, P25, P26: see SpPropertyPages.al.
-// Object ids 64173.
+// Object ids 64178.
 // BC versions: 27, 28, 29
 // Measured (BC 27.5, 28.5 and 29.0 gave the same values for every test of this file): a List page with a header group of four fields whose OnValidate
 //   saves the record (CurrPage.SaveRecord), sets a Group Code filter on FilterGroup 0 or 2, and calls CurrPage.Update(false) before or after setting the filter.
@@ -11,7 +11,7 @@
 // Not measured: Card, Worksheet and other page types; Update(true); a TestPage opened with OpenNew; actions and page parts; more than one header field set in one test;
 //   page extensions with more than one extension; BC versions before 27.
 
-codeunit 64173 "LT SP Property Tests 4"
+codeunit 64178 "LT SP Property Tests 4"
 {
     Subtype = Test;
     TestPermissions = Disabled;
