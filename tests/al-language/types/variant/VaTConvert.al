@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/variant/variant-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), LT VaT Helper (71026), table LT VaT Rec (71027)
+// Fixtures used: Probe Observer (69160), LT VaT Helper (71026), table LT GUB Int Row (71881)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 29 (27 and 28 by CI)
 
@@ -78,7 +78,7 @@ codeunit 71033 "LT VaT Convert Errors"
     procedure TextVariant_To_Record_RecordRef_Codeunit_List()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT VaT Rec";
+        Rec: Record "LT GUB Int Row";
         RecRef: RecordRef;
         L: List of [Text];
         V: Variant;
@@ -108,7 +108,7 @@ codeunit 71033 "LT VaT Convert Errors"
         Dec: Decimal;
         Bo: Boolean;
         BI: BigInteger;
-        Rec: Record "LT VaT Rec";
+        Rec: Record "LT GUB Int Row";
         V: Variant;
     begin
         V := 5;
@@ -241,8 +241,8 @@ codeunit 71033 "LT VaT Convert Errors"
     procedure RecordVariant_To_Other_Types()
     var
         Observer: Codeunit "Probe Observer";
-        Rec: Record "LT VaT Rec";
-        Rec2: Record "LT VaT Rec";
+        Rec: Record "LT GUB Int Row";
+        Rec2: Record "LT GUB Int Row";
         RecRef: RecordRef;
         I: Integer;
         T: Text;
@@ -278,7 +278,7 @@ codeunit 71033 "LT VaT Convert Errors"
         D: Date;
         Dec: Decimal;
         Bo: Boolean;
-        Rec: Record "LT VaT Rec";
+        Rec: Record "LT GUB Int Row";
         V: Variant;
     begin
         asserterror I := V;

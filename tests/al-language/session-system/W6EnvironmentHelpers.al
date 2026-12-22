@@ -6,12 +6,6 @@
 // Skipped on purpose (not observable from AL): NavTenantSettingsHelper.GetEnvironmentName / GetEnvironmentApplicationSetting (the wrapper hides the helper), ALConfigSettings.Instance,
 // and the "refused, no registry member" list (md:321).
 
-report 67326 "W6 EP Report"
-{
-    ProcessingOnly = true;
-    UsageCategory = None;
-}
-
 codeunit 67327 "W6 IT Log"
 {
     SingleInstance = true;
@@ -74,7 +68,7 @@ codeunit 67328 "W6 Environment Helpers"
     begin
         Observer.Observe('own_codeunit', Rights(5, Codeunit::"W6 AO Code"));
         Observer.Observe('own_page', Rights(8, Page::"W6 AO Page"));
-        Observer.Observe('own_report', Rights(3, Report::"W6 EP Report"));
+        Observer.Observe('own_report', Rights(3, Report::"LT P117 LayoutStreams"));
         Observer.Observe('base_app_codeunit_sales_post', Rights(5, Codeunit::"Sales-Post"));
         Observer.Observe('base_app_page_customer_card', Rights(8, Page::"Customer Card"));
         Observer.Observe('base_app_report_customer_top_10', Rights(3, Report::"Customer - Top 10 List"));
