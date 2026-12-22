@@ -4,7 +4,7 @@
 // Probe: a record handed by value to an event subscriber; this file holds a filter in filter group 1; it belongs to the session, so each test removes it.
 // Measured on: BC 28.5 (standalone); the pull request CI proves 27.5 and 29.0.
 
-codeunit 54516 "BVM Filter Group 1 Tests"
+codeunit 54517 "BVM Filter Group 1 Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

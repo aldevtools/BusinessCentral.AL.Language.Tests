@@ -1098,7 +1098,7 @@ page 54520 "BVM Heads"
     }
 }
 
-page 54521 "BVM Lines"
+page 54523 "BVM Lines"
 {
     PageType = List;
     SourceTable = "BVM Row";
