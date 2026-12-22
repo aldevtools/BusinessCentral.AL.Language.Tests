@@ -2,7 +2,7 @@
 //   (AL Runner issue 11100)
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-setloadfields-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own table 64605, test codeunit 64605
+// Fixtures used: Probe Observer (69160); own tables 64605 to 64607, test codeunit 64605
 // The other company is the first row of Company that is not CompanyName(). Each company holds row 1: Name 'own', Amount 10, Blob 'blob-own'
 //   in the session company; 'other', 200, 'blob-other' in the other. Every cell loads only Id (SetLoadFields(Id)) unless it says otherwise,
 //   then Get(1), the state, the write before the call, a Commit, and the call inside asserterror.
@@ -10,7 +10,10 @@
 //   "text"; "name", "amount" and "loaded Name", "loaded Amount" are the record variable's after the call; "own", "other" and "row 9" are the
 //   rows (Name/Amount/Blob has a value). In a cell that raises the rows are read after the rollback of the asserterror block, so they show the
 //   committed state, not what the call had done before it raised.
-// Every cell only observes (Observer.Finish()); nothing is expected.
+// MEASURED by an earlier CI run, the same on BC 27.5, 28.5 and 29.0: every cell. An assigned field does not count as loaded (A1), Validate
+//   loads all fields (B1), and a read or Validate of an assigned field raises nothing, also for a gone row or another company's; LoadFields of it
+//   raises or answers false there. C, D and E all raise DB:RecordChanged.
+// G only observes (Observer.Finish()).
 // BC versions: 27, 28, 29 by CI
 
 // local object: the row the cells read; a Blob so that "only the Blob left out" exists.
@@ -32,354 +35,777 @@ table 64605 "REC AssignLoad Row"
     }
 }
 
+// local object: the same fields with an OnValidate trigger on Name and an OnDelete trigger, neither with an effect on the data.
+table 64606 "REC AssignLoad Trigger"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Name; Text[30])
+        {
+            trigger OnValidate()
+            var
+                Counter: Integer;
+            begin
+                Counter += 1;
+            end;
+        }
+        field(3; Amount; Integer) { }
+        field(4; Data; Blob) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+
+    trigger OnDelete()
+    var
+        Counter: Integer;
+    begin
+        Counter += 1;
+    end;
+}
+
+// local object: the same fields without the Blob, so that SetLoadFields(Name, Amount) asks for every field.
+table 64607 "REC AssignLoad Plain"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; Id; Integer) { }
+        field(2; Name; Text[30]) { }
+        field(3; Amount; Integer) { }
+    }
+
+    keys
+    {
+        key(PK; Id) { Clustered = true; }
+    }
+}
+
 codeunit 64605 "REC AssignLoad Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
 
     [Test]
-    procedure A1_AreFieldsLoaded_Observed()
-    // CLAIM: (A1) Name assigned, then AreFieldsLoaded(Name) and AreFieldsLoaded(Amount) with no other call.
+    procedure A1_AreFieldsLoaded_AssignedFieldIsNotLoaded()
+    // CLAIM: (A1) Name assigned, then AreFieldsLoaded(Name) and AreFieldsLoaded(Amount): both false.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
         Cell(Observer, 'Id', 'Unchanged', 'AssignName', 'None', 'Loaded');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('loaded Name', 'No');
+        Observer.Expect('loaded Amount', 'No');
+        Observer.Expect('own', 'own/10/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('row 9', 'gone | gone');
+        Observer.Expect('result', 'Yes');
+        Observer.Expect('code', '');
+        Observer.Expect('text', '');
         Finish(Observer);
     end;
 
     [Test]
-    procedure A2_ReadName_Observed()
-    // CLAIM: (A2) Name assigned, then Name read, then AreFieldsLoaded of Name and Amount.
+    procedure A2_ReadName_ReadsValueWithoutLoading()
+    // CLAIM: (A2) Name assigned, then Name read: the assigned value, and neither Name nor Amount counts as loaded.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
         Cell(Observer, 'Id', 'Unchanged', 'AssignName', 'None', 'Name,Loaded');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('name', 'x');
+        Observer.Expect('loaded Name', 'No');
+        Observer.Expect('loaded Amount', 'No');
+        Observer.Expect('own', 'own/10/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('row 9', 'gone | gone');
+        Observer.Expect('result', 'Yes');
+        Observer.Expect('code', '');
+        Observer.Expect('text', '');
         Finish(Observer);
     end;
 
     [Test]
-    procedure A3_LoadFieldsName_Observed()
-    // CLAIM: (A3) Name assigned, then the statement LoadFields(Name), then Name and AreFieldsLoaded of Name and Amount.
+    procedure A3_LoadFieldsName_KeepsValueAndLoadsBoth()
+    // CLAIM: (A3) Name assigned, then the statement LoadFields(Name): Name keeps the assigned value; Name and Amount count as loaded.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
         Cell(Observer, 'Id', 'Unchanged', 'AssignName', 'LoadName', 'Name,Loaded');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('name', 'x');
+        Observer.Expect('loaded Name', 'Yes');
+        Observer.Expect('loaded Amount', 'Yes');
+        Observer.Expect('own', 'own/10/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('row 9', 'gone | gone');
+        Observer.Expect('result', 'Yes');
+        Observer.Expect('code', '');
+        Observer.Expect('text', '');
         Finish(Observer);
     end;
 
     [Test]
-    procedure A4_LoadFieldsNameUsed_Unchanged_Observed()
-    // CLAIM: (A4) Name assigned, then Ok := LoadFields(Name), the row unchanged: Ok and Name.
+    procedure A4_LoadFieldsNameUsed_Unchanged_ReturnsTrue()
+    // CLAIM: (A4) Name assigned, then Ok := LoadFields(Name), the row unchanged: true, Name keeps the assigned value.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
         Cell(Observer, 'Id', 'Unchanged', 'AssignName', 'LoadNameUsed', 'Name');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('name', 'x');
+        Observer.Expect('own', 'own/10/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('row 9', 'gone | gone');
+        Observer.Expect('result', 'Yes');
+        Observer.Expect('code', '');
+        Observer.Expect('text', '');
         Finish(Observer);
     end;
 
     [Test]
-    procedure A5_LoadFieldsNameAmount_Unchanged_Observed()
-    // CLAIM: (A5) Name assigned, then LoadFields(Name, Amount), the row unchanged: what it raises, Name and Amount.
+    procedure A5_LoadFieldsNameAmount_Unchanged_LoadsAmount()
+    // CLAIM: (A5) Name assigned, then LoadFields(Name, Amount), the row unchanged: Name keeps the assigned value, Amount is loaded.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
         Cell(Observer, 'Id', 'Unchanged', 'AssignName', 'LoadNameAmount', 'Name,Amount');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('name', 'x');
+        Observer.Expect('amount', '10');
+        Observer.Expect('own', 'own/10/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('row 9', 'gone | gone');
+        Observer.Expect('result', 'Yes');
+        Observer.Expect('code', '');
+        Observer.Expect('text', '');
         Finish(Observer);
     end;
 
     [Test]
-    procedure A6_ValidateName_Unchanged_Observed()
-    // CLAIM: (A6) Name assigned, then Validate(Name, 'y'), the row unchanged: what it raises, and Name.
+    procedure A6_ValidateName_Unchanged_Succeeds()
+    // CLAIM: (A6) Name assigned, then Validate(Name, 'y'), the row unchanged: no error, Name is the validated value.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
         Cell(Observer, 'Id', 'Unchanged', 'AssignName', 'ValidateName', 'Name');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('name', 'y');
+        Observer.Expect('own', 'own/10/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('row 9', 'gone | gone');
+        Observer.Expect('result', 'Yes');
+        Observer.Expect('code', '');
+        Observer.Expect('text', '');
         Finish(Observer);
     end;
 
     [Test]
-    procedure A4_LoadFieldsNameUsed_Gone_Observed()
-    // CLAIM: (A4) Name assigned, then Ok := LoadFields(Name), the row deleted by another variable after the Get: Ok and Name.
+    procedure A4_LoadFieldsNameUsed_Gone_ReturnsFalse()
+    // CLAIM: (A4) Name assigned, then Ok := LoadFields(Name), the row deleted: false without an error, Name keeps the assigned value.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
         Cell(Observer, 'Id', 'Gone', 'AssignName', 'LoadNameUsed', 'Name');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('name', 'x');
+        Observer.Expect('own', 'gone');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('row 9', 'gone | gone');
+        Observer.Expect('result', 'No');
+        Observer.Expect('code', '');
+        Observer.Expect('text', '');
         Finish(Observer);
     end;
 
     [Test]
-    procedure A5_LoadFieldsNameAmount_Gone_Observed()
-    // CLAIM: (A5) Name assigned, then LoadFields(Name, Amount), the row deleted by another variable after the Get: what it raises, Name and
-    //   Amount.
+    procedure A5_LoadFieldsNameAmount_Gone_RaisesJustInTimeFieldLoad()
+    // CLAIM: (A5) Name assigned, then LoadFields(Name, Amount), the row deleted: raises JustInTimeFieldLoad; a read of Amount raises too.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
         Cell(Observer, 'Id', 'Gone', 'AssignName', 'LoadNameAmount', 'Name,Amount');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('name', 'x');
+        Observer.Expect('amount', 'raised JustInTimeFieldLoad: JIT loading of field(s): ''Amount'' failed for table: ''REC AssignLoad Row'' identification values: ''Id=''1''''');
+        Observer.Expect('own', 'gone');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('row 9', 'gone | gone');
+        Observer.Expect('result', 'No');
+        Observer.Expect('code', 'JustInTimeFieldLoad');
+        Observer.Expect('text', 'JIT loading of field(s): ''Name, Amount'' failed for table: ''REC AssignLoad Row'' identification values: ''Id=''1''''');
         Finish(Observer);
     end;
 
     [Test]
-    procedure A6_ValidateName_Gone_Observed()
-    // CLAIM: (A6) Name assigned, then Validate(Name, 'y'), the row deleted by another variable after the Get: what it raises, and Name.
+    procedure A6_ValidateName_Gone_Succeeds()
+    // CLAIM: (A6) Name assigned, then Validate(Name, 'y'), the row deleted: no error, Name is the validated value.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
         Cell(Observer, 'Id', 'Gone', 'AssignName', 'ValidateName', 'Name');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('name', 'y');
+        Observer.Expect('own', 'gone');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('row 9', 'gone | gone');
+        Observer.Expect('result', 'Yes');
+        Observer.Expect('code', '');
+        Observer.Expect('text', '');
         Finish(Observer);
     end;
 
     [Test]
-    procedure A4_LoadFieldsNameUsed_OtherCo_Observed()
-    // CLAIM: (A4) Name assigned, then Ok := LoadFields(Name), after ChangeCompany to a company whose row 1 has another SystemId: Ok and
-    //   Name.
+    procedure A4_LoadFieldsNameUsed_OtherCo_RaisesInconsistentRead()
+    // CLAIM: (A4) Name assigned, then Ok := LoadFields(Name) after ChangeCompany to a row with another SystemId: raises InconsistentRead
+    //   although the value is used.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
         Cell(Observer, 'Id', 'OtherCo', 'AssignName', 'LoadNameUsed', 'Name');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('name', 'x');
+        Observer.Expect('own', 'own/10/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('row 9', 'gone | gone');
+        Observer.Expect('result', 'No');
+        Observer.Expect('code', 'InconsistentRead');
+        Observer.Expect('text', 'The field ''$systemId'' on table ''REC AssignLoad Row'' has changed in the database between initial and JIT load. The fields causing the JIT load are: ''Name''.\\The error may be transient if multiple users are editing the same record or permanent if the same user edits the record while keeping an old record.\\Identification values: ''Id=''1''''\    ');
         Finish(Observer);
     end;
 
     [Test]
-    procedure A5_LoadFieldsNameAmount_OtherCo_Observed()
-    // CLAIM: (A5) Name assigned, then LoadFields(Name, Amount), after ChangeCompany to a company whose row 1 has another SystemId: what it
-    //   raises, Name and Amount.
+    procedure A5_LoadFieldsNameAmount_OtherCo_RaisesInconsistentRead()
+    // CLAIM: (A5) Name assigned, then LoadFields(Name, Amount) after ChangeCompany to a row with another SystemId: raises InconsistentRead
+    //   (the error text is empty); a read of Amount raises with a text.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
         Cell(Observer, 'Id', 'OtherCo', 'AssignName', 'LoadNameAmount', 'Name,Amount');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('name', 'x');
+        Observer.Expect('amount', 'raised InconsistentRead: The field ''$systemId'' on table ''REC AssignLoad Row'' has changed in the database between initial and JIT load. The fields causing the JIT load are: ''Amount''.\\The error may be transient if multiple users are editing the same record or permanent if the same user edits the record while keeping an old record.\\Identification values: ''Id=''1''''\    ');
+        Observer.Expect('own', 'own/10/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('row 9', 'gone | gone');
+        Observer.Expect('result', 'No');
+        Observer.Expect('code', 'InconsistentRead');
+        Observer.Expect('text', '');
         Finish(Observer);
     end;
 
     [Test]
-    procedure A6_ValidateName_OtherCo_Observed()
-    // CLAIM: (A6) Name assigned, then Validate(Name, 'y'), after ChangeCompany to a company whose row 1 has another SystemId: what it
-    //   raises, and Name.
+    procedure A6_ValidateName_OtherCo_Succeeds()
+    // CLAIM: (A6) Name assigned, then Validate(Name, 'y') after ChangeCompany to a row with another SystemId: no error, Name is the
+    //   validated value.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
         Cell(Observer, 'Id', 'OtherCo', 'AssignName', 'ValidateName', 'Name');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('name', 'y');
+        Observer.Expect('own', 'own/10/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('row 9', 'gone | gone');
+        Observer.Expect('result', 'Yes');
+        Observer.Expect('code', '');
+        Observer.Expect('text', '');
         Finish(Observer);
     end;
 
     [Test]
-    procedure A7_Delete_Observed()
-    // CLAIM: (A7) Name assigned, then Delete(), the row unchanged: what it returns and leaves.
+    procedure A7_Delete_DeletesRow()
+    // CLAIM: (A7) Name assigned, then Delete(), the row unchanged: true, the row is gone.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
         Cell(Observer, 'Id', 'Unchanged', 'AssignName', 'Delete', '');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('own', 'gone');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('row 9', 'gone | gone');
+        Observer.Expect('result', 'Yes');
+        Observer.Expect('code', '');
+        Observer.Expect('text', '');
         Finish(Observer);
     end;
 
     [Test]
-    procedure A7_Rename_Observed()
-    // CLAIM: (A7) Name assigned, then Rename(9), the row unchanged: what it returns and the row 9 it leaves.
+    procedure A7_Rename_RenamesWithAssignedName()
+    // CLAIM: (A7) Name assigned, then Rename(9), the row unchanged: true, row 9 holds the assigned Name.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
         Cell(Observer, 'Id', 'Unchanged', 'AssignName', 'Rename', '');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('own', 'gone');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('row 9', 'x/10/Yes | gone');
+        Observer.Expect('result', 'Yes');
+        Observer.Expect('code', '');
+        Observer.Expect('text', '');
         Finish(Observer);
     end;
 
     [Test]
-    procedure B1_AreFieldsLoaded_Observed()
-    // CLAIM: (B1) Validate(Name, 'y') as the first write, then AreFieldsLoaded(Name) and AreFieldsLoaded(Amount).
+    procedure B1_AreFieldsLoaded_ValidateLoadsAll()
+    // CLAIM: (B1) Validate(Name, 'y') as the first write: Name and Amount count as loaded.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
         Cell(Observer, 'Id', 'Unchanged', 'ValidateName', 'None', 'Loaded');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('loaded Name', 'Yes');
+        Observer.Expect('loaded Amount', 'Yes');
+        Observer.Expect('own', 'own/10/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('row 9', 'gone | gone');
+        Observer.Expect('result', 'Yes');
+        Observer.Expect('code', '');
+        Observer.Expect('text', '');
         Finish(Observer);
     end;
 
     [Test]
-    procedure B2_LoadFieldsName_Observed()
-    // CLAIM: (B2) Validate(Name, 'y') as the first write, then LoadFields(Name), then Name.
+    procedure B2_LoadFieldsName_KeepsValidatedValue()
+    // CLAIM: (B2) Validate(Name, 'y'), then LoadFields(Name): Name keeps the validated value.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
         Cell(Observer, 'Id', 'Unchanged', 'ValidateName', 'LoadName', 'Name');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('name', 'y');
+        Observer.Expect('own', 'own/10/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('row 9', 'gone | gone');
+        Observer.Expect('result', 'Yes');
+        Observer.Expect('code', '');
+        Observer.Expect('text', '');
         Finish(Observer);
     end;
 
     [Test]
-    procedure B3_ReadName_Gone_Observed()
-    // CLAIM: (B3) Validate(Name, 'y') as the first write, then another variable deletes the row and Name is read.
+    procedure B3_ReadName_Gone_ReadsValidatedValue()
+    // CLAIM: (B3) Validate(Name, 'y'), the row deleted by another variable, Name read: the validated value, no error.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
         Cell(Observer, 'Id', 'Gone', 'ValidateName', 'None', 'Name');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('name', 'y');
+        Observer.Expect('own', 'gone');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('row 9', 'gone | gone');
+        Observer.Expect('result', 'Yes');
+        Observer.Expect('code', '');
+        Observer.Expect('text', '');
         Finish(Observer);
     end;
 
     [Test]
-    procedure B3_LoadFieldsName_Gone_Observed()
-    // CLAIM: (B3) Validate(Name, 'y') as the first write, then another variable deletes the row, then LoadFields(Name).
+    procedure B3_LoadFieldsName_Gone_Succeeds()
+    // CLAIM: (B3) Validate(Name, 'y'), the row deleted by another variable, LoadFields(Name): no error.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
         Cell(Observer, 'Id', 'Gone', 'ValidateName', 'LoadName', '');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('own', 'gone');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('row 9', 'gone | gone');
+        Observer.Expect('result', 'Yes');
+        Observer.Expect('code', '');
+        Observer.Expect('text', '');
         Finish(Observer);
     end;
 
     [Test]
-    procedure C_Delete_OtherId_Observed()
-    // CLAIM: (C) Only the Blob left out (SetLoadFields(Name, Amount)), Delete, the row deleted and inserted again after the Get.
+    procedure C_Delete_OtherId_RaisesRecordChanged()
+    // CLAIM: (C) Only the Blob left out (SetLoadFields(Name, Amount)), Delete, the row deleted and inserted again after the Get: raises
+    //   DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
         Cell(Observer, 'NameAmount', 'OtherId', '', 'Delete', '');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('own', 'own/10/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('row 9', 'gone | gone');
+        Observer.Expect('result', 'No');
+        Observer.Expect('code', 'DB:RecordChanged');
+        Observer.Expect('text', 'The changes to the REC AssignLoad Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
         Finish(Observer);
     end;
 
     [Test]
-    procedure C_Rename_OtherId_Observed()
-    // CLAIM: (C) Only the Blob left out (SetLoadFields(Name, Amount)), Rename, the row deleted and inserted again after the Get.
+    procedure C_Rename_OtherId_RaisesRecordChanged()
+    // CLAIM: (C) Only the Blob left out (SetLoadFields(Name, Amount)), Rename, the row deleted and inserted again after the Get: raises
+    //   DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
         Cell(Observer, 'NameAmount', 'OtherId', '', 'Rename', '');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('own', 'own/10/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('row 9', 'gone | gone');
+        Observer.Expect('result', 'No');
+        Observer.Expect('code', 'DB:RecordChanged');
+        Observer.Expect('text', 'The changes to the REC AssignLoad Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
         Finish(Observer);
     end;
 
     [Test]
-    procedure D_Delete_OtherId_Observed()
-    // CLAIM: (D) No SetLoadFields, Delete, the row deleted and inserted again after the Get.
+    procedure D_Delete_OtherId_RaisesRecordChanged()
+    // CLAIM: (D) No SetLoadFields, Delete, the row deleted and inserted again after the Get: raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
         Cell(Observer, 'All', 'OtherId', '', 'Delete', '');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('own', 'own/10/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('row 9', 'gone | gone');
+        Observer.Expect('result', 'No');
+        Observer.Expect('code', 'DB:RecordChanged');
+        Observer.Expect('text', 'The changes to the REC AssignLoad Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
         Finish(Observer);
     end;
 
     [Test]
-    procedure D_Delete_OtherCo_Observed()
-    // CLAIM: (D) No SetLoadFields, Delete, after ChangeCompany to a company whose row 1 has another SystemId.
+    procedure D_Delete_OtherCo_RaisesRecordChanged()
+    // CLAIM: (D) No SetLoadFields, Delete, after ChangeCompany to a company whose row 1 has another SystemId: raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
         Cell(Observer, 'All', 'OtherCo', '', 'Delete', '');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('own', 'own/10/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('row 9', 'gone | gone');
+        Observer.Expect('result', 'No');
+        Observer.Expect('code', 'DB:RecordChanged');
+        Observer.Expect('text', 'The changes to the REC AssignLoad Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
         Finish(Observer);
     end;
 
     [Test]
-    procedure D_Rename_OtherId_Observed()
-    // CLAIM: (D) No SetLoadFields, Rename, the row deleted and inserted again after the Get.
+    procedure D_Rename_OtherId_RaisesRecordChanged()
+    // CLAIM: (D) No SetLoadFields, Rename, the row deleted and inserted again after the Get: raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
         Cell(Observer, 'All', 'OtherId', '', 'Rename', '');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('own', 'own/10/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('row 9', 'gone | gone');
+        Observer.Expect('result', 'No');
+        Observer.Expect('code', 'DB:RecordChanged');
+        Observer.Expect('text', 'The changes to the REC AssignLoad Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
         Finish(Observer);
     end;
 
     [Test]
-    procedure D_Rename_OtherCo_Observed()
-    // CLAIM: (D) No SetLoadFields, Rename, after ChangeCompany to a company whose row 1 has another SystemId.
+    procedure D_Rename_OtherCo_RaisesRecordChanged()
+    // CLAIM: (D) No SetLoadFields, Rename, after ChangeCompany to a company whose row 1 has another SystemId: raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
         Cell(Observer, 'All', 'OtherCo', '', 'Rename', '');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('own', 'own/10/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('row 9', 'gone | gone');
+        Observer.Expect('result', 'No');
+        Observer.Expect('code', 'DB:RecordChanged');
+        Observer.Expect('text', 'The changes to the REC AssignLoad Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
         Finish(Observer);
     end;
 
     [Test]
-    procedure D_Modify_OtherId_Observed()
-    // CLAIM: (D) No SetLoadFields, Modify, the row deleted and inserted again after the Get.
+    procedure D_Modify_OtherId_RaisesRecordChanged()
+    // CLAIM: (D) No SetLoadFields, Modify, the row deleted and inserted again after the Get: raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
         Cell(Observer, 'All', 'OtherId', '', 'Modify', '');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('own', 'own/10/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('row 9', 'gone | gone');
+        Observer.Expect('result', 'No');
+        Observer.Expect('code', 'DB:RecordChanged');
+        Observer.Expect('text', 'The changes to the REC AssignLoad Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
         Finish(Observer);
     end;
 
     [Test]
-    procedure D_Modify_OtherCo_Observed()
-    // CLAIM: (D) No SetLoadFields, Modify, after ChangeCompany to a company whose row 1 has another SystemId.
+    procedure D_Modify_OtherCo_RaisesRecordChanged()
+    // CLAIM: (D) No SetLoadFields, Modify, after ChangeCompany to a company whose row 1 has another SystemId: raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
         Cell(Observer, 'All', 'OtherCo', '', 'Modify', '');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('own', 'own/10/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('row 9', 'gone | gone');
+        Observer.Expect('result', 'No');
+        Observer.Expect('code', 'DB:RecordChanged');
+        Observer.Expect('text', 'The changes to the REC AssignLoad Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
         Finish(Observer);
     end;
 
     [Test]
-    procedure E_BlobLeftOut_Delete_Modified_Observed()
-    // CLAIM: (E) Only the Blob left out, Delete after another variable only modified the row (Amount 77).
+    procedure E_BlobLeftOut_Delete_Modified_RaisesRecordChanged()
+    // CLAIM: (E) Only the Blob left out, Delete after another variable only modified the row (Amount 77): raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
         Cell(Observer, 'NameAmount', 'Modified', '', 'Delete', '');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('own', 'own/77/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('row 9', 'gone | gone');
+        Observer.Expect('result', 'No');
+        Observer.Expect('code', 'DB:RecordChanged');
+        Observer.Expect('text', 'The changes to the REC AssignLoad Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
         Finish(Observer);
     end;
 
     [Test]
-    procedure E_BlobLeftOut_Rename_Modified_Observed()
-    // CLAIM: (E) Only the Blob left out, Rename after another variable only modified the row (Amount 77).
+    procedure E_BlobLeftOut_Rename_Modified_RaisesRecordChanged()
+    // CLAIM: (E) Only the Blob left out, Rename after another variable only modified the row (Amount 77): raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
         Cell(Observer, 'NameAmount', 'Modified', '', 'Rename', '');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('own', 'own/77/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('row 9', 'gone | gone');
+        Observer.Expect('result', 'No');
+        Observer.Expect('code', 'DB:RecordChanged');
+        Observer.Expect('text', 'The changes to the REC AssignLoad Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
         Finish(Observer);
     end;
 
     [Test]
-    procedure E_WholeRow_Delete_Modified_Observed()
-    // CLAIM: (E) No SetLoadFields, Delete after another variable only modified the row (Amount 77).
+    procedure E_WholeRow_Delete_Modified_RaisesRecordChanged()
+    // CLAIM: (E) No SetLoadFields, Delete after another variable only modified the row (Amount 77): raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
         Cell(Observer, 'All', 'Modified', '', 'Delete', '');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('own', 'own/77/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('row 9', 'gone | gone');
+        Observer.Expect('result', 'No');
+        Observer.Expect('code', 'DB:RecordChanged');
+        Observer.Expect('text', 'The changes to the REC AssignLoad Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
         Finish(Observer);
     end;
 
     [Test]
-    procedure E_WholeRow_Rename_Modified_Observed()
-    // CLAIM: (E) No SetLoadFields, Rename after another variable only modified the row (Amount 77).
+    procedure E_WholeRow_Rename_Modified_RaisesRecordChanged()
+    // CLAIM: (E) No SetLoadFields, Rename after another variable only modified the row (Amount 77): raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
         Cell(Observer, 'All', 'Modified', '', 'Rename', '');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('own', 'own/77/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('row 9', 'gone | gone');
+        Observer.Expect('result', 'No');
+        Observer.Expect('code', 'DB:RecordChanged');
+        Observer.Expect('text', 'The changes to the REC AssignLoad Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
         Finish(Observer);
     end;
 
     [Test]
-    procedure E_WholeRow_Modify_Modified_Observed()
-    // CLAIM: (E) No SetLoadFields, Modify after another variable only modified the row (Amount 77).
+    procedure E_WholeRow_Modify_Modified_RaisesRecordChanged()
+    // CLAIM: (E) No SetLoadFields, Modify after another variable only modified the row (Amount 77): raises DB:RecordChanged.
     var
         Observer: Codeunit "Probe Observer";
     begin
         Initialize(Observer);
         Cell(Observer, 'All', 'Modified', '', 'Modify', '');
+        Observer.Expect('other company', 'Yes');
+        Observer.Expect('own', 'own/77/Yes');
+        Observer.Expect('other', 'other/200/Yes');
+        Observer.Expect('row 9', 'gone | gone');
+        Observer.Expect('result', 'No');
+        Observer.Expect('code', 'DB:RecordChanged');
+        Observer.Expect('text', 'The changes to the REC AssignLoad Row record cannot be saved because some information on the page is not up-to-date. Close the page, reopen it, and try again.\\Identification fields and values:\\Id=''1''');
         Finish(Observer);
+    end;
+
+    [Test]
+    procedure G1_LoadFieldsName_NothingAssigned_Observed()
+    // CLAIM: (G1) The statement LoadFields(Name), nothing assigned, the row unchanged: AreFieldsLoaded(Name) and AreFieldsLoaded(Amount),
+    //   no read before.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(Observer);
+        Cell(Observer, 'Id', 'Unchanged', '', 'LoadName', 'Loaded');
+        FinishObserved(Observer);
+    end;
+
+    [Test]
+    procedure G2_TriggerValidate_AreFieldsLoaded_Observed()
+    // CLAIM: (G2) A table with OnValidate and OnDelete triggers: Validate(Name, 'y') as the first write, then AreFieldsLoaded(Name) and
+    //   AreFieldsLoaded(Amount).
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeTrigger(Observer);
+        TriggerCell(Observer, 'Unchanged', 'Id', 'ValidateName', 'Loaded');
+        FinishObserved(Observer);
+    end;
+
+    [Test]
+    procedure G3_TriggerValidate_Gone_Observed()
+    // CLAIM: (G3) The same table, Validate(Name, 'y') on a row another variable deleted after the Get: what it raises, and Name.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeTrigger(Observer);
+        TriggerCell(Observer, 'Gone', 'Id', 'ValidateName', 'Name');
+        FinishObserved(Observer);
+    end;
+
+    [Test]
+    procedure G4_TriggerDeleteTrue_BlobLeftOut_OtherId_Observed()
+    // CLAIM: (G4) The same table, only the Blob left out, the row deleted and inserted again after the Get, Delete(true): what it raises
+    //   and leaves.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeTrigger(Observer);
+        TriggerCell(Observer, 'OtherId', 'NameAmount', 'DeleteTrue', '');
+        FinishObserved(Observer);
+    end;
+
+    [Test]
+    procedure G5_RenameStatement_WholeRow_OtherId_Observed()
+    // CLAIM: (G5) No SetLoadFields, the row deleted and inserted again after the Get, Rename(9) as a statement: what it raises and leaves.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Initialize(Observer);
+        Cell(Observer, 'All', 'OtherId', '', 'RenameStatement', '');
+        FinishObserved(Observer);
+    end;
+
+    [Test]
+    procedure G6_Delete_OtherCo_OtherRowOlder_Observed()
+    // CLAIM: (G6) No SetLoadFields, Delete after ChangeCompany to a company whose row 1 was inserted before the own row: what it returns,
+    //   raises and leaves.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeOtherRowFirst(Observer);
+        Cell(Observer, 'All', 'OtherCo', '', 'Delete', '');
+        FinishObserved(Observer);
+    end;
+
+    [Test]
+    procedure G7_Rename_OtherCo_OtherRowOlder_Observed()
+    // CLAIM: (G7) No SetLoadFields, Rename after ChangeCompany to a company whose row 1 was inserted before the own row: what it returns,
+    //   raises and leaves.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeOtherRowFirst(Observer);
+        Cell(Observer, 'All', 'OtherCo', '', 'Rename', '');
+        FinishObserved(Observer);
+    end;
+
+    [Test]
+    procedure G8_Modify_OtherCo_OtherRowOlder_Observed()
+    // CLAIM: (G8) No SetLoadFields, Modify after ChangeCompany to a company whose row 1 was inserted before the own row: what it returns,
+    //   raises and leaves.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeOtherRowFirst(Observer);
+        Cell(Observer, 'All', 'OtherCo', '', 'Modify', '');
+        FinishObserved(Observer);
+    end;
+
+    [Test]
+    procedure G9_FindSetNext_AfterValidate_Observed()
+    // CLAIM: (G9) Two rows, SetLoadFields(Id), FindSet, Validate(Name, 'y') on row 1, Next: AreFieldsLoaded(Name) and
+    //   AreFieldsLoaded(Amount) on row 2.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeTwoRows(Observer);
+        NextCell(Observer, 'ValidateName');
+        FinishObserved(Observer);
+    end;
+
+    [Test]
+    procedure G10_FindSetNext_AfterLoadFields_Observed()
+    // CLAIM: (G10) The same with the statement LoadFields(Name) in place of the Validate.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializeTwoRows(Observer);
+        NextCell(Observer, 'LoadName');
+        FinishObserved(Observer);
+    end;
+
+    [Test]
+    procedure G11_NoBlobTable_Delete_OtherId_Observed()
+    // CLAIM: (G11) A table without a Blob, every field requested (SetLoadFields(Name, Amount)), the row deleted and inserted again after
+    //   the Get, Delete() with its result used: what it returns, raises and leaves.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        InitializePlain(Observer);
+        PlainDeleteCell(Observer);
+        FinishObserved(Observer);
     end;
 
     var
@@ -405,14 +831,54 @@ codeunit 64605 "REC AssignLoad Tests"
     begin
         CleanUp();
         Commit();
+        Observer.Verify();
+    end;
+
+    local procedure FinishObserved(var Observer: Codeunit "Probe Observer")
+    begin
+        CleanUp();
+        Commit();
         Observer.Finish();
+    end;
+
+    // The same rows, the other company's inserted first, so that its row version is lower.
+    local procedure InitializeOtherRowFirst(var Observer: Codeunit "Probe Observer")
+    begin
+        Initialize(Observer);
+        CleanUp();
+        InsertRow(OtherName, 'other', 200, 'blob-other');
+        InsertRow('', 'own', 10, 'blob-own');
+    end;
+
+    // Row 1 'own' of the table with triggers, in the session company.
+    local procedure InitializeTrigger(var Observer: Codeunit "Probe Observer")
+    begin
+        Initialize(Observer);
+        InsertTriggerRow();
+    end;
+
+    local procedure InsertTriggerRow()
+    var
+        Row: Record "REC AssignLoad Trigger";
+        OutStr: OutStream;
+    begin
+        Row.Id := 1;
+        Row.Name := 'own';
+        Row.Amount := 10;
+        Row.Data.CreateOutStream(OutStr);
+        OutStr.WriteText('blob-own');
+        Row.Insert();
     end;
 
     local procedure CleanUp()
     var
         Row: Record "REC AssignLoad Row";
         OtherRow: Record "REC AssignLoad Row";
+        TriggerRow: Record "REC AssignLoad Trigger";
+        PlainRow: Record "REC AssignLoad Plain";
     begin
+        TriggerRow.DeleteAll();
+        PlainRow.DeleteAll();
         Row.DeleteAll();
         OtherRow.ChangeCompany(OtherName);
         OtherRow.DeleteAll();
@@ -527,6 +993,8 @@ codeunit 64605 "REC AssignLoad Tests"
                 exit(Format(Row.Delete()));
             'Rename':
                 exit(Format(Row.Rename(9)));
+            'RenameStatement':
+                Row.Rename(9);
             'Modify':
                 begin
                     Row.Amount := 55;
@@ -592,5 +1060,184 @@ codeunit 64605 "REC AssignLoad Tests"
             exit('gone');
         Row.CalcFields(Data);
         exit(Row.Name + '/' + Format(Row.Amount) + '/' + Format(Row.Data.HasValue()));
+    end;
+
+    // The same steps as Cell and Guard on the table with triggers: the state after the Get, then the call inside asserterror.
+    local procedure TriggerCell(var Observer: Codeunit "Probe Observer"; State: Text; Load: Text; CallName: Text; Reads: Text)
+    var
+        Row: Record "REC AssignLoad Trigger";
+        Changer: Record "REC AssignLoad Trigger";
+        Result: Text;
+        ErrorCode: Text;
+        ErrorText: Text;
+    begin
+        case Load of
+            'Id':
+                Row.SetLoadFields(Id);
+            'NameAmount':
+                Row.SetLoadFields(Name, Amount);
+        end;
+        Row.Get(1);
+        if State in ['Gone', 'OtherId'] then begin
+            Changer.Get(1);
+            Changer.Delete();
+        end;
+        if State = 'OtherId' then
+            InsertTriggerRow();
+        Commit();
+        ClearLastError();
+        asserterror begin
+            case CallName of
+                'ValidateName':
+                    Row.Validate(Name, 'y');
+                'DeleteTrue':
+                    Row.Delete(true);
+            end;
+            Result := 'Yes';
+            ReadTrigger(Observer, Row, Reads);
+            Observer.Observe('own', DescribeTrigger());
+            Error('cell done');
+        end;
+        if GetLastErrorText() <> 'cell done' then begin
+            Result := 'No';
+            ErrorCode := GetLastErrorCode();
+            ErrorText := GetLastErrorText();
+            ReadTrigger(Observer, Row, Reads);
+            Observer.Observe('own', DescribeTrigger());
+        end;
+        Observer.Observe('result', Result);
+        Observer.Observe('code', ErrorCode);
+        Observer.Observe('text', ErrorText);
+    end;
+
+    local procedure ReadTrigger(var Observer: Codeunit "Probe Observer"; var Row: Record "REC AssignLoad Trigger"; Reads: Text)
+    var
+        Value: Text;
+    begin
+        if Reads = 'Loaded' then begin
+            Observer.Observe('loaded Name', Format(Row.AreFieldsLoaded(Name)));
+            Observer.Observe('loaded Amount', Format(Row.AreFieldsLoaded(Amount)));
+        end;
+        if Reads = 'Name' then begin
+            ClearLastError();
+            if TryReadTriggerName(Row, Value) then
+                Observer.Observe('name', Value)
+            else
+                Observer.Observe('name', 'raised ' + GetLastErrorCode() + ': ' + GetLastErrorText());
+        end;
+        ClearLastError();
+    end;
+
+    [TryFunction]
+    local procedure TryReadTriggerName(var Row: Record "REC AssignLoad Trigger"; var Value: Text)
+    begin
+        Value := Row.Name;
+    end;
+
+    local procedure DescribeTrigger(): Text
+    var
+        Row: Record "REC AssignLoad Trigger";
+    begin
+        if not Row.Get(1) then
+            exit('gone');
+        Row.CalcFields(Data);
+        exit(Row.Name + '/' + Format(Row.Amount) + '/' + Format(Row.Data.HasValue()));
+    end;
+
+    local procedure InitializeTwoRows(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "REC AssignLoad Row";
+    begin
+        Initialize(Observer);
+        Row.Id := 2;
+        Row.Name := 'second';
+        Row.Amount := 20;
+        Row.Insert();
+    end;
+
+    // FindSet on a partial record, the call on row 1, Next; the loaded state of row 2.
+    local procedure NextCell(var Observer: Codeunit "Probe Observer"; CallName: Text)
+    var
+        Row: Record "REC AssignLoad Row";
+        Result: Text;
+        ErrorCode: Text;
+        ErrorText: Text;
+    begin
+        Row.SetLoadFields(Id);
+        Commit();
+        ClearLastError();
+        asserterror begin
+            Row.FindSet();
+            Call(Row, CallName);
+            Result := Format(Row.Next() <> 0);
+            Observer.Observe('id', Format(Row.Id));
+            Observer.Observe('loaded Name', Format(Row.AreFieldsLoaded(Name)));
+            Observer.Observe('loaded Amount', Format(Row.AreFieldsLoaded(Amount)));
+            Error('cell done');
+        end;
+        if GetLastErrorText() <> 'cell done' then begin
+            Result := 'No';
+            ErrorCode := GetLastErrorCode();
+            ErrorText := GetLastErrorText();
+        end;
+        Observer.Observe('next', Result);
+        Observer.Observe('code', ErrorCode);
+        Observer.Observe('text', ErrorText);
+    end;
+
+    local procedure InitializePlain(var Observer: Codeunit "Probe Observer")
+    begin
+        Initialize(Observer);
+        InsertPlainRow();
+    end;
+
+    local procedure InsertPlainRow()
+    var
+        Row: Record "REC AssignLoad Plain";
+    begin
+        Row.Id := 1;
+        Row.Name := 'own';
+        Row.Amount := 10;
+        Row.Insert();
+    end;
+
+    local procedure PlainDeleteCell(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "REC AssignLoad Plain";
+        Changer: Record "REC AssignLoad Plain";
+        Result: Text;
+        ErrorCode: Text;
+        ErrorText: Text;
+    begin
+        Row.SetLoadFields(Name, Amount);
+        Row.Get(1);
+        Changer.Get(1);
+        Changer.Delete();
+        InsertPlainRow();
+        Commit();
+        ClearLastError();
+        asserterror begin
+            Result := Format(Row.Delete());
+            Observer.Observe('own', DescribePlain());
+            Error('cell done');
+        end;
+        if GetLastErrorText() <> 'cell done' then begin
+            Result := 'No';
+            ErrorCode := GetLastErrorCode();
+            ErrorText := GetLastErrorText();
+            Observer.Observe('own', DescribePlain());
+        end;
+        Observer.Observe('result', Result);
+        Observer.Observe('code', ErrorCode);
+        Observer.Observe('text', ErrorText);
+    end;
+
+    local procedure DescribePlain(): Text
+    var
+        Row: Record "REC AssignLoad Plain";
+    begin
+        if not Row.Get(1) then
+            exit('gone');
+        exit(Row.Name + '/' + Format(Row.Amount));
     end;
 }
