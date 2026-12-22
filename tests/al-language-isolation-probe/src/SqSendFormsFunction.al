@@ -24,15 +24,17 @@
 //   B3C: Twice Commit(), Next, a guarded run that ends well, then as B1F.
 //   D1C: Commit(), Next, then asserterror Mail.Send: a guarded outer run traps the failure of a guarded inner run and ends well; then Send raises.
 //   E1F: An earlier test under TransactionModel::AutoRollback that draws nothing; then a test draws Commit(), Next; two tests read.
-// In E1F the tests are named A (the AutoRollback test), B (the draw), C and D (the reads); the log calls the draw a and the reads b and c.
+//   E2C: As E1F, but the AutoRollback test works on a temporary table: two inserts whose OnInsert trigger reads the last entry number
+//     through a RecordRef, a Blob written and read back, a Modify, a Delete and a Count. It draws nothing and writes no database row.
+// In E1F and E2C the tests are named A (the AutoRollback test), B (the draw), C and D (the reads); the log calls the draw a and the reads b and c.
 // The report of the R cells has a dataset on a table row, a Word layout and no request page. It is saved with Report.SaveAs(Id, '',
 //   ReportFormat::Pdf, OutStream, RecordRef), after the row is written and committed in the same procedure, and its OnPostReport takes a Next of a
 //   second sequence. saved = what SaveAs returned; content = the stream is not empty; sidenext and sidecur are relative to that second
 //   sequence's first number T.
 // Values: S = the first number drawn in this run of the cell; every later number is relative to it.
 // PREDICTED, not measured yet: no draw is undone; a trapped error undoes the rows since the last Commit(); the end of a test undoes all rows.
-// Object ids 64801 (table), 64805 (report), 64830-64833 and 64845-64846 (helpers) and 64834-64844, 64847-64848 (the cells, in the
-//   order above).
+// Object ids 64801-64802 (tables), 64805 (report), 64830-64833 and 64845-64846 (helpers) and 64834-64844, 64847-64849 (the cells: in
+//   the order above, E2C last).
 // BC versions: 27.5, 28.5 and 29.0 by CI
 table 64801 "LT SQSF Row"
 {
@@ -972,5 +974,120 @@ codeunit 64848 "LT SQSF E1 F"
     procedure Z_Report()
     begin
         Cell.VerifyCell('E1F', 'a:next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=0 b=0 c=0 z=0');
+    end;
+}
+
+// The temporary table of E2C: OnInsert numbers a row after the last one.
+table 64802 "LT SQSF Entry"
+{
+    DataClassification = SystemMetadata;
+    TableType = Temporary;
+
+    fields
+    {
+        field(1; "Entry No."; Integer)
+        {
+        }
+        field(2; Content; Blob)
+        {
+        }
+        field(3; Changes; Integer)
+        {
+        }
+    }
+
+    keys
+    {
+        key(PK; "Entry No.")
+        {
+            Clustered = true;
+        }
+    }
+
+    trigger OnInsert()
+    var
+        Last: RecordRef;
+        LastNo: Integer;
+    begin
+        Last.GetTable(Rec);
+        if Last.FindLast() then
+            LastNo := Last.Field(1).Value();
+        "Entry No." := LastNo + 1;
+    end;
+}
+
+// An earlier test under TransactionModel::AutoRollback that works on a temporary table and draws nothing; then as E1F.
+codeunit 64849 "LT SQSF E2 C"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Cell: Codeunit "LT SQAE Cell";
+
+    trigger OnRun()
+    begin
+        Cell.Make('E2C');
+    end;
+
+    [Test]
+    [TransactionModel(TransactionModel::AutoRollback)]
+    procedure A_AutoRollbackOnTemporaryRows()
+    var
+        Entry: Record "LT SQSF Entry" temporary;
+        Target: OutStream;
+        Source: InStream;
+        Content: Text;
+    begin
+        Entry.Init();
+        Entry.Insert(true);
+        Entry.Init();
+        Entry."Entry No." := 0;
+        Entry.Insert(true);
+
+        Entry.Get(1);
+        Entry.Content.CreateOutStream(Target);
+        Target.WriteText('temporary');
+        Entry.Changes := 1;
+        Entry.Modify(false);
+
+        Entry.Get(1);
+        Entry.CalcFields(Content);
+        Entry.Content.CreateInStream(Source);
+        Source.ReadText(Content);
+        if (Content <> 'temporary') or (Entry.Changes <> 1) then
+            Error('E2C: the row reads "%1", %2', Content, Entry.Changes);
+
+        Entry.Get(2);
+        Entry.Delete();
+        if Entry.Count() <> 1 then
+            Error('E2C: %1 rows are left', Entry.Count());
+    end;
+
+    [Test]
+    procedure B_Draw()
+    begin
+        Cell.Open('E2C', 'a');
+        Commit();
+        Cell.TakeNext();
+        Cell.CloseDraw();
+    end;
+
+    [Test]
+    procedure C_ReadAndNext()
+    begin
+        Cell.ReadThenNext('E2C', 'b');
+    end;
+
+    [Test]
+    procedure D_ReadAndNext()
+    begin
+        Cell.ReadThenNext('E2C', 'c');
+    end;
+
+    [Test]
+    procedure Z_Report()
+    begin
+        Cell.VerifyCell('E2C', 'a:next=S+0;cur=S+0; | b:cur=S+0;next=S+1; | c:cur=S+1;next=S+2; | z:cur=S+2; # a=0 b=0 c=0 z=0');
     end;
 }
