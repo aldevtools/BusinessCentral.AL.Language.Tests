@@ -27,7 +27,7 @@ codeunit 92176 "LT Y22 Copy Helper"
 
     procedure CopyIt(Source: Text; Destination: Text): Boolean
     var
-        Runner: Codeunit "LT Y22 Copy Runner";
+        Runner: Codeunit "LT CS Copy Runner";
     begin
         Runner.Setup(Source, Destination);
         exit(Runner.Run());

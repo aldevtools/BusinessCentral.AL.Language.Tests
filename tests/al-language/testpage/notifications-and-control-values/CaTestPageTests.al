@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-pages
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); table 84100, log codeunit 84101, pages 84100-84103 (CaObjects.al)
+// Fixtures used: Probe Observer (codeunit 69160); table 84100, log codeunit 53001, pages 84100-84103 (CaObjects.al); SH Trace (codeunit 53001)
 // Probe: every literal asserted below is what BC 29.0 produced (local Linux container); BC 27 and 28 are checked by the CI legs.
 // Settles corpus issue 667 (odd AL behavior leads, part B), items 1, 3, 6, 7, 9, 15 and 16.
 // Facts: AsDecimal()/AsInteger() of a Decimal control that reads blank through BlankZero answer 0; AsDecimal() of a Text control that holds
@@ -21,7 +21,7 @@ codeunit 84110 "LT CA TestPage Tests"
     local procedure Seed(RowCode: Code[20]; RowName: Text[50]; RowAmt: Decimal; RowTxt: Text[30])
     var
         Row: Record "LT CA Row";
-        Log: Codeunit "LT CA Log";
+        Log: Codeunit "SH Trace";
     begin
         Row.DeleteAll();
         Row."Code" := RowCode;
@@ -484,10 +484,11 @@ codeunit 84110 "LT CA TestPage Tests"
     procedure Ca16_DialogLocalAndGlobalInPageAction()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT CA Log";
+        Log: Codeunit "SH Trace";
         P: TestPage "LT CA Card";
         Which: Integer;
     begin
+        Log.Reset();
         Seed('A', 'n', 0, '');
         OpenCard(P, 'A');
         for Which := 1 to 3 do begin

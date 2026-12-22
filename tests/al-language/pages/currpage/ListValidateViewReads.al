@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-data-type
 // Scope: in-scope
 // local object: the pages' controls of every type, the tree and the control's OnValidate that changes the view are what is under test
-// Fixtures used: shared Assert (60021); own table 97496, log codeunit 97497, pages 97498 and 97499, tests 97574
+// Fixtures used: shared Assert (60021); own table 97496, log codeunit 97497, pages 97498 and 97499, tests 97574; SH Trace (codeunit 53001)
 // Probe (al-runner issue 8698, read-only calls): the issue's page of ListValidateFilterRefresh.al (page 97583) with more controls, as a
 //   List (page 97498) and as a tree (page 97499, ShowAsTree, C indented under B). The page stands on the last of three rows A (G0), B
 //   and C (G1); SetValue on Name sets SetRange(G1) and calls CurrPage.Update(false); SetValue on Value calls CurrPage.Update(false);
@@ -24,7 +24,7 @@ table 97496 "LT RVR Row"
         {
             trigger OnValidate()
             var
-                Log: Codeunit "LT RVR Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('T.V(' + Name + ')');
             end;
@@ -46,28 +46,6 @@ table 97496 "LT RVR Row"
     {
         key(PK; "Group Code", "Entry No.") { Clustered = true; }
     }
-}
-
-codeunit 97497 "LT RVR Log"
-{
-    SingleInstance = true;
-
-    var
-        Buffer: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Buffer += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Buffer;
-        Buffer := '';
-        exit(Result);
-    end;
 }
 
 page 97498 "LT RVR Lines"
@@ -140,7 +118,7 @@ page 97498 "LT RVR Lines"
     end;
 
     var
-        Log: Codeunit "LT RVR Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 97499 "LT RVR Tree"
@@ -217,7 +195,7 @@ page 97499 "LT RVR Tree"
     end;
 
     var
-        Log: Codeunit "LT RVR Log";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 97574 "LT RVR Tests"
@@ -227,7 +205,7 @@ codeunit 97574 "LT RVR Tests"
 
     var
         Assert: Codeunit Assert;
-        Log: Codeunit "LT RVR Log";
+        Log: Codeunit "SH Trace";
         Seen: Dictionary of [Text, Text];
 
     local procedure Initialize()
@@ -464,6 +442,7 @@ codeunit 97574 "LT RVR Tests"
     [Test]
     procedure Lines_SetRangeUpdateFalse_ReadsStoredRowAndAppliesFilter()
     begin
+        Log.Reset();
         Initialize();
         RunLines(0, 0);
         Expect('open', 'P.AGR(A);P.AGR(B);P.AGR(C);P.AGR(A);');
@@ -480,6 +459,7 @@ codeunit 97574 "LT RVR Tests"
     [Test]
     procedure Lines_SetValueQtyNotANumber_ValidationError()
     begin
+        Log.Reset();
         Initialize();
         RunLinesError();
         Expect('open', 'P.AGR(A);P.AGR(B);P.AGR(C);P.AGR(A);');
@@ -495,6 +475,7 @@ codeunit 97574 "LT RVR Tests"
     [Test]
     procedure Lines_AsReads_BeforeFirstStep()
     begin
+        Log.Reset();
         Initialize();
         RunLines(1, 1);
         Expect('open', 'P.AGR(A);P.AGR(B);P.AGR(C);P.AGR(A);');
@@ -512,6 +493,7 @@ codeunit 97574 "LT RVR Tests"
     [Test]
     procedure Lines_AsReads_BetweenSteps()
     begin
+        Log.Reset();
         Initialize();
         RunLines(2, 1);
         Expect('open', 'P.AGR(A);P.AGR(B);P.AGR(C);P.AGR(A);');
@@ -529,6 +511,7 @@ codeunit 97574 "LT RVR Tests"
     [Test]
     procedure Lines_AsReads_AfterSteps()
     begin
+        Log.Reset();
         Initialize();
         RunLines(3, 1);
         Expect('open', 'P.AGR(A);P.AGR(B);P.AGR(C);P.AGR(A);');
@@ -546,6 +529,7 @@ codeunit 97574 "LT RVR Tests"
     [Test]
     procedure Lines_OptionsAndTree_BeforeFirstStep()
     begin
+        Log.Reset();
         Initialize();
         RunLines(1, 2);
         Expect('open', 'P.AGR(A);P.AGR(B);P.AGR(C);P.AGR(A);');
@@ -563,6 +547,7 @@ codeunit 97574 "LT RVR Tests"
     [Test]
     procedure Lines_OptionsAndTree_BetweenSteps()
     begin
+        Log.Reset();
         Initialize();
         RunLines(2, 2);
         Expect('open', 'P.AGR(A);P.AGR(B);P.AGR(C);P.AGR(A);');
@@ -580,6 +565,7 @@ codeunit 97574 "LT RVR Tests"
     [Test]
     procedure Lines_OptionsAndTree_AfterSteps()
     begin
+        Log.Reset();
         Initialize();
         RunLines(3, 2);
         Expect('open', 'P.AGR(A);P.AGR(B);P.AGR(C);P.AGR(A);');
@@ -597,6 +583,7 @@ codeunit 97574 "LT RVR Tests"
     [Test]
     procedure Lines_GetFieldById_BeforeFirstStep()
     begin
+        Log.Reset();
         Initialize();
         RunLines(1, 3);
         Expect('open', 'P.AGR(A);P.AGR(B);P.AGR(C);P.AGR(A);');
@@ -614,6 +601,7 @@ codeunit 97574 "LT RVR Tests"
     [Test]
     procedure Lines_GetFieldById_BetweenSteps()
     begin
+        Log.Reset();
         Initialize();
         RunLines(2, 3);
         Expect('open', 'P.AGR(A);P.AGR(B);P.AGR(C);P.AGR(A);');
@@ -631,6 +619,7 @@ codeunit 97574 "LT RVR Tests"
     [Test]
     procedure Lines_GetFieldById_AfterSteps()
     begin
+        Log.Reset();
         Initialize();
         RunLines(3, 3);
         Expect('open', 'P.AGR(A);P.AGR(B);P.AGR(C);P.AGR(A);');
@@ -649,6 +638,7 @@ codeunit 97574 "LT RVR Tests"
     [Test]
     procedure Tree_SetRangeUpdateFalse_ReadsStoredRowAndAppliesFilter()
     begin
+        Log.Reset();
         Initialize();
         RunTree(0, 0);
         Expect('open', 'P.AGR(A);P.AGR(B);P.AGR(C);P.AGR(A);');
@@ -665,6 +655,7 @@ codeunit 97574 "LT RVR Tests"
     [Test]
     procedure Tree_SetValueQtyNotANumber_ValidationError()
     begin
+        Log.Reset();
         Initialize();
         RunTreeError();
         Expect('open', 'P.AGR(A);P.AGR(B);P.AGR(C);P.AGR(A);');
@@ -680,6 +671,7 @@ codeunit 97574 "LT RVR Tests"
     [Test]
     procedure Tree_AsReads_BeforeFirstStep()
     begin
+        Log.Reset();
         Initialize();
         RunTree(1, 1);
         Expect('open', 'P.AGR(A);P.AGR(B);P.AGR(C);P.AGR(A);');
@@ -697,6 +689,7 @@ codeunit 97574 "LT RVR Tests"
     [Test]
     procedure Tree_AsReads_BetweenSteps()
     begin
+        Log.Reset();
         Initialize();
         RunTree(2, 1);
         Expect('open', 'P.AGR(A);P.AGR(B);P.AGR(C);P.AGR(A);');
@@ -714,6 +707,7 @@ codeunit 97574 "LT RVR Tests"
     [Test]
     procedure Tree_AsReads_AfterSteps()
     begin
+        Log.Reset();
         Initialize();
         RunTree(3, 1);
         Expect('open', 'P.AGR(A);P.AGR(B);P.AGR(C);P.AGR(A);');
@@ -731,6 +725,7 @@ codeunit 97574 "LT RVR Tests"
     [Test]
     procedure Tree_OptionsAndTree_BeforeFirstStep()
     begin
+        Log.Reset();
         Initialize();
         RunTree(1, 2);
         Expect('open', 'P.AGR(A);P.AGR(B);P.AGR(C);P.AGR(A);');
@@ -748,6 +743,7 @@ codeunit 97574 "LT RVR Tests"
     [Test]
     procedure Tree_OptionsAndTree_BetweenSteps()
     begin
+        Log.Reset();
         Initialize();
         RunTree(2, 2);
         Expect('open', 'P.AGR(A);P.AGR(B);P.AGR(C);P.AGR(A);');
@@ -765,6 +761,7 @@ codeunit 97574 "LT RVR Tests"
     [Test]
     procedure Tree_OptionsAndTree_AfterSteps()
     begin
+        Log.Reset();
         Initialize();
         RunTree(3, 2);
         Expect('open', 'P.AGR(A);P.AGR(B);P.AGR(C);P.AGR(A);');
@@ -782,6 +779,7 @@ codeunit 97574 "LT RVR Tests"
     [Test]
     procedure Tree_GetFieldById_BeforeFirstStep()
     begin
+        Log.Reset();
         Initialize();
         RunTree(1, 3);
         Expect('open', 'P.AGR(A);P.AGR(B);P.AGR(C);P.AGR(A);');
@@ -799,6 +797,7 @@ codeunit 97574 "LT RVR Tests"
     [Test]
     procedure Tree_GetFieldById_BetweenSteps()
     begin
+        Log.Reset();
         Initialize();
         RunTree(2, 3);
         Expect('open', 'P.AGR(A);P.AGR(B);P.AGR(C);P.AGR(A);');
@@ -816,6 +815,7 @@ codeunit 97574 "LT RVR Tests"
     [Test]
     procedure Tree_GetFieldById_AfterSteps()
     begin
+        Log.Reset();
         Initialize();
         RunTree(3, 3);
         Expect('open', 'P.AGR(A);P.AGR(B);P.AGR(C);P.AGR(A);');

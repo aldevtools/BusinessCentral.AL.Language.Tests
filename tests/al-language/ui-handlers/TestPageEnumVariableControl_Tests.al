@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-modal-page-handler
 // Scope: in-scope
-// Fixtures used: Test Page Enum Var Row (60717), Test Page Enum Var Kind (60718),
+// Fixtures used: PXQ Row (69402), Test Page Enum Var Kind (60718),
 //   Test Page Enum Var Modal (60719), Assert (60021)
 //
 // Page.RunModal() on a page whose layout binds a control to a page GLOBAL VARIABLE of type
@@ -19,7 +19,7 @@ codeunit 60720 "Test Page Enum Var Tests"
 
     local procedure Initialize()
     var
-        Row: Record "Test Page Enum Var Row";
+        Row: Record "PXQ Row";
     begin
         Row.DeleteAll();
     end;
@@ -31,7 +31,7 @@ codeunit 60720 "Test Page Enum Var Tests"
     [HandlerFunctions('KindHandler')]
     procedure RunModal_EnumGlobalControl_HandlerSetsValueAndOnValidateSeesIt()
     var
-        Echo: Record "Test Page Enum Var Row";
+        Echo: Record "PXQ Row";
         Modal: Page "Test Page Enum Var Modal";
     begin
         Initialize();
@@ -90,7 +90,7 @@ codeunit 60720 "Test Page Enum Var Tests"
     [HandlerFunctions('KindHandlerRejectsMemberName')]
     procedure RunModal_EnumGlobalControl_SetValueRejectsTheBareMemberName()
     var
-        Echo: Record "Test Page Enum Var Row";
+        Echo: Record "PXQ Row";
         Modal: Page "Test Page Enum Var Modal";
     begin
         Initialize();

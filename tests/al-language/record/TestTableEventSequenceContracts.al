@@ -1,8 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-subscribing-to-events
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-table-triggers
 // Scope: in-scope
-// Fixtures used: ISO Event Row (67100), ISO Event Publisher (67101), ISO Event Subscribers (67102),
-//                shared Assert (60021); self-contained tables 68151, 68153 and codeunits 68150, 68152,
+// Fixtures used: ISO Event Row (67100), ISO Event Publisher (67101), ISO Event Subscribers (67102),; SH Trace (codeunit 53001)
+//                shared Assert (60021); self-contained tables 68151, 68153 and codeunits 53001, 68152,
 //                68154..68157
 // Probe: written against a real BC 27.5 service tier; every literal below is what that tier
 // produced. Other BC versions were not measured.
@@ -15,28 +15,6 @@
 // how BindSubscription and an isolated event report errors.
 // BC versions: 27.5
 
-codeunit 68150 "Probe Ev Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Log += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
-    end;
-}
-
 table 68151 "Probe Evt"
 {
     DataClassification = SystemMetadata;
@@ -48,7 +26,7 @@ table 68151 "Probe Evt"
         {
             trigger OnValidate()
             var
-                EvLog: Codeunit "Probe Ev Log";
+                EvLog: Codeunit "SH Trace";
             begin
                 EvLog.Add('Val.OnValidate(rec=' + Val + ',x=' + xRec.Val + ')');
             end;
@@ -64,28 +42,28 @@ table 68151 "Probe Evt"
 
     trigger OnInsert()
     var
-        EvLog: Codeunit "Probe Ev Log";
+        EvLog: Codeunit "SH Trace";
     begin
         EvLog.Add('T.OnInsert(rec=' + Val + ')');
     end;
 
     trigger OnModify()
     var
-        EvLog: Codeunit "Probe Ev Log";
+        EvLog: Codeunit "SH Trace";
     begin
         EvLog.Add('T.OnModify(rec=' + Val + ',x=' + xRec.Val + ')');
     end;
 
     trigger OnDelete()
     var
-        EvLog: Codeunit "Probe Ev Log";
+        EvLog: Codeunit "SH Trace";
     begin
         EvLog.Add('T.OnDelete(' + Format(Id) + ')');
     end;
 
     trigger OnRename()
     var
-        EvLog: Codeunit "Probe Ev Log";
+        EvLog: Codeunit "SH Trace";
     begin
         EvLog.Add('T.OnRename(rec=' + Format(Id) + ',x=' + Format(xRec.Id) + ')');
     end;
@@ -99,7 +77,7 @@ codeunit 68152 "Probe Evt Sub"
     [EventSubscriber(ObjectType::Table, Database::"Probe Evt", 'OnBeforeInsertEvent', '', false, false)]
     local procedure BeforeInsert(var Rec: Record "Probe Evt"; RunTrigger: Boolean)
     var
-        EvLog: Codeunit "Probe Ev Log";
+        EvLog: Codeunit "SH Trace";
     begin
         Hits += 1;
         EvLog.Add('S.BeforeInsert(run=' + Format(RunTrigger) + ',temp=' + Format(Rec.IsTemporary()) + ',hits=' + Format(Hits) + ')');
@@ -108,7 +86,7 @@ codeunit 68152 "Probe Evt Sub"
     [EventSubscriber(ObjectType::Table, Database::"Probe Evt", 'OnAfterInsertEvent', '', false, false)]
     local procedure AfterInsert(var Rec: Record "Probe Evt"; RunTrigger: Boolean)
     var
-        EvLog: Codeunit "Probe Ev Log";
+        EvLog: Codeunit "SH Trace";
     begin
         EvLog.Add('S.AfterInsert(run=' + Format(RunTrigger) + ',hits=' + Format(Hits) + ')');
     end;
@@ -116,7 +94,7 @@ codeunit 68152 "Probe Evt Sub"
     [EventSubscriber(ObjectType::Table, Database::"Probe Evt", 'OnBeforeModifyEvent', '', false, false)]
     local procedure BeforeModify(var Rec: Record "Probe Evt"; var xRec: Record "Probe Evt"; RunTrigger: Boolean)
     var
-        EvLog: Codeunit "Probe Ev Log";
+        EvLog: Codeunit "SH Trace";
     begin
         EvLog.Add('S.BeforeModify(run=' + Format(RunTrigger) + ',rec=' + Rec.Val + ',x=' + xRec.Val + ')');
     end;
@@ -124,7 +102,7 @@ codeunit 68152 "Probe Evt Sub"
     [EventSubscriber(ObjectType::Table, Database::"Probe Evt", 'OnAfterModifyEvent', '', false, false)]
     local procedure AfterModify(var Rec: Record "Probe Evt"; var xRec: Record "Probe Evt"; RunTrigger: Boolean)
     var
-        EvLog: Codeunit "Probe Ev Log";
+        EvLog: Codeunit "SH Trace";
     begin
         EvLog.Add('S.AfterModify(run=' + Format(RunTrigger) + ',rec=' + Rec.Val + ',x=' + xRec.Val + ')');
     end;
@@ -132,7 +110,7 @@ codeunit 68152 "Probe Evt Sub"
     [EventSubscriber(ObjectType::Table, Database::"Probe Evt", 'OnBeforeDeleteEvent', '', false, false)]
     local procedure BeforeDelete(var Rec: Record "Probe Evt"; RunTrigger: Boolean)
     var
-        EvLog: Codeunit "Probe Ev Log";
+        EvLog: Codeunit "SH Trace";
     begin
         EvLog.Add('S.BeforeDelete(run=' + Format(RunTrigger) + ',' + Format(Rec.Id) + ')');
     end;
@@ -140,7 +118,7 @@ codeunit 68152 "Probe Evt Sub"
     [EventSubscriber(ObjectType::Table, Database::"Probe Evt", 'OnAfterDeleteEvent', '', false, false)]
     local procedure AfterDelete(var Rec: Record "Probe Evt"; RunTrigger: Boolean)
     var
-        EvLog: Codeunit "Probe Ev Log";
+        EvLog: Codeunit "SH Trace";
     begin
         EvLog.Add('S.AfterDelete(run=' + Format(RunTrigger) + ',' + Format(Rec.Id) + ')');
     end;
@@ -148,7 +126,7 @@ codeunit 68152 "Probe Evt Sub"
     [EventSubscriber(ObjectType::Table, Database::"Probe Evt", 'OnBeforeRenameEvent', '', false, false)]
     local procedure BeforeRename(var Rec: Record "Probe Evt"; var xRec: Record "Probe Evt"; RunTrigger: Boolean)
     var
-        EvLog: Codeunit "Probe Ev Log";
+        EvLog: Codeunit "SH Trace";
     begin
         EvLog.Add('S.BeforeRename(run=' + Format(RunTrigger) + ',rec=' + Format(Rec.Id) + ',x=' + Format(xRec.Id) + ')');
     end;
@@ -156,7 +134,7 @@ codeunit 68152 "Probe Evt Sub"
     [EventSubscriber(ObjectType::Table, Database::"Probe Evt", 'OnAfterRenameEvent', '', false, false)]
     local procedure AfterRename(var Rec: Record "Probe Evt"; var xRec: Record "Probe Evt"; RunTrigger: Boolean)
     var
-        EvLog: Codeunit "Probe Ev Log";
+        EvLog: Codeunit "SH Trace";
     begin
         EvLog.Add('S.AfterRename(run=' + Format(RunTrigger) + ',rec=' + Format(Rec.Id) + ',x=' + Format(xRec.Id) + ')');
     end;
@@ -164,7 +142,7 @@ codeunit 68152 "Probe Evt Sub"
     [EventSubscriber(ObjectType::Table, Database::"Probe Evt", 'OnBeforeValidateEvent', 'Val', false, false)]
     local procedure BeforeValidate(var Rec: Record "Probe Evt"; var xRec: Record "Probe Evt"; CurrFieldNo: Integer)
     var
-        EvLog: Codeunit "Probe Ev Log";
+        EvLog: Codeunit "SH Trace";
     begin
         EvLog.Add('S.BeforeValidate(rec=' + Rec.Val + ',x=' + xRec.Val + ',cur=' + Format(CurrFieldNo) + ')');
     end;
@@ -172,7 +150,7 @@ codeunit 68152 "Probe Evt Sub"
     [EventSubscriber(ObjectType::Table, Database::"Probe Evt", 'OnAfterValidateEvent', 'Val', false, false)]
     local procedure AfterValidate(var Rec: Record "Probe Evt"; var xRec: Record "Probe Evt"; CurrFieldNo: Integer)
     var
-        EvLog: Codeunit "Probe Ev Log";
+        EvLog: Codeunit "SH Trace";
     begin
         EvLog.Add('S.AfterValidate(rec=' + Rec.Val + ',x=' + xRec.Val + ',cur=' + Format(CurrFieldNo) + ')');
     end;
@@ -196,14 +174,14 @@ table 68153 "Probe Evt2"
 
     trigger OnModify()
     var
-        EvLog: Codeunit "Probe Ev Log";
+        EvLog: Codeunit "SH Trace";
     begin
         EvLog.Add('T.OnModify(rec=' + Val + ',x=' + xRec.Val + ')');
     end;
 
     trigger OnInsert()
     var
-        EvLog: Codeunit "Probe Ev Log";
+        EvLog: Codeunit "SH Trace";
     begin
         EvLog.Add('T.OnInsert(rec=' + Val + ')');
         if Val = 'boom' then
@@ -218,7 +196,7 @@ codeunit 68156 "Probe Ev A High"
     [EventSubscriber(ObjectType::Table, Database::"Probe Evt2", 'OnBeforeInsertEvent', '', false, false)]
     local procedure BeforeInsert(var Rec: Record "Probe Evt2"; RunTrigger: Boolean)
     var
-        EvLog: Codeunit "Probe Ev Log";
+        EvLog: Codeunit "SH Trace";
     begin
         EvLog.Add('High.BeforeInsert');
     end;
@@ -226,7 +204,7 @@ codeunit 68156 "Probe Ev A High"
     [EventSubscriber(ObjectType::Table, Database::"Probe Evt2", 'OnBeforeModifyEvent', '', false, false)]
     local procedure BeforeModify(var Rec: Record "Probe Evt2"; var xRec: Record "Probe Evt2"; RunTrigger: Boolean)
     var
-        EvLog: Codeunit "Probe Ev Log";
+        EvLog: Codeunit "SH Trace";
     begin
         EvLog.Add('High.BeforeModify(x=' + xRec.Val + ')');
     end;
@@ -234,7 +212,7 @@ codeunit 68156 "Probe Ev A High"
     [EventSubscriber(ObjectType::Table, Database::"Probe Evt2", 'OnAfterModifyEvent', '', false, false)]
     local procedure AfterModify(var Rec: Record "Probe Evt2"; var xRec: Record "Probe Evt2"; RunTrigger: Boolean)
     var
-        EvLog: Codeunit "Probe Ev Log";
+        EvLog: Codeunit "SH Trace";
     begin
         EvLog.Add('High.AfterModify(x=' + xRec.Val + ')');
     end;
@@ -245,7 +223,7 @@ codeunit 68154 "Probe Ev Z Low"
     [EventSubscriber(ObjectType::Table, Database::"Probe Evt2", 'OnBeforeInsertEvent', '', false, false)]
     local procedure BeforeInsert(var Rec: Record "Probe Evt2"; RunTrigger: Boolean)
     var
-        EvLog: Codeunit "Probe Ev Log";
+        EvLog: Codeunit "SH Trace";
     begin
         EvLog.Add('Low.BeforeInsert');
     end;
@@ -253,7 +231,7 @@ codeunit 68154 "Probe Ev Z Low"
     [EventSubscriber(ObjectType::Table, Database::"Probe Evt2", 'OnBeforeModifyEvent', '', false, false)]
     local procedure BeforeModify(var Rec: Record "Probe Evt2"; var xRec: Record "Probe Evt2"; RunTrigger: Boolean)
     var
-        EvLog: Codeunit "Probe Ev Log";
+        EvLog: Codeunit "SH Trace";
     begin
         EvLog.Add('Low.BeforeModify(x=' + xRec.Val + ')');
         xRec.Val := 'CHANGED-BY-LOW';
@@ -267,7 +245,7 @@ codeunit 68155 "Probe Ev Manual"
     [EventSubscriber(ObjectType::Table, Database::"Probe Evt2", 'OnBeforeInsertEvent', '', false, false)]
     local procedure BeforeInsert(var Rec: Record "Probe Evt2"; RunTrigger: Boolean)
     var
-        EvLog: Codeunit "Probe Ev Log";
+        EvLog: Codeunit "SH Trace";
     begin
         EvLog.Add('Manual.BeforeInsert');
     end;
@@ -280,7 +258,7 @@ codeunit 68157 "Probe Table Events"
 
     var
         Assert: Codeunit Assert;
-        EvLog: Codeunit "Probe Ev Log";
+        EvLog: Codeunit "SH Trace";
 
     local procedure Initialize()
     var
@@ -298,6 +276,7 @@ codeunit 68157 "Probe Table Events"
     var
         Evt: Record "Probe Evt";
     begin
+        EvLog.Reset();
         Initialize();
 
         Evt.Id := 1;
@@ -316,6 +295,7 @@ codeunit 68157 "Probe Table Events"
     var
         Evt: Record "Probe Evt";
     begin
+        EvLog.Reset();
         Initialize();
         Evt.Id := 1;
         Evt.Val := 'a';
@@ -351,6 +331,7 @@ codeunit 68157 "Probe Table Events"
         Evt: Record "Probe Evt";
         Rows: Record "Probe Evt";
     begin
+        EvLog.Reset();
         Initialize();
         Evt.Id := 3;
         Evt.Insert(false);
@@ -390,6 +371,7 @@ codeunit 68157 "Probe Table Events"
     var
         Evt: Record "Probe Evt";
     begin
+        EvLog.Reset();
         Initialize();
         Evt.Id := 1;
         Evt.Val := 'old';
@@ -408,6 +390,7 @@ codeunit 68157 "Probe Table Events"
     var
         Evt: Record "Probe Evt" temporary;
     begin
+        EvLog.Reset();
         Initialize();
 
         Evt.Id := 1;
@@ -429,6 +412,7 @@ codeunit 68157 "Probe Table Events"
     var
         Evt: Record "Probe Evt";
     begin
+        EvLog.Reset();
         Initialize();
         Evt.Id := 1;
         Evt.Val := 'a';
@@ -458,6 +442,7 @@ codeunit 68157 "Probe Table Events"
     var
         Evt2: Record "Probe Evt2";
     begin
+        EvLog.Reset();
         Initialize();
         Evt2.Id := 1;
         Evt2.Val := 'a';
@@ -479,6 +464,7 @@ codeunit 68157 "Probe Table Events"
         Static: Codeunit "Probe Ev Z Low";
         Bound: Boolean;
     begin
+        EvLog.Reset();
         Initialize();
 
         BindSubscription(Manual);
@@ -509,6 +495,7 @@ codeunit 68157 "Probe Table Events"
     var
         Evt2: Record "Probe Evt2";
     begin
+        EvLog.Reset();
         Initialize();
         Evt2.Id := 1;
         Evt2.Val := 'boom';
@@ -526,6 +513,7 @@ codeunit 68157 "Probe Table Events"
         Publisher: Codeunit "ISO Event Publisher";
         Row: Record "ISO Event Row";
     begin
+        EvLog.Reset();
         Initialize();
         Row.DeleteAll();
         Commit();

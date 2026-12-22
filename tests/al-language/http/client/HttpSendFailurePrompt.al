@@ -23,12 +23,14 @@
 //   ("..., the connecting endpoint violates security requirements. ..."); the reporter's BC 29.0 container on Windows gives
 //   HttpRequest:HttpRequest ("There was an error while executing the HTTP request, error request: ConnectionError. Make sure you are
 //   connecting to a valid endpoint."). Which one BC online (SaaS) gives is not measured.
-// HELD (LT_HELD_BCLINUX_HTTP_PROMPT): the corpus CI image (MsDyn365Bc.On.Linux, StartupHook patch 43) answers this prompt with Allow Once
-//   itself, so no StrMenuHandler runs there and these tests would fail with "UI handlers were not executed". The values above were measured
-//   on that image with the patch switched off (BC_DISABLE_PATCHES=43), on the CI artifacts of 27.5, 28.5 and 29.0. They match the reporter's
-//   Windows BC 29.0 container in every cell he measured (prompt shown, Allow Once / Block Once Boolean, IsBlockedByEnvironment, code and texts
-//   of Block Once, text(true) = text) except the loopback error above. The Windows nightly (BC 28.4 sandbox, BcContainerHelper) shows the prompt
-//   for every request without a handler ("Unhandled UI: StrMenu Allow Always,Allow Once,Block Always,Block Once").
+// HELD (LT_HELD_BCLINUX_HTTP_PROMPT, "bind the StrMenuHandler"): only a sandbox tier asks the prompt. The bc-linux runner image that
+//   ci.yml pins is built from a commit before bc-linux #268: it answers the prompt with Allow Once itself (StartupHook patch 43), so no
+//   StrMenuHandler runs there and these tests would fail with "UI handlers were not executed". So pull request CI neither compiles nor
+//   runs this codeunit; ci.yml can define the symbol once its image is past #268. nightly-windows.yml defines it on sandbox artifacts.
+//   The values above were measured on the bc-linux image with the patch switched off (BC_DISABLE_PATCHES=43), on the CI artifacts of
+//   27.5, 28.5 and 29.0. They match the reporter's Windows BC 29.0 container in every cell he measured (prompt shown, Allow Once /
+//   Block Once Boolean, IsBlockedByEnvironment, code and texts of Block Once, text(true) = text) except the loopback error above. No
+//   Windows nightly run of these values yet.
 #if LT_HELD_BCLINUX_HTTP_PROMPT
 codeunit 85662 "LT Http Send Prompt"
 {
