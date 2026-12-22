@@ -23,7 +23,9 @@
 //   - A Modify(true) inside a trigger runs its own modify triggers with xRec = Rec at that call; afterwards the outer
 //     triggers still see their old xRec.
 //   - On a normal table, Modify and Modify(true) in OnBeforeInsert, OnInsert or the table's OnInsert raise "You cannot change
-//     the value of the SystemId field." (even under "if ... then"); Modify(true) first runs OnBeforeModify, the table's
+//     the value of the SystemId field." (even under "if ... then") when the variable held a non-null SystemId before Init, as
+//     it does in every test here (XRecCallShapesTests.al pins "The <table> row does not exist." for a fresh variable);
+//     Modify(true) first runs OnBeforeModify, the table's
 //     OnModify and the extension's OnModify. On a temporary table the same call raises nothing.
 // BC versions: 27, 28, 29
 
