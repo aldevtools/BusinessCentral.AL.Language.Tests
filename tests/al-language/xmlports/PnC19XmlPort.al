@@ -1,45 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-xmlport-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), LT PnC Log (71071)
+// Fixtures used: Probe Observer (69160), LT PnC Log (71071); SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Settles probes-needed row: XmlPort "running it (Export, Import) is REFUSED: FormatEvaluate, a trigger on a container text element, MinOccurs, MaxOccurs, Occurrence ... Probe wanted: FormatEvaluate = Xml on dates, decimals and booleans; OnAfterAssignVariable and OnBeforePassVariable on a container text element; Occurrence and MinOccurs on import"
 // BC versions: 29 (27 and 28 by CI)
-
-codeunit 71148 "LT PnC Log 9"
-{
-    SingleInstance = true;
-
-    var
-        Items: List of [Text];
-
-    procedure Add(Value: Text)
-    begin
-        Items.Add(Value);
-    end;
-
-    procedure Reset()
-    begin
-        Clear(Items);
-    end;
-
-    procedure Joined(): Text
-    var
-        Result: Text;
-        Item: Text;
-    begin
-        foreach Item in Items do begin
-            if Result <> '' then
-                Result += '|';
-            Result += Item;
-        end;
-        exit(Result);
-    end;
-
-    procedure Count(): Integer
-    begin
-        exit(Items.Count());
-    end;
-}
 
 table 71097 "LT PnC XP Row"
 {
@@ -144,7 +108,7 @@ xmlport 71098 "LT PnC XP Container"
     }
 
     var
-        Log: Codeunit "LT PnC Log 9";
+        Log: Codeunit "SH Trace";
 }
 
 xmlport 71099 "LT PnC XP Occurrence"
@@ -186,7 +150,7 @@ xmlport 71099 "LT PnC XP Occurrence"
     }
 
     var
-        Log: Codeunit "LT PnC Log 9";
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 72950 "LT PnC XP Runner"
@@ -493,7 +457,7 @@ codeunit 71134 "LT PnC XmlPort Triggers"
     procedure ContainerTextElement_Export_And_Import()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT PnC Log 9";
+        Log: Codeunit "SH Trace";
         Buffer: Record "LT PnC Blob" temporary;
         OutS: OutStream;
         InS: InStream;
@@ -501,6 +465,7 @@ codeunit 71134 "LT PnC XmlPort Triggers"
         Xml: Text;
     begin
         Log.Reset();
+        Log.SetSeparator('|', true);
         Buffer.Insert();
         Buffer.Data.CreateOutStream(OutS);
         Xmlport.Export(Xmlport::"LT PnC XP Container", OutS);
@@ -514,6 +479,7 @@ codeunit 71134 "LT PnC XmlPort Triggers"
         Observer.Observe('export.xml', Xml);
         Observer.Observe('export.log', Log.Joined());
         Log.Reset();
+        Log.SetSeparator('|', true);
         RunPort(1, '<?xml version="1.0" encoding="UTF-8"?><Root><Container><Leaf>abc</Leaf></Container></Root>');
         Observer.Observe('import.log', Log.Joined());
         Observer.Expect('export.xml', ' þ<?xml version="1.0" encoding="UTF-16" standalone="no"?><Root>  <Container>    <Leaf>leaf-set</Leaf>set-in-trigger</Container></Root>');
@@ -526,27 +492,33 @@ codeunit 71134 "LT PnC XmlPort Triggers"
     procedure Occurrence_Import_Counts()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT PnC Log 9";
+        Log: Codeunit "SH Trace";
     begin
         Log.Reset();
+        Log.SetSeparator('|', true);
         RunPort(2, '<?xml version="1.0" encoding="UTF-8"?><Root><Req>r</Req></Root>');
         Observer.Observe('onlyReq.log', Log.Joined());
         Log.Reset();
+        Log.SetSeparator('|', true);
         RunPort(2, '<?xml version="1.0" encoding="UTF-8"?><Root><Req>r</Req><Opt>o</Opt><Many>m1</Many><Many>m2</Many><Many>m3</Many></Root>');
         Observer.Observe('all.log', Log.Joined());
         Log.Reset();
+        Log.SetSeparator('|', true);
         asserterror RunPort(2, '<?xml version="1.0" encoding="UTF-8"?><Root><Opt>o</Opt></Root>');
         Observer.ObserveError('missingReq');
         Observer.Observe('missingReq.log', Log.Joined());
         Log.Reset();
+        Log.SetSeparator('|', true);
         asserterror RunPort(2, '<?xml version="1.0" encoding="UTF-8"?><Root><Req>r</Req><Opt>o1</Opt><Opt>o2</Opt></Root>');
         Observer.ObserveError('twoOpt');
         Observer.Observe('twoOpt.log', Log.Joined());
         Log.Reset();
+        Log.SetSeparator('|', true);
         asserterror RunPort(2, '<?xml version="1.0" encoding="UTF-8"?><Root><Req>r1</Req><Req>r2</Req></Root>');
         Observer.ObserveError('twoReq');
         Observer.Observe('twoReq.log', Log.Joined());
         Log.Reset();
+        Log.SetSeparator('|', true);
         asserterror RunPort(2, '<?xml version="1.0" encoding="UTF-8"?><Root><Req>r</Req><Many>m</Many><Opt>o</Opt></Root>');
         Observer.ObserveError('wrongOrder');
         Observer.Observe('wrongOrder.log', Log.Joined());
