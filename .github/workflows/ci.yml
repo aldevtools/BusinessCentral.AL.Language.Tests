@@ -1319,7 +1319,16 @@ jobs:
           WS_TEST_APPS: |
             tests/al-language-webservice-probe 97880..97899
             tests/al-language-webservice-geturl 97410..97419
-            tests/al-language-isolation-probe 93111..93159 61300
+            tests/al-language-isolation-probe 64404..64499|64504..64598|93111..93159 61300
+            tests/al-language-isolation-probe 65509..65517|65519|65521..65523 61300
+            tests/al-language-isolation-probe 65518|65520|65541 61300
+            tests/al-language-isolation-probe 65525..65540 61300
+            tests/al-language-isolation-probe 65542..65546|65548 61300
+            tests/al-language-isolation-probe 65549..65554 61300
+            tests/al-language-isolation-probe 65564..65573 61300
+            tests/al-language-isolation-probe 65574..65579 61300
+            tests/al-language-isolation-probe 65580..65581 61300
+            tests/al-language-isolation-probe 65582..65583 61300
             tests/al-language-isolation-probe 55780..55785 61300
             tests/al-language-isolation-probe 55786 61300
             tests/al-language-isolation-probe 55787 61300
@@ -1332,6 +1341,17 @@ jobs:
             tests/al-language-isolation-probe 65557..65561 61300
             tests/al-language-isolation-probe 65562 61300
             tests/al-language-isolation-probe 65588..65599 61300
+            tests/al-language-isolation-probe 55752..55764 61300
+            tests/al-language-isolation-probe 55765 61300
+            tests/al-language-isolation-probe 55766 61300
+            tests/al-language-isolation-probe 55767 61300
+            tests/al-language-isolation-probe 55768 61300
+            tests/al-language-isolation-probe 55769 61300
+            tests/al-language-isolation-probe 55770 61300
+            tests/al-language-isolation-probe 55771 61300
+            tests/al-language-isolation-probe 55772 61300
+            tests/al-language-isolation-probe 55773 61300
+            tests/al-language-isolation-probe 55774 61300
         run: bash .github/scripts/run-webservice-tests.sh
       - if: ${{ always() && steps.affected.outputs.run == '1' }}
         uses: actions/upload-artifact@v4
