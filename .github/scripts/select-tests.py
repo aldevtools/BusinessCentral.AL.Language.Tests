@@ -99,7 +99,7 @@ CHECK_ONLY_SCRIPTS = (
     'check-object-ids.py', 'check-id-ranges.py', 'check-cross-pr-object-ids.py', 'check-install-triggers.py',
     'check-singleinstance-fixture-owners.py', 'check-must-not-compile.py',  # local tools: no job of ci.yml calls them, only their self-tests
     'facts.py',  # the coverage-facts job
-    'support-app.py',  # `support-app.py check` in the object-ids job; a read-only analysis
+    'support-app.py',  # `support-app.py check` in the object-ids-local job; a read-only analysis
     'compare-results.py',  # the comparison of a full master run (job "Nightly comparison"), never a pull request's legs
     'bc-test-results.py', 'isolation-probe-results.py', 'merge-nightly-results.py', 'codeunit-coverage.py',  # the Windows nightly only
 )
@@ -148,6 +148,20 @@ GLOBAL_EVENT = re.compile(r'install|upgrade', re.I)
 # through "ALTFixtureCleanup". 40 is three times the largest narrow one and far below the shared ones.
 MAX_PUBLISHER_USERS = 40
 PREPROCESSOR_IF = re.compile(r'^\s*#if\b', re.I | re.M)
+PREPROCESSOR_END = re.compile(r'^\s*#endif\b', re.I)
+
+
+def if_blocks(text):
+    """(the lines of text outside every #if block, how many #if blocks are still open at its end)."""
+    depth, outside = 0, []
+    for line in text.splitlines():
+        if PREPROCESSOR_IF.match(line):
+            depth += 1
+        elif PREPROCESSOR_END.match(line):
+            depth = max(0, depth - 1)
+        elif depth == 0:
+            outside.append(line)
+    return '\n'.join(outside), depth
 
 
 KIND_WORD = re.compile(r'\b(?:%s)\b' % '|'.join(KINDS), re.I)
@@ -211,12 +225,12 @@ class Obj:
 
 def parse_al(path, text):
     """The top-level objects of one .al file. An object's tokens are the identifiers, quoted identifiers, numbers and
-    string literals of its header and body, lower-cased, comments left out."""
+    string literals of its header and body, lower-cased, comments left out. `conditional`: a BC version may compile the
+    object out, or all its [Test] procedures (its declaration, or every [Test], is inside an #if)."""
     objs = []
     depth = 0
     header = []
     body = []
-    conditional = bool(PREPROCESSOR_IF.search(text))
     for m in LEX.finditer(text):
         t = m.group(0)
         if t.startswith('//') or t.startswith('/*'):
@@ -230,7 +244,8 @@ def parse_al(path, text):
                 header = []
                 hm = declaration(head_text)
                 o = Obj()
-                o.path, o.aliases, o.conditional = path, set(), conditional
+                o.path, o.aliases = path, set()
+                o.conditional = if_blocks(text[:m.start()])[1] > 0 or bool(PREPROCESSOR_IF.search(head_text))
                 if hm is not None:
                     o.kind, o.id, o.name = hm.group(1).lower(), hm.group(2), unquote(hm.group(3))
                     o.display = hm.group(3).strip().strip('"')
@@ -281,6 +296,7 @@ def finish(o, body):
     sm = SUBTYPE.search(text)
     o.subtype = sm.group(1).lower() if (sm and o.kind == 'codeunit') else None
     o.tests = len(TEST_ATTR.findall(text)) if o.subtype == 'test' else 0
+    o.conditional = o.conditional or (o.tests > 0 and not TEST_ATTR.search(if_blocks(text)[0]))
     o.handlers = bool(HANDLER_ATTR.search(text))
     o.subscriber = bool(SUBSCRIBER_ATTR.search(text))
     # one (publisher kind, publisher name or id, event) per [EventSubscriber]; None for one this scan cannot read
@@ -353,8 +369,9 @@ RANGE_EXPR = re.compile(r"^\$\{\{\s*fromJson\(needs\.prepare\.outputs\.subset\)\
 
 
 def parse_ci(text):
-    """The jobs of ci.yml that call the BC test workflow: [{job, app_dirs, test_app_dirs, range, key}]. `key` is the
-    subset key the job's codeunit_range reads, or None when the job always runs its full range."""
+    """The jobs of ci.yml that call the BC test workflow: [{job, app_dirs, test_app_dirs, range, key, slim_side}]. `key` is the
+    subset key the job's codeunit_range reads, or None when the job always runs its full range. `slim_side` is true for a
+    side app: its slim_seeds_b64 reads the plan of slim-app.py side, so it runs against a slim al-language in every run."""
     jobs, cur, in_jobs = [], None, False
     lines = text.split('\n')
     i = 0
@@ -366,7 +383,7 @@ def parse_ci(text):
             cur = {'job': line.strip()[:-1], 'with': {}}
             jobs.append(cur)
         elif cur is not None:
-            m = re.match(r'^      ([a-z_]+):\s*(.*?)\s*$', line)
+            m = re.match(r'^      ([a-z0-9_]+):\s*(.*?)\s*$', line)
             if m and lines_in_with(lines, i):
                 key, val = m.group(1), m.group(2)
                 if val in ('|', '|-', '>'):
@@ -383,14 +400,16 @@ def parse_ci(text):
     out = []
     for j in jobs:
         w = j['with']
-        if 'test_app_dirs' not in w or 'codeunit_range' not in w:
+        # The job `base` publishes apps and runs no test (codeunit_range ""): it is not a test job.
+        if 'test_app_dirs' not in w or 'codeunit_range' not in w or 'backup_database' in w:
             continue
         rng, key = w['codeunit_range'], None
         m = RANGE_EXPR.match(rng)
         if m:
             key, rng = m.group(1), m.group(2)
         out.append({'job': j['job'], 'app_dirs': [d for d in w.get('app_dirs', '').split('\n') if d],
-                    'test_app_dirs': [d for d in w['test_app_dirs'].split('\n') if d], 'range': rng, 'key': key})
+                    'test_app_dirs': [d for d in w['test_app_dirs'].split('\n') if d], 'range': rng, 'key': key,
+                    'slim_side': 'slim_side' in w.get('slim_seeds_b64', '')})
     return out
 
 
@@ -655,16 +674,7 @@ def select(git, base, head, merge_base=True, ci_text=None, max_files=MAX_FILES, 
         entry = {'codeunits': [{'id': int(objs[n].id), 'name': objs[n].display, 'file': objs[n].path, 'why': why[n]}
                                for n in picked],
                  'test_codeunits_in_app': sum(1 for n in range(len(objs)) if runnable(n) == app)}
-        # One test codeunit outside any #if always runs too: the test workflow fails a leg that runs no codeunit, and a
-        # selected codeunit can be compiled out on an older BC version.
-        s = sentinel(objs, [n for n in range(len(objs)) if runnable(n) == app and not objs[n].conditional])
-        if s is None:
-            return full(result, ('no-sentinel', 'no test codeunit without #if in %s to keep its leg running' % app))
-        if s not in picked:
-            entry['codeunits'].append({'id': int(objs[s].id), 'name': objs[s].display, 'file': objs[s].path,
-                                       'why': 'sentinel: one small codeunit every leg runs, so that no leg runs zero codeunits',
-                                       'sentinel': True})
-        entry['sentinel'] = not picked
+        add_sentinel(entry, objs, [n for n in range(len(objs)) if runnable(n) == app], picked)
         result['apps'][app] = entry
     result['unwired_jobs'] = unwired
     return result
@@ -752,14 +762,7 @@ def given(git, head, text, ci_text=None):
         found = {c['id'] for c in entry['codeunits']}
         if sum(hi - lo + 1 for lo, hi in sp) <= 100000:  # a listed id that is no runnable test codeunit: say so
             entry['dropped'] = sorted({i for lo, hi in sp for i in range(lo, hi + 1) if hi == lo} - found)
-        s = sentinel(objs, [n for n in cands if not objs[n].conditional])
-        if s is None:
-            return full(result, ('no-sentinel', 'no test codeunit without #if in %s to keep its leg running' % app))
-        if s not in picked:
-            entry['codeunits'].append({'id': int(objs[s].id), 'name': objs[s].display, 'file': objs[s].path,
-                                       'why': 'sentinel: one small codeunit every leg runs, so that no leg runs zero codeunits',
-                                       'sentinel': True})
-        entry['sentinel'] = not picked
+        add_sentinel(entry, objs, cands, picked)
         result['apps'][app] = entry
     result['unwired_jobs'] = [j['job'] for j in ci if not j['key']]
     return result
@@ -956,6 +959,25 @@ def describe(objs, via, seed):
     if o.target and key == o.target:
         return 'uses "%s", which %s extends; %s' % (key, o.label(), seed)
     return 'uses %s; %s' % (o.label(), seed)
+
+
+def add_sentinel(entry, objs, in_app, picked):
+    """Add the app's sentinel to its entry. One test codeunit that every BC version builds always runs too: the test
+    workflow fails a leg that runs no codeunit, and a selected codeunit can be compiled out on an older BC version.
+    An app without one runs all its test codeunits. Only that app: a full run of every app because of it cost each
+    pull request about 1,600 job minutes from 2026-12-19 to 2026-12-21."""
+    s = sentinel(objs, [n for n in in_app if not objs[n].conditional])
+    if s is None:
+        entry['codeunits'] += [{'id': int(objs[n].id), 'name': objs[n].display, 'file': objs[n].path,
+                                'why': 'the app has no test codeunit that every BC version builds: all of it runs'}
+                               for n in sorted(set(in_app) - set(picked), key=lambda n: int(objs[n].id))]
+        entry['sentinel'] = False
+        return
+    if s not in picked:
+        entry['codeunits'].append({'id': int(objs[s].id), 'name': objs[s].display, 'file': objs[s].path,
+                                   'why': 'sentinel: one small codeunit every leg runs, so that no leg runs zero codeunits',
+                                   'sentinel': True})
+    entry['sentinel'] = not picked
 
 
 def sentinel(objs, candidates):

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testpage-methods
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); SgListKeyObjects.al (table 89094, pages 89095 and 89096, log 89097)
+// Fixtures used: Probe Observer (69160); SgListKeyObjects.al (table 89094, pages 89095 and 89096, log 89097); SH Trace (codeunit 53001)
 // Probe: writer SG, al-runtime-rs assumption list-other-key-other-moves; facts in SgListKeyObjects.al.
 // BC versions: 27, 28, 29
 
@@ -11,7 +11,7 @@ codeunit 89098 "LT SG List Key Moves"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT SG Key Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Add(No: Code[10]; NewName: Text[30])
     var
@@ -61,6 +61,7 @@ codeunit 89098 "LT SG List Key Moves"
         P: TestPage "LT SG Key List";
         Row: Record "LT SG Key Row";
     begin
+        Log.Reset();
         SeedFour();
         P.OpenView();
         Observer.Observe('open', P.NoCtl.Value() + '|' + Log.Take());
@@ -98,6 +99,7 @@ codeunit 89098 "LT SG List Key Moves"
     var
         P: TestPage "LT SG Key List";
     begin
+        Log.Reset();
         SeedOne();
         P.OpenView();
         Observer.Observe('open', P.NoCtl.Value() + '|' + Log.Take());
@@ -118,6 +120,7 @@ codeunit 89098 "LT SG List Key Moves"
         P: TestPage "LT SG Key List";
         Row: Record "LT SG Key Row";
     begin
+        Log.Reset();
         SeedThirty();
         P.OpenView();
         Observer.Observe('open', P.NoCtl.Value() + '|' + Log.Take());
@@ -151,6 +154,7 @@ codeunit 89098 "LT SG List Key Moves"
         P: TestPage "LT SG Pk List";
         Row: Record "LT SG Key Row";
     begin
+        Log.Reset();
         SeedFour();
         P.OpenView();
         Observer.Observe('open', P.NoCtl.Value() + '|' + Log.Take());
@@ -188,6 +192,7 @@ codeunit 89098 "LT SG List Key Moves"
     var
         P: TestPage "LT SG Pk List";
     begin
+        Log.Reset();
         SeedOne();
         P.OpenView();
         Observer.Observe('open', P.NoCtl.Value() + '|' + Log.Take());
@@ -208,6 +213,7 @@ codeunit 89098 "LT SG List Key Moves"
         P: TestPage "LT SG Pk List";
         Row: Record "LT SG Key Row";
     begin
+        Log.Reset();
         SeedThirty();
         P.OpenView();
         Observer.Observe('open', P.NoCtl.Value() + '|' + Log.Take());

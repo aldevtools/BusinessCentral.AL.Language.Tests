@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/reportinstance/reportinstance-userequestpage-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160), LT P147 Trace Log (70277); own report 70265, test codeunit 70266
+// Fixtures used: Probe Observer (69160), LT P147 Trace Log (70277); own report 70265, test codeunit 70266; SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // No request page handler is declared: if the request page opens, the run raises an error (observed); if it does not open, the triggers run and no error is raised.
 // A trace of the triggers reached is observed after each of Report.Run(id, true, false), RunModal on a report variable and Report.Run(id, false, false).
@@ -38,7 +38,7 @@ report 70265 "LT P147 Urp PreSetFalse"
 
 
     var
-        Log: Codeunit "LT P147 Trace Log 4";
+        Log: Codeunit "SH Trace";
         DummyTxt: Text[10];
 }
 
@@ -65,9 +65,10 @@ codeunit 70266 "LT P147 Urp PreSetFalse Test"
     procedure P147_Urp_PreSetFalse_RunWithoutRequestPage()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P147 Trace Log 4";
+        Log: Codeunit "SH Trace";
         Ok: Boolean;
     begin
+        Log.Reset();
         Log.Clear();
         Ok := TryRunId(false);
         Observer.Observe('ran without error', Format(Ok));
@@ -81,25 +82,3 @@ codeunit 70266 "LT P147 Urp PreSetFalse Test"
     end;
 }
 
-codeunit 70283 "LT P147 Trace Log 4"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Clear()
-    begin
-        Entries := '';
-    end;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Get(): Text
-    begin
-        exit(Entries);
-    end;
-}

@@ -4,19 +4,6 @@
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // BC versions: 29 (27 and 28 by CI)
 
-table 71027 "LT VaT Rec"
-{
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[50]) { }
-    }
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 enum 71028 "LT VaT Enum"
 {
     Extensible = true;
