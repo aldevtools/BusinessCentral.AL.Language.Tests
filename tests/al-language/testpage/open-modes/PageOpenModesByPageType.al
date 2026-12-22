@@ -9,6 +9,8 @@
 //   RunPageView/RunPageLink/SourceTableView, and a second Run of one Page variable.
 // Each row is one Assert: pe = TestPage.Editable, no = "No.", nameE/noteE = Editable of the Name field and of the field bound
 // to a page variable, cap = Caption, rows = records in the table. Measured on BC 28.5.
+// No handler name here starts with another name of the same HandlerFunctions list: with 'H_List,H_Doc,H_ListPlus' BC 28.5
+// passed all three rows' Asserts, then failed the test with "The following UI handlers were not executed: lus".
 
 table 75005 "PAG OMb Row"
 {

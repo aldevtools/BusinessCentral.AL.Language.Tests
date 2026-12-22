@@ -9,6 +9,8 @@
 //   Page variable and one TestPage; OpenNew and RunPageMode = Create on restricted pages.
 // Each row is one Assert: pe = TestPage.Editable, no = "No.", nameE/noteE = Editable of the Name field and of the field bound
 // to a page variable, cap = Caption, rows = records in the table. Measured on BC 28.5.
+// No handler name here starts with another name of the same HandlerFunctions list: with 'H_List,H_Doc,H_ListPlus' BC 28.5
+// passed all three rows' Asserts, then failed the test with "The following UI handlers were not executed: lus".
 
 table 75001 "PAG OMa Row"
 {
@@ -962,7 +964,7 @@ codeunit 75000 "PAG OMa PresetsAndCreate"
     end;
 
     [Test]
-    [HandlerFunctions('H_List,H_Doc,H_ListPlus')]
+    [HandlerFunctions('H_List,H_Doc,H_PlusList')]
     procedure Editable_PresetOnPageVariable_ByRoute_ListDocumentAndListPlus()
     begin
         Row_Pre_List_None_Trap();
@@ -3435,7 +3437,7 @@ codeunit 75000 "PAG OMa PresetsAndCreate"
     end;
 
     [PageHandler]
-    procedure H_ListPlus(var P: TestPage "PAG OMa ListPlus")
+    procedure H_PlusList(var P: TestPage "PAG OMa ListPlus")
     begin
         S('pe', P.Editable()); S('no', P."No.".Value()); S('nameE', P.NameF.Editable()); S('noteE', P.NoteF.Editable());
     end;
