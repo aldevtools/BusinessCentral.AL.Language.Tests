@@ -56,14 +56,6 @@ table 88120 "CSK Row"
     }
 }
 
-enum 88121 "CSK Color"
-{
-    Extensible = false;
-
-    value(0; A) { }
-    value(1; B) { }
-}
-
 interface "CSK Face"
 {
     procedure Get(): Integer;
@@ -107,7 +99,7 @@ codeunit 88125 "CSK A Store"
         Dtm: DateTime;
         G: Guid;
         Opt: Option X,Y,Z;
-        En: Enum "CSK Color";
+        En: Enum "CKK Color";
         Lbl: Label 'LBL', Locked = true;
         LI: List of [Integer];
         DI: Dictionary of [Integer, Text];
@@ -314,7 +306,7 @@ codeunit 88126 "CSK A L1"
         Dtm: DateTime;
         G: Guid;
         Opt: Option X,Y,Z;
-        En: Enum "CSK Color";
+        En: Enum "CKK Color";
         Lbl: Label 'LBL', Locked = true;
         LI: List of [Integer];
         DI: Dictionary of [Integer, Text];
@@ -500,7 +492,7 @@ codeunit 88127 "CSK A L2"
         Dtm: DateTime;
         G: Guid;
         Opt: Option X,Y,Z;
-        En: Enum "CSK Color";
+        En: Enum "CKK Color";
         Lbl: Label 'LBL', Locked = true;
         LI: List of [Integer];
         DI: Dictionary of [Integer, Text];
@@ -686,7 +678,7 @@ codeunit 88128 "CSK A L3"
         Dtm: DateTime;
         G: Guid;
         Opt: Option X,Y,Z;
-        En: Enum "CSK Color";
+        En: Enum "CKK Color";
         Lbl: Label 'LBL', Locked = true;
         LI: List of [Integer];
         DI: Dictionary of [Integer, Text];
@@ -871,7 +863,7 @@ codeunit 88129 "CSK A L4"
         Dtm: DateTime;
         G: Guid;
         Opt: Option X,Y,Z;
-        En: Enum "CSK Color";
+        En: Enum "CKK Color";
         Lbl: Label 'LBL', Locked = true;
         LI: List of [Integer];
         DI: Dictionary of [Integer, Text];
@@ -1057,7 +1049,7 @@ codeunit 88130 "CSK A Setup"
         Dtm: DateTime;
         G: Guid;
         Opt: Option X,Y,Z;
-        En: Enum "CSK Color";
+        En: Enum "CKK Color";
         Lbl: Label 'LBL', Locked = true;
         LI: List of [Integer];
         DI: Dictionary of [Integer, Text];

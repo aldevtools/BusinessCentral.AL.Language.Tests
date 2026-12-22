@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-gotorecord-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope (Cloud). TestPage.
-// Fixtures used: Probe Observer (codeunit 69160); own tables 64775 64776, log codeunit 64777, pages 64778 64779 64780 64781, test
+// Fixtures used: Probe Observer (codeunit 69160); own tables 64775 62630, log codeunit 64777, pages 64778 64779 64780 64781, test; SH Trace (codeunit 53001)
 //   codeunit 64782
 // Probe (values from the CI runs on BC 27.5, 28.5 and 29.0, the same on all three). Area: moves on lists longer than the rows the client reads at once, and GoToRecord on a list that serves its rows
 //   from OnFindRecord (Rec.Find, no OnNextRecord) and has OnAfterGetRecord and OnAfterGetCurrRecord (the shape of a sales document
@@ -31,42 +31,6 @@ table 64775 "PGA FW Row"
     {
         key(PK; "Doc", "Line No.") { Clustered = true; }
     }
-}
-
-table 64776 "PGA FW Head"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
-codeunit 64777 "PGA FW Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Line: Text)
-    begin
-        if Entries <> '' then
-            Entries += ';';
-        Entries += Line;
-    end;
-
-    procedure Take() Result: Text
-    begin
-        Result := Entries;
-        Entries := '';
-    end;
 }
 
 page 64778 "PGA FW Plain List"
@@ -110,7 +74,7 @@ page 64779 "PGA FW Find List"
     }
 
     var
-        Log: Codeunit "PGA FW Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnFindRecord(Which: Text): Boolean
     begin
@@ -172,7 +136,7 @@ page 64780 "PGA FW Find Part"
     }
 
     var
-        Log: Codeunit "PGA FW Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnFindRecord(Which: Text): Boolean
     begin
@@ -194,7 +158,7 @@ page 64780 "PGA FW Find Part"
 page 64781 "PGA FW Doc"
 {
     PageType = Document;
-    SourceTable = "PGA FW Head";
+    SourceTable = "PG NV Head";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -222,12 +186,12 @@ codeunit 64782 "PGA FW Find List GoToKey"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "PGA FW Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Initialize(Count: Integer)
     var
         Row: Record "PGA FW Row";
-        Head: Record "PGA FW Head";
+        Head: Record "PG NV Head";
         i: Integer;
     begin
         Observer.Discard();
@@ -251,6 +215,8 @@ codeunit 64782 "PGA FW Find List GoToKey"
         P: TestPage "PGA FW Plain List";
         Steps: Integer;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Initialize(60);
         P.OpenView();
         Observer.Observe('opened on', P."Line No.".Value());
@@ -270,6 +236,8 @@ codeunit 64782 "PGA FW Find List GoToKey"
         Row: Record "PGA FW Row";
         P: TestPage "PGA FW Plain List";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Initialize(60);
         Row.Get('Q1', 450000);
         P.OpenView();
@@ -290,6 +258,8 @@ codeunit 64782 "PGA FW Find List GoToKey"
         Row: Record "PGA FW Row";
         P: TestPage "PGA FW Find List";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Initialize(60);
         Row.Get('Q1', 500000);
         P.OpenEdit();
@@ -308,6 +278,8 @@ codeunit 64782 "PGA FW Find List GoToKey"
         Row: Record "PGA FW Row";
         P: TestPage "PGA FW Find List";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Initialize(60);
         P.OpenEdit();
         Log.Take();
@@ -327,10 +299,12 @@ codeunit 64782 "PGA FW Find List GoToKey"
     [Test]
     procedure FindPart_SecondRow_ActionInserts_GoToRecordInserted()
     var
-        Head: Record "PGA FW Head";
+        Head: Record "PG NV Head";
         Row: Record "PGA FW Row";
         P: TestPage "PGA FW Doc";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Initialize(2);
         Head.Get('Q1');
         P.OpenEdit();
@@ -357,10 +331,12 @@ codeunit 64782 "PGA FW Find List GoToKey"
     [Test]
     procedure FindPart_SecondRow_GoToRecordFirstRow()
     var
-        Head: Record "PGA FW Head";
+        Head: Record "PG NV Head";
         Row: Record "PGA FW Row";
         P: TestPage "PGA FW Doc";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Initialize(3);
         Head.Get('Q1');
         P.OpenEdit();

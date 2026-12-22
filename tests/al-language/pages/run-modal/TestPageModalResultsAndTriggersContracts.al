@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-runmodal-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testing-the-user-interface
 // Scope: in-scope
-// Fixtures used: ALT Universal (60000), ALTFixtureCleanup (60019), shared Assert (60021);
+// Fixtures used: ALT Universal (60000), ALTFixtureCleanup (60019), shared Assert (60021);; SH Trace (codeunit 53001)
 //                self-contained pages 68220..68224, codeunits 68225 (tests), 68229 (log)
 // Probe: written against a real BC 27.5 service tier; every literal below is what that tier
 // produced. Other BC versions were not measured.
@@ -12,28 +12,6 @@
 // read the current row once, that CurrPage.Editable(false) does not change what a TestPage reports, the
 // error of OnInit when no handler is bound, the FindFirstField family, and SourceTableView.
 // BC versions: 27.5
-
-codeunit 68229 "Probe Modal Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Log += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
-    end;
-}
 
 page 68220 "Probe MR Card"
 {
@@ -79,7 +57,7 @@ page 68220 "Probe MR Card"
     }
 
     var
-        ModalLog: Codeunit "Probe Modal Log";
+        ModalLog: Codeunit "SH Trace";
 
     trigger OnInit()
     begin
@@ -182,7 +160,7 @@ codeunit 68225 "Probe Modal Results"
     var
         Assert: Codeunit Assert;
         Cleanup: Codeunit ALTFixtureCleanup;
-        ModalLog: Codeunit "Probe Modal Log";
+        ModalLog: Codeunit "SH Trace";
         HandlerMode: Text;
 
     local procedure Initialize()
@@ -208,6 +186,7 @@ codeunit 68225 "Probe Modal Results"
         Result: Action;
         Dialog: Page "Probe MR Dialog";
     begin
+        ModalLog.Reset();
         Initialize();
 
         HandlerMode := 'ok';
@@ -243,6 +222,7 @@ codeunit 68225 "Probe Modal Results"
         ALTUniversal: Record "ALT Universal";
         Card: Page "Probe MR Plain Card";
     begin
+        ModalLog.Reset();
         Initialize();
         ALTUniversal.Get(1);
 
@@ -279,6 +259,7 @@ codeunit 68225 "Probe Modal Results"
         Card: TestPage "Probe MR Card";
         ALTUniversal: Record "ALT Universal";
     begin
+        ModalLog.Reset();
         Initialize();
 
         Card.OpenEdit();
@@ -311,6 +292,7 @@ codeunit 68225 "Probe Modal Results"
     var
         Card: TestPage "Probe MR Init Error";
     begin
+        ModalLog.Reset();
         Initialize();
 
         asserterror Card.OpenEdit();
@@ -325,6 +307,7 @@ codeunit 68225 "Probe Modal Results"
         List: TestPage "Probe MR Source View";
         Found: Boolean;
     begin
+        ModalLog.Reset();
         Initialize();
         List.OpenView();
         List.GoToKey(1);
@@ -348,6 +331,7 @@ codeunit 68225 "Probe Modal Results"
         List: TestPage "Probe MR Source View";
         Count: Integer;
     begin
+        ModalLog.Reset();
         Initialize();
         List.OpenView();
         List.First();

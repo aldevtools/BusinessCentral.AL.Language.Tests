@@ -14,10 +14,18 @@ import sys
 from pathlib import Path
 
 ALLOWED = {
+    # Neutral installed-task lifecycle: valid target, only not-ready or 2099-dated tasks; guarded observation insert.
+    'tests/al-language-onprem-dotnet codeunit 99468',
+    # Read-only install probes; failures captured in TryFunction, only guarded Insert(false) outside.
+    'tests/al-language-onprem-dotnet codeunit 99465',
     # corpus issue 1614: makes six number sequences only when NumberSequence.Exists says they are missing; no table
     # writes. (SeqNextHubFunction.al) Named exception, approved by the owner on 2026-11-29: a sequence that exists before
     # the test runner's Function isolation starts can only come from install code; made in OnRun, a test rollback on
-    # BC 28.5 sometimes removed it. Any further install codeunit needs its own owner decision.
+    # BC 28.5 sometimes removed it. Any further install codeunit needs its own owner decision. It also sets four isolated
+    # storage keys with IsolatedStorage.Set (al-runner issue 9815, IsolatedStorageHubChain30.al). It writes to no corpus
+    # table, but BC keeps isolated storage in a table of its own, so these four calls are database writes. The four
+    # isolated storage writes are a named exception too, approved by Stefan on 2026-12-04, for this codeunit only. Every
+    # other install code still needs his decision.
     'tests/al-language codeunit 73339',  # "LT SQH Install"
     # Issue 8954: local DotNet builders only in a write-free TryFunction; observation uses Get/Insert/Modify(false).
     'tests/al-language-onprem-dotnet codeunit 99452',
@@ -128,6 +136,10 @@ ALLOWED = {
     # raise. Writes are `if Insert() then;` into DataPerCompany = false tables. OnInstallAppPerCompany calls Commit() three times (C0, C6B, C7W).
     # Published from an empty database on BC 27.5, 28.5 and 29.0. (TriInstallFixtures.al)
     'tests/al-language codeunit 96890',  # "LT TRI Install"
+    # al-runner PR 10804 (ListResources filter matrix): install code reads NavApp.ListResources inside a TryFunction and writes only
+    # `if Insert() then;` rows into a per-company log of the app; published on fresh local BC 27.5, 28.5 and 29.0 stacks first.
+    # (NavAppResourceMatrix.al)
+    'tests/al-language codeunit 93749',  # "ListRes Matrix Install"
     # Not a corpus app: the helper app that nightly-windows.yml publishes to create the tenant encryption key (#282), and
     # unpublishes again. ci.yml never compiles it. Its install trigger cannot raise (TryFunction); measured on Windows
     # BC 27.5 onprem, 29.0 onprem and 29.0 sandbox (runs 39223208230, 39223203793, 39223200014). (EncryptionKeySetup.al)
