@@ -8,13 +8,14 @@
 //   OnAfterGetRecord works on ANOTHER table than the source table. For which rows, and how often, has the trigger run after
 //   OpenEdit, after Last() and after Close()?
 //   Source rows (table 54365): row i of N has Line No. i and Kind (i - 1) mod 3 (Header, Order, Comment), so Order on row 2, 5, ...
-//   The cells, each with 30 rows, once with the write in the trigger and once in a codeunit procedure the trigger calls, all
-//   writes without RunTrigger:
+//   The cells, each with 60 rows (the open leaves rows unread, so Last() has rows to read), once with the write in the trigger
+//   and once in a codeunit procedure the trigger calls, all writes without RunTrigger:
 //     Insert    a row into table 54366 (AutoIncrement key) holding Rec's Line No.: the log shows every run, in order;
 //     Modify    Get, then add 1 to Runs on the marker row of Rec's Line No. (one marker per source row, seeded with 0);
 //     Delete    delete the marker row of Rec's Line No. (if Delete() then, a row read twice is deleted once);
 //     DeleteAll SetRange on Rec's Line No., then DeleteAll on the marker table.
-//   Also: the direct Insert with 60 rows; the direct Insert on the page without the Editable expression, 30 and 60 rows; and
+//   Also: the direct Insert with 30 rows; the direct Insert on the page without the Editable expression, 30 and 60 rows;
+//   the page of the Get cells with no marker missing (its trigger only reads another table); and
 //   OnAfterGetRecord doing Get on the marker table where only the marker of row 25 is missing, with and without the Editable
 //   expression (the rows the trigger ran for are kept in memory there, codeunit 54369).
 //   Reading the observations: a list of numbers is Line No. values, a-b is a run of following values. <name> log = <count>|<runs
@@ -110,6 +111,7 @@ codeunit 54368 "TP RW Writer"
 }
 
 // The rows OnAfterGetRecord of the two Get pages ran for, in order, without a database write.
+// Not the shared "SH Trace": that codeunit can insert into its own table, a write these cells must not have in their trigger.
 codeunit 54369 "TP RW Trace"
 {
     SingleInstance = true;
@@ -699,11 +701,11 @@ codeunit 54381 "TP RW Other Table Write"
     end;
 
     [Test]
-    procedure OtherTable_Insert_Callee30()
+    procedure OtherTable_Insert_Callee60()
     var
         P: TestPage "TP RW Insert Callee";
     begin
-        Initialize(30, 0);
+        Initialize(60, 0);
         P.OpenEdit();
         Observer.Observe('open', P.LineCtl.Value() + '/' + Format(P.QtyCtl.Editable()));
         Observer.Observe('log open', Logged());
@@ -716,11 +718,11 @@ codeunit 54381 "TP RW Other Table Write"
     end;
 
     [Test]
-    procedure OtherTable_Modify_Direct30()
+    procedure OtherTable_Modify_Direct60()
     var
         P: TestPage "TP RW Modify";
     begin
-        Initialize(30, 0);
+        Initialize(60, 0);
         P.OpenEdit();
         Observer.Observe('open', P.LineCtl.Value() + '/' + Format(P.QtyCtl.Editable()));
         Observer.Observe('runs open', MarkRuns());
@@ -733,11 +735,11 @@ codeunit 54381 "TP RW Other Table Write"
     end;
 
     [Test]
-    procedure OtherTable_Modify_Callee30()
+    procedure OtherTable_Modify_Callee60()
     var
         P: TestPage "TP RW Modify Callee";
     begin
-        Initialize(30, 0);
+        Initialize(60, 0);
         P.OpenEdit();
         Observer.Observe('open', P.LineCtl.Value() + '/' + Format(P.QtyCtl.Editable()));
         Observer.Observe('runs open', MarkRuns());
@@ -750,11 +752,11 @@ codeunit 54381 "TP RW Other Table Write"
     end;
 
     [Test]
-    procedure OtherTable_Delete_Direct30()
+    procedure OtherTable_Delete_Direct60()
     var
         P: TestPage "TP RW Delete";
     begin
-        Initialize(30, 0);
+        Initialize(60, 0);
         P.OpenEdit();
         Observer.Observe('open', P.LineCtl.Value() + '/' + Format(P.QtyCtl.Editable()));
         Observer.Observe('marks open', MarksLeft());
@@ -767,11 +769,11 @@ codeunit 54381 "TP RW Other Table Write"
     end;
 
     [Test]
-    procedure OtherTable_Delete_Callee30()
+    procedure OtherTable_Delete_Callee60()
     var
         P: TestPage "TP RW Delete Callee";
     begin
-        Initialize(30, 0);
+        Initialize(60, 0);
         P.OpenEdit();
         Observer.Observe('open', P.LineCtl.Value() + '/' + Format(P.QtyCtl.Editable()));
         Observer.Observe('marks open', MarksLeft());
@@ -784,11 +786,11 @@ codeunit 54381 "TP RW Other Table Write"
     end;
 
     [Test]
-    procedure OtherTable_DeleteAll_Direct30()
+    procedure OtherTable_DeleteAll_Direct60()
     var
         P: TestPage "TP RW DeleteAll";
     begin
-        Initialize(30, 0);
+        Initialize(60, 0);
         P.OpenEdit();
         Observer.Observe('open', P.LineCtl.Value() + '/' + Format(P.QtyCtl.Editable()));
         Observer.Observe('marks open', MarksLeft());
@@ -801,11 +803,11 @@ codeunit 54381 "TP RW Other Table Write"
     end;
 
     [Test]
-    procedure OtherTable_DeleteAll_Callee30()
+    procedure OtherTable_DeleteAll_Callee60()
     var
         P: TestPage "TP RW DeleteAll Callee";
     begin
-        Initialize(30, 0);
+        Initialize(60, 0);
         P.OpenEdit();
         Observer.Observe('open', P.LineCtl.Value() + '/' + Format(P.QtyCtl.Editable()));
         Observer.Observe('marks open', MarksLeft());
@@ -865,6 +867,38 @@ codeunit 54381 "TP RW Other Table Write"
         Observer.Observe('log last', Logged());
         P.Close();
         Observer.Observe('log close', Logged());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure OtherTable_Get_NoneMissing()
+    var
+        P: TestPage "TP RW Get";
+    begin
+        Initialize(30, 0);
+        ClearLastError();
+        if TryOpen(P) then
+            Observer.Observe('open', 'no error')
+        else
+            Observer.ObserveError('open');
+        Observer.Observe('ran open', Traced());
+        if TryRead(P) then
+            Observer.Observe('on open', P.LineCtl.Value())
+        else
+            Observer.ObserveError('on open');
+        if TryLast(P) then
+            Observer.Observe('last', 'no error')
+        else
+            Observer.ObserveError('last');
+        Observer.Observe('ran last', Traced());
+        if TryRead(P) then
+            Observer.Observe('on last', P.LineCtl.Value())
+        else
+            Observer.ObserveError('on last');
+        if TryClose(P) then
+            Observer.Observe('close', 'no error')
+        else
+            Observer.ObserveError('close');
         Observer.Finish();
     end;
 
