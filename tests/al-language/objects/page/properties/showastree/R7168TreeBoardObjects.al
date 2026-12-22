@@ -7,26 +7,9 @@
 // Rows: 1 WC1 (0), 2 MC1 (1), 3 MC2 (1), 4 WC2 (0), 5 MC3 (1).
 // BC versions: 27, 28, 29
 
-table 96070 "LT R7168 Tree Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "Row ID"; Integer) { }
-        field(2; "No."; Code[20]) { }
-        field(3; Indentation; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; "Row ID") { Clustered = true; }
-    }
-}
-
 codeunit 96072 "LT R7168 Tree Fill"
 {
-    procedure Fill(var Row: Record "LT R7168 Tree Row" temporary)
+    procedure Fill(var Row: Record "LT FU Tree Row" temporary)
     begin
         Row.DeleteAll();
         Add(Row, 1, 'WC1', 0);
@@ -36,7 +19,7 @@ codeunit 96072 "LT R7168 Tree Fill"
         Add(Row, 5, 'MC3', 1);
     end;
 
-    local procedure Add(var Row: Record "LT R7168 Tree Row" temporary; RowID: Integer; No: Code[20]; Indentation: Integer)
+    local procedure Add(var Row: Record "LT FU Tree Row" temporary; RowID: Integer; No: Code[20]; Indentation: Integer)
     begin
         Row.Init();
         Row."Row ID" := RowID;
@@ -49,7 +32,7 @@ codeunit 96072 "LT R7168 Tree Fill"
 page 96071 "LT R7168 Tree Board"
 {
     PageType = Worksheet;
-    SourceTable = "LT R7168 Tree Row";
+    SourceTable = "LT FU Tree Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;

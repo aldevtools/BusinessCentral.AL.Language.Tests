@@ -391,7 +391,7 @@ codeunit 75788 "GRC Tests"
         Ok := Codeunit.Run(Codeunit::"GRC Inner");
         Observer.Observe('run', Format(Ok));
         Observer.ObserveError('last error');
-        Ok2 := Codeunit.Run(Codeunit::"SQFI Empty");
+        Ok2 := Codeunit.Run(Codeunit::"NTC Plain Codeunit");
         Observer.Observe('second run', Format(Ok2));
         Observer.ObserveError('second last error');
         Observer.Observe('durable rows', DurableRows());

@@ -1,26 +1,11 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-autocalcfield-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own tables 80510-80511, xmlports 80512-80513, codeunit 80514
+// Fixtures used: Probe Observer (69160); own tables 80511, 95713, xmlports 80512-80513, codeunit 80514
 // Probe: observe probe; every literal asserted below is what the corpus CI service tiers produced.
 // Facts: an Xml XmlPort with a fieldelement over a Lookup FlowField: the exported text with AutoCalcField default (true) and false, each with and
 // without CalcFields on the row in OnAfterGetRecord; an import of the same element: the value the row holds in OnBeforeInsertRecord, the run of
 // Import (statement form) and the stored row (the FlowField before and after CalcFields). XmlPortFlowFieldSumCount.al and XmlPortFlowFieldElement.al pin Sum and Count.
 // BC versions: 27, 28, 29 (corpus CI)
-
-table 80510 "LT AY Lk Master"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Code; Code[10]) { }
-        field(2; Name; Text[30]) { }
-    }
-    keys
-    {
-        key(PK; Code) { Clustered = true; }
-    }
-}
 
 table 80511 "LT AY Lk Row"
 {
@@ -33,7 +18,7 @@ table 80511 "LT AY Lk Row"
         field(3; MasterName; Text[30])
         {
             FieldClass = FlowField;
-            CalcFormula = lookup("LT AY Lk Master".Name where(Code = field(MasterCode)));
+            CalcFormula = lookup("QOF Ref".Name where(Code = field(MasterCode)));
         }
     }
     keys
@@ -146,7 +131,7 @@ codeunit 80514 "LT AY Lk FlowField Tests"
 
     local procedure Setup()
     var
-        M: Record "LT AY Lk Master";
+        M: Record "QOF Ref";
         R: Record "LT AY Lk Row";
     begin
         M.DeleteAll();
@@ -311,7 +296,7 @@ codeunit 80514 "LT AY Lk FlowField Tests"
 
     local procedure PydSetup()
     var
-        M: Record "LT AY Lk Master";
+        M: Record "QOF Ref";
         R: Record "LT PYD Xp FF Row";
         D: Record "LT XpFS Detail";
     begin

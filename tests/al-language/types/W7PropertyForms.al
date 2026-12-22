@@ -33,12 +33,6 @@ table 68555 "W7 PF Row"
     end;
 }
 
-report 68557 "W7 PF Report"
-{
-    ProcessingOnly = true;
-    UseRequestPage = true;
-}
-
 codeunit 68556 "W7 Property Forms"
 {
     Subtype = Test;
@@ -249,7 +243,7 @@ codeunit 68556 "W7 Property Forms"
     procedure Report_UseRequestPage_AssignmentAndCall()
     var
         Observer: Codeunit "Probe Observer";
-        Rep: Report "W7 PF Report";
+        Rep: Report "Probe Pf Report";
     begin
         Observer.Observe('start', Format(Rep.UseRequestPage()));
         Rep.UseRequestPage := false;

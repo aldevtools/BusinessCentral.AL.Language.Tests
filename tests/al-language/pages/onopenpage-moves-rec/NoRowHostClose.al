@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-close-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects table 84180, codeunit 84181 (log), pages 84182 - 84198, test codeunits 84199 and
+// Fixtures used: Probe Observer (69160); own objects table 97050, codeunit 84181 (log), pages 84182 - 84198, test codeunits 84199 and
 //   84200 (writer NCL)
 // local object: the parts' own OnOpenPage, OnFindRecord, OnNextRecord, OnAfterGetRecord and OnNewRecord are under test; the log must
 //   be a SingleInstance codeunit of its own
@@ -51,21 +51,6 @@
 //   A1:end;R:R2; (the page A1 left open logs R:R2; as the test ends); B2 reads A2:end; only.
 // BC versions: 27, 28, 29
 
-table 84180 "LT NCL Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { }
-        field(2; Name; Text[30]) { }
-    }
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
-
 codeunit 84181 "LT NCL Log"
 {
     SingleInstance = true;
@@ -90,20 +75,20 @@ codeunit 84181 "LT NCL Log"
     end;
 
     // The self-filled part's OnOpenPage: R1, R2, R3 and FindFirst.
-    procedure Fill(var Row: Record "LT NCL Row")
+    procedure Fill(var Row: Record "LT FB Row")
     begin
         InsertRows(Row);
         Row.FindFirst();
     end;
 
-    procedure InsertRows(var Row: Record "LT NCL Row")
+    procedure InsertRows(var Row: Record "LT FB Row")
     begin
         Insert(Row, 'R1', 'alpha');
         Insert(Row, 'R2', 'bravo');
         Insert(Row, 'R3', 'charlie');
     end;
 
-    local procedure Insert(var Row: Record "LT NCL Row"; No: Code[10]; RowName: Text[30])
+    local procedure Insert(var Row: Record "LT FB Row"; No: Code[10]; RowName: Text[30])
     begin
         Row.Init();
         Row."No." := No;
@@ -111,13 +96,13 @@ codeunit 84181 "LT NCL Log"
         Row.Insert();
     end;
 
-    procedure Find(var Row: Record "LT NCL Row"; Which: Text) Found: Boolean
+    procedure Find(var Row: Record "LT FB Row"; Which: Text) Found: Boolean
     begin
         Found := Row.Find(Which);
         Add('F:' + Which + '=' + Format(Found));
     end;
 
-    procedure Next(var Row: Record "LT NCL Row"; Steps: Integer) Moved: Integer
+    procedure Next(var Row: Record "LT FB Row"; Steps: Integer) Moved: Integer
     begin
         Moved := Row.Next(Steps);
         Add('N:' + Format(Steps) + '=' + Format(Moved));
@@ -127,7 +112,7 @@ codeunit 84181 "LT NCL Log"
 page 84182 "LT NCL Part"
 {
     PageType = ListPart;
-    SourceTable = "LT NCL Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -176,7 +161,7 @@ page 84182 "LT NCL Part"
 page 84183 "LT NCL Stored Part"
 {
     PageType = ListPart;
-    SourceTable = "LT NCL Row";
+    SourceTable = "LT FB Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -224,7 +209,7 @@ page 84183 "LT NCL Stored Part"
 page 84184 "LT NCL Card No Row"
 {
     PageType = Card;
-    SourceTable = "LT NCL Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -242,7 +227,7 @@ page 84184 "LT NCL Card No Row"
 page 84185 "LT NCL Doc No Row"
 {
     PageType = Document;
-    SourceTable = "LT NCL Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -260,7 +245,7 @@ page 84185 "LT NCL Doc No Row"
 page 84186 "LT NCL ListPlus No Row"
 {
     PageType = ListPlus;
-    SourceTable = "LT NCL Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -278,7 +263,7 @@ page 84186 "LT NCL ListPlus No Row"
 page 84187 "LT NCL Card Open No Row"
 {
     PageType = Card;
-    SourceTable = "LT NCL Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -300,7 +285,7 @@ page 84187 "LT NCL Card Open No Row"
 page 84188 "LT NCL Card Stored"
 {
     PageType = Card;
-    SourceTable = "LT NCL Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -318,7 +303,7 @@ page 84188 "LT NCL Card Stored"
 page 84189 "LT NCL CP CardNoRow"
 {
     PageType = ListPart;
-    SourceTable = "LT NCL Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -367,7 +352,7 @@ page 84189 "LT NCL CP CardNoRow"
 page 84190 "LT NCL CH CardNoRow"
 {
     PageType = Card;
-    SourceTable = "LT NCL Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -385,7 +370,7 @@ page 84190 "LT NCL CH CardNoRow"
 page 84191 "LT NCL CP DocNoRow"
 {
     PageType = ListPart;
-    SourceTable = "LT NCL Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -434,7 +419,7 @@ page 84191 "LT NCL CP DocNoRow"
 page 84192 "LT NCL CH DocNoRow"
 {
     PageType = Document;
-    SourceTable = "LT NCL Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -452,7 +437,7 @@ page 84192 "LT NCL CH DocNoRow"
 page 84193 "LT NCL CP ListPlusNoRow"
 {
     PageType = ListPart;
-    SourceTable = "LT NCL Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -501,7 +486,7 @@ page 84193 "LT NCL CP ListPlusNoRow"
 page 84194 "LT NCL CH ListPlusNoRow"
 {
     PageType = ListPlus;
-    SourceTable = "LT NCL Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -519,7 +504,7 @@ page 84194 "LT NCL CH ListPlusNoRow"
 page 84195 "LT NCL CP CardOpenNoRow"
 {
     PageType = ListPart;
-    SourceTable = "LT NCL Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -568,7 +553,7 @@ page 84195 "LT NCL CP CardOpenNoRow"
 page 84196 "LT NCL CH CardOpenNoRow"
 {
     PageType = Card;
-    SourceTable = "LT NCL Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -590,7 +575,7 @@ page 84196 "LT NCL CH CardOpenNoRow"
 page 84197 "LT NCL CP CardStored"
 {
     PageType = ListPart;
-    SourceTable = "LT NCL Row";
+    SourceTable = "LT FB Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -638,7 +623,7 @@ page 84197 "LT NCL CP CardStored"
 page 84198 "LT NCL CH CardStored"
 {
     PageType = Card;
-    SourceTable = "LT NCL Row";
+    SourceTable = "LT FB Row";
     SourceTableTemporary = true;
     ApplicationArea = All;
     UsageCategory = None;
@@ -668,7 +653,7 @@ codeunit 84199 "LT NCL Tests"
     // The rows of the temporary parts are their own (each fills them in its OnOpenPage); the normal table's are deleted.
     local procedure Initialize()
     var
-        Row: Record "LT NCL Row";
+        Row: Record "LT FB Row";
     begin
         Row.DeleteAll();
         Log.Clear();
@@ -677,7 +662,7 @@ codeunit 84199 "LT NCL Tests"
 
     local procedure InsertStoredRows()
     var
-        Row: Record "LT NCL Row";
+        Row: Record "LT FB Row";
     begin
         Log.InsertRows(Row);
     end;
@@ -4192,7 +4177,7 @@ codeunit 84200 "LT NCL Scope Tests"
     // Keeps the log: B1 and B2 read what the test before them left in it.
     local procedure Initialize()
     var
-        Row: Record "LT NCL Row";
+        Row: Record "LT FB Row";
     begin
         Row.DeleteAll();
         Clear(Observer);

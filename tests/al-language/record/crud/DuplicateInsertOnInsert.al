@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-insert-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); tables 74766 (with OnInsert) and 74767 (without), codeunits 74797 (log) and 74796 (tests)
+// Fixtures used: Probe Observer (codeunit 69160); tables 74766 (with OnInsert) and 74767 (without), codeunits 53001 (log) and 74796 (tests); SH Trace (codeunit 53001)
 // Probe: written against BC on the corpus CI matrix; every literal asserted below is what that tier produced.
 // Facts: Insert of a record whose primary key already exists, in a table with an OnInsert trigger and in a table without one: Insert(true) with the result left unused,
 //   Insert(true) with the result used, Insert(), Insert(false) unused and used. Whether it raised (the first measurement showed that a duplicate key error inside Codeunit.Run ends the whole test with
@@ -23,7 +23,7 @@ table 74766 "LT DIO With Trigger"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT DIO Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('OnInsert ' + Format(Id) + '/' + Name);
     end;
@@ -42,28 +42,6 @@ table 74767 "LT DIO Without Trigger"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-codeunit 74797 "LT DIO Log"
-{
-    SingleInstance = true;
-
-    var
-        Buffer: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Buffer += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Buffer;
-        Buffer := '';
-        exit(Result);
-    end;
-}
-
 codeunit 74796 "LT DIO Tests"
 {
     Subtype = Test;
@@ -73,7 +51,7 @@ codeunit 74796 "LT DIO Tests"
     var
         W: Record "LT DIO With Trigger";
         N: Record "LT DIO Without Trigger";
-        Log: Codeunit "LT DIO Log";
+        Log: Codeunit "SH Trace";
     begin
         W.DeleteAll();
         N.DeleteAll();
@@ -88,7 +66,7 @@ codeunit 74796 "LT DIO Tests"
 
     local procedure After(var Observer: Codeunit "Probe Observer")
     var
-        Log: Codeunit "LT DIO Log";
+        Log: Codeunit "SH Trace";
         W: Record "LT DIO With Trigger";
         N: Record "LT DIO Without Trigger";
     begin
@@ -135,10 +113,11 @@ codeunit 74796 "LT DIO Tests"
     procedure Duplicate_WithOnInsert_InsertTrue_Unused()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT DIO Log";
+        Log: Codeunit "SH Trace";
         W: Record "LT DIO With Trigger";
         Flushed: Boolean;
     begin
+        Log.Reset();
         Seed();
         Dup(W);
         W.Insert(true);
@@ -185,10 +164,11 @@ codeunit 74796 "LT DIO Tests"
     procedure Duplicate_WithOnInsert_InsertNoArg_Unused()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT DIO Log";
+        Log: Codeunit "SH Trace";
         W: Record "LT DIO With Trigger";
         Flushed: Boolean;
     begin
+        Log.Reset();
         Seed();
         Dup(W);
         W.Insert();
@@ -235,10 +215,11 @@ codeunit 74796 "LT DIO Tests"
     procedure Duplicate_WithOnInsert_InsertFalse_Unused()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT DIO Log";
+        Log: Codeunit "SH Trace";
         W: Record "LT DIO With Trigger";
         Flushed: Boolean;
     begin
+        Log.Reset();
         Seed();
         Dup(W);
         W.Insert(false);
@@ -285,10 +266,11 @@ codeunit 74796 "LT DIO Tests"
     procedure Duplicate_WithoutOnInsert_InsertTrue_Unused()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT DIO Log";
+        Log: Codeunit "SH Trace";
         N: Record "LT DIO Without Trigger";
         Flushed: Boolean;
     begin
+        Log.Reset();
         Seed();
         DupN(N);
         N.Insert(true);
@@ -335,10 +317,11 @@ codeunit 74796 "LT DIO Tests"
     procedure Duplicate_WithoutOnInsert_InsertNoArg_Unused()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT DIO Log";
+        Log: Codeunit "SH Trace";
         N: Record "LT DIO Without Trigger";
         Flushed: Boolean;
     begin
+        Log.Reset();
         Seed();
         DupN(N);
         N.Insert();
@@ -385,10 +368,11 @@ codeunit 74796 "LT DIO Tests"
     procedure Duplicate_WithoutOnInsert_InsertFalse_Unused()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT DIO Log";
+        Log: Codeunit "SH Trace";
         N: Record "LT DIO Without Trigger";
         Flushed: Boolean;
     begin
+        Log.Reset();
         Seed();
         DupN(N);
         N.Insert(false);
