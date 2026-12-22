@@ -2,7 +2,7 @@
 //   (AL Runner issue 11100)
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-setloadfields-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own table 64412, test codeunit 64412
+// Fixtures used: Probe Observer (69160); own table 64605, test codeunit 64605
 // The other company is the first row of Company that is not CompanyName(). Each company holds row 1: Name 'own', Amount 10, Blob 'blob-own'
 //   in the session company; 'other', 200, 'blob-other' in the other. Every cell loads only Id (SetLoadFields(Id)) unless it says otherwise,
 //   then Get(1), the state, the write before the call, a Commit, and the call inside asserterror.
@@ -14,7 +14,7 @@
 // BC versions: 27, 28, 29 by CI
 
 // local object: the row the cells read; a Blob so that "only the Blob left out" exists.
-table 64412 "REC AssignLoad Row"
+table 64605 "REC AssignLoad Row"
 {
     DataClassification = SystemMetadata;
 
@@ -32,7 +32,7 @@ table 64412 "REC AssignLoad Row"
     }
 }
 
-codeunit 64412 "REC AssignLoad Tests"
+codeunit 64605 "REC AssignLoad Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
