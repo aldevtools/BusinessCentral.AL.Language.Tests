@@ -1,24 +1,32 @@
 // Probe: commits inside a failing isolated event subscriber that are not an AL Commit() statement (AL Runner issue 10987, pull request
 //   10992)
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-events-isolated
-//   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/codeunit/codeunit-run-integer-table-method
+//   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/codeunit/
+//   codeunit-run-integer-table-method
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/session/
 //   session-startsession-integer-integer-string-table-method
 // Scope: in-scope
-// Fixtures used: table 69622 "TxB Row" (events/isolated-events/IsolatedCommitBoundaries.al); codeunits 69641 and 69642 (tests), 69643
-//   (publisher), 69644 (subscriber), 69645..69649 (the codeunits the subscriber runs), 69652 (what the subscriber saw of a session); Probe
-//   Observer (69160)
+// Fixtures used: ALT Blob (60008); table 69622 "TxB Row" (events/isolated-events/IsolatedCommitBoundaries.al); codeunits 69641 and 69642
+//   (tests), 69643 (publisher), 69644 (subscriber), 69645..69649 (the codeunits the subscriber runs), xmlport 69620, reports 69620 and
+//   69621, 69652 (what the subscriber saw of a session); Probe Observer (69160)
 //
 // codeunits/IsolatedSubscriberWriteKinds.al and events/isolated-events/IsolatedCommitBoundaries.al measure an isolated subscriber whose commit
-// is an AL Commit(). Here the commit is a Codeunit.Run whose return value is used, or a background session the subscriber starts.
+// is an AL Commit(). Here the commit is a Codeunit.Run whose return value is used, an XmlPort import, a report, or a background session
+// the subscriber starts.
 // Every cell starts with rows 1, 2 and 3 committed by the caller (Source 'caller') and no pending write at the raise. "rows" lists the
 // rows the cell can leave (1, 2, 3, 10, 20, 30, 31) that exist, each with its Source. "X30" is a codeunit that inserts row 30.
 //   R cells: "used" is `if Codeunit.Run(..) then;`, "statement" is `Codeunit.Run(..);`. K1 and K3 are R1 and R3 without the Error.
+//   XI cells: the commit is an XmlPort.Import of row 30, used (`if Xmlport.Import(..) then;`) or, in XI3, a statement. XK1 is XI1 without
+//   the Error. As in xmlports/TestXmlPortImportWriteTx.al.
+//   RP cells: a processing-only report without a request page inserts row 30, with TransactionType = Update (RP1, RP2, RP4) or with none
+//   stated (RP3). RK1 is RP1 without the Error. As in record/TestTxModelReportRun.al, whose Update report commits its own writes and is
+//   refused while the caller has an uncommitted write.
 //   S cells: the subscriber starts a session that runs X30, waits until it ended, and goes on. As in
 //   session-system/background-session/BgSessionBoundaries.al: StartSession needs TestIsolation = Disabled, and BC 27 refuses it in this
 //   harness (TestStartSessionNotAllowed).
-// PREDICTED, not measured yet: every commit is durable, the one of a used Codeunit.Run too, and an error undoes only the writes since the
-//   last one. In R10 and R11 nothing has committed, so everything the subscriber did is undone.
+// PREDICTED, not measured yet: every commit is durable, the one of a used Codeunit.Run, a used import and an Update report too, and an
+//   error undoes only the writes since the last one. In R10, R11, XI3, XI4 and RP3 nothing has committed, so everything the subscriber did
+//   is undone. In RP4 BC refuses the report with its own error.
 // Not here: a used Codeunit.Run with a write pending before it, which raises an error of its own.
 // BC versions: 27.5, 28.5, 29.0
 
@@ -139,9 +147,105 @@ codeunit 69644 "TxB Run Subscriber"
                 begin
                     RunSession();
                 end;
+            'XI1':
+                begin
+                    ImportUsed(false);
+                    Ins(20);
+                    Fail();
+                end;
+            'XI2':
+                begin
+                    Ins(10);
+                    Commit();
+                    ImportUsed(false);
+                    Ins(20);
+                    Fail();
+                end;
+            'XI3':
+                begin
+                    ImportStatement();
+                    Fail();
+                end;
+            'XI4':
+                begin
+                    ImportUsed(true);
+                    Ins(20);
+                    Fail();
+                end;
+            'XK1':
+                begin
+                    ImportUsed(false);
+                    Ins(20);
+                end;
+            'RP1':
+                begin
+                    Report.Run(Report::"TxB Run Update Report", false);
+                    Ins(20);
+                    Fail();
+                end;
+            'RP2':
+                begin
+                    Ins(10);
+                    Commit();
+                    Report.Run(Report::"TxB Run Update Report", false);
+                    Ins(20);
+                    Fail();
+                end;
+            'RP3':
+                begin
+                    Report.Run(Report::"TxB Run Plain Report", false);
+                    Ins(20);
+                    Fail();
+                end;
+            'RP4':
+                begin
+                    Ins(10);
+                    Report.Run(Report::"TxB Run Update Report", false);
+                    Fail();
+                end;
+            'RK1':
+                begin
+                    Report.Run(Report::"TxB Run Update Report", false);
+                    Ins(20);
+                end;
             else
                 Error('unknown scenario %1', Scenario);
         end;
+    end;
+
+    // The used form of the static import traps the import's own error and answers false.
+    local procedure ImportUsed(Failing: Boolean)
+    var
+        Payload: Record "ALT Blob" temporary;
+        InStr: InStream;
+    begin
+        OpenPayload(Payload, InStr, Failing);
+        if Xmlport.Import(Xmlport::"TxB Run XmlPort", InStr) then;
+    end;
+
+    local procedure ImportStatement()
+    var
+        Payload: Record "ALT Blob" temporary;
+        InStr: InStream;
+    begin
+        OpenPayload(Payload, InStr, false);
+        Xmlport.Import(Xmlport::"TxB Run XmlPort", InStr);
+    end;
+
+    // Row 30; with Failing, a second element whose Integer key cannot be read, so the import raises after the first row.
+    local procedure OpenPayload(var Payload: Record "ALT Blob" temporary; var InStr: InStream; Failing: Boolean)
+    var
+        OutStr: OutStream;
+        Elements: Text;
+    begin
+        Elements := '<Row><EntryNo>30</EntryNo><Source>import</Source></Row>';
+        if Failing then
+            Elements += '<Row><EntryNo>NotAnInteger</EntryNo><Source>import</Source></Row>';
+        Payload.Code := 'TMP';
+        Payload.Insert();
+        Payload.Data.CreateOutStream(OutStr);
+        OutStr.WriteText('<?xml version="1.0" encoding="UTF-8"?><Rows>' + Elements + '</Rows>');
+        Payload.Data.CreateInStream(InStr);
     end;
 
     local procedure RunOneDown()
@@ -282,6 +386,75 @@ codeunit 69652 "TxB Run Seen"
         Observer.Observe('session_ended', EndedText);
         Observer.Observe('start|code', CodeText);
     end;
+}
+
+// local object: imports rows into "TxB Row".
+xmlport 69620 "TxB Run XmlPort"
+{
+    Direction = Import;
+    Format = Xml;
+    UseRequestPage = false;
+
+    schema
+    {
+        textelement(Rows)
+        {
+            tableelement(Row; "TxB Row")
+            {
+                fieldelement(EntryNo; Row."Entry No.") { }
+                fieldelement(Source; Row.Source) { }
+            }
+        }
+    }
+}
+
+// local object: inserts row 30, TransactionType Update.
+report 69620 "TxB Run Update Report"
+{
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    TransactionType = Update;
+
+    dataset
+    {
+        dataitem(Loop; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = const(1));
+
+            trigger OnAfterGetRecord()
+            var
+                Row: Record "TxB Row";
+            begin
+                Row."Entry No." := 30;
+                Row.Source := 'report';
+                Row.Insert();
+            end;
+        }
+    }
+}
+
+// local object: inserts row 30, no TransactionType stated.
+report 69621 "TxB Run Plain Report"
+{
+    ProcessingOnly = true;
+    UseRequestPage = false;
+
+    dataset
+    {
+        dataitem(Loop; Integer)
+        {
+            DataItemTableView = sorting(Number) where(Number = const(1));
+
+            trigger OnAfterGetRecord()
+            var
+                Row: Record "TxB Row";
+            begin
+                Row."Entry No." := 30;
+                Row.Source := 'report';
+                Row.Insert();
+            end;
+        }
+    }
 }
 
 codeunit 69641 "TxB Run Commit Tests"
@@ -442,6 +615,126 @@ codeunit 69641 "TxB Run Commit Tests"
         RaiseAndObserve('K3', Observer);
         Observer.Expect('last error', '');
         Observer.Expect('rows', '1=caller,2=caller,3=caller,10=subscriber,20=subscriber,30=run');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure IsolatedSubscriber_UsedImport_NothingBefore()
+    // CLAIM: (XI1) A used static XmlPort.Import of row 30 with nothing written before, insert 20, Error: row 30 stays.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RaiseAndObserve('XI1', Observer);
+        Observer.Expect('last error', 'txb run subscriber fails');
+        Observer.Expect('rows', '1=caller,2=caller,3=caller,30=import');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure IsolatedSubscriber_CommitThenUsedImport()
+    // CLAIM: (XI2) Insert 10, Commit, a used import of row 30, insert 20, Error: rows 10 and 30 stay and row 20 is rolled back.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RaiseAndObserve('XI2', Observer);
+        Observer.Expect('last error', 'txb run subscriber fails');
+        Observer.Expect('rows', '1=caller,2=caller,3=caller,10=subscriber,30=import');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure IsolatedSubscriber_StatementImport_NothingBefore()
+    // CLAIM: (XI3) An import as a statement with nothing written before, then Error: row 30 is rolled back.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RaiseAndObserve('XI3', Observer);
+        Observer.Expect('last error', 'txb run subscriber fails');
+        Observer.Expect('rows', '1=caller,2=caller,3=caller');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure IsolatedSubscriber_UsedImportThatFails()
+    // CLAIM: (XI4) A used import that inserts row 30 and then fails, insert row 20, Error: neither row stays.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RaiseAndObserve('XI4', Observer);
+        Observer.Expect('last error', 'txb run subscriber fails');
+        Observer.Expect('rows', '1=caller,2=caller,3=caller');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure IsolatedSubscriber_UsedImportWithoutError_Control()
+    // CLAIM: (XK1) The control of XI1 without the Error: rows 20 and 30 stay and there is no last error.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RaiseAndObserve('XK1', Observer);
+        Observer.Expect('last error', '');
+        Observer.Expect('rows', '1=caller,2=caller,3=caller,20=subscriber,30=import');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure IsolatedSubscriber_UpdateReport_NothingBefore()
+    // CLAIM: (RP1) A report with TransactionType Update run with nothing written before, insert 20, Error: row 30 stays.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RaiseAndObserve('RP1', Observer);
+        Observer.Expect('last error', 'txb run subscriber fails');
+        Observer.Expect('rows', '1=caller,2=caller,3=caller,30=report');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure IsolatedSubscriber_CommitThenUpdateReport()
+    // CLAIM: (RP2) Insert 10, Commit, the Update report, insert 20, Error: rows 10 and 30 stay and row 20 is rolled back.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RaiseAndObserve('RP2', Observer);
+        Observer.Expect('last error', 'txb run subscriber fails');
+        Observer.Expect('rows', '1=caller,2=caller,3=caller,10=subscriber,30=report');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure IsolatedSubscriber_PlainReport_NothingBefore()
+    // CLAIM: (RP3) A report with no TransactionType stated, nothing written before, insert 20, Error: neither row stays.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RaiseAndObserve('RP3', Observer);
+        Observer.Expect('last error', 'txb run subscriber fails');
+        Observer.Expect('rows', '1=caller,2=caller,3=caller');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure IsolatedSubscriber_InsertThenUpdateReport()
+    // CLAIM: (RP4) Insert 10 without a Commit, then the Update report: BC refuses the report and row 10 is rolled back.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RaiseAndObserve('RP4', Observer);
+        Observer.Expect('last error', 'An error occurred and the transaction is stopped. Contact your administrator or partner for further assistance.');
+        Observer.Expect('rows', '1=caller,2=caller,3=caller');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure IsolatedSubscriber_UpdateReportWithoutError_Control()
+    // CLAIM: (RK1) The control of RP1 without the Error: rows 20 and 30 stay and there is no last error.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        RaiseAndObserve('RK1', Observer);
+        Observer.Expect('last error', '');
+        Observer.Expect('rows', '1=caller,2=caller,3=caller,20=subscriber,30=report');
         Observer.Verify();
     end;
 
