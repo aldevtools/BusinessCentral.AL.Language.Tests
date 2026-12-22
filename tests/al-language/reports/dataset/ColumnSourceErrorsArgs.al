@@ -2,7 +2,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-saveas-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160)
-// local object: the table 64000, enum 64001, codeunit 64002, reports 92679-92690 and the test codeunit 64022 of this file.
+// local object: the table 64067, enum 64001, codeunit 64002, reports 92679-92690 and the test codeunit 64068 of this file.
 // Probe (al-runner issues 6924 and 10990, a partner suite): follow-up of ColumnSourceErrors.al and ColumnSourceErrorsMore.al.
 //   Those measured an error raised INSIDE the called procedure of a column source. This file measures where else the error can
 //   come from in a column whose source is a call, each step on its own (Report.SaveAs as Xml, in a TryFunction as a statement
@@ -30,7 +30,7 @@
 // Not measured
 // BC versions: 27-29
 
-table 64000 "RPT ColErr Arg Row"
+table 64067 "RPT ColErr Arg Row"
 {
     DataClassification = SystemMetadata;
 
@@ -763,7 +763,7 @@ report 92690 "RPT ColErr NoArgs Rec Bare"
         Tbl: Record "RPT ColErr Arg Row";
 }
 
-codeunit 64022 "RPT ColErr Arg Tests"
+codeunit 64068 "RPT ColErr Arg Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

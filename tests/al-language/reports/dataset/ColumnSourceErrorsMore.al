@@ -2,7 +2,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-saveas-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160), table RPT ColErr Row (82740) of ColumnSourceErrors.al
-// local object: the codeunit 82746 and test codeunit 82747, table 82746, reports 82744 and 82746-82751, report extensions 82744
+// local object: the codeunit 64070 and test codeunit 64071, table 64070, reports 64069 and 64070-82751, report extensions 64069
 //   and 82745 (the report layouts RceColErr.rdlc and RceColErrBase.rdlc are written by the AL compiler when missing).
 // Probe (al-runner issues 6924 and 10990, a partner suite): follow-up of ColumnSourceErrors.al (pull request 2404), which measured
 //   six error kinds raised by a procedure of the report or of a table, in a report with RDLC and no layout file, saved as Xml in
@@ -27,7 +27,7 @@
 //   adds a trigger or a layout, GetLastErrorCallStack and GetLastErrorObject of the wrapped error.
 // BC versions: 27-29
 
-codeunit 82746 "RPT ColErr Meth2"
+codeunit 64070 "RPT ColErr Meth2"
 {
     procedure Fail(Mode: Integer; No: Integer): Text
     var
@@ -63,7 +63,7 @@ codeunit 82746 "RPT ColErr Meth2"
     end;
 }
 
-table 82746 "RPT ColErr Log"
+table 64070 "RPT ColErr Log"
 {
     DataClassification = SystemMetadata;
 
@@ -78,7 +78,7 @@ table 82746 "RPT ColErr Log"
     }
 }
 
-report 82744 "RPT ColErr Cu Var"
+report 64069 "RPT ColErr Cu Var"
 {
     DefaultLayout = RDLC;
     UseRequestPage = false;
@@ -96,7 +96,7 @@ report 82744 "RPT ColErr Cu Var"
         Meth: Codeunit "RPT ColErr Meth2";
 }
 
-report 82746 "RPT ColErr Inline"
+report 64070 "RPT ColErr Inline"
 {
     DefaultLayout = RDLC;
     UseRequestPage = false;
@@ -111,7 +111,7 @@ report 82746 "RPT ColErr Inline"
     }
 }
 
-report 82747 "RPT ColErr Plain"
+report 64071 "RPT ColErr Plain"
 {
     DefaultLayout = RDLC;
     UseRequestPage = false;
@@ -125,7 +125,7 @@ report 82747 "RPT ColErr Plain"
     }
 }
 
-report 82748 "RPT ColErr Layout"
+report 64072 "RPT ColErr Layout"
 {
     RDLCLayout = './_fixtures/layouts/RceColErr.rdlc';
     UseRequestPage = false;
@@ -192,7 +192,7 @@ report 82750 "RPT ColErr Layout Base"
     }
 }
 
-reportextension 82744 "RPT ColErr Plain Ext" extends "RPT ColErr Plain"
+reportextension 64069 "RPT ColErr Plain Ext" extends "RPT ColErr Plain"
 {
     dataset
     {
@@ -220,7 +220,7 @@ reportextension 82745 "RPT ColErr Layout Ext" extends "RPT ColErr Layout Base"
         Meth: Codeunit "RPT ColErr Meth2";
 }
 
-codeunit 82747 "RPT ColErr More Tests"
+codeunit 64071 "RPT ColErr More Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

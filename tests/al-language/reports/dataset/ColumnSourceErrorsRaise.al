@@ -2,7 +2,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-saveas-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160)
-// local object: the table 92660, codeunits 92662-92664, reports 92670-92678 and the test codeunits 92665-92667 of this file (92661 is not used).
+// local object: the table 64073, codeunits 92662-92664, reports 92670-92678 and the test codeunits 92665-92667 of this file (92661 is not used).
 // Probe (al-runtime issue 6924, runner pull request 11000): follow-up of ColumnSourceErrors.al, ColumnSourceErrorsMore.al,
 //   ColumnSourceErrorsArgs.al and ColumnSourceErrorsFormats.al. Those measured a few error forms. This file measures every way a call
 //   can fail that is the source of a report column, as a matrix: the same 74 raise sites for three call targets (Rep_<Site>: a
@@ -44,7 +44,7 @@
 //   extensions, layouts other than none, formats other than Xml (ColumnSourceErrorsFormats.al).
 // BC versions: 27-29
 
-table 92660 "RCE Row"
+table 64073 "RCE Row"
 {
     DataClassification = SystemMetadata;
 
