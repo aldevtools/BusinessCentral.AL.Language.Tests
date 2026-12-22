@@ -85,11 +85,6 @@ codeunit 53001 "SH Trace"
                     Result += Line + Separator;
     end;
 
-    procedure Count(): Integer
-    begin
-        exit(Lines.Count());
-    end;
-
     /// The line at Index (1-based).
     procedure Get(Index: Integer): Text
     begin
