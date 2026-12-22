@@ -16,9 +16,10 @@
 //   M_FindSetModify: after FindSet, a Modify with no stream write, then Get.
 // Readings: own = the inserting record's own Blobs right after the Insert, without CalcFields; before and stored = the row read
 //   again with Get, HasValue before and the Blobs after CalcFields. The RecordRef cells read only the stored row.
-// Measured: this pull request's first CI run gave these answers on BC 27.5, 28.5 and 29.0. No content is stored and HasValue stays Yes
-//   until CalcFields loads it empty (as T12_FindFirst reads), except the CalcFields control, which keeps the content, and
-//   M_FindSetModify: the stored row keeps its content after a Modify with no stream write, and the record's own Blob reads empty.
+// Measured by this pull request's CI run 50935075186 on BC 27.5, 28.5 and 29.0, the same on all three. No content is stored and HasValue
+//   stays Yes until CalcFields loads it empty (as T12_FindFirst reads), except: the CalcFields control keeps the content; the database
+//   row of H_DatabaseTarget answers HasValue No at once (before = body=No raw=No ext=No); and M_FindSetModify, where the stored row
+//   keeps its content after a Modify with no stream write while the record's own Blob reads empty.
 //   C_FindSet also matches the reading of BC 28.4 in issue 11072.
 // BC versions: 27, 28, 29 by CI
 codeunit 73787 "LT BIU Temp Forms Tests"
