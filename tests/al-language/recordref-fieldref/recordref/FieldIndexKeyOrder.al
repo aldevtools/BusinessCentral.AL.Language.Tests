@@ -750,7 +750,8 @@ codeunit 59266 "LT FIX Field Index Tests"
     // A table with TableType = Temporary whose key is its last field, opened without the temporary flag: the table property alone.
     [Test]
     procedure Order_TableTypeTemporary()
-    // CLAIM: A table with TableType = Temporary, opened without the temporary flag, orders its fields as declared: 3, 1, 2.
+    // CLAIM: A table with TableType = Temporary, opened without the temporary flag, orders the key field 3 first, then the declared order:
+    //   3, 1, 2.
     var
         RR: RecordRef;
     begin

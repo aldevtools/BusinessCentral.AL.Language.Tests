@@ -133,7 +133,7 @@ codeunit 64397 "SID FX Tests"
     end;
 
     [Test]
-    procedure GetBySystemId_A3_SetAutoCalcFieldsWithGet_Control_SumsOtherCompany()
+    procedure Get_A3_SetAutoCalcFields_Control_SumsOtherCompany()
     // CLAIM: (A3) The control of A1 with Get(1): the other company's sum.
     var
         Observer: Codeunit "Probe Observer";
