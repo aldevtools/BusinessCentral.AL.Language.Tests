@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-this-keyword
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); codeunits 93900 (publisher), 93901 (subject) and 93902 (log) of Y73ThisCodeunit.al; self-contained objects 93904-93920
+// Fixtures used: Probe Observer (codeunit 69160); codeunits 93900 (publisher), 93901 (subject) and 53001 (log) of Y73ThisCodeunit.al; self-contained objects 93904-93920; SH Trace (codeunit 53001)
 // Probe: measured on Windows BC 27.5, 28.5, 29.0 and SaaS BC 29 (writer Y73, 2026-11-02); identical on all; every literal asserted below is what BC produced.
 // Facts: a variable named "this" in quotes in a table, page, report, xmlport, query and in a table / page / report extension, next to the `this` keyword. Per kind two shapes:
 //   (A) "this" has the object's own type: the call "this".SetTag('V') reaches the variable instance, this.GetTag() the running object, in a procedure called from outside and in a trigger;
@@ -41,7 +41,7 @@ table 93904 "LT Y73 Row"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT Y73 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('table-trigger=' + OwnScenario());
     end;
@@ -83,7 +83,7 @@ table 93905 "LT Y73 RowB"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT Y73 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('tableb-trigger=' + BindScenario());
     end;
@@ -120,7 +120,7 @@ page 93906 "LT Y73 PageA"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT Y73 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('page-trigger=' + OwnScenario());
     end;
@@ -159,7 +159,7 @@ page 93907 "LT Y73 PageB"
 
     trigger OnOpenPage()
     var
-        Log: Codeunit "LT Y73 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('pageb-trigger=' + BindScenario());
     end;
@@ -193,7 +193,7 @@ report 93908 "LT Y73 ReportA"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT Y73 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('report-trigger=' + OwnScenario());
     end;
@@ -229,7 +229,7 @@ report 93909 "LT Y73 ReportB"
 
     trigger OnPreReport()
     var
-        Log: Codeunit "LT Y73 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('reportb-trigger=' + BindScenario());
     end;
@@ -264,7 +264,7 @@ xmlport 93910 "LT Y73 XmlPortA"
 
     trigger OnPreXmlPort()
     var
-        Log: Codeunit "LT Y73 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('xmlport-trigger=' + OwnScenario());
     end;
@@ -301,7 +301,7 @@ xmlport 93911 "LT Y73 XmlPortB"
 
     trigger OnPreXmlPort()
     var
-        Log: Codeunit "LT Y73 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('xmlportb-trigger=' + BindScenario());
     end;
@@ -334,7 +334,7 @@ query 93913 "LT Y73 QueryA"
 
     trigger OnBeforeOpen()
     var
-        Log: Codeunit "LT Y73 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('query-trigger=' + OwnScenario());
     end;
@@ -369,7 +369,7 @@ query 93914 "LT Y73 QueryB"
 
     trigger OnBeforeOpen()
     var
-        Log: Codeunit "LT Y73 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('queryb-trigger=' + BindScenario());
     end;
@@ -403,7 +403,7 @@ tableextension 93915 "LT Y73 RowBExt" extends "LT Y73 RowB"
 
     trigger OnAfterModify()
     var
-        Log: Codeunit "LT Y73 Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('tableext-trigger=' + ExtBindScenario());
     end;
@@ -417,7 +417,7 @@ pageextension 93916 "LT Y73 PageBExt" extends "LT Y73 PageB"
     trigger OnOpenPage()
     var
         Pub: Codeunit "LT Y73 Pub";
-        Log: Codeunit "LT Y73 Log";
+        Log: Codeunit "SH Trace";
         Bound: Text;
     begin
         "this".SetTag('EV');
@@ -436,7 +436,7 @@ reportextension 93917 "LT Y73 ReportBExt" extends "LT Y73 ReportB"
     trigger OnPreReport()
     var
         Pub: Codeunit "LT Y73 Pub";
-        Log: Codeunit "LT Y73 Log";
+        Log: Codeunit "SH Trace";
         Bound: Text;
     begin
         "this".SetTag('EV');
@@ -456,10 +456,11 @@ codeunit 93918 "LT Y73 Object Tests"
     procedure Table_OwnType_And_Codeunit_Variable()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y73 Log";
+        Log: Codeunit "SH Trace";
         Row: Record "LT Y73 Row";
         RowB: Record "LT Y73 RowB";
     begin
+        Log.Reset();
         Log.Take();
         Observer.Observe('table_procedure', Row.OwnScenario());
         Row.Id := 1;
@@ -480,9 +481,10 @@ codeunit 93918 "LT Y73 Object Tests"
     procedure TableExtension_Codeunit_Variable()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y73 Log";
+        Log: Codeunit "SH Trace";
         RowB: Record "LT Y73 RowB";
     begin
+        Log.Reset();
         Log.Take();
         Observer.Observe('tableext_procedure', RowB.ExtBindScenario());
         RowB.Id := 2;
@@ -498,12 +500,13 @@ codeunit 93918 "LT Y73 Object Tests"
     procedure Page_OwnType_And_Codeunit_Variable()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y73 Log";
+        Log: Codeunit "SH Trace";
         PageA: Page "LT Y73 PageA";
         PageB: Page "LT Y73 PageB";
         TestA: TestPage "LT Y73 PageA";
         TestB: TestPage "LT Y73 PageB";
     begin
+        Log.Reset();
         Log.Take();
         Observer.Observe('page_procedure', PageA.OwnScenario());
         TestA.OpenView();
@@ -524,10 +527,11 @@ codeunit 93918 "LT Y73 Object Tests"
     procedure Report_OwnType_And_Codeunit_Variable()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y73 Log";
+        Log: Codeunit "SH Trace";
         ReportA: Report "LT Y73 ReportA";
         ReportB: Report "LT Y73 ReportB";
     begin
+        Log.Reset();
         Log.Take();
         Observer.Observe('report_procedure', ReportA.OwnScenario());
         ReportA.UseRequestPage(false);
@@ -548,12 +552,13 @@ codeunit 93918 "LT Y73 Object Tests"
     procedure XmlPort_OwnType_And_Codeunit_Variable()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y73 Log";
+        Log: Codeunit "SH Trace";
         XmlPortA: XmlPort "LT Y73 XmlPortA";
         XmlPortB: XmlPort "LT Y73 XmlPortB";
         Stream: OutStream;
         TempBlob: Codeunit "Temp Blob";
     begin
+        Log.Reset();
         Log.Take();
         Observer.Observe('xmlport_procedure', XmlPortA.OwnScenario());
         TempBlob.CreateOutStream(Stream);
@@ -576,10 +581,11 @@ codeunit 93918 "LT Y73 Object Tests"
     procedure Query_OwnType_And_Codeunit_Variable()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y73 Log";
+        Log: Codeunit "SH Trace";
         QueryA: Query "LT Y73 QueryA";
         QueryB: Query "LT Y73 QueryB";
     begin
+        Log.Reset();
         Log.Take();
         Observer.Observe('query_procedure', QueryA.OwnScenario());
         QueryA.Open();

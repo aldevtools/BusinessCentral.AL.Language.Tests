@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained table 91363, page 91364, SingleInstance log 91365 (used only by test codeunit 91366)
+// Fixtures used: Probe Observer (codeunit 69160); self-contained table 91363, page 91364, SingleInstance log 91365 (used only by test codeunit 91366); SH Trace (codeunit 53001)
 // Probe: observe probe (writer Y7, 2026-10-30, asked by an al-runtime-rs runtime agent); every literal asserted below is what the BC service tier produced
 //   (SaaS sandbox BC 29 first, then the corpus CI legs).
 // Facts: a list page opened with Page.RunModal (in lookup mode and not) is handled by a ModalPageHandler that calls GoToKey, then the typed reads AsDate,
@@ -64,31 +64,7 @@ page 91364 "LT Y7 Lookup List"
     end;
 
     var
-        Log: Codeunit "LT Y7 Lookup Log";
-}
-
-codeunit 91365 "LT Y7 Lookup Log"
-{
-    SingleInstance = true;
-
-    var
-        Lines: Text;
-
-    procedure Add(Line: Text)
-    begin
-        if Lines <> '' then
-            Lines += ',';
-        Lines += Line;
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Lines;
-        Lines := '';
-        exit(Result);
-    end;
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 91366 "LT Y7 Lookup Typed Reads"
@@ -97,7 +73,7 @@ codeunit 91366 "LT Y7 Lookup Typed Reads"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT Y7 Lookup Log";
+        Log: Codeunit "SH Trace";
         Seen: Text;
 
     local procedure Setup()
@@ -161,6 +137,8 @@ codeunit 91366 "LT Y7 Lookup Typed Reads"
         LookupPage: Page "LT Y7 Lookup List";
         Result: Action;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Setup();
         LookupPage.LookupMode(true);
         Result := LookupPage.RunModal();
@@ -185,6 +163,8 @@ codeunit 91366 "LT Y7 Lookup Typed Reads"
         LookupPage: Page "LT Y7 Lookup List";
         Result: Action;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Setup();
         Result := LookupPage.RunModal();
         Observer.Observe('handler', Seen);
@@ -207,6 +187,8 @@ codeunit 91366 "LT Y7 Lookup Typed Reads"
         Row: Record "LT Y7 Lookup Row";
         Result: Action;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Setup();
         Row.Get('A');
         Result := Page.RunModal(Page::"LT Y7 Lookup List", Row);

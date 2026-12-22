@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-part-control
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); LT NeverRan Host (71482), LT NeverRan Part (71481), LT NeverRan Line (71480) from NeverRanFixtures.al
+// Fixtures used: Probe Observer (codeunit 69160); LT NeverRan Host (71482), LT NeverRan Part (71481), LT ListRows ActionEdit Row (71480) from NeverRanFixtures.al
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: CurrPage.SetRecord in a part procedure called through CurrPage.Lines.Page of a Page variable that never ran, then CurrPage.GetRecord; ok, the value or the error text and code.
 // BC versions: 29 (27 and 28 by CI)
@@ -27,7 +27,7 @@ codeunit 71485 "LT NeverRan SetRecord"
     var
         Observer: Codeunit "Probe Observer";
         Host: Page "LT NeverRan Host";
-        Line: Record "LT NeverRan Line";
+        Line: Record "LT ListRows ActionEdit Row";
         Result: Text;
     begin
         Line.DeleteAll();
