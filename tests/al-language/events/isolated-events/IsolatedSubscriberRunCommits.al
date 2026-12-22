@@ -10,7 +10,7 @@
 //   (tests), 69643 (publisher), 69644 (subscriber), 69645..69649 (the codeunits the subscriber runs), 69653 (the rows the import inserted), xmlport
 //   69620, reports 69620 and 69621, 69652 (what the subscriber saw of a session); Probe Observer (69160)
 //
-// codeunits/IsolatedSubscriberWriteKinds.al and events/isolated-events/IsolatedCommitBoundaries.al measure an isolated subscriber whose commit
+// IsolatedSubscriberWriteKinds.al and events/isolated-events/IsolatedCommitBoundaries.al measure an isolated subscriber whose commit
 // is an AL Commit(). Here the commit is a Codeunit.Run whose return value is used, an XmlPort import, a report, or a background session
 // the subscriber starts.
 // Every cell starts with rows 1, 2 and 3 committed by the caller (Source 'caller') and no pending write at the raise. "rows" lists the
