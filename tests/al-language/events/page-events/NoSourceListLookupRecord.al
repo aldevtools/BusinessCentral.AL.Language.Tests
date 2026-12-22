@@ -45,20 +45,6 @@ codeunit 97824 "LT SLR Log"
     end;
 }
 
-table 97825 "LT SLR Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-    }
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 page 97826 "LT SLR List Unset"
 {
     PageType = List;
@@ -223,7 +209,7 @@ codeunit 97829 "LT SLR Tests"
 
     local procedure Initialize()
     var
-        Row: Record "LT SLR Row";
+        Row: Record "LT UJ Bg Row";
     begin
         Row.DeleteAll();
     end;
@@ -300,7 +286,7 @@ codeunit 97829 "LT SLR Tests"
     procedure Unset_RunModalIdRec_ResultUsed_NoRow_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLR Row";
+        Row: Record "LT UJ Bg Row";
         Act: Action;
     begin
         Initialize();
@@ -318,7 +304,7 @@ codeunit 97829 "LT SLR Tests"
     procedure Unset_RunModalIdRec_ResultUsed_WithRow_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLR Row";
+        Row: Record "LT UJ Bg Row";
         Act: Action;
     begin
         Initialize();
@@ -338,7 +324,7 @@ codeunit 97829 "LT SLR Tests"
     procedure Unset_RunModalIdRec_Statement_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLR Row";
+        Row: Record "LT UJ Bg Row";
     begin
         Initialize();
         Log.Start('OK');
@@ -355,7 +341,7 @@ codeunit 97829 "LT SLR Tests"
     procedure Unset_RunModalIdRec_InIf_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLR Row";
+        Row: Record "LT UJ Bg Row";
     begin
         Initialize();
         Log.Start('OK');
@@ -372,7 +358,7 @@ codeunit 97829 "LT SLR Tests"
     procedure Unset_RunIdRec_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLR Row";
+        Row: Record "LT UJ Bg Row";
     begin
         Initialize();
         Log.Start('OK');
@@ -389,7 +375,7 @@ codeunit 97829 "LT SLR Tests"
     procedure False_RunModalIdRec_ResultUsed_NoRow_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLR Row";
+        Row: Record "LT UJ Bg Row";
         Act: Action;
     begin
         Initialize();
@@ -407,7 +393,7 @@ codeunit 97829 "LT SLR Tests"
     procedure False_RunModalIdRec_ResultUsed_WithRow_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLR Row";
+        Row: Record "LT UJ Bg Row";
         Act: Action;
     begin
         Initialize();
@@ -427,7 +413,7 @@ codeunit 97829 "LT SLR Tests"
     procedure False_RunModalIdRec_Statement_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLR Row";
+        Row: Record "LT UJ Bg Row";
     begin
         Initialize();
         Log.Start('OK');
@@ -444,7 +430,7 @@ codeunit 97829 "LT SLR Tests"
     procedure False_RunModalIdRec_InIf_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLR Row";
+        Row: Record "LT UJ Bg Row";
     begin
         Initialize();
         Log.Start('OK');
@@ -461,7 +447,7 @@ codeunit 97829 "LT SLR Tests"
     procedure False_RunIdRec_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLR Row";
+        Row: Record "LT UJ Bg Row";
     begin
         Initialize();
         Log.Start('OK');
@@ -478,7 +464,7 @@ codeunit 97829 "LT SLR Tests"
     procedure Unset_RunModalIdRec_Statement_WithRow_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLR Row";
+        Row: Record "LT UJ Bg Row";
     begin
         Initialize();
         Row.Id := 7;
@@ -497,7 +483,7 @@ codeunit 97829 "LT SLR Tests"
     procedure Unset_RunModalIdRec_InIf_WithRow_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLR Row";
+        Row: Record "LT UJ Bg Row";
     begin
         Initialize();
         Row.Id := 7;
@@ -516,7 +502,7 @@ codeunit 97829 "LT SLR Tests"
     procedure Unset_RunIdRec_WithRow_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLR Row";
+        Row: Record "LT UJ Bg Row";
     begin
         Initialize();
         Row.Id := 7;
@@ -535,7 +521,7 @@ codeunit 97829 "LT SLR Tests"
     procedure False_RunModalIdRec_Statement_WithRow_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLR Row";
+        Row: Record "LT UJ Bg Row";
     begin
         Initialize();
         Row.Id := 7;
@@ -554,7 +540,7 @@ codeunit 97829 "LT SLR Tests"
     procedure False_RunModalIdRec_InIf_WithRow_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLR Row";
+        Row: Record "LT UJ Bg Row";
     begin
         Initialize();
         Row.Id := 7;
@@ -573,7 +559,7 @@ codeunit 97829 "LT SLR Tests"
     procedure False_RunIdRec_WithRow_TableIdMismatch()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "LT SLR Row";
+        Row: Record "LT UJ Bg Row";
     begin
         Initialize();
         Row.Id := 7;

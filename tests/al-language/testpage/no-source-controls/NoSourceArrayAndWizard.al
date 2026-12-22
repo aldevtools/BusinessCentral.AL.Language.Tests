@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-setvalue-method
 // Scope: in-scope (Cloud). TestPage; ModalPageHandler with a TestPage.
 // local object: the pages without a source table (controls over array elements, a wizard whose action flips the step variables) are under test
-// Fixtures used: Probe Observer (codeunit 69160); own table 63480, pages 63481 and 63482, test codeunit 63489
+// Fixtures used: Probe Observer (codeunit 69160); own table 92885, pages 63481 and 63482, test codeunit 63489
 // Probe (al-runner issues 7418 and 7432): pages with no source table.
 //   7418: a StandardDialog whose controls are bound to elements of page-variable arrays (Text, Date, Decimal), run modally in lookup mode.
 //   SetValue on the Text element with a Decimal, an Integer, a Boolean, a Date and a Text; on the Date element with a Date; on the Decimal
@@ -14,19 +14,6 @@
 //   testpage/no-source-controls/NoSourceGlobalRecordSetValue.al (SetValue of every field kind of a global record),
 //   testpage/Y5PartArrayElementControl.al (array elements shown by a ListPart).
 // BC versions: 27, 28, 29
-
-table 63480 "PNL NS Doc"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; Description; Text[50]) { }
-    }
-
-    keys { key(PK; "No.") { Clustered = true; } }
-}
 
 page 63481 "PNL NS Input Dialog"
 {
@@ -157,8 +144,8 @@ page 63482 "PNL NS Wizard"
     end;
 
     var
-        Contact: Record "PNL NS Doc";
-        Doc: Record "PNL NS Doc";
+        Contact: Record "LT Y45 Ref Desc";
+        Doc: Record "LT Y45 Ref Desc";
         DocNo: Code[20];
         Step1Visible: Boolean;
         Step2Visible: Boolean;
@@ -176,7 +163,7 @@ codeunit 63489 "PNL No Source Array Wizard"
 
     local procedure Initialize()
     var
-        Doc: Record "PNL NS Doc";
+        Doc: Record "LT Y45 Ref Desc";
     begin
         Doc.DeleteAll();
         Observer.Discard();

@@ -61,7 +61,7 @@ codeunit 88140 "CSK D5 Store"
         Dtm: DateTime;
         G: Guid;
         Opt: Option X,Y,Z;
-        En: Enum "CSK Color";
+        En: Enum "CKK Color";
         Lbl: Label 'LBL', Locked = true;
         LI: List of [Integer];
         DI: Dictionary of [Integer, Text];
@@ -268,7 +268,7 @@ codeunit 88141 "CSK D5 L1"
         Dtm: DateTime;
         G: Guid;
         Opt: Option X,Y,Z;
-        En: Enum "CSK Color";
+        En: Enum "CKK Color";
         Lbl: Label 'LBL', Locked = true;
         LI: List of [Integer];
         DI: Dictionary of [Integer, Text];
@@ -454,7 +454,7 @@ codeunit 88142 "CSK D5 L2"
         Dtm: DateTime;
         G: Guid;
         Opt: Option X,Y,Z;
-        En: Enum "CSK Color";
+        En: Enum "CKK Color";
         Lbl: Label 'LBL', Locked = true;
         LI: List of [Integer];
         DI: Dictionary of [Integer, Text];
@@ -640,7 +640,7 @@ codeunit 88143 "CSK D5 L3"
         Dtm: DateTime;
         G: Guid;
         Opt: Option X,Y,Z;
-        En: Enum "CSK Color";
+        En: Enum "CKK Color";
         Lbl: Label 'LBL', Locked = true;
         LI: List of [Integer];
         DI: Dictionary of [Integer, Text];
@@ -826,7 +826,7 @@ codeunit 88144 "CSK D5 L4"
         Dtm: DateTime;
         G: Guid;
         Opt: Option X,Y,Z;
-        En: Enum "CSK Color";
+        En: Enum "CKK Color";
         Lbl: Label 'LBL', Locked = true;
         LI: List of [Integer];
         DI: Dictionary of [Integer, Text];
@@ -1011,7 +1011,7 @@ codeunit 88145 "CSK D5 L5"
         Dtm: DateTime;
         G: Guid;
         Opt: Option X,Y,Z;
-        En: Enum "CSK Color";
+        En: Enum "CKK Color";
         Lbl: Label 'LBL', Locked = true;
         LI: List of [Integer];
         DI: Dictionary of [Integer, Text];
@@ -1197,7 +1197,7 @@ codeunit 88146 "CSK D5 Setup"
         Dtm: DateTime;
         G: Guid;
         Opt: Option X,Y,Z;
-        En: Enum "CSK Color";
+        En: Enum "CKK Color";
         Lbl: Label 'LBL', Locked = true;
         LI: List of [Integer];
         DI: Dictionary of [Integer, Text];
