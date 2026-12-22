@@ -80,7 +80,7 @@ codeunit 99157 "DN Ref Mock Test"
     begin
         Observer.Observe('empty', C5(false));
         Observer.Observe('held', C5(true));
-        Observer.Expect('empty', 'ERROR DotNetVariableNotCreated A DotNet variable has not been instantiated. Attempting to call Microsoft.Dynamics.Nav.AzureADGraphClient.MockGraphQuery.AddUser in CodeUnit DN Ref Lib Mock: AddUser after=null');
+        Observer.Expect('empty', 'ERROR DotNetVariableNotCreated A DotNet variable has not been instantiated. Attempting to call Microsoft.Dynamics.Nav.AzureADGraphClient.MockGraphQuery.AddUser in CodeUnit DN Ref Mock Lib: AddUser after=null');
         Observer.Expect('held', 'mock[A+]');
         Observer.Verify();
     end;

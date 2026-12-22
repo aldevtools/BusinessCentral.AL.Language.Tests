@@ -80,7 +80,7 @@ codeunit 99151 "DN Ref List Test"
     begin
         Observer.Observe('empty', C5(false));
         Observer.Observe('held', C5(true));
-        Observer.Expect('empty', 'ERROR DotNetVariableNotCreated A DotNet variable has not been instantiated. Attempting to call System.Collections.Generic.List`1.Add in CodeUnit DN Ref Test List: PMutate after=null');
+        Observer.Expect('empty', 'ERROR DotNetVariableNotCreated A DotNet variable has not been instantiated. Attempting to call System.Collections.Generic.List`1.Add in CodeUnit DN Ref List Test: PMutate after=null');
         Observer.Expect('held', 'list[A+]');
         Observer.Verify();
     end;

@@ -80,7 +80,7 @@ codeunit 99145 "DN Ref Sb Test"
     begin
         Observer.Observe('empty', C5(false));
         Observer.Observe('held', C5(true));
-        Observer.Expect('empty', 'ERROR DotNetVariableNotCreated A DotNet variable has not been instantiated. Attempting to call System.Text.StringBuilder.Append in CodeUnit DN Ref Test Sb: PMutate after=null');
+        Observer.Expect('empty', 'ERROR DotNetVariableNotCreated A DotNet variable has not been instantiated. Attempting to call System.Text.StringBuilder.Append in CodeUnit DN Ref Sb Test: PMutate after=null');
         Observer.Expect('held', 'sb[A+]');
         Observer.Verify();
     end;
