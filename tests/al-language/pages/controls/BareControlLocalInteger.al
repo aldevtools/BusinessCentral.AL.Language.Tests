@@ -1,25 +1,15 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-findfirstfield-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained table 73458, page 73459, codeunit 73460
+// Fixtures used: Probe Observer (codeunit 69160), self-contained table 73452, page 73459, codeunit 73460
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: the page control Code and a local Integer of the same name (a type that cannot be a TestField argument); COMPILE RISK: if the local variable wins, the call may not compile (drop this file).
 // BC versions: 29 (27 and 28 by CI)
-
-table 73458 "LT P164 C Rec"
-{
-    fields
-    {
-        field(1; "Code"; Code[20]) { }
-        field(2; Name; Text[50]) { }
-    }
-    keys { key(PK; "Code") { Clustered = true; } }
-}
 
 page 73459 "LT P164 C List"
 {
     PageType = List;
     ApplicationArea = All;
-    SourceTable = "LT P164 C Rec";
+    SourceTable = "LT P164 A Rec";
     layout
     {
         area(Content)
@@ -40,7 +30,7 @@ codeunit 73460 "LT P164 C Find"
 
     local procedure Seed()
     var
-        Row: Record "LT P164 C Rec";
+        Row: Record "LT P164 A Rec";
     begin
         Row.DeleteAll();
         Row.Init();

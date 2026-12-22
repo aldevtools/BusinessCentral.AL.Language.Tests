@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-clearall-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); the nodes 83100 to 83111 and the interface "CSX Serializable" of
+// Fixtures used: Probe Observer (codeunit 69160); the nodes 83100 to 83101, 83103, 83110 to 83111, 83205, 83207, 83208, 83209, 83210, 83211, 83212 and the interface "CSX Serializable" of
 //   ClearSharedCodeunitSaleTreeIfaceView.al; objects 83126 to 83132
 // Probe: written against BC 27.5, 28.5 and 29.0 on Linux (al-runner issue 9512), observed first, then asserted.
 // Facts: the tree of ClearSharedCodeunitSaleTreeIfaceView.al with one fact changed: the session holds the view through an INTERFACE
@@ -91,10 +91,10 @@ codeunit 83128 "CSX2 Sess"
         Sale: Codeunit "CSX2 Sale";
         Setup: Codeunit "CSX Setup";
         Avail: Codeunit "CSX2 Avail";
-        Store: Codeunit "CSX Store";
+        Store: Codeunit "CSB Store";
         View: Interface "CSX Serializable";
-        Api: Codeunit "CSX TaskApi";
-        Refresh: Codeunit "CSX Refresh";
+        Api: Codeunit "CSB TaskApi";
+        Refresh: Codeunit "CSB Refresh";
         IntMap: Dictionary of [Text, Integer];
         DecMap: Dictionary of [Text, Decimal];
         TxtMap: Dictionary of [Text, Text];

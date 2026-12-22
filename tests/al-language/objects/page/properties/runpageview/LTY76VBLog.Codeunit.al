@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-runpageview-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects 94060 - 94067
+// Fixtures used: Probe Observer (69160); own objects 94060 - 94067; SH Trace (codeunit 53001)
 // Probe (writer Y76, al-runtime-rs assumption view-blank-date-filter): a view whose condition is where(D = filter('')) on a Date field, in every
 // place AL allows a view: the RunPageView of an action, the SubPageView of a part, the DataItemTableView of a report, the SourceTableView of an
 // XMLport table element and the DataItemTableFilter of a query data item. A top-level page's SourceTableView is pinned by
@@ -99,29 +99,6 @@ page 94062 "LT Y76 VB Host"
     }
 }
 
-codeunit 94066 "LT Y76 VB Log"
-{
-    SingleInstance = true;
-
-    var
-        Text: Text;
-
-    procedure Clear()
-    begin
-        Text := '';
-    end;
-
-    procedure Add(Value: Text)
-    begin
-        Text += Value + ',';
-    end;
-
-    procedure Get(): Text
-    begin
-        exit(Text);
-    end;
-}
-
 report 94063 "LT Y76 VB Report"
 {
     ProcessingOnly = true;
@@ -135,7 +112,7 @@ report 94063 "LT Y76 VB Report"
 
             trigger OnAfterGetRecord()
             var
-                Log: Codeunit "LT Y76 VB Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add(Rows.Info);
             end;
@@ -156,7 +133,7 @@ report 94064 "LT Y76 VB Report Not Blank"
 
             trigger OnAfterGetRecord()
             var
-                Log: Codeunit "LT Y76 VB Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add(Rows.Info);
             end;
@@ -324,10 +301,12 @@ codeunit 94068 "LT Y76 VB Tests"
     [Test]
     procedure Y76_Report_DataItemTableView()
     var
-        Log: Codeunit "LT Y76 VB Log";
+        Log: Codeunit "SH Trace";
         BlankReport: Report "LT Y76 VB Report";
         NotBlankReport: Report "LT Y76 VB Report Not Blank";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', false);
         Seed();
         Log.Clear();
         BlankReport.UseRequestPage(false);

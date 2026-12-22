@@ -5,24 +5,8 @@
 // Facts: shared fixtures of the six-part host probes: tables, SingleInstance log, six distinct part pages, the host
 // BC versions: 29 (27 and 28 by CI)
 
-table 71256 "LT PartReads Line"
-{
-    DataClassification = CustomerContent;
-
-    fields
-    {
-        field(1; "Head Code"; Code[20]) { }
-        field(2; "Line No."; Integer) { }
-        field(3; Descr; Text[50]) { }
-    }
-
-    keys
-    {
-        key(PK; "Head Code", "Line No.") { Clustered = true; }
-    }
-}
-
 // SingleInstance log; entries are 'PartName.Kind(key)'. Used by the test codeunits of this topic only.
+
 codeunit 71257 "LT PartReads Log"
 {
     SingleInstance = true;
@@ -101,7 +85,7 @@ codeunit 71257 "LT PartReads Log"
 page 71258 "LT PartReads Plain"
 {
     PageType = ListPart;
-    SourceTable = "LT PartReads Line";
+    SourceTable = "LT F3 Line";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -135,7 +119,7 @@ page 71258 "LT PartReads Plain"
 page 71259 "LT PartReads Linked"
 {
     PageType = ListPart;
-    SourceTable = "LT PartReads Line";
+    SourceTable = "LT F3 Line";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -169,7 +153,7 @@ page 71259 "LT PartReads Linked"
 page 71260 "LT PartReads View"
 {
     PageType = ListPart;
-    SourceTable = "LT PartReads Line";
+    SourceTable = "LT F3 Line";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -203,7 +187,7 @@ page 71260 "LT PartReads View"
 page 71261 "LT PartReads Same"
 {
     PageType = ListPart;
-    SourceTable = "LT PartReads Line";
+    SourceTable = "LT F3 Line";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -237,7 +221,7 @@ page 71261 "LT PartReads Same"
 page 71262 "LT PartReads Hidden"
 {
     PageType = ListPart;
-    SourceTable = "LT PartReads Line";
+    SourceTable = "LT F3 Line";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -271,7 +255,7 @@ page 71262 "LT PartReads Hidden"
 page 71263 "LT PartReads Filtered"
 {
     PageType = ListPart;
-    SourceTable = "LT PartReads Line";
+    SourceTable = "LT F3 Line";
     ApplicationArea = All;
     UsageCategory = None;
 

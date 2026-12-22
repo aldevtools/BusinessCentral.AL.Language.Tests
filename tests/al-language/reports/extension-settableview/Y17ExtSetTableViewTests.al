@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/report/report-settableview-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); objects of Y17ExtSetTableViewObjects.al
+// Fixtures used: Probe Observer (codeunit 69160); objects of Y17ExtSetTableViewObjects.al; SH Trace (codeunit 53001)
 // Probe: gap cycle 1, G10 (corpus writer Y17). Report.SetTableView with a record whose table only a data item added by a reportextension uses:
 // does the view reach the added item, how it combines with the item's DataItemLink and DataItemTableView, with no rows, a filter on the link
 // field, the key of the view, and a temporary record (an item added at the top level does not compile: must-not-compile case 2340). Log: pre <item> [GetFilters] and <item>:<key> per row.
@@ -12,7 +12,7 @@ codeunit 91849 "LT Y17 Ext SetTableView Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT Y17 Ext Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Seed()
     var
@@ -86,6 +86,7 @@ codeunit 91849 "LT Y17 Ext SetTableView Tests"
         PH: Record "LT Y17 Ext PH";
         Rpt: Report "LT Y17 Ext RB";
     begin
+        Log.Reset();
         Seed();
         PH.SetFilter(Cust, 'C1');
         Rpt.SetTableView(PH);
@@ -105,6 +106,7 @@ codeunit 91849 "LT Y17 Ext SetTableView Tests"
         PL: Record "LT Y17 Ext PL";
         Rpt: Report "LT Y17 Ext RB";
     begin
+        Log.Reset();
         Seed();
         PH.SetFilter(Cust, 'C1');
         Rpt.SetTableView(PH);
@@ -126,6 +128,7 @@ codeunit 91849 "LT Y17 Ext SetTableView Tests"
         PL: Record "LT Y17 Ext PL";
         Rpt: Report "LT Y17 Ext RB";
     begin
+        Log.Reset();
         Seed();
         PH.DeleteAll();
         PL.DeleteAll();
@@ -148,6 +151,7 @@ codeunit 91849 "LT Y17 Ext SetTableView Tests"
         PH: Record "LT Y17 Ext PH";
         Rpt: Report "LT Y17 Ext RB";
     begin
+        Log.Reset();
         Seed();
         PH.SetRange("No.", 'B');
         Rpt.SetTableView(PH);
@@ -166,6 +170,7 @@ codeunit 91849 "LT Y17 Ext SetTableView Tests"
         PH: Record "LT Y17 Ext PH";
         Rpt: Report "LT Y17 Ext RB";
     begin
+        Log.Reset();
         Seed();
         PH.SetCurrentKey(Cust);
         PH.SetFilter(Cust, 'C1|C2');
@@ -185,6 +190,7 @@ codeunit 91849 "LT Y17 Ext SetTableView Tests"
         PHTemp: Record "LT Y17 Ext PH" temporary;
         Rpt: Report "LT Y17 Ext RB";
     begin
+        Log.Reset();
         Seed();
         PHTemp.Subtype := 9;
         PHTemp."No." := 'A';
