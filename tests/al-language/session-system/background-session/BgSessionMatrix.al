@@ -38,11 +38,11 @@
 // Commits and 5 rows); what it committed stays. AutoIncrement ids it took stay taken (A01, A02). A guarded Codeunit.Run after an
 // uncommitted write fails the session and rolls back everything (N01-N03, N05); a guarded run that ends clean commits what the session
 // wrote before it (N04, N06, N07, N12, N13); a nested run that fails loses its own rows (N08, N09).
-// Object ids 67913-67919.
+// Object ids: tables 67921-67927, codeunits 67913-67916.
 // BC versions: 27.5, 28.5, 29.0
 
 
-table 67913 "SES BgMx Row"
+table 67921 "SES BgMx Row"
 {
     DataClassification = SystemMetadata;
     fields
@@ -53,7 +53,7 @@ table 67913 "SES BgMx Row"
     keys { key(PK; "Key") { Clustered = true; } }
 }
 
-table 67914 "SES BgMx Row 2"
+table 67922 "SES BgMx Row 2"
 {
     DataClassification = SystemMetadata;
     fields
@@ -64,7 +64,7 @@ table 67914 "SES BgMx Row 2"
     keys { key(PK; "Key") { Clustered = true; } }
 }
 
-table 67915 "SES BgMx Media"
+table 67923 "SES BgMx Media"
 {
     DataClassification = SystemMetadata;
     fields
@@ -75,7 +75,7 @@ table 67915 "SES BgMx Media"
     keys { key(PK; "Key") { Clustered = true; } }
 }
 
-table 67916 "SES BgMx Auto"
+table 67924 "SES BgMx Auto"
 {
     DataClassification = SystemMetadata;
     fields
@@ -86,7 +86,7 @@ table 67916 "SES BgMx Auto"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-table 67919 "SES BgMx Trunc"
+table 67927 "SES BgMx Trunc"
 {
     DataClassification = SystemMetadata;
     fields
@@ -96,7 +96,7 @@ table 67919 "SES BgMx Trunc"
     keys { key(PK; "Key") { Clustered = true; } }
 }
 
-table 67918 "SES BgMx Blob"
+table 67926 "SES BgMx Blob"
 {
     DataClassification = SystemMetadata;
     fields
@@ -107,7 +107,7 @@ table 67918 "SES BgMx Blob"
     keys { key(PK; Id) { Clustered = true; } }
 }
 
-table 67917 "SES BgMx Media Base"
+table 67925 "SES BgMx Media Base"
 {
     DataClassification = SystemMetadata;
     fields
