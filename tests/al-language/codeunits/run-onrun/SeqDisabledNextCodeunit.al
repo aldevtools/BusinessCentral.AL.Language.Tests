@@ -39,7 +39,7 @@
 //   - X: the key is there, and the sequences read as inserted (Current seed, Next seed): the guarded codeunit took nothing.
 // BC versions: 28.5, 29.0 (27.5 compiled and run, not asserted)
 
-codeunit 64110 "SQDN Seq"
+codeunit 64140 "SQDN Seq"
 {
     procedure Ins(Name: Text; Def: Boolean)
     begin
@@ -107,7 +107,7 @@ codeunit 64110 "SQDN Seq"
     end;
 }
 
-codeunit 64111 "SQDN W CTL"
+codeunit 64141 "SQDN W CTL"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -132,7 +132,7 @@ codeunit 64111 "SQDN W CTL"
     end;
 }
 
-codeunit 64112 "SQDN R CTL"
+codeunit 64142 "SQDN R CTL"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -168,7 +168,7 @@ codeunit 64112 "SQDN R CTL"
     end;
 }
 
-codeunit 64113 "SQDN W CTN"
+codeunit 64143 "SQDN W CTN"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -192,7 +192,7 @@ codeunit 64113 "SQDN W CTN"
     end;
 }
 
-codeunit 64114 "SQDN R CTN"
+codeunit 64144 "SQDN R CTN"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -228,7 +228,7 @@ codeunit 64114 "SQDN R CTN"
     end;
 }
 
-codeunit 64115 "SQDN W W2"
+codeunit 64145 "SQDN W W2"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -245,7 +245,7 @@ codeunit 64115 "SQDN W W2"
     end;
 }
 
-codeunit 64116 "SQDN R W2"
+codeunit 64146 "SQDN R W2"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -281,7 +281,7 @@ codeunit 64116 "SQDN R W2"
     end;
 }
 
-codeunit 64117 "SQDN W W3"
+codeunit 64147 "SQDN W W3"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -297,7 +297,7 @@ codeunit 64117 "SQDN W W3"
     end;
 }
 
-codeunit 64118 "SQDN R W3"
+codeunit 64148 "SQDN R W3"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -333,7 +333,7 @@ codeunit 64118 "SQDN R W3"
     end;
 }
 
-codeunit 64119 "SQDN W W4"
+codeunit 64149 "SQDN W W4"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -350,7 +350,7 @@ codeunit 64119 "SQDN W W4"
     end;
 }
 
-codeunit 64120 "SQDN R W4"
+codeunit 64150 "SQDN R W4"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -386,7 +386,7 @@ codeunit 64120 "SQDN R W4"
     end;
 }
 
-codeunit 64121 "SQDN W W5"
+codeunit 64151 "SQDN W W5"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -403,7 +403,7 @@ codeunit 64121 "SQDN W W5"
     end;
 }
 
-codeunit 64122 "SQDN R W5"
+codeunit 64152 "SQDN R W5"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -439,7 +439,7 @@ codeunit 64122 "SQDN R W5"
     end;
 }
 
-codeunit 64123 "SQDN Fail W6"
+codeunit 64153 "SQDN Fail W6"
 {
     trigger OnRun()
     var
@@ -451,7 +451,7 @@ codeunit 64123 "SQDN Fail W6"
     end;
 }
 
-codeunit 64124 "SQDN W W6"
+codeunit 64154 "SQDN W W6"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -467,7 +467,7 @@ codeunit 64124 "SQDN W W6"
     end;
 }
 
-codeunit 64125 "SQDN R W6"
+codeunit 64155 "SQDN R W6"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -503,7 +503,7 @@ codeunit 64125 "SQDN R W6"
     end;
 }
 
-codeunit 64126 "SQDN W W7"
+codeunit 64156 "SQDN W W7"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -521,7 +521,7 @@ codeunit 64126 "SQDN W W7"
     end;
 }
 
-codeunit 64127 "SQDN R W7"
+codeunit 64157 "SQDN R W7"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -557,7 +557,7 @@ codeunit 64127 "SQDN R W7"
     end;
 }
 
-codeunit 64128 "SQDN Old Setup"
+codeunit 64158 "SQDN Old Setup"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -590,7 +590,7 @@ codeunit 64128 "SQDN Old Setup"
     end;
 }
 
-codeunit 64129 "SQDN W P1"
+codeunit 64159 "SQDN W P1"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -608,7 +608,7 @@ codeunit 64129 "SQDN W P1"
     end;
 }
 
-codeunit 64130 "SQDN R P1"
+codeunit 64160 "SQDN R P1"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -644,7 +644,7 @@ codeunit 64130 "SQDN R P1"
     end;
 }
 
-codeunit 64131 "SQDN W P2"
+codeunit 64161 "SQDN W P2"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -664,7 +664,7 @@ codeunit 64131 "SQDN W P2"
     end;
 }
 
-codeunit 64132 "SQDN R P2"
+codeunit 64162 "SQDN R P2"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -700,7 +700,7 @@ codeunit 64132 "SQDN R P2"
     end;
 }
 
-codeunit 64133 "SQDN W P3"
+codeunit 64163 "SQDN W P3"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -718,7 +718,7 @@ codeunit 64133 "SQDN W P3"
     end;
 }
 
-codeunit 64134 "SQDN R P3"
+codeunit 64164 "SQDN R P3"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -754,7 +754,7 @@ codeunit 64134 "SQDN R P3"
     end;
 }
 
-codeunit 64135 "SQDN W P1N"
+codeunit 64165 "SQDN W P1N"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -770,7 +770,7 @@ codeunit 64135 "SQDN W P1N"
     end;
 }
 
-codeunit 64136 "SQDN R P1N"
+codeunit 64166 "SQDN R P1N"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -806,7 +806,7 @@ codeunit 64136 "SQDN R P1N"
     end;
 }
 
-codeunit 64137 "SQDN W P1O"
+codeunit 64167 "SQDN W P1O"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -831,7 +831,7 @@ codeunit 64137 "SQDN W P1O"
     end;
 }
 
-codeunit 64138 "SQDN R P1O"
+codeunit 64168 "SQDN R P1O"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -867,7 +867,7 @@ codeunit 64138 "SQDN R P1O"
     end;
 }
 
-codeunit 64139 "SQDN W P4"
+codeunit 64169 "SQDN W P4"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -887,7 +887,7 @@ codeunit 64139 "SQDN W P4"
     end;
 }
 
-codeunit 64140 "SQDN R P4"
+codeunit 64170 "SQDN R P4"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -923,7 +923,7 @@ codeunit 64140 "SQDN R P4"
     end;
 }
 
-codeunit 64141 "SQDN W P5"
+codeunit 64171 "SQDN W P5"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -945,7 +945,7 @@ codeunit 64141 "SQDN W P5"
     end;
 }
 
-codeunit 64142 "SQDN R P5"
+codeunit 64172 "SQDN R P5"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -981,7 +981,7 @@ codeunit 64142 "SQDN R P5"
     end;
 }
 
-codeunit 64143 "SQDN W P6"
+codeunit 64173 "SQDN W P6"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1001,7 +1001,7 @@ codeunit 64143 "SQDN W P6"
     end;
 }
 
-codeunit 64144 "SQDN R P6"
+codeunit 64174 "SQDN R P6"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1037,7 +1037,7 @@ codeunit 64144 "SQDN R P6"
     end;
 }
 
-codeunit 64145 "SQDN W P4N"
+codeunit 64175 "SQDN W P4N"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1055,7 +1055,7 @@ codeunit 64145 "SQDN W P4N"
     end;
 }
 
-codeunit 64146 "SQDN R P4N"
+codeunit 64176 "SQDN R P4N"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1091,7 +1091,7 @@ codeunit 64146 "SQDN R P4N"
     end;
 }
 
-codeunit 64147 "SQDN W P4O"
+codeunit 64177 "SQDN W P4O"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1118,7 +1118,7 @@ codeunit 64147 "SQDN W P4O"
     end;
 }
 
-codeunit 64148 "SQDN R P4O"
+codeunit 64178 "SQDN R P4O"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1154,7 +1154,7 @@ codeunit 64148 "SQDN R P4O"
     end;
 }
 
-codeunit 64149 "SQDN X Sets"
+codeunit 64179 "SQDN X Sets"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1172,7 +1172,7 @@ codeunit 64149 "SQDN X Sets"
     end;
 }
 
-codeunit 64150 "SQDN X Guarded"
+codeunit 64180 "SQDN X Guarded"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1190,7 +1190,7 @@ codeunit 64150 "SQDN X Guarded"
     end;
 }
 
-codeunit 64151 "SQDN X Contains"
+codeunit 64181 "SQDN X Contains"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1210,7 +1210,7 @@ codeunit 64151 "SQDN X Contains"
     end;
 }
 
-codeunit 64152 "SQDN R X"
+codeunit 64182 "SQDN R X"
 {
     Subtype = Test;
     TestPermissions = Disabled;
