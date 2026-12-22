@@ -10,7 +10,7 @@
 //   otherwise, as their comments say):
 //     <cell>_reltable    Field.RelationTableNo
 //     <cell>_relfield    Field.RelationFieldNo
-//     <cell>_database    Database::<related table>
+//     <cell>_database    Database::<related table>: the number the test passes in, logged for the reader beside _reltable; it reads nothing from BC
 // MEASURED by this pull request's CI run 50939259715 on BC 27.5, 28.5 and 29.0, the same on all three: the nine cells that read a
 //   Field row pass as predicted; a table with ObsoleteState = Moved has no Field row (FieldTable_Move_MovedSource_HasNoFieldRow): the
 //   Field table filtered on it counts 0 rows and the Get raises the error code DB:RecordNotFound
