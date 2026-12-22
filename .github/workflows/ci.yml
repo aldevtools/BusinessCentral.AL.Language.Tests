@@ -564,6 +564,11 @@ jobs:
       bc_country:             "w1"
       app_dirs: |
         tests/al-language-internals-fixture
+        tests/al-language-xapp-o
+        tests/al-language-xapp-s
+        tests/al-language-xapp-x
+        tests/al-language-xapp-w
+        tests/al-language-xapp-y
         tests/al-language-xapp-a
         tests/al-language-xapp-d
         tests/al-language-xapp-b
