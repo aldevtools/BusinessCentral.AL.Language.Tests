@@ -153,7 +153,7 @@ codeunit 76942 "LT XNV Tests"
         Observer.Expect('lines', '6');
         Observer.Expect('l1', 'EB R=NEW/buf/5 X=NEW/buf/5');
         Observer.Expect('l2', 'T R=NEW/buf/5 X=NEW/buf/5');
-        Observer.Expect('l3', 'S TableCaption=XNT Row');
+        Observer.Expect('l3', 'S TableCaption=LT XNV Row');
         Observer.Expect('l4', 'T after R=NEW/buf/5 X=NEW/buf/5');
         Observer.Expect('l5', 'E R=NEW/buf/5 X=NEW/buf/5');
         Observer.Expect('l6', 'EA R=NEW/buf/5 X=NEW/buf/5');
@@ -171,7 +171,7 @@ codeunit 76942 "LT XNV Tests"
         Observer.Expect('lines', '6');
         Observer.Expect('l1', 'EB R=NEW/buf/5 X=NEW/buf/5');
         Observer.Expect('l2', 'T R=NEW/buf/5 X=NEW/buf/5');
-        Observer.Expect('l3', 'S TableName=XNT Row');
+        Observer.Expect('l3', 'S TableName=LT XNV Row');
         Observer.Expect('l4', 'T after R=NEW/buf/5 X=NEW/buf/5');
         Observer.Expect('l5', 'E R=NEW/buf/5 X=NEW/buf/5');
         Observer.Expect('l6', 'EA R=NEW/buf/5 X=NEW/buf/5');
@@ -207,7 +207,7 @@ codeunit 76942 "LT XNV Tests"
         Observer.Expect('lines', '6');
         Observer.Expect('l1', 'EB R=NEW/buf/5 X=NEW/buf/5');
         Observer.Expect('l2', 'T R=NEW/buf/5 X=NEW/buf/5');
-        Observer.Expect('l3', 'S RecordId=XNT Row: NEW');
+        Observer.Expect('l3', 'S RecordId=LT XNV Row: NEW');
         Observer.Expect('l4', 'T after R=NEW/buf/5 X=NEW/buf/5');
         Observer.Expect('l5', 'E R=NEW/buf/5 X=NEW/buf/5');
         Observer.Expect('l6', 'EA R=NEW/buf/5 X=NEW/buf/5');
