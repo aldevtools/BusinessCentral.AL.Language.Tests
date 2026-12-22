@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-pageext-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), PnBObjects.al (table 70527, log 70531), self-contained page 70560, page extensions 70570/70571, codeunits 70555/70556
+// Fixtures used: Probe Observer (codeunit 69160), PnBObjects.al (table 70527, log 70531), self-contained page 70560, page extensions 70570/70571, codeunits 70555/70556; SH Trace 2 (codeunit 53002)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 //   70555: "Page extensions | Two extensions declaring one page trigger both run, in application order..." (168);
 //          "Page extensions | When extensions modify one control, the later one in application order wins, for every property..." (169);
@@ -36,7 +36,7 @@ page 70560 "LT PnB Card"
 
     trigger OnOpenPage()
     var
-        LogCu: Codeunit "LT PnB Log 2";
+        LogCu: Codeunit "SH Trace 2";
     begin
         LogCu.Add('Base.OnOpenPage');
     end;
@@ -52,14 +52,14 @@ pageextension 70570 "LT PnB Card Ext1" extends "LT PnB Card"
 
             trigger OnBeforeValidate()
             var
-                LogCu: Codeunit "LT PnB Log 2";
+                LogCu: Codeunit "SH Trace 2";
             begin
                 LogCu.Add('E1.Name.Before');
             end;
 
             trigger OnAfterValidate()
             var
-                LogCu: Codeunit "LT PnB Log 2";
+                LogCu: Codeunit "SH Trace 2";
             begin
                 LogCu.Add('E1.Name.After:' + Rec.Name);
             end;
@@ -73,7 +73,7 @@ pageextension 70570 "LT PnB Card Ext1" extends "LT PnB Card"
 
     trigger OnOpenPage()
     var
-        LogCu: Codeunit "LT PnB Log 2";
+        LogCu: Codeunit "SH Trace 2";
     begin
         LogCu.Add('E1.OnOpenPage');
     end;
@@ -96,7 +96,7 @@ pageextension 70571 "LT PnB Card Ext2" extends "LT PnB Card"
 
     trigger OnOpenPage()
     var
-        LogCu: Codeunit "LT PnB Log 2";
+        LogCu: Codeunit "SH Trace 2";
     begin
         LogCu.Add('E2.OnOpenPage');
     end;
@@ -153,11 +153,12 @@ codeunit 70555 "LT PnB Page Ext"
     procedure ExtensionTriggers_RunOrder()
     var
         Obs: Codeunit "Probe Observer";
-        LogCu: Codeunit "LT PnB Log 2";
+        LogCu: Codeunit "SH Trace 2";
         TP: TestPage "LT PnB Card";
     begin
         Seed();
-        LogCu.Reset();
+        LogCu.Reset(0);
+        LogCu.SetSeparator(',', true);
         TP.OpenEdit();
         Obs.Observe('openLog', LogCu.Joined());
         TP.Close();
@@ -169,18 +170,21 @@ codeunit 70555 "LT PnB Page Ext"
     procedure ModifyValidateTriggers_AroundTableOnValidate()
     var
         Obs: Codeunit "Probe Observer";
-        LogCu: Codeunit "LT PnB Log 2";
+        LogCu: Codeunit "SH Trace 2";
         TP: TestPage "LT PnB Card";
     begin
         Seed();
         TP.OpenEdit();
-        LogCu.Reset();
+        LogCu.Reset(0);
+        LogCu.SetSeparator(',', true);
         TP.Name.SetValue('Zed');
         Obs.Observe('nameValidateLog', LogCu.Joined());
-        LogCu.Reset();
+        LogCu.Reset(0);
+        LogCu.SetSeparator(',', true);
         TP.Name.SetValue('Zed');
         Obs.Observe('sameValueLog', LogCu.Joined());
-        LogCu.Reset();
+        LogCu.Reset(0);
+        LogCu.SetSeparator(',', true);
         TP.Close();
         Obs.Expect('nameValidateLog', 'Name.OnValidate:2,E1.Name.Before,E1.Name.After:Zed');
         Obs.Expect('sameValueLog', 'Name.OnValidate:2,E1.Name.Before,E1.Name.After:Zed');
@@ -191,28 +195,33 @@ codeunit 70555 "LT PnB Page Ext"
     procedure CurrFieldNo_PageWriteVersusCode()
     var
         Obs: Codeunit "Probe Observer";
-        LogCu: Codeunit "LT PnB Log 2";
+        LogCu: Codeunit "SH Trace 2";
         TP: TestPage "LT PnB Card";
         Row: Record "LT PnB Row";
         Other: Record "LT PnB Row";
     begin
         Seed();
         TP.OpenEdit();
-        LogCu.Reset();
+        LogCu.Reset(0);
+        LogCu.SetSeparator(',', true);
         TP.Name.SetValue('PageWrite');
         Obs.Observe('pageName', LogCu.Joined());
         TP.Close();
-        LogCu.Reset();
+        LogCu.Reset(0);
+        LogCu.SetSeparator(',', true);
         Row.Get(1);
         Row.Validate(Name, 'FromCode');
         Obs.Observe('codeValidateName', LogCu.Joined());
-        LogCu.Reset();
+        LogCu.Reset(0);
+        LogCu.SetSeparator(',', true);
         Row.Validate(Amount, 3);
         Obs.Observe('codeValidateAmount', LogCu.Joined());
-        LogCu.Reset();
+        LogCu.Reset(0);
+        LogCu.SetSeparator(',', true);
         Row.Name := 'plain';
         Obs.Observe('plainAssignment', LogCu.Joined());
-        LogCu.Reset();
+        LogCu.Reset(0);
+        LogCu.SetSeparator(',', true);
         Other.Id := 2;
         Other.Validate(Name, 'Other');
         Obs.Observe('otherRecordValidate', LogCu.Joined());

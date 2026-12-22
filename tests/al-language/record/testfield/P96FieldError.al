@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-fielderror-method
 // Scope: in-scope
-// Fixtures used: table 70738, enum 70739, codeunit 70740 (P96Objects.al), Probe Observer
+// Fixtures used: table 70738, enum 85420, codeunit 70740 (P96Objects.al), Probe Observer
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: Record.FieldError(Field), (Field, Text), (Field, ErrorInfo) versus FieldRef.FieldError; captions and key in the text
 // BC versions: 29 (27 and 28 by CI)

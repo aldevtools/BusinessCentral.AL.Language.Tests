@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-currfieldno-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained table 71169, codeunits 71170 (log), 71171 and 71172, tableextension 82359 (misc/lt-bo2-odd-leads)
+// Fixtures used: Probe Observer (codeunit 69160), self-contained table 71169, codeunits 71170 (log), 71171 and 71172, tableextension 82359 (misc/lt-bo2-odd-leads); SH Trace (codeunit 53001)
 // Probe: written against a local BC 29.0.54011.55816 service tier; every literal asserted below is what that tier produced. Other BC versions are checked by the corpus CI matrix.
 // Settles GitHub issue #69 (Inferred behaviors waiting for a pin): CurrFieldNo := FieldNo(X) and CurrFieldNo passed to a var parameter
 // Facts: CurrFieldNo read in OnValidate and OnModify after being assigned in the caller, passed to a var parameter, and reset by a Validate call
@@ -17,7 +17,7 @@ table 71169 "LT P69 Curr Row"
         {
             trigger OnValidate()
             var
-                Log: Codeunit "LT P69 Curr Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('validate Amount CurrFieldNo=' + Format(CurrFieldNo));
             end;
@@ -26,7 +26,7 @@ table 71169 "LT P69 Curr Row"
         {
             trigger OnValidate()
             var
-                Log: Codeunit "LT P69 Curr Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('validate Note CurrFieldNo=' + Format(CurrFieldNo));
             end;
@@ -37,14 +37,14 @@ table 71169 "LT P69 Curr Row"
 
     trigger OnInsert()
     var
-        Log: Codeunit "LT P69 Curr Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('insert CurrFieldNo=' + Format(CurrFieldNo));
     end;
 
     trigger OnModify()
     var
-        Log: Codeunit "LT P69 Curr Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('modify CurrFieldNo=' + Format(CurrFieldNo));
     end;
@@ -102,28 +102,6 @@ table 71169 "LT P69 Curr Row"
         PassAfterValidate: Integer;
 }
 
-codeunit 71170 "LT P69 Curr Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 codeunit 71172 "LT P69 Curr Field No"
 {
     Subtype = Test;
@@ -175,9 +153,10 @@ codeunit 71172 "LT P69 Curr Field No"
     procedure CurrFieldNo_InValidateAndModify()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P69 Curr Log";
+        Log: Codeunit "SH Trace";
         Row: Record "LT P69 Curr Row";
     begin
+        Log.Reset();
         Seed();
         Row.Get(1);
         Log.Take();
@@ -208,9 +187,10 @@ codeunit 71172 "LT P69 Curr Field No"
     procedure CurrFieldNo_Insert()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT P69 Curr Log";
+        Log: Codeunit "SH Trace";
         Row: Record "LT P69 Curr Row";
     begin
+        Log.Reset();
         Seed();
         Log.Take();
         Row.Id := 2;

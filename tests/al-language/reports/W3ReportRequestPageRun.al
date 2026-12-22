@@ -2,28 +2,6 @@
 // The request page of Report.Run and Report.RunRequestPage: order of the triggers, what the handler sees, a handler that does not close the page,
 // and the actions of the page for a report that is not ProcessingOnly (md:211, md:214, md:215).
 
-codeunit 67727 "W3 Order Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 report 67728 "W3 Order Rpt"
 {
     ProcessingOnly = true;
@@ -89,7 +67,7 @@ report 67728 "W3 Order Rpt"
 
     var
         OptVal: Integer;
-        L: Codeunit "W3 Order Log";
+        L: Codeunit "SH Trace";
 
     trigger OnInitReport()
     begin
@@ -142,7 +120,7 @@ report 67729 "W3 NonProc Rpt"
 
     var
         CtlVal: Integer;
-        L: Codeunit "W3 Order Log";
+        L: Codeunit "SH Trace";
 
     trigger OnPreReport()
     begin
@@ -156,7 +134,7 @@ codeunit 67730 "W3 Order Probe"
     TestPermissions = Disabled;
 
     var
-        L: Codeunit "W3 Order Log";
+        L: Codeunit "SH Trace";
         Runner: Codeunit "W3 Runner";
 
     local procedure Seed()
@@ -250,6 +228,7 @@ codeunit 67730 "W3 Order Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"W3 Order Rpt");
         Observer.Observe('log', L.Take());
@@ -273,6 +252,7 @@ codeunit 67730 "W3 Order Probe"
         Observer: Codeunit "Probe Observer";
         Parameters: Text;
     begin
+        L.Reset();
         Seed();
         Parameters := Report.RunRequestPage(Report::"W3 Order Rpt");
         Observer.Observe('log', L.Take());
@@ -288,6 +268,7 @@ codeunit 67730 "W3 Order Probe"
     var
         Observer: Codeunit "Probe Observer";
     begin
+        L.Reset();
         Seed();
         Report.Run(Report::"W3 Order Rpt");
         Observer.Observe('log', L.Take());
@@ -310,6 +291,7 @@ codeunit 67730 "W3 Order Probe"
         Rpt: Report "W3 Order Rpt";
         Row: Record "W3 Row";
     begin
+        L.Reset();
         Seed();
         Row.SetFilter(Id, '4..5');
         Rpt.SetTableView(Row);
@@ -328,6 +310,7 @@ codeunit 67730 "W3 Order Probe"
         Result: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Ok := Runner.Exec(Report::"W3 Order Rpt", 0, '', Result);
         Observer.Observe('ok', Format(Ok));
@@ -354,6 +337,7 @@ codeunit 67730 "W3 Order Probe"
         Result: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Ok := Runner.Exec(Report::"W3 Order Rpt", 2, '', Result);
         Observer.Observe('ok', Format(Ok));
@@ -377,6 +361,7 @@ codeunit 67730 "W3 Order Probe"
         Result: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Ok := Runner.Exec(Report::"W3 NonProc Rpt", 0, '', Result);
         Observer.Observe('ok', Format(Ok));
@@ -405,6 +390,7 @@ codeunit 67730 "W3 Order Probe"
         Result: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Ok := Runner.Exec(Report::"W3 NonProc Rpt", 2, '', Result);
         Observer.Observe('ok', Format(Ok));
@@ -428,6 +414,7 @@ codeunit 67730 "W3 Order Probe"
         Result: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Ok := Runner.Exec(Report::"W3 NonProc Rpt", 0, '', Result);
         Observer.Observe('ok', Format(Ok));
@@ -459,6 +446,7 @@ codeunit 67730 "W3 Order Probe"
         Result: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Ok := Runner.Exec(Report::"W3 NonProc Rpt", 0, '', Result);
         Observer.Observe('ok', Format(Ok));
@@ -490,6 +478,7 @@ codeunit 67730 "W3 Order Probe"
         Result: Text;
         Ok: Boolean;
     begin
+        L.Reset();
         Seed();
         Ok := Runner.Exec(Report::"W3 NonProc Rpt", 0, '', Result);
         Observer.Observe('ok', Format(Ok));

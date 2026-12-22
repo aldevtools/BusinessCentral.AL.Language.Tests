@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-guiallowed-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained table 81680, worker codeunit 81681, page 81682, log codeunit 81683, test codeunits 81684 and 81685
+// Fixtures used: Probe Observer (codeunit 69160); self-contained table 81680, worker codeunit 81681, page 81682, log codeunit 81683, test codeunits 81684 and 81685; SH Trace (codeunit 53001)
 // Probe: corpus issue 635 item 6. Message and Confirm where the session has no client. A test cannot start such a session (StartSession is refused
 //   under TestIsolation, see tests/al-language/session/TestStartSessionRecord.al; TaskScheduler.CanCreateTask is false in a test), so the probe runs
 //   the calls in a page background task worker: what GuiAllowed answers there, what Message and Confirm (default true and false) do, and whether
@@ -88,7 +88,7 @@ page 81682 "LT BJ NoGui Card"
 
     trigger OnPageBackgroundTaskCompleted(TaskId: Integer; Results: Dictionary of [Text, Text])
     var
-        NoGuiLog: Codeunit "LT BJ NoGui Log";
+        NoGuiLog: Codeunit "SH Trace";
         ResultKey: Text;
     begin
         foreach ResultKey in Results.Keys() do
@@ -97,32 +97,10 @@ page 81682 "LT BJ NoGui Card"
 
     trigger OnPageBackgroundTaskError(TaskId: Integer; ErrorCode: Text; ErrorText: Text; ErrorCallStack: Text; var IsHandled: Boolean)
     var
-        NoGuiLog: Codeunit "LT BJ NoGui Log";
+        NoGuiLog: Codeunit "SH Trace";
     begin
         NoGuiLog.Add('task error code=' + ErrorCode + ' text=' + ErrorText);
         IsHandled := true;
-    end;
-}
-
-codeunit 81683 "LT BJ NoGui Log"
-{
-    SingleInstance = true;
-
-    var
-        Log: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Log += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Log;
-        Log := '';
-        exit(Result);
     end;
 }
 
@@ -133,7 +111,7 @@ codeunit 81684 "LT BJ NoGui Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        NoGuiLog: Codeunit "LT BJ NoGui Log";
+        NoGuiLog: Codeunit "SH Trace";
         HandlerLog: Text;
 
     local procedure Seed(No: Code[10])
@@ -165,6 +143,7 @@ codeunit 81684 "LT BJ NoGui Tests"
         Params: Dictionary of [Text, Text];
         Results: Dictionary of [Text, Text];
     begin
+        NoGuiLog.Reset();
         Seed('RUN');
         Observer.Observe('test session gui', Format(GuiAllowed()));
         Pg.OpenView();
@@ -190,6 +169,7 @@ codeunit 81684 "LT BJ NoGui Tests"
     var
         Pg: TestPage "LT BJ NoGui Card";
     begin
+        NoGuiLog.Reset();
         Seed('ENQ');
         HandlerLog := '';
         Pg.OpenView();

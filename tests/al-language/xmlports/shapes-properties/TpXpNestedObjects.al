@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-minoccurs-property
 // Scope: in-scope
-// Fixtures used: own tables 90020, 90021, xmlports 90022, 90023, runner codeunit 90024 (writer TP); the temporary blob table 87279
+// Fixtures used: own tables 90020, 90021, xmlports 90022, 90023, runner codeunit 90024 (writer TP); the temporary blob table 93805
 //   (QrXpContainerOccurs.al); tests TP_* in codeunit 87280 (QrXpContainerOccurs.al)
 // Probe: observed on a BC 29.0 service tier; every literal asserted in the TP_* tests is what that tier produced. Other versions: corpus CI matrix.
 // Facts (BC 29): 90022 export writes `<entry no=".." status=".." kind="..">` with `<admission option_value="1">A1</admission>` inside; the
@@ -331,7 +331,7 @@ codeunit 90024 "LT TP XP Runner"
 
     trigger OnRun()
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         Nested: XmlPort "LT TP XP Nested Text";
         Unlinked: XmlPort "LT TP XP Unlinked Temp";
         OutS: OutStream;

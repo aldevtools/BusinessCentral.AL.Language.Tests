@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-saverecord-method
 // Scope: in-scope
 // local object: the page triggers of the part, its field triggers and two page extensions are what is under test
-// Fixtures used: Probe Observer (codeunit 69160); own tables 76730 and 76731, log codeunit 76732, pages 76733 and 76734, page extensions
+// Fixtures used: Probe Observer (codeunit 69160); own tables 92810 and 76731, log codeunit 76732, pages 76733 and 76734, page extensions
 //   76735 and 76736, test codeunit 76737
 // Probe (al-runner issues 7403 and 6924): what xRec a page extension's OnAfterValidate reads after a row is stored inside a control
 //   validation, on a ListPart (AutoSplitKey, DelayedInsert) of a Document page when the PART HAS PAGE TRIGGERS (OnAfterGetRecord,
@@ -14,19 +14,6 @@
 //   A log entry is '<where> <field> rec=<Rec.field> xrec=<xRec.field> xline=<xRec."Line No."> line=<Rec."Line No.">'.
 // Measured by the corpus CI matrix (BC 27.5, 28.5, 29.0, run 43078862011); the values are the same on all three.
 // BC versions: 27, 28, 29
-
-table 76730 "PXT Head"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[20]) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys { key(PK; "No.") { Clustered = true; } }
-}
 
 table 76731 "PXT Line"
 {
@@ -146,7 +133,7 @@ page 76733 "PXT Lines"
 page 76734 "PXT Doc"
 {
     PageType = Document;
-    SourceTable = "PXT Head";
+    SourceTable = "LT Y41 GK Row";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -243,7 +230,7 @@ codeunit 76737 "PXT Part Triggers Save Tests"
     // Document H1 has the lines 10000 and 20000 (quantities 1 and 2).
     local procedure Seed()
     var
-        Head: Record "PXT Head";
+        Head: Record "LT Y41 GK Row";
         Line: Record "PXT Line";
     begin
         Head.DeleteAll();
