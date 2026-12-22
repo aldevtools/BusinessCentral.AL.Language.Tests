@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-gotorecord-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects 90930 - 90937 (writer Y1)
+// Fixtures used: Probe Observer (69160); own objects 90930, 90932 - 90937, 91721 (writer Y1)
 // Probe: written against SaaS BC 29 and the corpus CI matrix; every literal asserted below is what the BC service tier produced.
 // Facts: al-runner issue 6289. A Worksheet with a ListPart (SubPageLink on Id). A tile's OnDrillDown marks the rows with Flag = true
 //   (Id 1 Name N4 and Id 3 Name N2 of four rows), turns MarkedOnly on and calls CurrPage.Update(false). The action ClearFilters then calls
@@ -32,26 +32,10 @@ table 90930 "LT Y1 Clear Row"
     }
 }
 
-table 90931 "LT Y1 Clear Detail"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; "Line No."; Integer) { }
-    }
-
-    keys
-    {
-        key(PK; Id, "Line No.") { Clustered = true; }
-    }
-}
-
 page 90933 "LT Y1 Clear Detail Part"
 {
     PageType = ListPart;
-    SourceTable = "LT Y1 Clear Detail";
+    SourceTable = "LT Y15 SK Detail";
     InsertAllowed = false;
     DeleteAllowed = false;
     ApplicationArea = All;
@@ -331,7 +315,7 @@ codeunit 90937 "LT Y1 Clear Marked Tests"
     local procedure SeedRows()
     var
         Row: Record "LT Y1 Clear Row";
-        Detail: Record "LT Y1 Clear Detail";
+        Detail: Record "LT Y15 SK Detail";
     begin
         Row.DeleteAll();
         Detail.DeleteAll();
@@ -344,7 +328,7 @@ codeunit 90937 "LT Y1 Clear Marked Tests"
     local procedure AddRow(Id: Integer; Name: Code[20]; Flag: Boolean)
     var
         Row: Record "LT Y1 Clear Row";
-        Detail: Record "LT Y1 Clear Detail";
+        Detail: Record "LT Y15 SK Detail";
     begin
         Row.Init();
         Row.Id := Id;

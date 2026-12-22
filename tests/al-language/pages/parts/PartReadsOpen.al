@@ -13,7 +13,7 @@ codeunit 71290 "LT PartReads Open"
     local procedure Seed()
     var
         Head: Record "ALT Shape 08";
-        Line: Record "LT PartReads Line";
+        Line: Record "LT F3 Line";
         Log: Codeunit "LT PartReads Log";
     begin
         Head.DeleteAll();
@@ -36,7 +36,7 @@ codeunit 71290 "LT PartReads Open"
 
     local procedure AddLine(HeadCode: Code[20]; LineNo: Integer)
     var
-        Line: Record "LT PartReads Line";
+        Line: Record "LT F3 Line";
     begin
         Line."Head Code" := HeadCode;
         Line."Line No." := LineNo;
@@ -482,7 +482,7 @@ codeunit 71290 "LT PartReads Open"
 page 89440 "LT SH FR Host"
 {
     PageType = Worksheet;
-    SourceTable = "LT PartReads Line";
+    SourceTable = "LT F3 Line";
     ApplicationArea = All;
     UsageCategory = None;
 

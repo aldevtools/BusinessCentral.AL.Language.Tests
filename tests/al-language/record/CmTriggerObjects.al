@@ -2,7 +2,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-validatetablerelation-property
 // Scope: in-scope
 // Fixtures for CmTriggerLeads.al (codeunit 84830): corpus issue 669 (odd AL behavior leads, part D), items 31 to 40.
-// Objects 84820-84829, 84831-84833. The log codeunit 84828 is SingleInstance and used only by codeunit 84830.
+// Objects 84820-84824, 84826-84829, 74416, 84831-84833. The log codeunit 84828 is SingleInstance and used only by codeunit 84830.
 
 table 84820 "LT CM Row"
 {
@@ -145,7 +145,7 @@ table 84823 "LT CM Temp Row"
     end;
 }
 
-// Item 36: OnInsert copies the row into "LT CM Backup" with the SystemId of the row being inserted, then looks it up by SystemId.
+// Item 36: OnInsert copies the row into "LT P137 Other" with the SystemId of the row being inserted, then looks it up by SystemId.
 table 84824 "LT CM Src"
 {
     DataClassification = SystemMetadata;
@@ -161,8 +161,8 @@ table 84824 "LT CM Src"
 
     trigger OnInsert()
     var
-        Backup: Record "LT CM Backup";
-        Found: Record "LT CM Backup";
+        Backup: Record "LT P137 Other";
+        Found: Record "LT P137 Other";
         Log: Codeunit "LT CM Log";
     begin
         Log.Add('src.sysid_null=' + Format(IsNullGuid(Rec.SystemId)));
@@ -198,20 +198,8 @@ table 84824 "LT CM Src"
     end;
 }
 
-table 84825 "LT CM Backup"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[30]) { }
-    }
-
-    keys { key(PK; Id) { Clustered = true; } }
-}
-
 // Item 35: a base table with no triggers; its table extension sets fields in OnInsert, OnBeforeInsert and OnAfterInsert.
+
 table 84826 "LT CM Ins Row"
 {
     DataClassification = SystemMetadata;

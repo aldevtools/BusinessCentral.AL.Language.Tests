@@ -7,19 +7,7 @@
 // Fixtures used: PR Oid Row (69543), self-contained report 69547, codeunit 69549
 // BC versions: 27.5
 
-report 69547 "PR Save Report"
-{
-    ProcessingOnly = false;
-    DefaultLayout = RDLC;
 
-    dataset
-    {
-        dataitem(Row; "PR Oid Row")
-        {
-            column(IdCol; Id) { }
-        }
-    }
-}
 
 codeunit 69549 "PR Save As Probe"
 {
