@@ -1,6 +1,9 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-format-joker-integer-string-method
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); helper codeunit 96388 "FLN Fmt" (FormatLengthHelper.al)
+// Integer width matrix: signed and unsigned lengths, zero, positive and negative Integers, implicit and explicit format 0.
+// Routes: local, global, value and var parameters, Integer and CaptionClass fields, OnValidate and Option and Enum ordinals.
+// Extra fixtures: temporary ALT Universal and FMT Integer Width Row. The new tests compare text and character count.
 // Probe: written against a local BC 27.5 service tier (Windows); every literal asserted below is what BC produced. Other BC versions are checked by the corpus CI matrix.
 // Facts: Format(Value, Length) and Format(Value, Length, 0 | 9) of a Duration, Char, Byte, BigInteger, Time, Code, Guid, Integer, Decimal and Text,
 //   for lengths 1, 3, 10, 30, their negatives, and the text's own length, one more and one less, positive and negative.
@@ -14,6 +17,11 @@ codeunit 96382 "FLN Type Lengths"
 {
     Subtype = Test;
     TestPermissions = Disabled;
+
+    var
+        WidthFixture: Record "ALT Universal" temporary;
+        WidthRow: Record "FMT Integer Width Row";
+        GlobalNumber: Integer;
 
     [Test]
     procedure Duration_Length()
@@ -930,5 +938,190 @@ codeunit 96382 "FLN Type Lengths"
             exit(-1);
         C := Value[1];
         exit(C);
+    end;
+
+    [Test]
+    procedure Integer_Format_SignedTwoCut_KeepsMinus()
+    // CLAIM: Formatting -3 at width 1 returns '-'.
+    var
+        Sample: Integer;
+    begin
+        Initialize();
+        Sample := -3;
+        CheckWidth('-', Format(Sample, 1));
+    end;
+
+    [Test]
+    procedure Integer_Format_TwoDigits_Kept()
+    // CLAIM: Formatting 43 at width 2 returns '43'.
+    var
+        Sample: Integer;
+    begin
+        Initialize();
+        Sample := 43;
+        CheckWidth('43', Format(Sample, 2));
+    end;
+
+    [Test]
+    procedure Integer_Format_ThreeDigits_Kept()
+    // CLAIM: Formatting 321 at width 3 returns '321'.
+    var
+        Sample: Integer;
+    begin
+        Initialize();
+        Sample := 321;
+        CheckWidth('321', Format(Sample, 3));
+    end;
+
+    [Test]
+    procedure Integer_Format_ThreeDigitsNegativeWidth_Kept()
+    // CLAIM: Formatting 321 at width -3 returns '321'.
+    var
+        Sample: Integer;
+    begin
+        Initialize();
+        Sample := 321;
+        CheckWidth('321', Format(Sample, -3));
+    end;
+
+    [Test]
+    procedure Integer_Format_PositiveWidths_KeepDigits()
+    // CLAIM: Every positive Integer width from one to ten digits preserves the digits with either length sign.
+    begin
+        Initialize();
+        CheckExact(8, '8');
+        CheckExact(42, '42');
+        CheckExact(123, '123');
+        CheckExact(4567, '4567');
+        CheckExact(12345, '12345');
+        CheckExact(123456, '123456');
+        CheckExact(7654321, '7654321');
+        CheckExact(12345678, '12345678');
+        CheckExact(123456789, '123456789');
+        CheckExact(2147483647, '2147483647');
+    end;
+
+    [Test]
+    procedure Integer_Format_NegativeWidths_KeepSign()
+    // CLAIM: The minus sign takes one position at every exact width from two to eleven.
+    begin
+        Initialize();
+        CheckExact(-3, '-3');
+        CheckExact(-18, '-18');
+        CheckExact(-321, '-321');
+        CheckExact(-4567, '-4567');
+        CheckExact(-12345, '-12345');
+        CheckExact(-123456, '-123456');
+        CheckExact(-1234567, '-1234567');
+        CheckExact(-12345678, '-12345678');
+        CheckExact(-123456789, '-123456789');
+        CheckExact(-2147483647, '-2147483647');
+    end;
+
+    [Test]
+    procedure Integer_Format_Global_KeepsDigits()
+    // CLAIM: A global Integer keeps all three digits at matching width.
+    begin
+        Initialize();
+        GlobalNumber := 321;
+        CheckWidth('321', Format(GlobalNumber, 3, 0));
+    end;
+
+    [Test]
+    procedure Integer_Format_VarParameter_KeepsSign()
+    // CLAIM: A var Integer retains its sign and digits at matching width.
+    var
+        Sample: Integer;
+    begin
+        Initialize();
+        Sample := -18;
+        CheckVarWidth(Sample);
+    end;
+
+    [Test]
+    procedure Integer_Format_Field_KeepsDigits()
+    // CLAIM: Format reads the three digits directly from an Integer field.
+    begin
+        Initialize();
+        WidthFixture."Integer Field" := 321;
+        CheckWidth('321', Format(WidthFixture."Integer Field", -3));
+    end;
+
+    [Test]
+    procedure Integer_Format_CaptionClassField_KeepsSign()
+    // CLAIM: An Integer field with CaptionClass keeps its sign at matching width.
+    begin
+        Initialize();
+        WidthRow.Number := -18;
+        CheckWidth('-18', Format(WidthRow.Number, 3, 0));
+    end;
+
+    [Test]
+    procedure Integer_Format_ValidateTrigger_KeepsSign()
+    // CLAIM: Formatting the field in its validation trigger returns the signed value.
+    begin
+        Initialize();
+        WidthRow.Validate(Number, -18);
+        CheckWidth('-18', WidthRow.Displayed);
+    end;
+
+    [Test]
+    procedure Integer_Format_OptionOrdinal_KeepsDigit()
+    // CLAIM: An Option assigned to an Integer formats as the ordinal at its matching width.
+    var
+        Ordinal: Integer;
+    begin
+        Initialize();
+        WidthFixture."Option Field" := WidthFixture."Option Field"::Active;
+        Ordinal := WidthFixture."Option Field";
+        CheckWidth('2', Format(Ordinal, 1, 0));
+    end;
+
+    [Test]
+    procedure Integer_Format_EnumOrdinal_KeepsDigit()
+    // CLAIM: AsInteger on an enum field formats as its ordinal at its matching width.
+    begin
+        Initialize();
+        WidthFixture."Status Field" := WidthFixture."Status Field"::Closed;
+        CheckWidth('3', Format(WidthFixture."Status Field".AsInteger(), -1));
+    end;
+
+    [Test]
+    procedure Integer_Format_ZeroBothSigns_KeepsDigit()
+    // CLAIM: Zero occupies one character for both signs of the length with implicit and explicit format zero.
+    begin
+        Initialize();
+        CheckExact(0, '0');
+    end;
+
+    local procedure CheckExact(Number: Integer; Expected: Text)
+    var
+        Width: Integer;
+    begin
+        Width := StrLen(Expected);
+        CheckWidth(Expected, Format(Number, Width));
+        CheckWidth(Expected, Format(Number, -Width));
+        CheckWidth(Expected, Format(Number, Width, 0));
+        CheckWidth(Expected, Format(Number, -Width, 0));
+    end;
+
+    local procedure CheckVarWidth(var Number: Integer)
+    begin
+        CheckWidth('-18', Format(Number, 3, 0));
+    end;
+
+    local procedure CheckWidth(Expected: Text; Actual: Text)
+    begin
+        if (StrLen(Actual) <> StrLen(Expected)) or (Actual <> Expected) then
+            Error('Expected [%1], got [%2].', Expected, Actual);
+    end;
+
+    local procedure Initialize()
+    begin
+        WidthFixture.DeleteAll();
+        WidthRow.DeleteAll();
+        Clear(WidthFixture);
+        Clear(WidthRow);
+        Clear(GlobalNumber);
     end;
 }
