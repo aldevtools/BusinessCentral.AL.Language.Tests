@@ -89,7 +89,7 @@ codeunit 64397 "SID FX Tests"
         IdTxt: Label '{9A1C2B6E-4A1F-4E1B-9C3A-7A51D0A11912}', Locked = true;
 
     [Test]
-    procedure Effects_A1_SetAutoCalcFields()
+    procedure GetBySystemId_A1_SetAutoCalcFields_SumsOtherCompany()
     // CLAIM: (A1) SetAutoCalcFields before ChangeCompany and GetBySystemId: the FlowField holds the other company's sum.
     var
         Observer: Codeunit "Probe Observer";
@@ -111,7 +111,7 @@ codeunit 64397 "SID FX Tests"
     end;
 
     [Test]
-    procedure Effects_A2_CalcFieldsAfterLookup()
+    procedure GetBySystemId_A2_CalcFieldsAfterLookup_SumsOtherCompany()
     // CLAIM: (A2) CalcFields after the lookup in the other company gives the other company's sum.
     var
         Observer: Codeunit "Probe Observer";
@@ -133,7 +133,7 @@ codeunit 64397 "SID FX Tests"
     end;
 
     [Test]
-    procedure Effects_A3_SetAutoCalcFieldsWithGet_Control()
+    procedure GetBySystemId_A3_SetAutoCalcFieldsWithGet_Control_SumsOtherCompany()
     // CLAIM: (A3) The control of A1 with Get(1): the other company's sum.
     var
         Observer: Codeunit "Probe Observer";
@@ -155,7 +155,7 @@ codeunit 64397 "SID FX Tests"
     end;
 
     [Test]
-    procedure Effects_W1_ModifyAfterLookup()
+    procedure GetBySystemId_W1_ModifyAfterLookup_ModifiesOtherCompanyRow()
     // CLAIM: (W1) Modify after the lookup in the other company changes the other company's row only.
     var
         Observer: Codeunit "Probe Observer";
@@ -178,7 +178,7 @@ codeunit 64397 "SID FX Tests"
     end;
 
     [Test]
-    procedure Effects_W2_DeleteAfterLookup()
+    procedure GetBySystemId_W2_DeleteAfterLookup_DeletesOtherCompanyRow()
     // CLAIM: (W2) Delete after the lookup in the other company deletes the other company's row only.
     var
         Observer: Codeunit "Probe Observer";
@@ -200,7 +200,7 @@ codeunit 64397 "SID FX Tests"
     end;
 
     [Test]
-    procedure Effects_W3_RenameAfterLookup()
+    procedure GetBySystemId_W3_RenameAfterLookup_RenamesOtherCompanyRow()
     // CLAIM: (W3) Rename after the lookup in the other company renames the other company's row only.
     var
         Observer: Codeunit "Probe Observer";
@@ -222,7 +222,7 @@ codeunit 64397 "SID FX Tests"
     end;
 
     [Test]
-    procedure Effects_F1_FilterThatExcludes()
+    procedure GetBySystemId_F1_FilterThatExcludes_StillFindsRow()
     // CLAIM: (F1) A filter that excludes the row does not stop GetBySystemId in the other company.
     var
         Observer: Codeunit "Probe Observer";
@@ -242,7 +242,7 @@ codeunit 64397 "SID FX Tests"
     end;
 
     [Test]
-    procedure Effects_F2_SetLoadFields()
+    procedure GetBySystemId_F2_SetLoadFields_ReadsOtherCompanyRow()
     // CLAIM: (F2) With SetLoadFields(Name), the lookup in the other company gives that company's values, a field not loaded included.
     var
         Observer: Codeunit "Probe Observer";
@@ -264,7 +264,7 @@ codeunit 64397 "SID FX Tests"
     end;
 
     [Test]
-    procedure Effects_S1_DataPerCompanyFalse()
+    procedure GetBySystemId_S1_DataPerCompanyFalse_FindsSharedRow()
     // CLAIM: (S1) On a table with DataPerCompany = false, ChangeCompany and GetBySystemId find the one row.
     var
         Observer: Codeunit "Probe Observer";
@@ -283,7 +283,7 @@ codeunit 64397 "SID FX Tests"
     end;
 
     [Test]
-    procedure Effects_U2_CommittedRows()
+    procedure GetBySystemId_U2_CommittedRows_ReadsOtherCompanyRow()
     // CLAIM: (U2) With the rows committed before the lookup, GetBySystemId after ChangeCompany reads the other company.
     var
         Observer: Codeunit "Probe Observer";
@@ -305,7 +305,7 @@ codeunit 64397 "SID FX Tests"
     end;
 
     [Test]
-    procedure Effects_P1_OwnRowLoadedFirst()
+    procedure GetBySystemId_P1_OwnRowLoadedFirst_ReadsOtherCompanyRow()
     // CLAIM: (P1) On a variable that holds the own row, ChangeCompany and GetBySystemId read the other company.
     var
         Observer: Codeunit "Probe Observer";
@@ -325,7 +325,7 @@ codeunit 64397 "SID FX Tests"
     end;
 
     [Test]
-    procedure Effects_RF1_RecordRefCalcField()
+    procedure GetBySystemId_RF1_RecordRefCalcField_SumsOtherCompany()
     // CLAIM: (RF1) On a RecordRef opened in the other company, CalcField after GetBySystemId gives that company's sum.
     var
         Observer: Codeunit "Probe Observer";
@@ -348,7 +348,7 @@ codeunit 64397 "SID FX Tests"
     end;
 
     [Test]
-    procedure Effects_RF2_RecordRefModify()
+    procedure GetBySystemId_RF2_RecordRefModify_ModifiesOtherCompanyRow()
     // CLAIM: (RF2) Modify through a RecordRef after GetBySystemId in the other company changes that company's row only.
     var
         Observer: Codeunit "Probe Observer";
@@ -372,7 +372,7 @@ codeunit 64397 "SID FX Tests"
     end;
 
     [Test]
-    procedure Effects_RF3_RecordRefDataPerCompanyFalse()
+    procedure GetBySystemId_RF3_RecordRefDataPerCompanyFalse_FindsSharedRow()
     // CLAIM: (RF3) A RecordRef opened in the other company on a DataPerCompany = false table finds the one row.
     var
         Observer: Codeunit "Probe Observer";
@@ -392,7 +392,7 @@ codeunit 64397 "SID FX Tests"
     end;
 
     [Test]
-    procedure Effects_RF4_GetTableOfChangedRecord()
+    procedure GetBySystemId_RF4_GetTableOfChangedRecord_ReadsOtherCompanyRow()
     // CLAIM: (RF4) RecordRef.GetTable of a record changed to the other company keeps that company for GetBySystemId.
     var
         Observer: Codeunit "Probe Observer";
