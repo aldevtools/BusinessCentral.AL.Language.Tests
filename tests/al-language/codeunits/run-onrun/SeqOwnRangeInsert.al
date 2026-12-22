@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/numbersequence/numbersequence-data-type
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-testisolation-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); own objects below (ids 96870-96888, prefix "NSQR")
+// Fixtures used: Probe Observer (69160); own objects below (ids 87650-87668, prefix "NSQR")
 // Probe (al-runner issue 10496): what a LATER test codeunit reads of a NumberSequence that a test codeunit's own OnRun made, after its
 //   tests under codeunit isolation (runner 130450) took numbers with Range, deleted and inserted it again with another seed and increment,
 //   or after its OnRun itself took numbers. Adds cells to SeqLaterCodeunitCodeunit.al and SeqRestartRollback.al (this folder).
@@ -14,7 +14,7 @@
 //   - N1: OnRun takes 2; Restart, a Record write, then a Next, then asserterror. Runs after "NSQR Z Reader", so
 //     "NSQR N1 Reader" is its later codeunit.
 // Measured on BC 28.5 as a standalone app; CI passed the cells up to N1 on 27, 28 and 29, and checks the reader of N1 on all three.
-codeunit 96871 "NSQR Probe"
+codeunit 87651 "NSQR Probe"
 {
     procedure State(Name: Text): Text
     begin
@@ -56,7 +56,7 @@ codeunit 96871 "NSQR Probe"
     end;
 }
 
-table 96870 "NSQR Row"
+table 87650 "NSQR Row"
 {
     DataClassification = SystemMetadata;
 
@@ -72,7 +72,7 @@ table 96870 "NSQR Row"
 }
 
 // G1: range:1
-codeunit 96872 "NSQR G1"
+codeunit 87652 "NSQR G1"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -135,7 +135,7 @@ codeunit 96872 "NSQR G1"
 }
 
 // G2: range:2
-codeunit 96873 "NSQR G2"
+codeunit 87653 "NSQR G2"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -198,7 +198,7 @@ codeunit 96873 "NSQR G2"
 }
 
 // G3: range:100
-codeunit 96874 "NSQR G3"
+codeunit 87654 "NSQR G3"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -261,7 +261,7 @@ codeunit 96874 "NSQR G3"
 }
 
 // G4: range:2, write, asserterror
-codeunit 96875 "NSQR G4"
+codeunit 87655 "NSQR G4"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -326,7 +326,7 @@ codeunit 96875 "NSQR G4"
 }
 
 // G5: range:100, asserterror
-codeunit 96876 "NSQR G5"
+codeunit 87656 "NSQR G5"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -390,7 +390,7 @@ codeunit 96876 "NSQR G5"
 }
 
 // G6: range:1, write, asserterror
-codeunit 96877 "NSQR G6"
+codeunit 87657 "NSQR G6"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -455,7 +455,7 @@ codeunit 96877 "NSQR G6"
 }
 
 // I1: di
-codeunit 96878 "NSQR I1"
+codeunit 87658 "NSQR I1"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -518,7 +518,7 @@ codeunit 96878 "NSQR I1"
 }
 
 // I2: di, next, write, asserterror
-codeunit 96879 "NSQR I2"
+codeunit 87659 "NSQR I2"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -585,7 +585,7 @@ codeunit 96879 "NSQR I2"
 }
 
 // I3: di, asserterror
-codeunit 96880 "NSQR I3"
+codeunit 87660 "NSQR I3"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -649,7 +649,7 @@ codeunit 96880 "NSQR I3"
 }
 
 // P1: OnRun takes 2; next
-codeunit 96881 "NSQR P1"
+codeunit 87661 "NSQR P1"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -716,7 +716,7 @@ codeunit 96881 "NSQR P1"
 }
 
 // P2: OnRun takes 1; restart, write, asserterror
-codeunit 96882 "NSQR P2"
+codeunit 87662 "NSQR P2"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -782,7 +782,7 @@ codeunit 96882 "NSQR P2"
 }
 
 // P3: OnRun takes 1; delete, write, asserterror
-codeunit 96883 "NSQR P3"
+codeunit 87663 "NSQR P3"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -848,7 +848,7 @@ codeunit 96883 "NSQR P3"
 }
 
 // P4: OnRun takes 1; restart
-codeunit 96884 "NSQR P4"
+codeunit 87664 "NSQR P4"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -912,7 +912,7 @@ codeunit 96884 "NSQR P4"
 }
 
 // P5: OnRun takes 1; delete
-codeunit 96885 "NSQR P5"
+codeunit 87665 "NSQR P5"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -975,7 +975,7 @@ codeunit 96885 "NSQR P5"
     end;
 }
 
-codeunit 96886 "NSQR Z Reader"
+codeunit 87666 "NSQR Z Reader"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1066,7 +1066,7 @@ codeunit 96886 "NSQR Z Reader"
 }
 
 // N1: OnRun takes 2; restart, write, next, asserterror
-codeunit 96887 "NSQR N1"
+codeunit 87667 "NSQR N1"
 {
     Subtype = Test;
     TestPermissions = Disabled;
@@ -1133,7 +1133,7 @@ codeunit 96887 "NSQR N1"
     end;
 }
 
-codeunit 96888 "NSQR N1 Reader"
+codeunit 87668 "NSQR N1 Reader"
 {
     Subtype = Test;
     TestPermissions = Disabled;
