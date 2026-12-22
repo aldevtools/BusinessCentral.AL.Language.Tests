@@ -11,6 +11,7 @@
 //   - G1-G6: Range of 1, 2 and 100 numbers, without and with an asserterror (with and without a write).
 //   - I1-I3: Delete and Insert(500, 5): no rollback, Next then write and asserterror, asserterror with no write.
 //   - P1-P5: OnRun takes numbers, then the test takes a Next, Restarts or Deletes (with write and asserterror, or with no rollback).
+//   - N1: OnRun takes 2; Restart, a Record write, then a Next, then asserterror. Runs after "NSQR Z Reader", which does not read it.
 // Measured on BC 28.5; the values are asserted, so every CI leg measures them.
 codeunit 96871 "NSQR Probe"
 {
@@ -1055,6 +1056,74 @@ codeunit 96886 "NSQR Z Reader"
         Observer.Expect('next:P4', '2');
         Observer.Expect('next:P5', '2');
         Observer.Verify();
+    end;
+
+    [MessageHandler]
+    procedure MsgHandler(Msg: Text)
+    begin
+    end;
+}
+
+// N1: OnRun takes 2; restart, write, next, asserterror
+codeunit 96887 "NSQR N1"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Probe: Codeunit "NSQR Probe";
+        Keys: List of [Text];
+        Values: List of [Text];
+
+    trigger OnRun()
+    begin
+        Probe.Fresh('NSQR-N1');
+        Log('onrun:N1', Probe.TakeNext('NSQR-N1'));
+        Log('onrun:N1', Probe.TakeNext('NSQR-N1'));
+        Commit();
+    end;
+
+    [Test]
+    [HandlerFunctions('MsgHandler')]
+    procedure A_Seed()
+    begin
+        Message('nsqr');
+        Probe.Seed();
+    end;
+
+    [Test]
+    [HandlerFunctions('MsgHandler')]
+    procedure B_Act()
+    begin
+        Message('nsqr');
+        NumberSequence.Restart('NSQR-N1', 1002, true);
+        Probe.WriteRow();
+        Log('next:N1', Probe.TakeNext('NSQR-N1'));
+        asserterror Error('probe');
+    end;
+
+    [Test]
+    [HandlerFunctions('MsgHandler')]
+    procedure C_Later()
+    var
+        Observer: Codeunit "Probe Observer";
+        I: Integer;
+    begin
+        Message('nsqr');
+        for I := 1 to Keys.Count() do
+            Observer.Observe(Keys.Get(I), Values.Get(I));
+        Observer.Observe('later:N1', Probe.State('NSQR-N1') + '/' + Probe.TakeNext('NSQR-N1'));
+        Observer.Expect('onrun:N1', '1');
+        Observer.Expect('onrun:N1', '2');
+        Observer.Expect('next:N1', '1002');
+        Observer.Expect('later:N1', '2/3');
+        Observer.Verify();
+    end;
+
+    local procedure Log(K: Text; V: Text)
+    begin
+        Keys.Add(K);
+        Values.Add(V);
     end;
 
     [MessageHandler]
