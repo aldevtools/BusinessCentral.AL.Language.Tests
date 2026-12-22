@@ -7,7 +7,7 @@
 // Measured (BC 27.5, 28.5 and 29.0 gave the same values for every test of this file): a List page with a header group of four fields whose OnValidate
 //   saves the record (CurrPage.SaveRecord), sets a Group Code filter on FilterGroup 0 or 2, and calls CurrPage.Update(false) before or after setting the filter.
 //   A TestPage opened with OpenEdit or OpenView sets such a field from a chosen row; the tests assert the log of the page triggers, the row the page stands
-//   on, First(), the rows that Next() walks, and the header values and row of a fresh open. Row set: A G1, B G2, C G1, D G2, E G1, F G2.
+//   on, First(), the rows that Next() walks, and the header values and row of a fresh open (pages with SaveValues = true: the row and log only, because the header values depend on earlier tests). Row set: A G1, B G2, C G1, D G2, E G1, F G2.
 // Not measured: Card, Worksheet and other page types; Update(true); a TestPage opened with OpenNew; actions and page parts; more than one header field set in one test;
 //   page extensions with more than one extension; BC versions before 27.
 
@@ -31,7 +31,7 @@ codeunit 64175 "LT SP Full Tests"
         Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f G1|;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,,|next=Yes:E:C:E|next2=Yes::C:');
         Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f G2|;C:B|cur=B|first=Yes:B:|rows=B,D,F,,|next=Yes:D:C:D|next2=Yes:F:C:F');
         Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f G9|;C:;C:|cur=|first=No::|rows=|next=No::|next2=No::');
-        Observer.Expect('reopen', 'h=G9///|cur=A|log=C:A');
+        Observer.Expect('reopen', 'cur=A|log=C:A');
         Observer.Verify();
     end;
 
@@ -45,7 +45,7 @@ codeunit 64175 "LT SP Full Tests"
         Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f G1|;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,|next=Yes:E:C:E|next2=No:E:');
         Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f G2|;C:B|cur=B|first=Yes:B:|rows=B,D,F,|next=Yes:D:C:D|next2=Yes:F:C:F');
         Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f G9||cur=|first=No::|rows=|next=No::|next2=No::');
-        Observer.Expect('reopen', 'h=G9///|cur=A|log=C:A');
+        Observer.Expect('reopen', 'cur=A|log=C:A');
         Observer.Verify();
     end;
 
@@ -59,7 +59,7 @@ codeunit 64175 "LT SP Full Tests"
         Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f |G1;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,,|next=Yes:E:C:E|next2=Yes::C:');
         Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f |G2;C:B|cur=B|first=Yes:B:|rows=B,D,F,,|next=Yes:D:C:D|next2=Yes:F:C:F');
         Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G9;C:;C:|cur=|first=No::|rows=|next=No::|next2=No::');
-        Observer.Expect('reopen', 'h=/G9//|cur=A|log=C:A');
+        Observer.Expect('reopen', 'cur=A|log=C:A');
         Observer.Verify();
     end;
 
@@ -73,7 +73,7 @@ codeunit 64175 "LT SP Full Tests"
         Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f |G1;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,|next=Yes:E:C:E|next2=No:E:');
         Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f |G2;C:B|cur=B|first=Yes:B:|rows=B,D,F,|next=Yes:D:C:D|next2=Yes:F:C:F');
         Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G9|cur=|first=No::|rows=|next=No::|next2=No::');
-        Observer.Expect('reopen', 'h=/G9//|cur=A|log=C:A');
+        Observer.Expect('reopen', 'cur=A|log=C:A');
         Observer.Verify();
     end;
 
@@ -87,7 +87,7 @@ codeunit 64175 "LT SP Full Tests"
         Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f G1|;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,,|next=Yes:E:C:E|next2=Yes::C:');
         Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f G2|;C:B|cur=B|first=Yes:B:|rows=B,D,F,,|next=Yes:D:C:D|next2=Yes:F:C:F');
         Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f G9|;C:;C:|cur=|first=No::|rows=|next=No::|next2=No::');
-        Observer.Expect('reopen', 'h=//G9/|cur=A|log=C:A');
+        Observer.Expect('reopen', 'cur=A|log=C:A');
         Observer.Verify();
     end;
 
@@ -101,7 +101,7 @@ codeunit 64175 "LT SP Full Tests"
         Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f G1|;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,|next=Yes:E:C:E|next2=No:E:');
         Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f G2|;C:B|cur=B|first=Yes:B:|rows=B,D,F,|next=Yes:D:C:D|next2=Yes:F:C:F');
         Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f G9||cur=|first=No::|rows=|next=No::|next2=No::');
-        Observer.Expect('reopen', 'h=//G9/|cur=A|log=C:A');
+        Observer.Expect('reopen', 'cur=A|log=C:A');
         Observer.Verify();
     end;
 
@@ -115,7 +115,7 @@ codeunit 64175 "LT SP Full Tests"
         Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f |G1;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,,|next=Yes:E:C:E|next2=Yes::C:');
         Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f |G2;C:B|cur=B|first=Yes:B:|rows=B,D,F,,|next=Yes:D:C:D|next2=Yes:F:C:F');
         Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G9;C:;C:|cur=|first=No::|rows=|next=No::|next2=No::');
-        Observer.Expect('reopen', 'h=///G9|cur=A|log=C:A');
+        Observer.Expect('reopen', 'cur=A|log=C:A');
         Observer.Verify();
     end;
 
@@ -129,7 +129,7 @@ codeunit 64175 "LT SP Full Tests"
         Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f |G1;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,|next=Yes:E:C:E|next2=No:E:');
         Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f |G2;C:B|cur=B|first=Yes:B:|rows=B,D,F,|next=Yes:D:C:D|next2=Yes:F:C:F');
         Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G9|cur=|first=No::|rows=|next=No::|next2=No::');
-        Observer.Expect('reopen', 'h=///G9|cur=A|log=C:A');
+        Observer.Expect('reopen', 'cur=A|log=C:A');
         Observer.Verify();
     end;
 
@@ -144,7 +144,7 @@ codeunit 64175 "LT SP Full Tests"
         Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f G1|;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,,|next=Yes:E:C:E|next2=Yes::C:');
         Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f G2|;C:B|cur=B|first=Yes:B:|rows=B,D,F,,|next=Yes:D:C:D|next2=Yes:F:C:F');
         Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f G9|;C:;C:|cur=|first=No::|rows=|next=No::|next2=No::');
-        Observer.Expect('reopen', 'h=G9///|cur=A|log=C:A');
+        Observer.Expect('reopen', 'cur=A|log=C:A');
         Observer.Verify();
     end;
 
@@ -158,7 +158,7 @@ codeunit 64175 "LT SP Full Tests"
         Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f G1|;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,|next=Yes:E:C:E|next2=No:E:');
         Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f G2|;C:B|cur=B|first=Yes:B:|rows=B,D,F,|next=Yes:D:C:D|next2=Yes:F:C:F');
         Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f G9||cur=|first=No::|rows=|next=No::|next2=No::');
-        Observer.Expect('reopen', 'h=G9///|cur=A|log=C:A');
+        Observer.Expect('reopen', 'cur=A|log=C:A');
         Observer.Verify();
     end;
 
@@ -172,7 +172,7 @@ codeunit 64175 "LT SP Full Tests"
         Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f |G1;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,,|next=Yes:E:C:E|next2=Yes::C:');
         Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f |G2;C:B|cur=B|first=Yes:B:|rows=B,D,F,,|next=Yes:D:C:D|next2=Yes:F:C:F');
         Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G9;C:;C:|cur=|first=No::|rows=|next=No::|next2=No::');
-        Observer.Expect('reopen', 'h=/G9//|cur=A|log=C:A');
+        Observer.Expect('reopen', 'cur=A|log=C:A');
         Observer.Verify();
     end;
 
@@ -186,7 +186,7 @@ codeunit 64175 "LT SP Full Tests"
         Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f |G1;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,|next=Yes:E:C:E|next2=No:E:');
         Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f |G2;C:B|cur=B|first=Yes:B:|rows=B,D,F,|next=Yes:D:C:D|next2=Yes:F:C:F');
         Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G9|cur=|first=No::|rows=|next=No::|next2=No::');
-        Observer.Expect('reopen', 'h=/G9//|cur=A|log=C:A');
+        Observer.Expect('reopen', 'cur=A|log=C:A');
         Observer.Verify();
     end;
 
@@ -200,7 +200,7 @@ codeunit 64175 "LT SP Full Tests"
         Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f G1|;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,,|next=Yes:E:C:E|next2=Yes::C:');
         Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f G2|;C:B|cur=B|first=Yes:B:|rows=B,D,F,,|next=Yes:D:C:D|next2=Yes:F:C:F');
         Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f G9|;C:;C:|cur=|first=No::|rows=|next=No::|next2=No::');
-        Observer.Expect('reopen', 'h=//G9/|cur=A|log=C:A');
+        Observer.Expect('reopen', 'cur=A|log=C:A');
         Observer.Verify();
     end;
 
@@ -214,7 +214,7 @@ codeunit 64175 "LT SP Full Tests"
         Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f G1|;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,|next=Yes:E:C:E|next2=No:E:');
         Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f G2|;C:B|cur=B|first=Yes:B:|rows=B,D,F,|next=Yes:D:C:D|next2=Yes:F:C:F');
         Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f G9||cur=|first=No::|rows=|next=No::|next2=No::');
-        Observer.Expect('reopen', 'h=//G9/|cur=A|log=C:A');
+        Observer.Expect('reopen', 'cur=A|log=C:A');
         Observer.Verify();
     end;
 
@@ -228,7 +228,7 @@ codeunit 64175 "LT SP Full Tests"
         Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f |G1;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,,|next=Yes:E:C:E|next2=Yes::C:');
         Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f |G2;C:B|cur=B|first=Yes:B:|rows=B,D,F,,|next=Yes:D:C:D|next2=Yes:F:C:F');
         Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G9;C:;C:|cur=|first=No::|rows=|next=No::|next2=No::');
-        Observer.Expect('reopen', 'h=///G9|cur=A|log=C:A');
+        Observer.Expect('reopen', 'cur=A|log=C:A');
         Observer.Verify();
     end;
 
@@ -242,7 +242,7 @@ codeunit 64175 "LT SP Full Tests"
         Observer.Expect('C>G1', 'set=ok|log=A:start C;A:updated C;A:done C;A:f |G1;C:C|cur=C|first=Yes:A:C:A|rows=A,C,E,|next=Yes:E:C:E|next2=No:E:');
         Observer.Expect('A>G2', 'set=ok|log=A:start A;A:updated A;A:done A;A:f |G2;C:B|cur=B|first=Yes:B:|rows=B,D,F,|next=Yes:D:C:D|next2=Yes:F:C:F');
         Observer.Expect('B>G9', 'set=ok|log=A:start B;A:updated B;A:done B;A:f |G9|cur=|first=No::|rows=|next=No::|next2=No::');
-        Observer.Expect('reopen', 'h=///G9|cur=A|log=C:A');
+        Observer.Expect('reopen', 'cur=A|log=C:A');
         Observer.Verify();
     end;
 
@@ -313,6 +313,7 @@ codeunit 64175 "LT SP Full Tests"
     end;
 
     // A fresh open after the cells: the header values and the row the page opens on.
+    // Header values are not read here: SaveValues keeps them between tests, so they depend on which tests ran before. Not measured.
     local procedure ReopenFA(ViewMode: Boolean) Result: Text
     var
         Lst: TestPage "LT SP FA";
@@ -320,7 +321,7 @@ codeunit 64175 "LT SP Full Tests"
         Log.SeedLines();
         Log.Clear();
         OpenLstFA(Lst, ViewMode);
-        Result := 'h=' + Lst.FilterBeforeG0.Value() + '/' + Lst.FilterBeforeG2.Value() + '/' + Lst.FilterAfterG0.Value() + '/' + Lst.FilterAfterG2.Value() + '|cur=' + Lst."No.".Value() + '|log=' + Log.Take();
+        Result := 'cur=' + Lst."No.".Value() + '|log=' + Log.Take();
         Lst.Close();
     end;
 
@@ -402,6 +403,7 @@ codeunit 64175 "LT SP Full Tests"
     end;
 
     // A fresh open after the cells: the header values and the row the page opens on.
+    // Header values are not read here: SaveValues keeps them between tests, so they depend on which tests ran before. Not measured.
     local procedure ReopenFE(ViewMode: Boolean) Result: Text
     var
         Lst: TestPage "LT SP FE Base";
@@ -409,7 +411,7 @@ codeunit 64175 "LT SP Full Tests"
         Log.SeedLines();
         Log.Clear();
         OpenLstFE(Lst, ViewMode);
-        Result := 'h=' + Lst.FilterBeforeG0.Value() + '/' + Lst.FilterBeforeG2.Value() + '/' + Lst.FilterAfterG0.Value() + '/' + Lst.FilterAfterG2.Value() + '|cur=' + Lst."No.".Value() + '|log=' + Log.Take();
+        Result := 'cur=' + Lst."No.".Value() + '|log=' + Log.Take();
         Lst.Close();
     end;
 
