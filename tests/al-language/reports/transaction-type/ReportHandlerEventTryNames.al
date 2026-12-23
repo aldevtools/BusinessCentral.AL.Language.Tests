@@ -8,7 +8,7 @@
 //   handler; TryInsert inserts row 2.
 // Readings: one value per cell: whether it raised, the TryFunction's result ("-" when it did not return), the error code and text (read
 //   right after the TryFunction when it returned), and every row (Id:Tag).
-// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: every cell. The Insert is refused; a database event
+// MEASURED in run 51246282138, the same on BC 27.5, 28.5 and 29.0: every cell as written here. The Insert is refused; a database event
 //   subscriber reads as InjectedEventMethodScope, whoever did the Insert, Validate, Modify, Delete or Rename (D1 to D10); the page event
 //   raises InvalidFormHandle instead (D11); a procedure the subscriber calls names the subscriber (D12), a direct call names the caller
 //   (D13); a ConfirmHandler or MessageHandler names its caller (C1 to C3), and only a plain Error leaving a handler carries the
