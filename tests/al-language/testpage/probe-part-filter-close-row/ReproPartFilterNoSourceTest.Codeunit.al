@@ -1,4 +1,8 @@
 // The test filters a part of a page without a source table after the part updated itself.
+namespace Repro.PartFilterNoSource;
+
+using System.TestLibraries.Utilities;
+
 codeunit 69155 "Repro Part Filter NoSrc Test"
 {
     Subtype = Test;

@@ -1,4 +1,8 @@
 // Business Central runs the action, shows its message and closes the list.
+namespace Repro.CloseOtherRow;
+
+using System.TestLibraries.Utilities;
+
 codeunit 68095 "Repro Close Other Row Test"
 {
     Subtype = Test;
