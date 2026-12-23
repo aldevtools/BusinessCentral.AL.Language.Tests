@@ -10,12 +10,12 @@
 // Readings: whether the cell raised, the error code and text; for events also what ran and whether the error call stack names the
 //   subscriber (B29, B30: the called procedure); for Copy the receiver's Name afterwards, read after connecting when it is stored; where a
 //   C or D20 cell reads something, that value (R and G cells too).
-// MEASURED by earlier runs of this pull request, the same on BC 27.5, 28.5 and 29.0: every cell here, except that the corrected expectation
-//   of G6 has not run in this form. A stored CRM record is opened at its first use, which needs the connection; an open record keeps its
-//   connection, and Clear changes nothing. It keeps the rows of the connection it was opened under, also after that one is unregistered, is
-//   no longer the default, or a new one with the same name is registered (which starts empty). A move that makes a new stored record needs
-//   a connection every time; Validate, Modify and Rename raise; so do SetTable into a fresh record and Duplicate of a RecordRef. A
-//   publisher without a subscriber checks nothing; a record of another table is refused before the connection is asked for.
+// MEASURED by run 51332280473 of this pull request on BC 27.5, 28.5 and 29.0: every cell here. A stored CRM record is opened at its first
+//   use, which needs the connection; an open record keeps its connection, and Clear changes nothing. It keeps the rows of the connection it
+//   was opened under, also after that one is unregistered, is no longer the default, or a new one with the same name is registered (which
+//   starts empty). A move that makes a new stored record needs a connection every time; Validate, Modify and Rename raise; so do SetTable
+//   into a fresh record and Duplicate of a RecordRef. A publisher without a subscriber checks nothing; a record of another table is refused
+//   before the connection is asked for.
 // BC versions: 27, 28, 29 by CI
 
 // local object: an ordinary table that is not the CRM table, for the moves between different tables.
