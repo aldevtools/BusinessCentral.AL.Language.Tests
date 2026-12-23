@@ -8,7 +8,7 @@
 // Not measured: a stored part source, a part with a SubPageLink, a Document or ListPlus host without a source table, RunModal
 // and Trap routes, OpenNew, page triggers on the host or the part, a refill with other rows than WHEEL and SADDLE, a filter on
 // another field than "Component No.", the refill without CurrPage.Update through OpenView or before a key or order, and
-// Ascending(false) after SetCurrentKey, a key or order while a filter is set after the action, Ascending or OpenEdit
+// Ascending(false) after SetCurrentKey, a key or order after a SetFilter made after the second action (but the clearing one), Ascending or OpenEdit
 // without an action before, a filter that matches no row, WHEEL filtered before SADDLE, a part no test call read before the
 // second action, and a host with a second part.
 
