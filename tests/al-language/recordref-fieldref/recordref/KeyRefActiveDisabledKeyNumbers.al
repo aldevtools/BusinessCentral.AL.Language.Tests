@@ -82,7 +82,8 @@ codeunit 73829 "LT KRN Removed Key Index"
     begin
         RR.Open(Database::"LT KRN Row");
         RR.CurrentKeyIndex(5);
-        Assert.AreEqual(5, RR.CurrentKeyIndex(), 'KLive2');
+        // Selected by key index 5, read back as 7, the "No." of its Key table row (the Removed keys count there).
+        Assert.AreEqual(7, RR.CurrentKeyIndex(), 'KLive2');
         Assert.AreEqual('Live2', RR.CurrentKey(), 'CurrentKey() of KLive2');
         RR.CurrentKeyIndex(7);
         Assert.AreEqual(7, RR.CurrentKeyIndex(), 'ELive');

@@ -288,10 +288,10 @@ codeunit 73826 "LT RKR Removed Key Rows"
             + '[6;E;1;1;Amt;0;0]'
             + '[7;$systemId;1;0;;1;0]',
             Rows(Database::"LT RKR Sift"), 'rows of the Key table');
+        // A temporary table has no row for a SystemId key.
         Assert.AreEqual(
             '[1;Id;1;0;;0;0]'
-            + '[2;A;0;0;Amt;0;0]'
-            + '[3;$systemId;1;0;;1;0]',
+            + '[2;A;0;0;Amt;0;0]',
             Rows(Database::"LT RKR Sift Temporary"), 'rows of the Key table, temporary table');
     end;
 
