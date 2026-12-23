@@ -3,10 +3,11 @@
 // Fixtures used: Probe Observer (69160), self-contained objects 71510-71514
 // Probe: al-runner issue 10004. GetUrl of a codeunit, page and query that the test itself publishes as a Tenant Web Service, without a
 //   record: SOAP, OData, ODataV4 and Api with the session company, an empty and an unknown company; a row not published, republished and
-//   deleted; a service name with blanks and punctuation; two services of one codeunit. Microsoft's published objects are pinned in
-//   tests/al-language-geturl-service-objects.
+//   deleted; a service name with blanks, punctuation and digits; two and three services of one codeunit and one page. Microsoft's published
+//   objects are pinned in tests/al-language-geturl-service-objects.
 // Facts: SOAP gives .../WS/<company>/<Codeunit or Page>/<service> for a codeunit and a page and the empty text for a query. OData and
-//   ODataV4 give the same ODataV4 address for a page and a query and the empty text for a codeunit. Only a published row counts.
+//   ODataV4 give the same ODataV4 address for a page and a query and the empty text for a codeunit. Only a published row counts. Of
+//   several published rows of one object the first by service name answers, ignoring case; the order of insert and publish does not count.
 // BC versions: 27, 28, 29 (observed equal on 27.5, 28.5 and 29.0)
 
 codeunit 71510 "OC Ws Codeunit"
@@ -221,6 +222,150 @@ codeunit 71514 "OC Ws Url Tests"
         Clean();
         Observer.Expect('two soap', 'http://<host>/<instance>/WS/<company>/Codeunit/OCAlpha');
         Observer.Expect('two first unpublished soap', 'http://<host>/<instance>/WS/<company>/Codeunit/OCZulu');
+        Observer.Verify();
+    end;
+
+    local procedure FirstOfCodeunit(Cell: Text; Names: List of [Text])
+    var
+        Ws: Record "Tenant Web Service";
+        Name: Text;
+    begin
+        Clean();
+        foreach Name in Names do
+            Publish(Ws."Object Type"::Codeunit, Codeunit::"OC Ws Codeunit", Name, true);
+        Observer.Observe(Cell, Show(GetUrl(ClientType::SOAP, CompanyName(), ObjectType::Codeunit, Codeunit::"OC Ws Codeunit")));
+        Clean();
+    end;
+
+    local procedure FirstOfPage(Cell: Text; Names: List of [Text])
+    var
+        Ws: Record "Tenant Web Service";
+        Name: Text;
+    begin
+        Clean();
+        foreach Name in Names do
+            Publish(Ws."Object Type"::Page, Page::"OC Ws Page", Name, true);
+        PageForms(Cell);
+        Clean();
+    end;
+
+    local procedure PageForms(Cell: Text)
+    begin
+        Observer.Observe(Cell + ' soap', Show(GetUrl(ClientType::SOAP, CompanyName(), ObjectType::Page, Page::"OC Ws Page")));
+        Observer.Observe(Cell + ' odata', Show(GetUrl(ClientType::OData, CompanyName(), ObjectType::Page, Page::"OC Ws Page")));
+        Observer.Observe(Cell + ' odatav4', Show(GetUrl(ClientType::ODataV4, CompanyName(), ObjectType::Page, Page::"OC Ws Page")));
+    end;
+
+    local procedure ExpectPage(Cell: Text; Name: Text)
+    begin
+        Observer.Expect(Cell + ' soap', 'http://<host>/<instance>/WS/<company>/Page/' + Name);
+        Observer.Expect(Cell + ' odata', 'http://<host>/<instance>/ODataV4/Company(''<company>'')/' + Name);
+        Observer.Expect(Cell + ' odatav4', 'http://<host>/<instance>/ODataV4/Company(''<company>'')/' + Name);
+    end;
+
+    local procedure ExpectCodeunit(Cell: Text; Name: Text)
+    begin
+        Observer.Expect(Cell, 'http://<host>/<instance>/WS/<company>/Codeunit/' + Name);
+    end;
+
+    local procedure Names(A: Text; B: Text; C: Text) Result: List of [Text]
+    begin
+        Result.Add(A);
+        if B <> '' then
+            Result.Add(B);
+        if C <> '' then
+            Result.Add(C);
+    end;
+
+    [Test]
+    procedure SeveralServices_OfOneCodeunit()
+    var
+        Ws: Record "Tenant Web Service";
+    begin
+        FirstOfCodeunit('AZ', Names('OCAlpha', 'OCZulu', ''));
+        FirstOfCodeunit('MAZ', Names('OCMike', 'OCAlpha', 'OCZulu'));
+        FirstOfCodeunit('ZAM', Names('OCZulu', 'OCAlpha', 'OCMike'));
+        FirstOfCodeunit('case', Names('OCZeta', 'OCbeta', ''));
+        FirstOfCodeunit('case reversed', Names('OCbeta', 'OCZeta', ''));
+        FirstOfCodeunit('number', Names('OCSvc2', 'OCSvc10', ''));
+        Clean();
+        Publish(Ws."Object Type"::Codeunit, Codeunit::"OC Ws Codeunit", 'OCZulu', false);
+        Publish(Ws."Object Type"::Codeunit, Codeunit::"OC Ws Codeunit", 'OCAlpha', true);
+        Ws.Get(Ws."Object Type"::Codeunit, 'OCZulu');
+        Ws.Published := true;
+        Ws.Modify();
+        Observer.Observe('published later', Show(GetUrl(ClientType::SOAP, CompanyName(), ObjectType::Codeunit, Codeunit::"OC Ws Codeunit")));
+        Clean();
+        Publish(Ws."Object Type"::Codeunit, Codeunit::"OC Ws Codeunit", 'OCAlpha', false);
+        Publish(Ws."Object Type"::Codeunit, Codeunit::"OC Ws Codeunit", 'OCZulu', true);
+        Publish(Ws."Object Type"::Codeunit, Codeunit::"OC Ws Codeunit", 'OCMike', true);
+        Observer.Observe('first unpublished', Show(GetUrl(ClientType::SOAP, CompanyName(), ObjectType::Codeunit, Codeunit::"OC Ws Codeunit")));
+        Clean();
+        ExpectCodeunit('AZ', 'OCAlpha');
+        ExpectCodeunit('MAZ', 'OCAlpha');
+        ExpectCodeunit('ZAM', 'OCAlpha');
+        ExpectCodeunit('case', 'OCbeta');
+        ExpectCodeunit('case reversed', 'OCbeta');
+        ExpectCodeunit('number', 'OCSvc10');
+        ExpectCodeunit('published later', 'OCAlpha');
+        ExpectCodeunit('first unpublished', 'OCMike');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SeveralServices_OfOnePage()
+    var
+        Ws: Record "Tenant Web Service";
+    begin
+        FirstOfPage('AZ', Names('OCAlpha', 'OCZulu', ''));
+        FirstOfPage('ZA', Names('OCZulu', 'OCAlpha', ''));
+        FirstOfPage('ZAM', Names('OCZulu', 'OCAlpha', 'OCMike'));
+        FirstOfPage('case', Names('OCZeta', 'OCbeta', ''));
+        FirstOfPage('number', Names('OCSvc2', 'OCSvc10', ''));
+        Clean();
+        Publish(Ws."Object Type"::Page, Page::"OC Ws Page", 'OCAlpha', false);
+        Publish(Ws."Object Type"::Page, Page::"OC Ws Page", 'OCZulu', true);
+        PageForms('one published');
+        Publish(Ws."Object Type"::Page, Page::"OC Ws Page", 'OCMike', true);
+        PageForms('first unpublished');
+        Clean();
+        ExpectPage('AZ', 'OCAlpha');
+        ExpectPage('ZA', 'OCAlpha');
+        ExpectPage('ZAM', 'OCAlpha');
+        ExpectPage('case', 'OCbeta');
+        ExpectPage('number', 'OCSvc10');
+        ExpectPage('one published', 'OCZulu');
+        ExpectPage('first unpublished', 'OCMike');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SeveralServices_OfOnePage_WithRecord()
+    var
+        Ws: Record "Tenant Web Service";
+        Row: Record "OC Ws Row";
+    begin
+        Clean();
+        Row.Id := 7;
+        if Row.Insert() then;
+        Publish(Ws."Object Type"::Page, Page::"OC Ws Page", 'OCZulu', true);
+        Publish(Ws."Object Type"::Page, Page::"OC Ws Page", 'OCAlpha', true);
+        Observer.Observe('record odatav4', Show(GetUrl(ClientType::ODataV4, CompanyName(), ObjectType::Page, Page::"OC Ws Page", Row)));
+        Clean();
+        Row.Delete();
+        Observer.Expect('record odatav4', 'http://<host>/<instance>/ODataV4/Company(''<company>'')/OCAlpha(7)');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure ServiceName_Digits()
+    begin
+        FirstOfCodeunit('end', Names('OCSvc2024x', '', ''));
+        FirstOfCodeunit('after blank', Names('OC 2a', '', ''));
+        FirstOfPage('after ampersand', Names('OC&2', '', ''));
+        ExpectCodeunit('end', 'OCSvc2024x');
+        ExpectCodeunit('after blank', 'OC_2a');
+        ExpectPage('after ampersand', 'OC_x0026_2');
         Observer.Verify();
     end;
 }
