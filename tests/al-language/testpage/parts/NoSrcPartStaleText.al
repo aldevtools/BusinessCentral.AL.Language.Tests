@@ -11,11 +11,10 @@
 // part field's Visible and Enabled and typed reads, with a ListPart beside the CardParts.
 // Result: the part's text and number are those of its last refresh: the host's open, a host action (also after moves, on all
 // five host types; the row triggers set the globals again after the action), or the part's own CurrPage.Update in a procedure
-// the host trigger calls (that part only). They stay across GoToRecord, GoToKey, Next, Last, a GoToRecord
+// the host trigger calls (that part only). They stay across GoToRecord, GoToKey, Next, Previous, Last, First, a GoToRecord
 // onto the same row, another part's Update, the host's own Update from OnAfterGetCurrRecord, a host SetValue and the part
 // field's Visible, Enabled and typed reads. A host opened by a trapped Page.Run or run modally keeps them across GoToRecord.
-// Not measured: Previous and First from a row whose text differs from the shown one (observed below), OpenNew and New(),
-// OK().Invoke, a move under a filter, a ListPart with a repeater, the lagging part's own
+// Not measured: OpenNew and New(), OK().Invoke, a move under a filter, a ListPart with a repeater, the lagging part's own
 // Update after the set, a part linked by SubPageLink, a host without a SourceTable, a host SetValue on the other host types, an action after which no trigger sets the globals
 // again, sets from OnAfterGetRecord beyond two GoToRecord moves on a Document.
 // Observed strings are short, so one test's observations fit in Probe Observer's message. A log: a = OnAfterGetRecord and c =
@@ -438,7 +437,16 @@ codeunit 64180 "TP NSS Tests"
         Observer.Observe('close ok', Format(TryCloseDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'acMOL r1 M=R11 O=R11 L=R11');
+        Observer.Expect('1 last', 'truetrue acMOL r3 M=R11 O=R11 L=R11');
+        Observer.Expect('2 previous', 'truetrue acMOL r2 M=R11 O=R11 L=R11');
+        Observer.Expect('3 action', 'truefalse aAaacMOL r2 M=R22 O=R22 L=R22');
+        Observer.Expect('4 first', 'truetrue acMOL r1 M=R22 O=R22 L=R22');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -483,7 +491,16 @@ codeunit 64180 "TP NSS Tests"
         Observer.Observe('close ok', Format(TryCloseCard(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'acM r1 M=R11');
+        Observer.Expect('1 last', 'truetrue acM r3 M=R11');
+        Observer.Expect('2 previous', 'truetrue acM r2 M=R11');
+        Observer.Expect('3 action', 'truefalse aAaacM r2 M=R22');
+        Observer.Expect('4 first', 'truetrue acM r1 M=R22');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close log', '');
+        Observer.Verify();
     end;
 
     [Test]
