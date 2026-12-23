@@ -23,7 +23,7 @@
 //   67144 Editable = false, each on Quantity with no Editable or Enabled expression.
 //   The trigger log (codeunit 69857): R<code> for OnAfterGetRecord, C<code> for OnAfterGetCurrRecord, in order. A move's read is
 //   <return value>|<code of the row it lands on>|<log of the triggers it ran>; a walk joins its steps with /.
-// Result (27.5, 28.5 and 29.0 alike, runs 48941062100 and 48945132351):
+// Result (27.5, 28.5 and 29.0 alike):
 //   What decides the read past the window is a repeater control with an Editable or Enabled property that is an expression: of a
 //   page variable OnAfterGetRecord sets (69858), of a field of Rec (69864), Enabled only (69865), of a page variable only
 //   OnOpenPage sets (69867); or with a StyleExpr of a Text variable OnAfterGetRecord sets (67142). The Editable expression on a
