@@ -1,3 +1,9 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-tablerelation-property
+// Scope: in-scope
+// Fixture of the Field.RelationFieldNo probe of FlowField formulas and modify() where() shapes (al-runner 10396): a table extension of
+// XApp A's "R296 XA Host" whose modify() gives a field a relation (G* fields) or adds one to a field that already has one (A* fields),
+// for each where() shape and `if` branch, onto a table of this app (ABAB) and of XApp A (AAAB).
+
 tableextension 50326 "R296 Host Ext" extends "R296 XA Host"
 {
     fields

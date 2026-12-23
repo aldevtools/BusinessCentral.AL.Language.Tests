@@ -1,3 +1,10 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-tablerelation-property
+// Scope: in-scope
+// Fixtures of the Field.RelationFieldNo probe of FlowField formulas and modify() where() shapes (al-runner 10396). Tables 50320..50323
+// are the related tables of this app (XApp A holds the same four as 50306..50309), 50324 is the table the CalcFormulas read, and 50325
+// holds one FlowField per formula, Editable value and related app. No code reads or writes records of these tables; the tests read
+// only their Field rows.
+
 table 50320 "R296 IntKey"
 {
     DataClassification = SystemMetadata;
