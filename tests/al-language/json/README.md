@@ -28,3 +28,4 @@ A new topic gets a line here in the same pull request (standing rule 8 in CONTRI
 5. Renaming a test or a codeunit, or renumbering a codeunit, needs a line in `tests/rename-map.tsv`. Read the standing rules in `CONTRIBUTING.md` first.
 
 - `management-properties/`: neutral public-API and page contracts reproduced from AL Runner reports.
+- `JsonArrayCopySharing<Type>.al`: which variables share a Json value after CopyArray, by-value arrays, assignment, parameters and collections.
