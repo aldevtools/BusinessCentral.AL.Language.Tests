@@ -60,17 +60,25 @@
 //               not; Trap + Page.Run); PartLagsRow = after a GoToRecord or Next the part keeps the previous row's text until
 //               the host action (OnAfterGetRecord, and the Quiet control); PartEmpty = the part shows no text (OnOpenPage
 //               runs before the host has a row; OpenNew). The log Expect lines give the trigger order of each step.
-// Cells for al-runner issue 10372, measuring (each ends with Observer.Finish, nothing asserted yet): the part's own Update
-//               asked from a host action on a List host with OnFindRecord/OnNextRecord, a NavigatePage and a StandardDialog;
-//               on the List and NavigatePage also with a call from the host's OnAfterGetCurrRecord; a part procedure that calls
-//               a codeunit on a part whose OnAfterGetCurrRecord changes the shown global (one part, both facts); a Card and a
-//               Document host on OpenEdit, a trapped Page.Run, a trapped Page variable Run and RunModal; a Card on OpenNew
-//               with a typed text, in lookup mode and run modally twice. Each observation is one step: its value or error, then
-//               the trigger log of that step in brackets.
+// Cells for al-runner issue 10372, measured on BC 27.5, 28.5 and 29.0 (CI), the same values on all three, no version guard.
+//               Each observation is one step: its value or error, then the trigger log of that step in brackets. In the
+//               hosted cells the action "action" asks Update(false) and "saved" asks Update(true).
+//               FindHost(AGCR): a List host with OnFindRecord/OnNextRecord. Both actions succeed, the part shows the text, and
+//               the host's find triggers run again after the action; with the part also called from OnAfterGetCurrRecord,
+//               Next runs that call and the part shows the next row.
+//               NavigateHost(AGCR): a NavigatePage host. Both actions succeed and the part shows the text; Next keeps the text
+//               without the OnAfterGetCurrRecord call and shows the next row with it.
+//               DialogHost: a TestPage finds neither action on a StandardDialog host (TestActionNotFound).
+//               BodyHost: a part procedure calls a codeunit and Update(false), and the part's OnAfterGetCurrRecord appends to
+//               the shown global; that trigger runs at the open and after the action, not on Next.
+//               Card and Document routes: OpenEdit, a trapped Page.Run, a trapped Page variable Run and RunModal all show the
+//               text on the host's row. Card also: OpenNew keeps a typed text in the part; lookup mode shows the text; a second
+//               RunModal of the same Page variable opens with the part still showing the first run's text.
 // Not measured by these: a Card-type page holding a part used as a part (a CardPart or ListPart cannot hold one, AL0215); a
-//               call from a RoleCenter (it cannot have triggers, AL0378); a part of PageType = Card beyond cell 32; the other
-//               routes on hosts other than Card and Document, and OpenNew, lookup mode and a second modal run on the Document;
-//               Update(true) on the route cells and the codeunit-calling part.
+//               call from a RoleCenter (it cannot have triggers, AL0378); a part of PageType = Card beyond cell 32; whether
+//               the host's find triggers run again after an action that calls no part Update; the other routes on hosts other
+//               than Card and Document, and OpenNew, lookup mode and a second modal run on the Document; Update(true) on the
+//               route cells and the codeunit-calling part.
 // Facts: in cells 1-4 the part shows the global its procedure set, after Update(false), Update(true), Update() and without
 //   Update alike (cells 1-4); the part's own Update runs no trigger of the part or the host (no log entry between PartSet and
 //   PartUpdated). After the action the part's OnAfterGetCurrRecord and its event run once (cells 15a, 15c, 15d); its
@@ -2656,7 +2664,17 @@ codeunit 62470 "TP NSU Own Update Tests"
         ClearLastError();
         Ok := TryCloseNsuFind(Host);
         Note10372(Observer, 'close', Ok, '');
-        Observer.Finish();
+        Observer.Expect('open', ' [HostFind;HostNext;HostNext;HostNext;]');
+        Observer.Expect('read0', ' []');
+        Observer.Expect('action', ' [Action;PartSet;PartUpdated;ActionEnd;HostFind;HostNext;HostNext;HostNext;]');
+        Observer.Expect('read1', 'Hello from R1 []');
+        Observer.Expect('saved', ' [Action;PartSet;PartUpdated;ActionEnd;HostFind;HostNext;HostNext;HostNext;]');
+        Observer.Expect('read2', 'Hello from R1 []');
+        Observer.Expect('row', '1 []');
+        Observer.Expect('next', 'Yes []');
+        Observer.Expect('read3', 'Hello from R1 []');
+        Observer.Expect('close', ' []');
+        Observer.Verify();
     end;
 
     // The same with the part called from OnAfterGetCurrRecord too.
@@ -2708,7 +2726,17 @@ codeunit 62470 "TP NSU Own Update Tests"
         ClearLastError();
         Ok := TryCloseNsuFindAg(Host);
         Note10372(Observer, 'close', Ok, '');
-        Observer.Finish();
+        Observer.Expect('open', ' [HostFind;HostNext;HostNext;HostNext;HostFind;HostAGCR;PartSet;PartUpdated;]');
+        Observer.Expect('read0', 'Hello from R1 []');
+        Observer.Expect('action', ' [Action;PartSet;PartUpdated;ActionEnd;HostFind;HostNext;HostNext;HostNext;HostFind;HostAGCR;PartSet;PartUpdated;]');
+        Observer.Expect('read1', 'Hello from R1 []');
+        Observer.Expect('saved', ' [Action;PartSet;PartUpdated;ActionEnd;HostFind;HostNext;HostNext;HostNext;HostFind;HostAGCR;PartSet;PartUpdated;]');
+        Observer.Expect('read2', 'Hello from R1 []');
+        Observer.Expect('row', '1 []');
+        Observer.Expect('next', 'Yes [HostFind;HostAGCR;PartSet;PartUpdated;]');
+        Observer.Expect('read3', 'Hello from R2 []');
+        Observer.Expect('close', ' []');
+        Observer.Verify();
     end;
 
     // A NavigatePage host.
@@ -2760,7 +2788,17 @@ codeunit 62470 "TP NSU Own Update Tests"
         ClearLastError();
         Ok := TryCloseNsuNav(Host);
         Note10372(Observer, 'close', Ok, '');
-        Observer.Finish();
+        Observer.Expect('open', ' []');
+        Observer.Expect('read0', ' []');
+        Observer.Expect('action', ' [Action;PartSet;PartUpdated;ActionEnd;]');
+        Observer.Expect('read1', 'Hello from R1 []');
+        Observer.Expect('saved', ' [Action;PartSet;PartUpdated;ActionEnd;]');
+        Observer.Expect('read2', 'Hello from R1 []');
+        Observer.Expect('row', '1 []');
+        Observer.Expect('next', 'Yes []');
+        Observer.Expect('read3', 'Hello from R1 []');
+        Observer.Expect('close', ' []');
+        Observer.Verify();
     end;
 
     // A NavigatePage host whose OnAfterGetCurrRecord calls the part.
@@ -2812,7 +2850,17 @@ codeunit 62470 "TP NSU Own Update Tests"
         ClearLastError();
         Ok := TryCloseNsuNavAg(Host);
         Note10372(Observer, 'close', Ok, '');
-        Observer.Finish();
+        Observer.Expect('open', ' [HostAGCR;PartSet;PartUpdated;]');
+        Observer.Expect('read0', 'Hello from R1 []');
+        Observer.Expect('action', ' [Action;PartSet;PartUpdated;ActionEnd;HostAGCR;PartSet;PartUpdated;]');
+        Observer.Expect('read1', 'Hello from R1 []');
+        Observer.Expect('saved', ' [Action;PartSet;PartUpdated;ActionEnd;HostAGCR;PartSet;PartUpdated;]');
+        Observer.Expect('read2', 'Hello from R1 []');
+        Observer.Expect('row', '1 []');
+        Observer.Expect('next', 'Yes [HostAGCR;PartSet;PartUpdated;]');
+        Observer.Expect('read3', 'Hello from R2 []');
+        Observer.Expect('close', ' []');
+        Observer.Verify();
     end;
 
     // A StandardDialog host.
@@ -2864,7 +2912,17 @@ codeunit 62470 "TP NSU Own Update Tests"
         ClearLastError();
         Ok := TryCloseNsuDlg(Host);
         Note10372(Observer, 'close', Ok, '');
-        Observer.Finish();
+        Observer.Expect('open', ' []');
+        Observer.Expect('read0', ' []');
+        Observer.Expect('action', 'ERR TestActionNotFound The action with ID = n is not found on the page. []');
+        Observer.Expect('read1', ' []');
+        Observer.Expect('saved', 'ERR TestActionNotFound The action with ID = n is not found on the page. []');
+        Observer.Expect('read2', ' []');
+        Observer.Expect('row', '1 []');
+        Observer.Expect('next', 'Yes []');
+        Observer.Expect('read3', ' []');
+        Observer.Expect('close', ' []');
+        Observer.Verify();
     end;
 
     // A part procedure that calls a codeunit, and a part OnAfterGetCurrRecord that changes the shown global.
@@ -2909,7 +2967,15 @@ codeunit 62470 "TP NSU Own Update Tests"
         ClearLastError();
         Ok := TryCloseNsuBody(Host);
         Note10372(Observer, 'close', Ok, '');
-        Observer.Finish();
+        Observer.Expect('open', ' [PartAGCR;]');
+        Observer.Expect('read0', '! []');
+        Observer.Expect('action', ' [Action;Helper;PartSet;PartUpdated;ActionEnd;PartAGCR;]');
+        Observer.Expect('read1', '<Hello from R1>! []');
+        Observer.Expect('row', '1 []');
+        Observer.Expect('next', 'Yes []');
+        Observer.Expect('read3', '<Hello from R1>! []');
+        Observer.Expect('close', ' []');
+        Observer.Verify();
     end;
 
     // Route OpenEdit on TP NSU Plain Card.
@@ -2945,7 +3011,13 @@ codeunit 62470 "TP NSU Own Update Tests"
         ClearLastError();
         Ok := TryCloseNsuRc(Host);
         Note10372(Observer, 'close', Ok, '');
-        Observer.Finish();
+        Observer.Expect('open', ' []');
+        Observer.Expect('read0', ' []');
+        Observer.Expect('action', ' []');
+        Observer.Expect('read1', 'Hello from R1 []');
+        Observer.Expect('row', '1 []');
+        Observer.Expect('close', ' []');
+        Observer.Verify();
     end;
 
     // Route OpenNew on TP NSU Plain Card.
@@ -2980,7 +3052,13 @@ codeunit 62470 "TP NSU Own Update Tests"
         Note10372(Observer, 'row', Ok, RowText);
         Host.Close();
         Note10372(Observer, 'close', true, '');
-        Observer.Finish();
+        Observer.Expect('open', ' []');
+        Observer.Expect('read0', ' []');
+        Observer.Expect('action', ' []');
+        Observer.Expect('read1', 'Typed []');
+        Observer.Expect('row', '0 []');
+        Observer.Expect('close', ' []');
+        Observer.Verify();
     end;
 
     // Route PageRunTrap on TP NSU Plain Card.
@@ -3019,7 +3097,13 @@ codeunit 62470 "TP NSU Own Update Tests"
         ClearLastError();
         Ok := TryCloseNsuRc(Host);
         Note10372(Observer, 'close', Ok, '');
-        Observer.Finish();
+        Observer.Expect('open', ' []');
+        Observer.Expect('read0', ' []');
+        Observer.Expect('action', ' []');
+        Observer.Expect('read1', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', ' []');
+        Observer.Verify();
     end;
 
     // Route RunVarTrap on TP NSU Plain Card.
@@ -3056,7 +3140,13 @@ codeunit 62470 "TP NSU Own Update Tests"
         ClearLastError();
         Ok := TryCloseNsuRc(Host);
         Note10372(Observer, 'close', Ok, '');
-        Observer.Finish();
+        Observer.Expect('open', ' []');
+        Observer.Expect('read0', ' []');
+        Observer.Expect('action', ' []');
+        Observer.Expect('read1', 'Hello from R1 []');
+        Observer.Expect('row', '1 []');
+        Observer.Expect('close', ' []');
+        Observer.Verify();
     end;
 
     // Route OpenEdit on TP NSU Doc Host.
@@ -3092,7 +3182,13 @@ codeunit 62470 "TP NSU Own Update Tests"
         ClearLastError();
         Ok := TryCloseNsuRd(Host);
         Note10372(Observer, 'close', Ok, '');
-        Observer.Finish();
+        Observer.Expect('open', ' []');
+        Observer.Expect('read0', ' []');
+        Observer.Expect('action', ' []');
+        Observer.Expect('read1', 'Hello from R1 []');
+        Observer.Expect('row', '1 []');
+        Observer.Expect('close', ' []');
+        Observer.Verify();
     end;
 
     // Route PageRunTrap on TP NSU Doc Host.
@@ -3131,7 +3227,13 @@ codeunit 62470 "TP NSU Own Update Tests"
         ClearLastError();
         Ok := TryCloseNsuRd(Host);
         Note10372(Observer, 'close', Ok, '');
-        Observer.Finish();
+        Observer.Expect('open', ' []');
+        Observer.Expect('read0', ' []');
+        Observer.Expect('action', ' []');
+        Observer.Expect('read1', 'Hello from R2 []');
+        Observer.Expect('row', '2 []');
+        Observer.Expect('close', ' []');
+        Observer.Verify();
     end;
 
     // Route RunVarTrap on TP NSU Doc Host.
@@ -3168,7 +3270,13 @@ codeunit 62470 "TP NSU Own Update Tests"
         ClearLastError();
         Ok := TryCloseNsuRd(Host);
         Note10372(Observer, 'close', Ok, '');
-        Observer.Finish();
+        Observer.Expect('open', ' []');
+        Observer.Expect('read0', ' []');
+        Observer.Expect('action', ' []');
+        Observer.Expect('read1', 'Hello from R1 []');
+        Observer.Expect('row', '1 []');
+        Observer.Expect('close', ' []');
+        Observer.Verify();
     end;
 
     // Route RunModal on the Card.
@@ -3185,7 +3293,11 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('run0 ok', Format(TryRun0NsuCardModalHandler()));
         Observer.ObserveError('run0');
         Observer.Observe('modal', ModalLog);
-        Observer.Finish();
+        Observer.Expect('run0 ok', 'Yes');
+        Observer.Expect('run0|text', '');
+        Observer.Expect('run0|code', '');
+        Observer.Expect('modal', 'open=Yes:::;action=Yes:::;read=Yes:Hello from R1::;row=Yes:1::;');
+        Observer.Verify();
     end;
 
     // Route RunModal on the Document.
@@ -3202,7 +3314,11 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('run0 ok', Format(TryRun0NsuDocModalHandler()));
         Observer.ObserveError('run0');
         Observer.Observe('modal', ModalLog);
-        Observer.Finish();
+        Observer.Expect('run0 ok', 'Yes');
+        Observer.Expect('run0|text', '');
+        Observer.Expect('run0|code', '');
+        Observer.Expect('modal', 'open=Yes:::;action=Yes:::;read=Yes:Hello from R1::;row=Yes:1::;');
+        Observer.Verify();
     end;
 
     // A Card run modally in lookup mode.
@@ -3220,7 +3336,11 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('run1 ok', Format(TryRun1NsuCardLookupHandler(PageVar)));
         Observer.ObserveError('run1');
         Observer.Observe('modal', ModalLog);
-        Observer.Finish();
+        Observer.Expect('run1 ok', 'Yes');
+        Observer.Expect('run1|text', '');
+        Observer.Expect('run1|code', '');
+        Observer.Expect('modal', 'open=Yes:::;action=Yes:::;read=Yes:Hello from R1::;row=Yes:1::;');
+        Observer.Verify();
     end;
 
     // A modal host run, closed and run again from the same variable.
@@ -3239,7 +3359,14 @@ codeunit 62470 "TP NSU Own Update Tests"
         Observer.Observe('run1 ok', Format(TryRun1NsuCardReopenHandler(PageVar)));
         Observer.ObserveError('run1');
         Observer.Observe('modal', ModalLog);
-        Observer.Finish();
+        Observer.Expect('run0 ok', 'Yes');
+        Observer.Expect('run0|text', '');
+        Observer.Expect('run0|code', '');
+        Observer.Expect('run1 ok', 'Yes');
+        Observer.Expect('run1|text', '');
+        Observer.Expect('run1|code', '');
+        Observer.Expect('modal', 'open=Yes:::;action=Yes:::;read=Yes:Hello from R1::;row=Yes:1::;open=Yes:Hello from R1::;action=Yes:::;read=Yes:Hello from R1::;row=Yes:1::;');
+        Observer.Verify();
     end;
 
     // One observation per step: the value, or the error, then the trigger log of the step.
