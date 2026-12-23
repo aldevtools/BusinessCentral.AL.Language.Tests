@@ -1584,4 +1584,376 @@ codeunit 88422 "CNP Path Test"
         Observer.Expect('entries', 'entries[4:0;5:1;6:1;]');
         Observer.Verify();
     end;
+
+    // FrameKind_*: other kinds of calls between the test method and the library (ClearSharedCodeunitFrameKinds.al).
+
+    [Test]
+    [HandlerFunctions('FrameKindPostingMessage')]
+    procedure FrameKind_MessageHandlerFromTestMethod()
+    // CLAIM: a [MessageHandler] of a Message raised by the test method calls the library; the holder reads the owner's write and then the cleared register, as in the LibraryLocalDepth_* cells.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ResetEntries(false);
+        Prime(264);
+        Message('go');
+        ObserveFrameKind(Observer);
+    end;
+
+    [Test]
+    [HandlerFunctions('FrameKindPostingMessage')]
+    procedure FrameKind_MessageHandlerFromTestLocal()
+    // CLAIM: a [MessageHandler] of a Message raised by a local procedure of the test calls the library; the holder reads the owner's write and then the cleared register, as in the LibraryLocalDepth_* cells.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ResetEntries(false);
+        Prime(264);
+        RaiseFrameKindMessage();
+        ObserveFrameKind(Observer);
+    end;
+
+    [Test]
+    [HandlerFunctions('FrameKindPostingMessage')]
+    procedure FrameKind_MessageHandlerFromLibrary()
+    // CLAIM: a [MessageHandler] of a Message raised inside a library procedure calls the library; the holder reads the owner's write and then the cleared register, as in the LibraryLocalDepth_* cells.
+    var
+        Observer: Codeunit "Probe Observer";
+        Lib: Codeunit "CNP Frame Lib";
+    begin
+        ResetEntries(false);
+        Prime(264);
+        Lib.MessageThenHandler();
+        ObserveFrameKind(Observer);
+    end;
+
+    [Test]
+    [HandlerFunctions('FrameKindNoteMessage')]
+    procedure FrameKind_MessageInLibraryThenCallsOn()
+    // CLAIM: a library procedure raises a handled Message and then calls on to the holder; the holder reads the owner's write and then the cleared register, as in the LibraryLocalDepth_* cells.
+    var
+        Observer: Codeunit "Probe Observer";
+        Lib: Codeunit "CNP Frame Lib";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(false);
+        Prime(264);
+        Header(Row);
+        Lib.MessageThenPost(Row);
+        ObserveFrameKind(Observer);
+    end;
+
+    [Test]
+    [HandlerFunctions('FrameKindPostingConfirm')]
+    procedure FrameKind_ConfirmHandlerFromTestMethod()
+    // CLAIM: a [ConfirmHandler] of a Confirm raised by the test method calls the library; the holder reads the owner's write and then the cleared register, as in the LibraryLocalDepth_* cells.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ResetEntries(false);
+        Prime(264);
+        if not Confirm('go', false) then
+            Error('not confirmed');
+        ObserveFrameKind(Observer);
+    end;
+
+    [Test]
+    [HandlerFunctions('FrameKindPostingConfirm')]
+    procedure FrameKind_ConfirmHandlerFromTestLocal()
+    // CLAIM: a [ConfirmHandler] of a Confirm raised by a local procedure of the test calls the library; the holder reads the owner's write and then the cleared register, as in the LibraryLocalDepth_* cells.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ResetEntries(false);
+        Prime(264);
+        RaiseFrameKindConfirm();
+        ObserveFrameKind(Observer);
+    end;
+
+    [Test]
+    [HandlerFunctions('FrameKindPostingConfirm')]
+    procedure FrameKind_ConfirmHandlerFromLibrary()
+    // CLAIM: a [ConfirmHandler] of a Confirm raised inside a library procedure calls the library; the holder reads the owner's write and then the cleared register, as in the LibraryLocalDepth_* cells.
+    var
+        Observer: Codeunit "Probe Observer";
+        Lib: Codeunit "CNP Frame Lib";
+    begin
+        ResetEntries(false);
+        Prime(264);
+        Lib.ConfirmThenHandler();
+        ObserveFrameKind(Observer);
+    end;
+
+    [Test]
+    [HandlerFunctions('FrameKindNoteConfirm')]
+    procedure FrameKind_ConfirmInLibraryThenCallsOn()
+    // CLAIM: a library procedure raises a handled Confirm and then calls on to the holder; the holder reads the owner's write and then the cleared register, as in the LibraryLocalDepth_* cells.
+    var
+        Observer: Codeunit "Probe Observer";
+        Lib: Codeunit "CNP Frame Lib";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(false);
+        Prime(264);
+        Header(Row);
+        Lib.ConfirmThenPost(Row);
+        ObserveFrameKind(Observer);
+    end;
+
+    [Test]
+    procedure FrameKind_TwoTableProcedures()
+    // CLAIM: two procedures of one table record call the library; the holder reads the owner's write and then the cleared register, as in the LibraryLocalDepth_* cells.
+    var
+        Observer: Codeunit "Probe Observer";
+        First: Record "CNP Frame First";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(false);
+        Prime(264);
+        Header(Row);
+        First.Two(Row);
+        ObserveFrameKind(Observer);
+    end;
+
+    [Test]
+    procedure FrameKind_ManyTableProcedures()
+    // CLAIM: four procedures of one table record call the library; the holder reads the owner's write and then the cleared register, as in the LibraryLocalDepth_* cells.
+    var
+        Observer: Codeunit "Probe Observer";
+        First: Record "CNP Frame First";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(false);
+        Prime(264);
+        Header(Row);
+        First.Many(Row);
+        ObserveFrameKind(Observer);
+    end;
+
+    [Test]
+    procedure FrameKind_SecondTableProcedure()
+    // CLAIM: a table procedure calls a procedure of a second table, which calls the library; the holder reads the owner's write and then the cleared register, as in the LibraryLocalDepth_* cells.
+    var
+        Observer: Codeunit "Probe Observer";
+        First: Record "CNP Frame First";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(false);
+        Prime(264);
+        Header(Row);
+        First.ToSecond(Row);
+        ObserveFrameKind(Observer);
+    end;
+
+    [Test]
+    procedure FrameKind_ManyTableProceduresTwoTables()
+    // CLAIM: table procedures of two tables call each other before the library; the holder reads the owner's write and then the cleared register, as in the LibraryLocalDepth_* cells.
+    var
+        Observer: Codeunit "Probe Observer";
+        First: Record "CNP Frame First";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(false);
+        Prime(264);
+        Header(Row);
+        First.Alternate(Row);
+        ObserveFrameKind(Observer);
+    end;
+
+    [Test]
+    procedure FrameKind_LibraryBetweenTableProcedures()
+    // CLAIM: a codeunit procedure stands between two table procedures; the holder reads the owner's write and then the cleared register, as in the LibraryLocalDepth_* cells.
+    var
+        Observer: Codeunit "Probe Observer";
+        First: Record "CNP Frame First";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(false);
+        Prime(264);
+        Header(Row);
+        First.ThroughLibrary(Row);
+        ObserveFrameKind(Observer);
+    end;
+
+    [Test]
+    procedure FrameKind_TableLocalProcedure()
+    // CLAIM: a local procedure of a table calls the library; the holder reads the owner's write and then the cleared register, as in the LibraryLocalDepth_* cells.
+    var
+        Observer: Codeunit "Probe Observer";
+        First: Record "CNP Frame First";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(false);
+        Prime(264);
+        Header(Row);
+        First.ThroughLocal(Row);
+        ObserveFrameKind(Observer);
+    end;
+
+    [Test]
+    procedure FrameKind_OtherCodeunit()
+    // CLAIM: another codeunit calls the library; the holder reads the owner's write and then the cleared register, as in the LibraryLocalDepth_* cells.
+    var
+        Observer: Codeunit "Probe Observer";
+        Mid: Codeunit "CNP Frame Mid";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(false);
+        Prime(264);
+        Header(Row);
+        Mid.ToLibrary(Row);
+        ObserveFrameKind(Observer);
+    end;
+
+    [Test]
+    procedure FrameKind_InternalProcedureBetween()
+    // CLAIM: an internal procedure of the library stands between its public and local ones; the holder reads the owner's write and then the cleared register, as in the LibraryLocalDepth_* cells.
+    var
+        Observer: Codeunit "Probe Observer";
+        Lib: Codeunit "CNP Frame Lib";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(false);
+        Prime(264);
+        Header(Row);
+        Lib.ViaInternal(Row);
+        ObserveFrameKind(Observer);
+    end;
+
+    [Test]
+    procedure FrameKind_InternalEntry()
+    // CLAIM: the test calls an internal procedure of the library; the holder reads the owner's write and then the cleared register, as in the LibraryLocalDepth_* cells.
+    var
+        Observer: Codeunit "Probe Observer";
+        Lib: Codeunit "CNP Frame Lib";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(false);
+        Prime(264);
+        Header(Row);
+        Lib.Inner(Row);
+        ObserveFrameKind(Observer);
+    end;
+
+    [Test]
+    procedure FrameKind_PublicTestProcedure()
+    // CLAIM: a public procedure of the test codeunit calls the library; the holder reads the owner's write and then the cleared register, as in the LibraryLocalDepth_* cells.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        ResetEntries(false);
+        Prime(264);
+        FrameKindPublicStep();
+        ObserveFrameKind(Observer);
+    end;
+
+    [Test]
+    procedure FrameKind_TryFunction_AfterCommit()
+    // CLAIM: a used [TryFunction] local procedure stands on the path; the holder reads the owner's write and then the cleared register, as in the LibraryLocalDepth_* cells.
+    var
+        Observer: Codeunit "Probe Observer";
+        Lib: Codeunit "CNP Frame Lib";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(false);
+        Prime(264);
+        Commit();
+        Header(Row);
+        Lib.ViaTry(Row);
+        ObserveFrameKind(Observer);
+    end;
+
+    [Test]
+    procedure FrameKind_CommitBehaviorIgnore_AfterCommit()
+    // CLAIM: a [CommitBehavior(CommitBehavior::Ignore)] local procedure stands on the path; the holder reads the owner's write and then the cleared register, as in the LibraryLocalDepth_* cells.
+    var
+        Observer: Codeunit "Probe Observer";
+        Lib: Codeunit "CNP Frame Lib";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(false);
+        Prime(264);
+        Commit();
+        Header(Row);
+        Lib.ViaCommitIgnore(Row);
+        ObserveFrameKind(Observer);
+    end;
+
+    [Test]
+    procedure FrameKind_CommitBehaviorError_AfterCommit()
+    // CLAIM: a [CommitBehavior(CommitBehavior::Error)] local procedure stands on the path; the holder reads the owner's write and then the cleared register, as in the LibraryLocalDepth_* cells.
+    var
+        Observer: Codeunit "Probe Observer";
+        Lib: Codeunit "CNP Frame Lib";
+        Row: Record "CKK Row" temporary;
+    begin
+        ResetEntries(false);
+        Prime(264);
+        Commit();
+        Header(Row);
+        Lib.ViaCommitError(Row);
+        ObserveFrameKind(Observer);
+    end;
+
+    [MessageHandler]
+    procedure FrameKindPostingMessage(Msg: Text[1024])
+    begin
+        FrameKindPost();
+    end;
+
+    [MessageHandler]
+    procedure FrameKindNoteMessage(Msg: Text[1024])
+    begin
+    end;
+
+    [ConfirmHandler]
+    procedure FrameKindPostingConfirm(Question: Text[1024]; var Reply: Boolean)
+    begin
+        FrameKindPost();
+        Reply := true;
+    end;
+
+    [ConfirmHandler]
+    procedure FrameKindNoteConfirm(Question: Text[1024]; var Reply: Boolean)
+    begin
+        Reply := true;
+    end;
+
+    procedure FrameKindPublicStep()
+    begin
+        FrameKindPost();
+    end;
+
+    local procedure FrameKindPost()
+    var
+        Lib: Codeunit "CNP Frame Lib";
+        Row: Record "CKK Row" temporary;
+    begin
+        Header(Row);
+        Lib.PostPick(Row);
+    end;
+
+    local procedure RaiseFrameKindMessage()
+    begin
+        Message('go');
+    end;
+
+    local procedure RaiseFrameKindConfirm()
+    begin
+        if not Confirm('go', false) then
+            Error('not confirmed');
+    end;
+
+    local procedure ObserveFrameKind(var Observer: Codeunit "Probe Observer")
+    begin
+        ObserveSpy(Observer, 'result,owner,end,after,cleared');
+        Observer.Observe('entries', Entries());
+        Observer.Expect('result', 'true');
+        Observer.Expect('owner', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('end', 'reg[0,0,0,,,21,reg label,reg plain,false]');
+        Observer.Expect('after', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('cleared', 'reg[0,0,0,,,0,reg label,reg plain,false]');
+        Observer.Expect('entries', 'entries[]');
+        Observer.Verify();
+    end;
 }
