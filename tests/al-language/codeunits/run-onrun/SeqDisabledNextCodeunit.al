@@ -25,8 +25,11 @@
 //        missing. "SQDN X Contains" reads the key, "SQDN R X" the sequences.
 // Harness: TestPermissions = Disabled and no handler, so on BC 28 and later the Linux legs run these codeunits through the
 //   service tier's TestRunnerHub, which takes the isolation from RequiredTestIsolation. BC 27.5 has no TestRunnerHub: its legs
-//   run them through 130450 (TestIsolation = Codeunit), which takes no account of the property. The 27.5 readings are not
-//   measured yet, so the BC28PLUS guards leave them unasserted there (a harness difference, not a platform difference).
+//   run them through 130450 (TestIsolation = Codeunit), which takes no account of the property. The file is built for BC 28 and
+//   later only, because 27.5 cannot run its writers (runs 51250698606 and 51341699965, shard 5). Reading of those runs, not a measured cell: the discovery run of a test codeunit's OnRun
+//   (DiscoveryOnRun.al, this folder) keeps the sequence, so the second OnRun Insert of CTL, CTN, "SQDN Old Setup" and P4O raises in the run itself and
+//   the codeunit reports no result; codeunit isolation rolls the key and the sequence of cell X back, so "SQDN X Guarded" raises. A harness
+//   difference, not a platform difference.
 // Measured (BC on Linux 28.5, standalone app with the same objects; -C and -F read the same in every cell):
 //   - An inserted sequence is there in the next codeunit with Current = seed and first Next = seed: after OnRun Insert and
 //     Commit (CTL), after a test's Insert with Commit (W2) and without (W3), after Insert, Commit, asserterror (W7), and after
@@ -37,8 +40,9 @@
 //     seed+1 (P1, P1N, P1O, P4, P4N, P4O), after two seed+2 (P2, P5), after Range(3) seed+3 (P3, P6). Current reads the seed
 //     after one Next (the first Next returns the seed).
 //   - X: the key is there, and the sequences read as inserted (Current seed, Next seed): the guarded codeunit took nothing.
-// BC versions: 28.5, 29.0 (27.5 compiled and run, not asserted)
+// BC versions: 28.5, 29.0
 
+#if BC28PLUS
 codeunit 91060 "SQDN Seq"
 {
     procedure Ins(Name: Text; Def: Boolean)
@@ -144,11 +148,7 @@ codeunit 91062 "SQDN R CTL"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-CTL-C', true));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=100 n1=100 n2=101');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 
@@ -159,11 +159,7 @@ codeunit 91062 "SQDN R CTL"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-CTL-F', false));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=100 n1=100 n2=101');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 }
@@ -204,11 +200,7 @@ codeunit 91064 "SQDN R CTN"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-CTN-C', true));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=No cur=ERR(The number sequence ''SQDN-CTN-C'' does not exist.) n1=ERR(The number sequence ''SQDN-CTN-C'' does not exist.) n2=ERR(The number sequence ''SQDN-CTN-C'' does not exist.)');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 
@@ -219,11 +211,7 @@ codeunit 91064 "SQDN R CTN"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-CTN-F', false));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=No cur=ERR(The number sequence ''SQDN-CTN-F'' does not exist.) n1=ERR(The number sequence ''SQDN-CTN-F'' does not exist.) n2=ERR(The number sequence ''SQDN-CTN-F'' does not exist.)');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 }
@@ -257,11 +245,7 @@ codeunit 91066 "SQDN R W2"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-W2-C', true));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=100 n1=100 n2=101');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 
@@ -272,11 +256,7 @@ codeunit 91066 "SQDN R W2"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-W2-F', false));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=100 n1=100 n2=101');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 }
@@ -309,11 +289,7 @@ codeunit 91068 "SQDN R W3"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-W3-C', true));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=100 n1=100 n2=101');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 
@@ -324,11 +300,7 @@ codeunit 91068 "SQDN R W3"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-W3-F', false));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=100 n1=100 n2=101');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 }
@@ -362,11 +334,7 @@ codeunit 91070 "SQDN R W4"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-W4-C', true));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=No cur=ERR(The number sequence ''SQDN-W4-C'' does not exist.) n1=ERR(The number sequence ''SQDN-W4-C'' does not exist.) n2=ERR(The number sequence ''SQDN-W4-C'' does not exist.)');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 
@@ -377,11 +345,7 @@ codeunit 91070 "SQDN R W4"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-W4-F', false));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=No cur=ERR(The number sequence ''SQDN-W4-F'' does not exist.) n1=ERR(The number sequence ''SQDN-W4-F'' does not exist.) n2=ERR(The number sequence ''SQDN-W4-F'' does not exist.)');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 }
@@ -415,11 +379,7 @@ codeunit 91072 "SQDN R W5"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-W5-C', true));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=No cur=ERR(The number sequence ''SQDN-W5-C'' does not exist.) n1=ERR(The number sequence ''SQDN-W5-C'' does not exist.) n2=ERR(The number sequence ''SQDN-W5-C'' does not exist.)');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 
@@ -430,11 +390,7 @@ codeunit 91072 "SQDN R W5"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-W5-F', false));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=No cur=ERR(The number sequence ''SQDN-W5-F'' does not exist.) n1=ERR(The number sequence ''SQDN-W5-F'' does not exist.) n2=ERR(The number sequence ''SQDN-W5-F'' does not exist.)');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 }
@@ -479,11 +435,7 @@ codeunit 91075 "SQDN R W6"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-W6-C', true));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=100 n1=100 n2=101');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 
@@ -494,11 +446,7 @@ codeunit 91075 "SQDN R W6"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-W6-F', false));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=100 n1=100 n2=101');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 }
@@ -533,11 +481,7 @@ codeunit 91077 "SQDN R W7"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-W7-C', true));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=100 n1=100 n2=101');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 
@@ -548,11 +492,7 @@ codeunit 91077 "SQDN R W7"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-W7-F', false));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=100 n1=100 n2=101');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 }
@@ -620,11 +560,7 @@ codeunit 91080 "SQDN R P1"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-P1-C', true));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=100 n1=101 n2=102');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 
@@ -635,11 +571,7 @@ codeunit 91080 "SQDN R P1"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-P1-F', false));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=100 n1=101 n2=102');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 }
@@ -676,11 +608,7 @@ codeunit 91082 "SQDN R P2"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-P2-C', true));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=101 n1=102 n2=103');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 
@@ -691,11 +619,7 @@ codeunit 91082 "SQDN R P2"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-P2-F', false));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=101 n1=102 n2=103');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 }
@@ -730,11 +654,7 @@ codeunit 91084 "SQDN R P3"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-P3-C', true));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=102 n1=103 n2=104');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 
@@ -745,11 +665,7 @@ codeunit 91084 "SQDN R P3"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-P3-F', false));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=102 n1=103 n2=104');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 }
@@ -782,11 +698,7 @@ codeunit 91086 "SQDN R P1N"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-P1N-C', true));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=100 n1=101 n2=102');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 
@@ -797,11 +709,7 @@ codeunit 91086 "SQDN R P1N"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-P1N-F', false));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=100 n1=101 n2=102');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 }
@@ -843,11 +751,7 @@ codeunit 91088 "SQDN R P1O"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-P1O-C', true));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=100 n1=101 n2=102');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 
@@ -858,11 +762,7 @@ codeunit 91088 "SQDN R P1O"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-P1O-F', false));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=100 n1=101 n2=102');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 }
@@ -899,11 +799,7 @@ codeunit 91090 "SQDN R P4"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-P4-C', true));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=100 n1=101 n2=102');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 
@@ -914,11 +810,7 @@ codeunit 91090 "SQDN R P4"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-P4-F', false));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=100 n1=101 n2=102');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 }
@@ -957,11 +849,7 @@ codeunit 91092 "SQDN R P5"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-P5-C', true));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=101 n1=102 n2=103');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 
@@ -972,11 +860,7 @@ codeunit 91092 "SQDN R P5"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-P5-F', false));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=101 n1=102 n2=103');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 }
@@ -1013,11 +897,7 @@ codeunit 91094 "SQDN R P6"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-P6-C', true));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=102 n1=103 n2=104');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 
@@ -1028,11 +908,7 @@ codeunit 91094 "SQDN R P6"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-P6-F', false));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=102 n1=103 n2=104');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 }
@@ -1067,11 +943,7 @@ codeunit 91096 "SQDN R P4N"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-P4N-C', true));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=100 n1=101 n2=102');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 
@@ -1082,11 +954,7 @@ codeunit 91096 "SQDN R P4N"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-P4N-F', false));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=100 n1=101 n2=102');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 }
@@ -1130,11 +998,7 @@ codeunit 91098 "SQDN R P4O"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-P4O-C', true));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=100 n1=101 n2=102');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 
@@ -1145,11 +1009,7 @@ codeunit 91098 "SQDN R P4O"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-P4O-F', false));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=100 n1=101 n2=102');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 }
@@ -1201,11 +1061,7 @@ codeunit 91101 "SQDN X Contains"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('contains', Format(IsolatedStorage.Contains('SQDN-X-K')));
-#if BC28PLUS
         Observer.Expect('contains', 'Yes');
-#else
-        Observer.Ignore('contains');
-#endif
         Observer.Verify();
     end;
 }
@@ -1222,11 +1078,7 @@ codeunit 91102 "SQDN R X"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-X-C', true));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=100 n1=100 n2=101');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 
@@ -1237,11 +1089,8 @@ codeunit 91102 "SQDN R X"
         Observer: Codeunit "Probe Observer";
     begin
         Observer.Observe('obs', S.Obs('SQDN-X-F', false));
-#if BC28PLUS
         Observer.Expect('obs', 'ex=Yes cur=100 n1=100 n2=101');
-#else
-        Observer.Ignore('obs');
-#endif
         Observer.Verify();
     end;
 }
+#endif

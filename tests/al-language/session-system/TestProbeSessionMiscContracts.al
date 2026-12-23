@@ -514,6 +514,11 @@ codeunit 69815 "PA Misc Contracts"
         O.Expect('dependency_Permissions Mock', '{40860557-A18D-42AD-AECB-22B7DD80DC80} Microsoft');
         O.Expect('dependency_Base Application', '{437DBF0E-84FF-417A-965D-ED2BB9650972} Microsoft');
         O.Expect('dependency_System Application', '{63CA2FA4-4F03-4F2B-A480-172FEF340D3F} Microsoft');
+        O.Expect('dependency_AL Language Twin Alpha', '{7A3C0000-0000-0000-0000-000000000001} Alpha Twin Publisher');
+        O.Expect('dependency_AL Language Twin Beta', '{7A3C0000-0000-0000-0000-000000000002} Beta Twin Publisher');
+        O.Expect('dependency_AL Language Twin Gamma', '{7A3C0000-0000-0000-0000-000000000003} Gamma Twin Publisher');
+        O.Expect('dependency_AL Language Twin Delta', '{7A3C0000-0000-0000-0000-000000000004} Delta Twin Publisher');
+        O.Expect('dependency_AL Language Twin Ext', '{7A3C0000-0000-0000-0000-000000000005} Ext Twin Publisher');
         O.Expect('dependency_System Application Test Library', '{9856AE4F-D1A7-46EF-89BB-6EF056398228} Microsoft');
         O.Expect('dependency_AL Language TX T', '{B0000000-0000-4000-8000-000000000001} Probe Publisher');
         O.Expect('dependency_Application', '{C1335042-3002-4257-BF8A-75C898CCB1B8} Microsoft');

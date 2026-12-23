@@ -5,7 +5,7 @@
 //   (tests/al-language-xapp-a/IeXaInstallSessions.al); XApp D "LT IE XD Subs" (IeXdSubs.al); XApp B "LT IE XB Install" (IeXbInstall.al);
 //   XApp T "LT IE XT Install", "LT IE XT Subs" (IeXtInstall.al); XApp E "LT IE XE Subs" (IeXeSubs.al).
 // Probe: al-runner issue 9470 (runner PR 9620, "Install session events"). The install session of every cross-app fixture, not only
-//   the main app's (IsInstallSessionTests.al pins the main app's): CI publishes A, D, B, C, N, T, E, XApp P, Q, R, M, F, the support app (S), then the main app (Z).
+//   the main app's (IsInstallSessionTests.al pins the main app's): CI publishes A, D, B, C, N, T, E, XApp P, Q, R, U, V, M, F, the support app (S), then the main app (Z). The twin and TX apps publish before A: they have no letter.
 //   A stage is the set of these apps NavApp.GetModuleInfo finds when a row is written; each stage is one app's install session.
 //   Cell 1: an app with NO install code (E, and N, which also has no dependency and no subscriber). Cell 2: an app with ONLY
 //   per-database install code (T). Cell 3: a later app with per-company install code (B) and subscribers of apps installed earlier,
@@ -19,7 +19,7 @@
 //   or Phone client only; the install sessions run with a SOAP client.
 // Measured on BC 29.0 (BC on Linux, local observe of the CI leg), 2026-11-29, and on 27.5, 28.5 and 29.0 (local observe of the CI legs,
 //   standalone single-app probe first), 2026-12-13, with the same result on all three:
-//   - Every app's install is one session of its own (14 sessions, never the test session, context Install), including apps with no
+//   - Every app's install is one session of its own (16 sessions, never the test session, context Install), including apps with no
 //     install code. In each company (session company first, then the other company) it raises OnAfterInitialization,
 //     OnCompanyOpen, OnAfterLogin, OnCompanyOpenCompleted, then runs the per-company install code. The per-database install code runs
 //     last, with a blank company and no event before it; that holds for T too, which has only per-database code.
@@ -225,7 +225,7 @@ codeunit 50275 "LT IE Install Session Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        ObserveStage(Observer, 'ADBCNTEPQRM');
+        ObserveStage(Observer, 'ADBCNTEPQRUVM');
         Observer.Expect('company order', 'session company;other company;');
         Observer.Expect('session company', 'A.AI E.AI A.CO D.CO E.CO T.CO A.AL D.AL E.AL A.CC E.CC T.CC');
         Observer.Expect('other company', 'A.AI E.AI A.CO D.CO E.CO T.CO A.AL D.AL E.AL A.CC E.CC T.CC');
@@ -238,7 +238,7 @@ codeunit 50275 "LT IE Install Session Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        ObserveStage(Observer, 'ADBCNTEPQRMF');
+        ObserveStage(Observer, 'ADBCNTEPQRUVMF');
         Observer.Expect('company order', 'session company;other company;');
         Observer.Expect('session company', 'A.AI E.AI A.CO D.CO E.CO T.CO A.AL D.AL E.AL A.CC E.CC T.CC');
         Observer.Expect('other company', 'A.AI E.AI A.CO D.CO E.CO T.CO A.AL D.AL E.AL A.CC E.CC T.CC');
@@ -294,7 +294,7 @@ codeunit 50275 "LT IE Install Session Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        ObserveStage(Observer, 'ADBCNTEPQRMFS');
+        ObserveStage(Observer, 'ADBCNTEPQRUVMFS');
         Observer.Expect('company order', 'session company;other company;');
         Observer.Expect('session company', 'A.AI E.AI A.CO D.CO E.CO T.CO A.AL D.AL E.AL A.CC E.CC T.CC');
         Observer.Expect('other company', 'A.AI E.AI A.CO D.CO E.CO T.CO A.AL D.AL E.AL A.CC E.CC T.CC');
@@ -309,7 +309,7 @@ codeunit 50275 "LT IE Install Session Tests"
     var
         Observer: Codeunit "Probe Observer";
     begin
-        ObserveStage(Observer, 'ADBCNTEPQRMFSZ');
+        ObserveStage(Observer, 'ADBCNTEPQRUVMFSZ');
         Observer.Expect('company order', 'session company;other company;');
         Observer.Expect('session company', 'A.AI E.AI A.CO D.CO E.CO T.CO A.AL D.AL E.AL A.CC E.CC T.CC');
         Observer.Expect('other company', 'A.AI E.AI A.CO D.CO E.CO T.CO A.AL D.AL E.AL A.CC E.CC T.CC');
@@ -352,8 +352,8 @@ codeunit 50275 "LT IE Install Session Tests"
         Observer.Observe('a stage spans two sessions', Format(Mixed));
         Observer.Observe('test session among them', Format(Sessions.Contains(SessionId())));
         Observer.Observe('contexts', Contexts);
-        Observer.Expect('stages in order', 'A;AD;ADB;ADBC;ADBCN;ADBCNT;ADBCNTE;ADBCNTEP;ADBCNTEPQ;ADBCNTEPQR;ADBCNTEPQRM;ADBCNTEPQRMF;ADBCNTEPQRMFS;ADBCNTEPQRMFSZ;');
-        Observer.Expect('distinct sessions', '14');
+        Observer.Expect('stages in order', 'A;AD;ADB;ADBC;ADBCN;ADBCNT;ADBCNTE;ADBCNTEP;ADBCNTEPQ;ADBCNTEPQR;ADBCNTEPQRU;ADBCNTEPQRUV;ADBCNTEPQRUVM;ADBCNTEPQRUVMF;ADBCNTEPQRUVMFS;ADBCNTEPQRUVMFSZ;');
+        Observer.Expect('distinct sessions', '16');
         Observer.Expect('a stage spans two sessions', 'No');
         Observer.Expect('test session among them', 'No');
         Observer.Expect('contexts', 'Install;');
@@ -403,21 +403,21 @@ codeunit 50275 "LT IE Install Session Tests"
         ObserveSingleInstance(Observer, 'ADBCN');
         ObserveSingleInstance(Observer, 'ADBCNT');
         ObserveSingleInstance(Observer, 'ADBCNTE');
-        ObserveSingleInstance(Observer, 'ADBCNTEPQRM');
-        ObserveSingleInstance(Observer, 'ADBCNTEPQRMF');
+        ObserveSingleInstance(Observer, 'ADBCNTEPQRUVM');
+        ObserveSingleInstance(Observer, 'ADBCNTEPQRUVMF');
         ObserveSingleInstance(Observer, 'ADBCNTEP');
         ObserveSingleInstance(Observer, 'ADBCNTEPQ');
         ObserveSingleInstance(Observer, 'ADBCNTEPQR');
-        ObserveSingleInstance(Observer, 'ADBCNTEPQRMFS');
+        ObserveSingleInstance(Observer, 'ADBCNTEPQRUVMFS');
         Observer.Expect('ADBCN', 's:new/0 s:Yes/1 s:Yes/2 s:Yes/3 o:new/0 o:Yes/1 o:Yes/2 o:Yes/3');
         Observer.Expect('ADBCNT', 's:new/0 s:Yes/1 s:Yes/2 s:Yes/3 o:new/0 o:Yes/1 o:Yes/2 o:Yes/3');
         Observer.Expect('ADBCNTE', 's:new/0 s:Yes/1 s:Yes/2 s:Yes/3 o:new/0 o:Yes/1 o:Yes/2 o:Yes/3');
-        Observer.Expect('ADBCNTEPQRM', 's:new/0 s:Yes/1 s:Yes/2 s:Yes/3 o:new/0 o:Yes/1 o:Yes/2 o:Yes/3');
-        Observer.Expect('ADBCNTEPQRMF', 's:new/0 s:Yes/1 s:Yes/2 s:Yes/3 o:new/0 o:Yes/1 o:Yes/2 o:Yes/3');
+        Observer.Expect('ADBCNTEPQRUVM', 's:new/0 s:Yes/1 s:Yes/2 s:Yes/3 o:new/0 o:Yes/1 o:Yes/2 o:Yes/3');
+        Observer.Expect('ADBCNTEPQRUVMF', 's:new/0 s:Yes/1 s:Yes/2 s:Yes/3 o:new/0 o:Yes/1 o:Yes/2 o:Yes/3');
         Observer.Expect('ADBCNTEP', 's:new/0 s:Yes/1 s:Yes/2 s:Yes/3 o:new/0 o:Yes/1 o:Yes/2 o:Yes/3');
         Observer.Expect('ADBCNTEPQ', 's:new/0 s:Yes/1 s:Yes/2 s:Yes/3 o:new/0 o:Yes/1 o:Yes/2 o:Yes/3');
         Observer.Expect('ADBCNTEPQR', 's:new/0 s:Yes/1 s:Yes/2 s:Yes/3 o:new/0 o:Yes/1 o:Yes/2 o:Yes/3');
-        Observer.Expect('ADBCNTEPQRMFS', 's:new/0 s:Yes/1 s:Yes/2 s:Yes/3 o:new/0 o:Yes/1 o:Yes/2 o:Yes/3');
+        Observer.Expect('ADBCNTEPQRUVMFS', 's:new/0 s:Yes/1 s:Yes/2 s:Yes/3 o:new/0 o:Yes/1 o:Yes/2 o:Yes/3');
         Observer.Verify();
     end;
 
@@ -449,10 +449,10 @@ codeunit 50275 "LT IE Install Session Tests"
                 Observer.Observe(Tag(Company.Name) + ': OnAfterInitialization rows, stages', AI);
                 Observer.Observe(Tag(Company.Name) + ': OnAfterLogin rows, stages', AL);
             until Company.Next() = 0;
-        Observer.Expect('session company: OnAfterInitialization rows, stages', 'A;AD;ADB;ADBC;ADBCN;ADBCNT;ADBCNTE;ADBCNTEP;ADBCNTEPQ;ADBCNTEPQR;ADBCNTEPQRM;ADBCNTEPQRMF;ADBCNTEPQRMFS;ADBCNTEPQRMFSZ;');
-        Observer.Expect('session company: OnAfterLogin rows, stages', 'A;AD;ADB;ADBC;ADBCN;ADBCNT;ADBCNTE;ADBCNTEP;ADBCNTEPQ;ADBCNTEPQR;ADBCNTEPQRM;ADBCNTEPQRMF;ADBCNTEPQRMFS;ADBCNTEPQRMFSZ;');
-        Observer.Expect('other company: OnAfterInitialization rows, stages', 'A;AD;ADB;ADBC;ADBCN;ADBCNT;ADBCNTE;ADBCNTEP;ADBCNTEPQ;ADBCNTEPQR;ADBCNTEPQRM;ADBCNTEPQRMF;ADBCNTEPQRMFS;ADBCNTEPQRMFSZ;');
-        Observer.Expect('other company: OnAfterLogin rows, stages', 'A;AD;ADB;ADBC;ADBCN;ADBCNT;ADBCNTE;ADBCNTEP;ADBCNTEPQ;ADBCNTEPQR;ADBCNTEPQRM;ADBCNTEPQRMF;ADBCNTEPQRMFS;ADBCNTEPQRMFSZ;');
+        Observer.Expect('session company: OnAfterInitialization rows, stages', 'A;AD;ADB;ADBC;ADBCN;ADBCNT;ADBCNTE;ADBCNTEP;ADBCNTEPQ;ADBCNTEPQR;ADBCNTEPQRU;ADBCNTEPQRUV;ADBCNTEPQRUVM;ADBCNTEPQRUVMF;ADBCNTEPQRUVMFS;ADBCNTEPQRUVMFSZ;');
+        Observer.Expect('session company: OnAfterLogin rows, stages', 'A;AD;ADB;ADBC;ADBCN;ADBCNT;ADBCNTE;ADBCNTEP;ADBCNTEPQ;ADBCNTEPQR;ADBCNTEPQRU;ADBCNTEPQRUV;ADBCNTEPQRUVM;ADBCNTEPQRUVMF;ADBCNTEPQRUVMFS;ADBCNTEPQRUVMFSZ;');
+        Observer.Expect('other company: OnAfterInitialization rows, stages', 'A;AD;ADB;ADBC;ADBCN;ADBCNT;ADBCNTE;ADBCNTEP;ADBCNTEPQ;ADBCNTEPQR;ADBCNTEPQRU;ADBCNTEPQRUV;ADBCNTEPQRUVM;ADBCNTEPQRUVMF;ADBCNTEPQRUVMFS;ADBCNTEPQRUVMFSZ;');
+        Observer.Expect('other company: OnAfterLogin rows, stages', 'A;AD;ADB;ADBC;ADBCN;ADBCNT;ADBCNTE;ADBCNTEP;ADBCNTEPQ;ADBCNTEPQR;ADBCNTEPQRU;ADBCNTEPQRUV;ADBCNTEPQRUVM;ADBCNTEPQRUVMF;ADBCNTEPQRUVMFS;ADBCNTEPQRUVMFSZ;');
         Observer.Verify();
     end;
 

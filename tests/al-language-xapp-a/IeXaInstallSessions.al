@@ -8,7 +8,7 @@
 //   (IeXbInstall.al), T's subscribers and per-database install code (IeXtInstall.al, through a RecordRef: T does not depend on A),
 //   E's subscribers (IeXeSubs.al, through a RecordRef).
 // Each row holds the app that wrote it, the call, the company, the session, the execution context, the stage (the letters of the
-//   corpus apps NavApp.GetModuleInfo finds at that moment: A D B C N T E P Q R M F S Z, M = XApp M, S = the support app, Z = the main app) and, for A's rows, what the SingleInstance
+//   corpus apps NavApp.GetModuleInfo finds at that moment: A D B C N T E P Q R U V M F S Z, M = XApp M, S = the support app, Z = the main app) and, for A's rows, what the SingleInstance
 //   "LT IE XA State" held before the call (is the instance from this session, how many calls it noted before). Every row written through
 //   "LT IE Writer" (A's and D's subscribers, B's install code) also holds "Login Tables": the rows of "Signup Context Values" and of
 //   "User Login" (the current user) at that call (al-runner issue 10774).
@@ -183,6 +183,8 @@ codeunit 50279 "LT IE Writer"
         Result := Letter(Result, '81d95739-d271-4364-bc3b-8aafc69f5ca7', 'P');
         Result := Letter(Result, 'b3df6315-d3ae-434a-9c44-1d8e8bfb488f', 'Q');
         Result := Letter(Result, '8d5bc3ff-ae9d-4b13-9f2f-ba17e5555a2b', 'R');
+        Result := Letter(Result, 'a208cf1e-1b90-45ac-be85-129a4f96fe00', 'U');
+        Result := Letter(Result, '5b0e7c3d-91a4-4f6e-b2d8-3c7a1e9f4d26', 'V');
         Result := Letter(Result, '0b3f52e8-9d3a-4f61-b8e2-5a07c3d91f45', 'M');
         Result := Letter(Result, 'f2a8c113-3c17-4e9a-a5d4-e81b26f07c39', 'F');
         Result := Letter(Result, '3f6a9c52-8d1e-4b7a-9c40-5e2b7d1a6f38', 'S');
