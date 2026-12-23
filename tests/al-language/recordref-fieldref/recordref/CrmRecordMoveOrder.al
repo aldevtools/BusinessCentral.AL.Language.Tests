@@ -8,11 +8,13 @@
 //   variable is Temp (temporary), Fresh (stored, never used) or Bound (stored, Name set while connected, the connection then unregistered).
 //   The Copy and B cells use local variables, so no cell depends on another.
 // Readings: whether the cell raised, the error code and text; for events also what ran and whether the error call stack names the
-//   subscriber (B29, B30: the called procedure); for Copy the receiver's Name afterwards, read after connecting when it is stored.
-// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: E1 to E12 and T1 to T8. A publisher without a
-//   subscriber checks nothing; with a by-value subscriber the error is raised inside the subscriber; a record of another table is refused
-//   before the connection is asked for.
-// PREDICTED, not measured yet: every Copy cell (the connected ones are rewritten on local variables) and B1 to B30.
+//   subscriber (B29, B30: the called procedure); for Copy the receiver's Name afterwards, read after connecting when it is stored; where a
+//   C or D20 cell reads something, that value.
+// MEASURED by earlier runs of this pull request, the same on BC 27.5, 28.5 and 29.0: E1 to E12, T1 to T8, every Copy cell and B1 to B30. A
+//   stored CRM record is opened at its first use, which needs the connection; afterwards it does not, and Clear changes nothing. A move
+//   that makes a new stored record needs it every time. A publisher without a subscriber checks nothing; a record of another table is
+//   refused before the connection is asked for.
+// PREDICTED, not measured yet: C1 to C25, D1 to D20 and F1.
 // BC versions: 27, 28, 29 by CI
 
 // local object: an ordinary table that is not the CRM table, for the moves between different tables.
@@ -515,7 +517,7 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure Copy_RecTemp_SrcTemp_NoConn_ShareTrue_Runs()
-    // CLAIM: (unsure) Copy without a connection, receiver Temp, source Temp, ShareTable true: no error.
+    // CLAIM: Copy without a connection, receiver Temp, source Temp, ShareTable true: no error.
     var
         Observer: Codeunit "Probe Observer";
         Target: Record "ALT CRM Entity" temporary;
@@ -538,7 +540,7 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure Copy_RecTemp_SrcFresh_NoConn_ShareOmitted_RaisesArgument()
-    // CLAIM: (unsure) Copy without a connection, receiver Temp, source Fresh, ShareTable omitted: the connection error.
+    // CLAIM: Copy without a connection, receiver Temp, source Fresh, ShareTable omitted: the connection error.
     var
         Observer: Codeunit "Probe Observer";
         Target: Record "ALT CRM Entity" temporary;
@@ -560,7 +562,7 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure Copy_RecTemp_SrcFresh_NoConn_ShareFalse_RaisesArgument()
-    // CLAIM: (unsure) Copy without a connection, receiver Temp, source Fresh, ShareTable false: the connection error.
+    // CLAIM: Copy without a connection, receiver Temp, source Fresh, ShareTable false: the connection error.
     var
         Observer: Codeunit "Probe Observer";
         Target: Record "ALT CRM Entity" temporary;
@@ -581,8 +583,8 @@ codeunit 59330 "REC CrmOrder Tests"
     end;
 
     [Test]
-    procedure Copy_RecTemp_SrcFresh_NoConn_ShareTrue_RaisesShareTableError()
-    // CLAIM: (unsure) Copy without a connection, receiver Temp, source Fresh, ShareTable true: the ShareTable error.
+    procedure Copy_RecTemp_SrcFresh_NoConn_ShareTrue_RaisesArgument()
+    // CLAIM: Copy without a connection, receiver Temp, source Fresh, ShareTable true: the connection error.
     var
         Observer: Codeunit "Probe Observer";
         Target: Record "ALT CRM Entity" temporary;
@@ -598,7 +600,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.; name=rec');
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; name=rec');
         Observer.Verify();
     end;
 
@@ -679,7 +681,7 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure Copy_RecFresh_SrcTemp_NoConn_ShareOmitted_RaisesArgument()
-    // CLAIM: (unsure) Copy without a connection, receiver Fresh, source Temp, ShareTable omitted: the connection error.
+    // CLAIM: Copy without a connection, receiver Fresh, source Temp, ShareTable omitted: the connection error.
     var
         Observer: Codeunit "Probe Observer";
         Target: Record "ALT CRM Entity";
@@ -703,7 +705,7 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure Copy_RecFresh_SrcTemp_NoConn_ShareFalse_RaisesArgument()
-    // CLAIM: (unsure) Copy without a connection, receiver Fresh, source Temp, ShareTable false: the connection error.
+    // CLAIM: Copy without a connection, receiver Fresh, source Temp, ShareTable false: the connection error.
     var
         Observer: Codeunit "Probe Observer";
         Target: Record "ALT CRM Entity";
@@ -726,8 +728,8 @@ codeunit 59330 "REC CrmOrder Tests"
     end;
 
     [Test]
-    procedure Copy_RecFresh_SrcTemp_NoConn_ShareTrue_RaisesShareTableError()
-    // CLAIM: (unsure) Copy without a connection, receiver Fresh, source Temp, ShareTable true: the ShareTable error.
+    procedure Copy_RecFresh_SrcTemp_NoConn_ShareTrue_RaisesArgument()
+    // CLAIM: Copy without a connection, receiver Fresh, source Temp, ShareTable true: the connection error.
     var
         Observer: Codeunit "Probe Observer";
         Target: Record "ALT CRM Entity";
@@ -745,13 +747,13 @@ codeunit 59330 "REC CrmOrder Tests"
             Connect();
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.; name=');
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; name=');
         Observer.Verify();
     end;
 
     [Test]
     procedure Copy_RecFresh_SrcFresh_NoConn_ShareOmitted_RaisesArgument()
-    // CLAIM: (unsure) Copy without a connection, receiver Fresh, source Fresh, ShareTable omitted: the connection error.
+    // CLAIM: Copy without a connection, receiver Fresh, source Fresh, ShareTable omitted: the connection error.
     var
         Observer: Codeunit "Probe Observer";
         Target: Record "ALT CRM Entity";
@@ -774,7 +776,7 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure Copy_RecFresh_SrcFresh_NoConn_ShareFalse_RaisesArgument()
-    // CLAIM: (unsure) Copy without a connection, receiver Fresh, source Fresh, ShareTable false: the connection error.
+    // CLAIM: Copy without a connection, receiver Fresh, source Fresh, ShareTable false: the connection error.
     var
         Observer: Codeunit "Probe Observer";
         Target: Record "ALT CRM Entity";
@@ -796,8 +798,8 @@ codeunit 59330 "REC CrmOrder Tests"
     end;
 
     [Test]
-    procedure Copy_RecFresh_SrcFresh_NoConn_ShareTrue_RaisesShareTableError()
-    // CLAIM: (unsure) Copy without a connection, receiver Fresh, source Fresh, ShareTable true: the ShareTable error.
+    procedure Copy_RecFresh_SrcFresh_NoConn_ShareTrue_RaisesArgument()
+    // CLAIM: Copy without a connection, receiver Fresh, source Fresh, ShareTable true: the connection error.
     var
         Observer: Codeunit "Probe Observer";
         Target: Record "ALT CRM Entity";
@@ -814,13 +816,13 @@ codeunit 59330 "REC CrmOrder Tests"
             Connect();
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.; name=');
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; name=');
         Observer.Verify();
     end;
 
     [Test]
     procedure Copy_RecFresh_SrcBound_NoConn_ShareOmitted_RaisesArgument()
-    // CLAIM: (unsure) Copy without a connection, receiver Fresh, source Bound, ShareTable omitted: the connection error.
+    // CLAIM: Copy without a connection, receiver Fresh, source Bound, ShareTable omitted: the connection error.
     var
         Observer: Codeunit "Probe Observer";
         Target: Record "ALT CRM Entity";
@@ -846,7 +848,7 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure Copy_RecFresh_SrcBound_NoConn_ShareFalse_RaisesArgument()
-    // CLAIM: (unsure) Copy without a connection, receiver Fresh, source Bound, ShareTable false: the connection error.
+    // CLAIM: Copy without a connection, receiver Fresh, source Bound, ShareTable false: the connection error.
     var
         Observer: Codeunit "Probe Observer";
         Target: Record "ALT CRM Entity";
@@ -871,8 +873,8 @@ codeunit 59330 "REC CrmOrder Tests"
     end;
 
     [Test]
-    procedure Copy_RecFresh_SrcBound_NoConn_ShareTrue_RaisesShareTableError()
-    // CLAIM: (unsure) Copy without a connection, receiver Fresh, source Bound, ShareTable true: the ShareTable error.
+    procedure Copy_RecFresh_SrcBound_NoConn_ShareTrue_RaisesArgument()
+    // CLAIM: Copy without a connection, receiver Fresh, source Bound, ShareTable true: the connection error.
     var
         Observer: Codeunit "Probe Observer";
         Target: Record "ALT CRM Entity";
@@ -892,7 +894,7 @@ codeunit 59330 "REC CrmOrder Tests"
             Connect();
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.; name=');
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; name=');
         Observer.Verify();
     end;
 
@@ -979,7 +981,7 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure Copy_RecBound_SrcFresh_NoConn_ShareOmitted_RaisesArgument()
-    // CLAIM: (unsure) Copy without a connection, receiver Bound, source Fresh, ShareTable omitted: the connection error.
+    // CLAIM: Copy without a connection, receiver Bound, source Fresh, ShareTable omitted: the connection error.
     var
         Observer: Codeunit "Probe Observer";
         Target: Record "ALT CRM Entity";
@@ -1005,7 +1007,7 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure Copy_RecBound_SrcFresh_NoConn_ShareFalse_RaisesArgument()
-    // CLAIM: (unsure) Copy without a connection, receiver Bound, source Fresh, ShareTable false: the connection error.
+    // CLAIM: Copy without a connection, receiver Bound, source Fresh, ShareTable false: the connection error.
     var
         Observer: Codeunit "Probe Observer";
         Target: Record "ALT CRM Entity";
@@ -1030,8 +1032,8 @@ codeunit 59330 "REC CrmOrder Tests"
     end;
 
     [Test]
-    procedure Copy_RecBound_SrcFresh_NoConn_ShareTrue_RaisesShareTableError()
-    // CLAIM: (unsure) Copy without a connection, receiver Bound, source Fresh, ShareTable true: the ShareTable error.
+    procedure Copy_RecBound_SrcFresh_NoConn_ShareTrue_RaisesArgument()
+    // CLAIM: Copy without a connection, receiver Bound, source Fresh, ShareTable true: the connection error.
     var
         Observer: Codeunit "Probe Observer";
         Target: Record "ALT CRM Entity";
@@ -1051,7 +1053,7 @@ codeunit 59330 "REC CrmOrder Tests"
             Connect();
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.; name=rec');
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; name=rec');
         Observer.Verify();
     end;
 
@@ -1537,7 +1539,7 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure B6_FilledVariantToBound_Runs()
-    // CLAIM: (B6, unsure) A filled Variant assigned to a bound record: no error.
+    // CLAIM: (B6) A filled Variant assigned to a bound record: no error.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -1581,8 +1583,8 @@ codeunit 59330 "REC CrmOrder Tests"
     end;
 
     [Test]
-    procedure B8_BoundToTemporaryParameter_RaisesArgument()
-    // CLAIM: (B8) A bound record to a by-value temporary record parameter: the connection error.
+    procedure B8_BoundToTemporaryParameter_Runs()
+    // CLAIM: (B8) A bound record to a by-value temporary record parameter: no error.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -1598,7 +1600,7 @@ codeunit 59330 "REC CrmOrder Tests"
         end;
         Reading := Outcome();
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Verify();
     end;
 
@@ -1695,8 +1697,8 @@ codeunit 59330 "REC CrmOrder Tests"
     end;
 
     [Test]
-    procedure B13_GetTableBound_Runs()
-    // CLAIM: (B13) RecordRef.GetTable of a bound record: no error.
+    procedure B13_GetTableBound_RaisesArgument()
+    // CLAIM: (B13) RecordRef.GetTable of a bound record: the connection error.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -1713,7 +1715,7 @@ codeunit 59330 "REC CrmOrder Tests"
         end;
         Reading := Outcome();
         Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
         Observer.Verify();
     end;
 
@@ -1789,7 +1791,7 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure B17_CopyAfterInited_Runs()
-    // CLAIM: (B17, unsure) A temporary record copies from a record on which the only thing done while connected was Init: no error.
+    // CLAIM: (B17) A temporary record copies from a record on which the only thing done while connected was Init: no error.
     var
         Observer: Codeunit "Probe Observer";
         Fresh: Record "ALT CRM Entity";
@@ -1812,8 +1814,7 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure B18_CopyAfterNameRead_Runs()
-    // CLAIM: (B18, unsure) A temporary record copies from a record on which the only thing done while connected was a read of Name: no
-    //   error.
+    // CLAIM: (B18) A temporary record copies from a record on which the only thing done while connected was a read of Name: no error.
     var
         Observer: Codeunit "Probe Observer";
         Fresh: Record "ALT CRM Entity";
@@ -1837,7 +1838,7 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure B19_CopyAfterReset_Runs()
-    // CLAIM: (B19, unsure) A temporary record copies from a record on which the only thing done while connected was Reset: no error.
+    // CLAIM: (B19) A temporary record copies from a record on which the only thing done while connected was Reset: no error.
     var
         Observer: Codeunit "Probe Observer";
         Fresh: Record "ALT CRM Entity";
@@ -1860,8 +1861,7 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure B20_CopyAfterFiltered_Runs()
-    // CLAIM: (B20, unsure) A temporary record copies from a record on which the only thing done while connected was SetRange on Name: no
-    //   error.
+    // CLAIM: (B20) A temporary record copies from a record on which the only thing done while connected was SetRange on Name: no error.
     var
         Observer: Codeunit "Probe Observer";
         Fresh: Record "ALT CRM Entity";
@@ -1884,8 +1884,8 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure B21_CopyAfterAssignedTemporary_Runs()
-    // CLAIM: (B21, unsure) A temporary record copies from a record on which the only thing done while connected was the assignment of a
-    //   temporary record to it: no error.
+    // CLAIM: (B21) A temporary record copies from a record on which the only thing done while connected was the assignment of a temporary
+    //   record to it: no error.
     var
         Observer: Codeunit "Probe Observer";
         Fresh: Record "ALT CRM Entity";
@@ -1908,8 +1908,8 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure B22_CopyAfterPassedByVar_RaisesArgument()
-    // CLAIM: (B22, unsure) A temporary record copies from a record on which the only thing done while connected was a call that takes it as
-    //   a var parameter and does nothing: the connection error.
+    // CLAIM: (B22) A temporary record copies from a record on which the only thing done while connected was a call that takes it as a var
+    //   parameter and does nothing: the connection error.
     var
         Observer: Codeunit "Probe Observer";
         Fresh: Record "ALT CRM Entity";
@@ -1932,7 +1932,7 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure B23_CopyAfterClearUnconnected_Runs()
-    // CLAIM: (B23, unsure) A temporary record copies from a bound record cleared without the connection: no error.
+    // CLAIM: (B23) A temporary record copies from a bound record cleared without the connection: no error.
     var
         Observer: Codeunit "Probe Observer";
         Bound: Record "ALT CRM Entity";
@@ -1980,7 +1980,7 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure B25_WriteFresh_RaisesArgument()
-    // CLAIM: (B25, unsure) No connection, a field write on a fresh record: the connection error.
+    // CLAIM: (B25) No connection, a field write on a fresh record: the connection error.
     var
         Observer: Codeunit "Probe Observer";
         Fresh: Record "ALT CRM Entity";
@@ -2021,7 +2021,7 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure B27_ReadFresh_RaisesArgument()
-    // CLAIM: (B27, unsure) No connection, a field read of a fresh record: the connection error.
+    // CLAIM: (B27) No connection, a field read of a fresh record: the connection error.
     var
         Observer: Codeunit "Probe Observer";
         Fresh: Record "ALT CRM Entity";
@@ -2041,7 +2041,7 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure B28_FilterFresh_RaisesArgument()
-    // CLAIM: (B28, unsure) No connection, SetRange on a fresh record: the connection error.
+    // CLAIM: (B28) No connection, SetRange on a fresh record: the connection error.
     var
         Observer: Codeunit "Probe Observer";
         Fresh: Record "ALT CRM Entity";
@@ -2060,8 +2060,8 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure B29_FreshToCalleeParameter_RaisesArgument()
-    // CLAIM: (B29, site unsure) A fresh record to a by-value record parameter of a procedure of a codeunit: the connection error; the call
-    //   stack names the procedure.
+    // CLAIM: (B29) A fresh record to a by-value record parameter of a procedure of a codeunit: the connection error; the call stack names
+    //   the procedure.
     var
         Observer: Codeunit "Probe Observer";
         Fresh: Record "ALT CRM Entity";
@@ -2085,8 +2085,8 @@ codeunit 59330 "REC CrmOrder Tests"
 
     [Test]
     procedure B30_TemporaryToCalleeParameter_RaisesArgument()
-    // CLAIM: (B30, site unsure) A temporary record to a by-value record parameter of a procedure of a codeunit: the connection error; the
-    //   call stack names the procedure.
+    // CLAIM: (B30) A temporary record to a by-value record parameter of a procedure of a codeunit: the connection error; the call stack
+    //   names the procedure.
     var
         Observer: Codeunit "Probe Observer";
         TemporaryRow: Record "ALT CRM Entity" temporary;
@@ -2108,6 +2108,1103 @@ codeunit 59330 "REC CrmOrder Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure C1_ReadName_Runs()
+    // CLAIM: (C1) No connection, a bound record: a read of Name: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'rec';
+        Disconnect();
+        asserterror begin
+            Held := Bound.Name;
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=rec');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C2_Init_Runs()
+    // CLAIM: (C2) No connection, a bound record: Init: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'rec';
+        Disconnect();
+        asserterror begin
+            Bound.Init();
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C3_Reset_Runs()
+    // CLAIM: (C3) No connection, a bound record: Reset: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'rec';
+        Disconnect();
+        asserterror begin
+            Bound.Reset();
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C4_SetRange_Runs()
+    // CLAIM: (C4) No connection, a bound record: SetRange on Name: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'rec';
+        Disconnect();
+        asserterror begin
+            Bound.SetRange(Name, 'x');
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C5_SetFilter_Runs()
+    // CLAIM: (C5) No connection, a bound record: SetFilter on Name: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'rec';
+        Disconnect();
+        asserterror begin
+            Bound.SetFilter(Name, 'x');
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C6_GetFilters_Runs()
+    // CLAIM: (C6, unsure) No connection, a bound record: GetFilters after a SetRange made while connected: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'rec';
+        Bound.SetRange(Name, 'y');
+        Disconnect();
+        asserterror begin
+            Held := Bound.GetFilters();
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=Name: y');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C7_Validate_Runs()
+    // CLAIM: (C7) No connection, a bound record: Validate of Name: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'rec';
+        Disconnect();
+        asserterror begin
+            Bound.Validate(Name, 'x');
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C8_TestField_Runs()
+    // CLAIM: (C8) No connection, a bound record: TestField of Name: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'rec';
+        Disconnect();
+        asserterror begin
+            Bound.TestField(Name);
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C9_TableCaption_Runs()
+    // CLAIM: (C9) No connection, a bound record: TableCaption: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'rec';
+        Disconnect();
+        asserterror begin
+            Held := Bound.TableCaption();
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=ALT CRM Entity');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C10_FieldNo_Runs()
+    // CLAIM: (C10) No connection, a bound record: FieldNo of Name: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'rec';
+        Disconnect();
+        asserterror begin
+            Held := Format(Bound.FieldNo(Name));
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=2');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C11_IsEmpty_RaisesArgument()
+    // CLAIM: (C11, unsure) No connection, a bound record: IsEmpty: the connection error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'rec';
+        Disconnect();
+        asserterror begin
+            Held := Format(Bound.IsEmpty());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; value=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C12_Count_RaisesArgument()
+    // CLAIM: (C12, unsure) No connection, a bound record: Count: the connection error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'rec';
+        Disconnect();
+        asserterror begin
+            Held := Format(Bound.Count());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; value=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C13_FindFirst_RaisesArgument()
+    // CLAIM: (C13, unsure) No connection, a bound record: FindFirst: the connection error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'rec';
+        Disconnect();
+        asserterror begin
+            Bound.FindFirst();
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C14_FindSet_RaisesArgument()
+    // CLAIM: (C14, unsure) No connection, a bound record: FindSet: the connection error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'rec';
+        Disconnect();
+        asserterror begin
+            Bound.FindSet();
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C15_Get_RaisesArgument()
+    // CLAIM: (C15, unsure) No connection, a bound record: Get of the empty Guid: the connection error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        NoId: Guid;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'rec';
+        Disconnect();
+        asserterror begin
+            Bound.Get(NoId);
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C16_Insert_RaisesArgument()
+    // CLAIM: (C16, unsure) No connection, a bound record: Insert: the connection error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'rec';
+        Disconnect();
+        asserterror begin
+            Bound.Insert();
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C17_Modify_RaisesArgument()
+    // CLAIM: (C17, unsure) No connection, a bound record: Modify: the connection error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'rec';
+        Disconnect();
+        asserterror begin
+            Bound.Modify();
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C18_DeleteAll_RaisesArgument()
+    // CLAIM: (C18, unsure) No connection, a bound record: DeleteAll: the connection error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'rec';
+        Disconnect();
+        asserterror begin
+            Bound.DeleteAll();
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C19_SetCurrentKey_Runs()
+    // CLAIM: (C19) No connection, a bound record: SetCurrentKey on the primary key: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'rec';
+        Disconnect();
+        asserterror begin
+            Bound.SetCurrentKey(EntityId);
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C20_RecordId_Runs()
+    // CLAIM: (C20, unsure) No connection, a bound record: the text of RecordId: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'rec';
+        Disconnect();
+        asserterror begin
+            Held := Format(Bound.RecordId());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=ALT CRM Entity: {00000000-0000-0000-0000-000000000000}');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C21_Clear_Runs()
+    // CLAIM: (C21) No connection, a bound record: Clear: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'rec';
+        Disconnect();
+        asserterror begin
+            Clear(Bound);
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C22_CopyFilters_Runs()
+    // CLAIM: (C22) No connection, a bound record: CopyFilters from another bound record: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Other: Record "ALT CRM Entity";
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'rec';
+        Other.Name := 'o';
+        Disconnect();
+        asserterror begin
+            Other.CopyFilters(Bound);
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C23_ReadNameByVar_Runs()
+    // CLAIM: (C23) No connection, a bound record: a call that takes it as a var parameter and reads Name: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'rec';
+        Disconnect();
+        asserterror begin
+            Held := ReadName(Bound);
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=rec');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C24_FieldCaption_Runs()
+    // CLAIM: (C24) No connection, a bound record: FieldCaption of Name: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'rec';
+        Disconnect();
+        asserterror begin
+            Held := Bound.FieldCaption(Name);
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=Name');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure C25_HasFilter_Runs()
+    // CLAIM: (C25) No connection, a bound record: HasFilter: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'rec';
+        Disconnect();
+        asserterror begin
+            Held := Format(Bound.HasFilter());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D1_CopyAfterSourceOfAssignment_Runs()
+    // CLAIM: (D1) A temporary record copies, without the connection, from a record on which the only thing done while connected was its
+    //   assignment to another stored record: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Fresh: Record "ALT CRM Entity";
+        TemporaryRow: Record "ALT CRM Entity" temporary;
+        OtherRow: Record "ALT CRM Entity";
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        OtherRow := Fresh;
+        Disconnect();
+        asserterror begin
+            TemporaryRow.Copy(Fresh);
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D2_CopyAfterAssignedToVariant_Runs()
+    // CLAIM: (D2) A temporary record copies, without the connection, from a record on which the only thing done while connected was its
+    //   assignment to a Variant: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Fresh: Record "ALT CRM Entity";
+        TemporaryRow: Record "ALT CRM Entity" temporary;
+        Value: Variant;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Value := Fresh;
+        Disconnect();
+        asserterror begin
+            TemporaryRow.Copy(Fresh);
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D3_CopyAfterValueArgument_Runs()
+    // CLAIM: (D3) A temporary record copies, without the connection, from a record on which the only thing done while connected was its use
+    //   as a by-value record argument: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Fresh: Record "ALT CRM Entity";
+        TemporaryRow: Record "ALT CRM Entity" temporary;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        TakeRecord(Fresh);
+        Disconnect();
+        asserterror begin
+            TemporaryRow.Copy(Fresh);
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D4_CopyAfterSourceOfCopy_Runs()
+    // CLAIM: (D4) A temporary record copies, without the connection, from a record on which the only thing done while connected was Copy
+    //   from it into a temporary record: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Fresh: Record "ALT CRM Entity";
+        TemporaryRow: Record "ALT CRM Entity" temporary;
+        Temporary2: Record "ALT CRM Entity" temporary;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Temporary2.Copy(Fresh);
+        Disconnect();
+        asserterror begin
+            TemporaryRow.Copy(Fresh);
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D5_CopyAfterTargetOfCopy_Runs()
+    // CLAIM: (D5) A temporary record copies, without the connection, from a record on which the only thing done while connected was Copy
+    //   into it from a temporary record: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Fresh: Record "ALT CRM Entity";
+        TemporaryRow: Record "ALT CRM Entity" temporary;
+        Temporary2: Record "ALT CRM Entity" temporary;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Fresh.Copy(Temporary2);
+        Disconnect();
+        asserterror begin
+            TemporaryRow.Copy(Fresh);
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D6_CopyAfterSourceOfTransferFields_Runs()
+    // CLAIM: (D6) A temporary record copies, without the connection, from a record on which the only thing done while connected was
+    //   TransferFields from it: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Fresh: Record "ALT CRM Entity";
+        TemporaryRow: Record "ALT CRM Entity" temporary;
+        Temporary2: Record "ALT CRM Entity" temporary;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Temporary2.TransferFields(Fresh);
+        Disconnect();
+        asserterror begin
+            TemporaryRow.Copy(Fresh);
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D7_CopyAfterTargetOfTransferFields_Runs()
+    // CLAIM: (D7) A temporary record copies, without the connection, from a record on which the only thing done while connected was
+    //   TransferFields into it: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Fresh: Record "ALT CRM Entity";
+        TemporaryRow: Record "ALT CRM Entity" temporary;
+        Temporary2: Record "ALT CRM Entity" temporary;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Fresh.TransferFields(Temporary2);
+        Disconnect();
+        asserterror begin
+            TemporaryRow.Copy(Fresh);
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D8_CopyAfterGetTable_Runs()
+    // CLAIM: (D8) A temporary record copies, without the connection, from a record on which the only thing done while connected was
+    //   RecordRef.GetTable: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Fresh: Record "ALT CRM Entity";
+        TemporaryRow: Record "ALT CRM Entity" temporary;
+        Ref: RecordRef;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Ref.GetTable(Fresh);
+        Disconnect();
+        asserterror begin
+            TemporaryRow.Copy(Fresh);
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D9_CopyAfterIsEmpty_Runs()
+    // CLAIM: (D9) A temporary record copies, without the connection, from a record on which the only thing done while connected was
+    //   IsEmpty: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Fresh: Record "ALT CRM Entity";
+        TemporaryRow: Record "ALT CRM Entity" temporary;
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Held := Format(Fresh.IsEmpty());
+        Disconnect();
+        asserterror begin
+            TemporaryRow.Copy(Fresh);
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D10_CopyAfterFindFirst_Runs()
+    // CLAIM: (D10) A temporary record copies, without the connection, from a record on which the only thing done while connected was
+    //   FindFirst: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Fresh: Record "ALT CRM Entity";
+        TemporaryRow: Record "ALT CRM Entity" temporary;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        if Fresh.FindFirst() then;
+        Disconnect();
+        asserterror begin
+            TemporaryRow.Copy(Fresh);
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D11_CopyAfterCount_Runs()
+    // CLAIM: (D11) A temporary record copies, without the connection, from a record on which the only thing done while connected was Count:
+    //   no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Fresh: Record "ALT CRM Entity";
+        TemporaryRow: Record "ALT CRM Entity" temporary;
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Held := Format(Fresh.Count());
+        Disconnect();
+        asserterror begin
+            TemporaryRow.Copy(Fresh);
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D12_CopyAfterSetFilter_Runs()
+    // CLAIM: (D12) A temporary record copies, without the connection, from a record on which the only thing done while connected was
+    //   SetFilter: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Fresh: Record "ALT CRM Entity";
+        TemporaryRow: Record "ALT CRM Entity" temporary;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Fresh.SetFilter(Name, 'x');
+        Disconnect();
+        asserterror begin
+            TemporaryRow.Copy(Fresh);
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D13_CopyAfterValidate_Runs()
+    // CLAIM: (D13) A temporary record copies, without the connection, from a record on which the only thing done while connected was
+    //   Validate of Name: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Fresh: Record "ALT CRM Entity";
+        TemporaryRow: Record "ALT CRM Entity" temporary;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Fresh.Validate(Name, 'x');
+        Disconnect();
+        asserterror begin
+            TemporaryRow.Copy(Fresh);
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D14_CopyAfterTableCaption_RaisesArgument()
+    // CLAIM: (D14, unsure) A temporary record copies, without the connection, from a record on which the only thing done while connected
+    //   was TableCaption: the connection error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Fresh: Record "ALT CRM Entity";
+        TemporaryRow: Record "ALT CRM Entity" temporary;
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Held := Fresh.TableCaption();
+        Disconnect();
+        asserterror begin
+            TemporaryRow.Copy(Fresh);
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D15_CopyAfterFieldNo_RaisesArgument()
+    // CLAIM: (D15, unsure) A temporary record copies, without the connection, from a record on which the only thing done while connected
+    //   was FieldNo of Name: the connection error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Fresh: Record "ALT CRM Entity";
+        TemporaryRow: Record "ALT CRM Entity" temporary;
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Held := Format(Fresh.FieldNo(Name));
+        Disconnect();
+        asserterror begin
+            TemporaryRow.Copy(Fresh);
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D16_CopyAfterGetFilters_Runs()
+    // CLAIM: (D16) A temporary record copies, without the connection, from a record on which the only thing done while connected was
+    //   GetFilters: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Fresh: Record "ALT CRM Entity";
+        TemporaryRow: Record "ALT CRM Entity" temporary;
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Held := Fresh.GetFilters();
+        Disconnect();
+        asserterror begin
+            TemporaryRow.Copy(Fresh);
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D17_CopyAfterInsert_Runs()
+    // CLAIM: (D17) A temporary record copies, without the connection, from a record on which the only thing done while connected was
+    //   Insert: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Fresh: Record "ALT CRM Entity";
+        TemporaryRow: Record "ALT CRM Entity" temporary;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Fresh.Insert();
+        Disconnect();
+        asserterror begin
+            TemporaryRow.Copy(Fresh);
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D18_CopyAfterReadNameByVar_Runs()
+    // CLAIM: (D18) A temporary record copies, without the connection, from a record on which the only thing done while connected was a call
+    //   that takes it as a var parameter and reads Name: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Fresh: Record "ALT CRM Entity";
+        TemporaryRow: Record "ALT CRM Entity" temporary;
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Held := ReadName(Fresh);
+        Disconnect();
+        asserterror begin
+            TemporaryRow.Copy(Fresh);
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D19_CopyOfValueParameterAfterDisconnect_Runs()
+    // CLAIM: (D19) A by-value record parameter received while connected, the connection unregistered inside the procedure, then a temporary
+    //   record copies from the parameter: no error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Fresh: Record "ALT CRM Entity";
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        asserterror begin
+            CopyAfterDisconnect(Fresh);
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure D20_VariantFilledConnectedIntoBound_Runs()
+    // CLAIM: (D20) A Variant filled while connected, then without the connection assigned to a bound record: no error, the bound record has
+    //   the held Name.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Fresh: Record "ALT CRM Entity";
+        Value: Variant;
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'rec';
+        Disconnect();
+        Connect();
+        Fresh.Name := 'held';
+        Value := Fresh;
+        Disconnect();
+        asserterror begin
+            Bound := Value;
+            Held := Bound.Name;
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=held');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure F1_BoundUnderOtherConnection_Runs()
+    // CLAIM: (F1, unsure) A record bound under one connection; that one unregistered, another registered and default: IsEmpty runs.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.Name := 'rec';
+        Disconnect();
+        RegisterTableConnection(TableConnectionType::CRM, 'LTCMOB', '@@test@@');
+        SetDefaultTableConnection(TableConnectionType::CRM, 'LTCMOB');
+        asserterror begin
+            Held := Format(Bound.IsEmpty());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=');
+        Observer.Verify();
+    end;
+
     var
         Log: Codeunit "REC CrmOrder Log";
         Source: Variant;
@@ -2117,6 +3214,8 @@ codeunit 59330 "REC CrmOrder Tests"
     begin
         if HasTableConnection(TableConnectionType::CRM, 'LTCMO') then
             Disconnect();
+        if HasTableConnection(TableConnectionType::CRM, 'LTCMOB') then
+            UnregisterTableConnection(TableConnectionType::CRM, 'LTCMOB');
         Connect();
         Clear(Source);
         Disconnect();
@@ -2273,6 +3372,19 @@ codeunit 59330 "REC CrmOrder Tests"
 
     local procedure TakeVariant(Value: Variant)
     begin
+    end;
+
+    local procedure ReadName(var Row: Record "ALT CRM Entity"): Text
+    begin
+        exit(Row.Name);
+    end;
+
+    local procedure CopyAfterDisconnect(Param: Record "ALT CRM Entity")
+    var
+        TemporaryRow: Record "ALT CRM Entity" temporary;
+    begin
+        Disconnect();
+        TemporaryRow.Copy(Param);
     end;
 
     local procedure Nothing(var Row: Record "ALT CRM Entity")
