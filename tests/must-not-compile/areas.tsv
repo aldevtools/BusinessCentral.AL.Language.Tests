@@ -2827,6 +2827,9 @@ stem	area
 5524-tableext-tablerelation-onto-moved-table	table-objects
 5525-conditional-tablerelation-one-branch-moved	table-objects
 5526-tablerelation-onto-field-of-moved-table	table-objects
+5764-tablerelation-if-const-blank-option-not-defined	table-objects
+5765-tablerelation-if-const-named-option-not-defined	table-objects
+5766-tablerelation-if-filter-option-not-defined	table-objects
 6090-modifyall-pairs-field-twice	record
 6091-modifyall-pairs-variable-for-field	record
 6092-modifyall-pairs-literal-for-field	record
