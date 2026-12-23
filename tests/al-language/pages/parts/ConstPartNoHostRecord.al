@@ -191,7 +191,7 @@ page 72631 "LT CNH KL1 Plain"
     }
 }
 
-page 72632 "LT CNH PC Plain"
+page 72670 "LT CNH PC Plain"
 {
     ApplicationArea = All;
     PageType = CardPart;
@@ -352,7 +352,7 @@ page 72635 "LT CNH PL Open"
         Log: Codeunit "LT CNH Log";
 }
 
-page 72636 "LT CNH KL1 Open"
+page 72671 "LT CNH KL1 Open"
 {
     ApplicationArea = All;
     PageType = Card;
@@ -555,7 +555,7 @@ page 72640 "LT CNH KL1 NextR"
     }
 }
 
-page 72641 "LT CNH PL New"
+page 72672 "LT CNH PL New"
 {
     ApplicationArea = All;
     PageType = ListPart;
@@ -584,7 +584,7 @@ page 72641 "LT CNH PL New"
         Log: Codeunit "LT CNH Log";
 }
 
-page 72642 "LT CNH KL1 New"
+page 72673 "LT CNH KL1 New"
 {
     ApplicationArea = All;
     PageType = Card;
@@ -629,7 +629,7 @@ page 72642 "LT CNH KL1 New"
     }
 }
 
-page 72643 "LT CNH PL Get"
+page 72674 "LT CNH PL Get"
 {
     ApplicationArea = All;
     PageType = ListPart;
