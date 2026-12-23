@@ -35,12 +35,12 @@
 //   page variable Yes; on the Card without a source table they read Yes; a CardPart that shows no row reads its record
 //   fields and the field with its own Editable = true No.
 // Not measured: a group with an Editable or Enabled expression (corpus pages/parts/PartUnderGroupState.al measures it on
-//   the Card after OpenEdit); RunModal and a Document or List host; a part control with an Editable expression; a part
-//   page whose own group says Editable = false; an event subscriber; reads after the host moves to another row.
+//   the Card after OpenEdit); RunModal, a List host, and a Document host with a group around the part; a part control with an
+//   Editable expression that is false; a part page whose own group says Editable = false; an event subscriber; reads after the host moves to another row.
 // Round 2 (al-runner issue 10745, the shapes the rounds above keep fixed): a part linked by const(..), a part with a
 //   SubPageView and a CardPart that shows no row under a group with Editable = false or Enabled = false ("LT PGX Link
-//   Card", next to the same links outside a group); a const-linked and an Editable-expression part under such a group on a
-//   host without a source table ("LT PGX Link NoSrc"); and a Card, a Document and a ListPlus without a source table that
+//   Card", next to the same links outside a group); a const-linked and an Editable-expression part under a group with Editable =
+//   false on a host without a source table ("LT PGX Link NoSrc"); and a Card, a Document and a ListPlus without a source table that
 //   say Editable = false (the "EdF" pages), next to the same pages without it (the "Ctl" pages). Each by OpenEdit and
 //   OpenView, the same nine letters per part.
 //   Result (BC 27.5, 28.5 and 29.0 the same): a group with Editable = false makes every field of those parts read No,

@@ -59,8 +59,8 @@
 //   and through a PageHandler) and RunModal, the View action after OpenEdit, the host's own reads before the part is read;
 //   on the hosts over a table also no row, Next(), GoToKey(), a filter on the host, Page.Run with a record and a Page
 //   variable's SetRecord before Run.
-//   Result of round 3 (BC 27.5, 28.5 and 29.0 the same): under the read-only host every one of those reads is No, on every
-//   route and host state. Under the editable host every read is Yes, except after the View action, where the part's field of
+//   Result of round 3 (BC 27.5, 28.5 and 29.0 the same): under the read-only host every Editable() read is No, on every
+//   route and host state (the host's own page variable still reads Visible() and Enabled() Yes). Under the editable host every read is Yes, except after the View action, where the part's field of
 //   Rec reads No and its page variables and array element stay Yes (on a host over a table the host's own field of Rec
 //   reads No there as well).
 // BC versions: 27-29
