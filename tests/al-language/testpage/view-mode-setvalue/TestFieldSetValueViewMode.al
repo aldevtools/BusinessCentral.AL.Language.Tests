@@ -2488,12 +2488,6 @@ codeunit 69308 "TVM Tests"
     end;
 
     [TryFunction]
-    local procedure TrySetDTrigCtl(var P: TestPage "TVM Stored Card"; Value: Text)
-    begin
-        P.TrigCtl.SetValue(Value);
-    end;
-
-    [TryFunction]
     local procedure TrySetEHostNo(var P: TestPage "TVM Stored Card With Part"; Value: Text)
     begin
         P.HostNo.SetValue(Value);
