@@ -6,8 +6,8 @@
 //   (subscriber), test codeunit 59317
 // "Filled" = the CRM test connection '@@test@@' registered and set as default, V := Row, then the connection unregistered. The other cells run
 //   with no connection registered.
-// Readings: one value per cell: whether it raised, the error code and text, whether the called procedure or subscriber ran ("-" where there
-//   is none), and IsRecord() of the Variant the cell is about ("No" where that Variant is local to a procedure that raised or never got the
+// Readings: one value per cell: whether it raised, the error code and text, whether the called procedure or subscriber ran ("-" when none
+//   ran), and IsRecord() of the Variant the cell is about ("No" where that Variant is local to a procedure that raised or never got the
 //   value; in V3 to V5 the Variant of the test).
 // PREDICTED, not measured yet: every cell. Each move of a CRM record into a Variant without a connection raises Argument, also from a filled
 //   Variant into another; handing a filled Variant to a parameter does not (V3, V5). V3, V4 and V5 are the least certain.
@@ -194,7 +194,7 @@ codeunit 59317 "REC CrmVar Tests"
     begin
         Initialize();
         Run('V9', Observer);
-        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=No; isrecord=No');
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; isrecord=No');
         Observer.Verify();
     end;
 
@@ -207,7 +207,7 @@ codeunit 59317 "REC CrmVar Tests"
     begin
         Initialize();
         Run('V10', Observer);
-        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=No; isrecord=No');
+        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-; isrecord=No');
         Observer.Verify();
     end;
 
