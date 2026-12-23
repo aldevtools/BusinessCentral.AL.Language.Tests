@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/system/system-clear-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160), self-contained codeunit 90420
+// Fixtures used: Probe Observer (codeunit 69160), ALTFixtureCleanup (codeunit 60019), self-contained codeunit 90420
 // Probe: values observed on BC 29 (SaaS sandbox, 2026-10-29)
 // Facts: Clear(x) on XmlElement / XmlNode / XmlDocument variables: what the cleared variable reads as, and whether a second variable that holds the same node still sees it.
 //   ClearXmlNamespaceManager_* and ClearXmlNameTable_* (al-runner 10605): Clear of an XmlNamespaceManager (prefixes, built-in prefixes, default namespace, scope stack, NameTable,
@@ -862,6 +862,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
         A: XmlAttribute;
         Member: Integer;
     begin
+        Initialize();
         for Member := 1 to 14 do begin
             GetAttr(1, Doc, Owner, A);
             Clear(A);
@@ -894,6 +895,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
         A: XmlAttribute;
         Kind: Integer;
     begin
+        Initialize();
         for Kind := 1 to 9 do begin
             GetAttr(Kind, Doc, Owner, A);
             Observer.Observe('held' + Format(Kind), Show(A));
@@ -933,6 +935,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
         N: XmlNode;
         Kind: Integer;
     begin
+        Initialize();
         for Kind := 1 to 9 do begin
             GetAttr(Kind, Doc, Owner, A);
             Alias := A;
@@ -973,6 +976,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
         Txt: Text;
         Kind: Integer;
     begin
+        Initialize();
         for Kind := 1 to 6 do begin
             GetAttr(Kind, Doc, Owner, A);
             Clear(A);
@@ -1014,6 +1018,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
         N: XmlNode;
         Txt: Text;
     begin
+        Initialize();
         GetAttr(6, Doc, Owner, A);
         Alias := A;
         N := A.AsXmlNode();
@@ -1055,6 +1060,7 @@ codeunit 90420 "LT UL Clear Xml Ref"
         A: XmlAttribute;
         Items: array[2] of XmlAttribute;
     begin
+        Initialize();
         GetAttr(1, Doc, Owner, A);
         ClearParameter(A);
         Observer.Observe('value parameter', Show(A));
@@ -1082,6 +1088,13 @@ codeunit 90420 "LT UL Clear Xml Ref"
         Observer.Expect('global', 'Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized=Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized/x=2');
         Observer.Expect('clearall', 'Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized=Microsoft.Dynamics.Nav.Runtime.NavXmlAttribute variable not initialized.|NotInitialized/x=2');
         Observer.Verify();
+    end;
+
+    local procedure Initialize()
+    var
+        Cleanup: Codeunit ALTFixtureCleanup;
+    begin
+        Cleanup.Initialize();
     end;
 
     var
