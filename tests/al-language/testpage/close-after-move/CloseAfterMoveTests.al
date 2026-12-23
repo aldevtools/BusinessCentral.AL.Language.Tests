@@ -444,6 +444,139 @@ codeunit 65270 "TPG CAM Tests"
     end;
 
     [Test]
+    procedure CAM_Both_Get()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "TPG CAM Log";
+        List: TestPage "TPG CAM Both";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.GetClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseBoth(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CAM_BothCl_Get()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "TPG CAM Log";
+        List: TestPage "TPG CAM BothCl";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.GetClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseBothCl(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CAM_Edit_Get()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "TPG CAM Log";
+        List: TestPage "TPG CAM Edit";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.GetClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseEdit(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CAM_EditCl_Get()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "TPG CAM Log";
+        List: TestPage "TPG CAM EditCl";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.GetClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseEditCl(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CAM_Sheet_Get()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "TPG CAM Log";
+        List: TestPage "TPG CAM Sheet";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.GetClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseSheet(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CAM_SheetCl_Get()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "TPG CAM Log";
+        List: TestPage "TPG CAM SheetCl";
+    begin
+        Initialize();
+        List.OpenView();
+        Observer.Observe('open', Log.Take());
+        List.GetClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseSheetCl(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure CAM_SheetCl_Walk_OpenEdit()
+    var
+        Observer: Codeunit "Probe Observer";
+        Log: Codeunit "TPG CAM Log";
+        List: TestPage "TPG CAM SheetCl";
+    begin
+        Initialize();
+        List.OpenEdit();
+        Observer.Observe('open', Log.Take());
+        List.WalkClose.Invoke();
+        Observer.Observe('action', Log.Take());
+        Observer.Observe('close-ok', Format(TryCloseSheetCl(List)));
+        Observer.ObserveError('close');
+        Observer.Observe('close-log', Log.Take());
+        Observer.Observe('stored', Stored());
+        Observer.Finish();
+    end;
+
+    [Test]
     procedure CAM_Agr_Last()
     var
         Observer: Codeunit "Probe Observer";
