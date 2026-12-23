@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/fieldref/fieldref-validate-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); enum 92907, table 92907, codeunit 92908 (log), test codeunit 92909
+// Fixtures used: Probe Observer (codeunit 69160); enum 92907, table 92907, codeunit 92908 (log), test codeunit 92909; SH Trace (codeunit 53001)
 // Probe (al-runner issue 6591): TargetField.Validate(SourceField) where the value is itself a FieldRef (both fields of rows of the same table,
 //   reached through two RecordRefs). Which value the target gets, whether its OnValidate runs (and with what), for the same type (Text, Code,
 //   Integer, Decimal, Date, Enum, Option, Boolean), across types (Code/Text, Integer/Decimal, Text/Integer, Enum/Option/Integer, Date/Text) and
@@ -36,7 +36,7 @@ table 92907 "LT Y47 VF Row"
         {
             trigger OnValidate()
             var
-                Log: Codeunit "LT Y47 VF Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('vTxt=' + Txt + ' x=' + xRec.Txt);
             end;
@@ -45,7 +45,7 @@ table 92907 "LT Y47 VF Row"
         {
             trigger OnValidate()
             var
-                Log: Codeunit "LT Y47 VF Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('vCod=' + Cod);
             end;
@@ -54,7 +54,7 @@ table 92907 "LT Y47 VF Row"
         {
             trigger OnValidate()
             var
-                Log: Codeunit "LT Y47 VF Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('vInt=' + Format(Int));
             end;
@@ -63,7 +63,7 @@ table 92907 "LT Y47 VF Row"
         {
             trigger OnValidate()
             var
-                Log: Codeunit "LT Y47 VF Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('vDec=' + Format(Dec, 0, 9));
             end;
@@ -72,7 +72,7 @@ table 92907 "LT Y47 VF Row"
         {
             trigger OnValidate()
             var
-                Log: Codeunit "LT Y47 VF Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('vDat=' + Format(Dat, 0, 9));
             end;
@@ -81,7 +81,7 @@ table 92907 "LT Y47 VF Row"
         {
             trigger OnValidate()
             var
-                Log: Codeunit "LT Y47 VF Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('vEnm=' + Format(Enm.AsInteger()));
             end;
@@ -92,7 +92,7 @@ table 92907 "LT Y47 VF Row"
 
             trigger OnValidate()
             var
-                Log: Codeunit "LT Y47 VF Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('vOpt=' + Format(Opt, 0, 9));
             end;
@@ -102,7 +102,7 @@ table 92907 "LT Y47 VF Row"
         {
             trigger OnValidate()
             var
-                Log: Codeunit "LT Y47 VF Log";
+                Log: Codeunit "SH Trace";
             begin
                 Log.Add('vBool=' + Format(Bool));
             end;
@@ -115,28 +115,6 @@ table 92907 "LT Y47 VF Row"
     {
         key(PK; "No.") { Clustered = true; }
     }
-}
-
-codeunit 92908 "LT Y47 VF Log"
-{
-    SingleInstance = true;
-
-    var
-        Lines: Text;
-
-    procedure Add(Line: Text)
-    begin
-        Lines += Line + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Lines;
-        Lines := '';
-        exit(Result);
-    end;
 }
 
 codeunit 92909 "LT Y47 Validate FieldRef"
@@ -193,7 +171,7 @@ codeunit 92909 "LT Y47 Validate FieldRef"
 
     local procedure Copy(SourceNo: Integer; TargetNo: Integer; UseValidate: Boolean): Text
     var
-        Log: Codeunit "LT Y47 VF Log";
+        Log: Codeunit "SH Trace";
         Source: Record "LT Y47 VF Row";
         Target: Record "LT Y47 VF Row";
         SourceRef: RecordRef;
@@ -353,7 +331,7 @@ codeunit 92909 "LT Y47 Validate FieldRef"
     procedure Y47_ValidateVariantHoldingFieldRef()
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT Y47 VF Log";
+        Log: Codeunit "SH Trace";
         Source: Record "LT Y47 VF Row";
         Target: Record "LT Y47 VF Row";
         SourceRef: RecordRef;
@@ -361,6 +339,7 @@ codeunit 92909 "LT Y47 Validate FieldRef"
         TargetField: FieldRef;
         V: Variant;
     begin
+        Log.Reset();
         Seed();
         Log.Take();
         Source.Get('S');
@@ -422,7 +401,7 @@ codeunit 92909 "LT Y47 Validate FieldRef"
 
     local procedure PutVariant(V: Variant; TargetNo: Integer; UseValidate: Boolean): Text
     var
-        Log: Codeunit "LT Y47 VF Log";
+        Log: Codeunit "SH Trace";
         Target: Record "LT Y47 VF Row";
         TargetRef: RecordRef;
         TargetField: FieldRef;

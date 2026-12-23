@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Split a CI leg's test codeunits into shards, each run in a BC container of its own, and merge the shards' JUnit.
 
-    ci-shards.py measure --junit MAJOR=FILE ... --shards N [--shards-for MAJOR=N] [--sharded-by FILE] --app DIR [--range-start ID] [--source TEXT] --file FILE
+    ci-shards.py measure --junit MAJOR=FILE ... [--max-minutes M] [--shards N] [--shards-for MAJOR=N] [--sharded-by FILE] --app DIR [--range-start ID] [--source TEXT] --file FILE
     ci-shards.py plan --ci-yml FILE --versions JSON --file FILE --event NAME [--selection FILE] [--github]
+    ci-shards.py measure-units --junit MAJOR=FILE ... --shards N [--shards-for MAJOR=N] --app DIR --file FILE
+    ci-shards.py units --app DIR
     ci-shards.py ranges --file FILE --app DIR --major N
     ci-shards.py merge --out FILE IN ...
     ci-shards.py company --app DIR ...
@@ -10,15 +12,19 @@
 WHY. The "Run AL tests" step of the al-language legs ran about 53 minutes in one container (master run 41270764562:
 3051 s on 27.5, 2494 s on 28.5, 3175 s on 29.0), and the run waited for the slowest leg. The codeunits are independent
 of each other's order (bc-linux runs them in an order that is not fixed), so a leg can run them in N containers at once
-and merge the results. Each container still compiles and publishes every app, so a shard costs about 9 to 12 minutes of
-setup: more shards are not free (CONTRIBUTING.md, "Shards in CI").
+and merge the results. Each container still compiles and publishes every app, so a shard costs about 25 to 40 minutes
+of job time before its first test (master run 49085348360: "Publish AL apps to BC" alone 21 to 23 minutes): more shards
+are not free (CONTRIBUTING.md, "Shards in CI").
 
 measure: reads the al-language JUnit file of a full run per BC major and writes, per major, the first codeunit id of
 each shard to FILE (.github/ci-shards.json). A shard is a contiguous id range, so a new codeunit falls into the shard of
 its neighbours and the shards need no edit when tests are added. The ranges are balanced by wall time per codeunit:
 the time from its start to the next codeunit's start in run order (the JUnit timestamps), which includes the runner's
-cost per codeunit that the testsuite time leaves out. Rerun it when the shards drift apart (the run summary of each
-shard shows its time).
+cost per codeunit that the testsuite time leaves out. In a sharded run that next start is taken within the codeunit's
+own container (--sharded-by: each normal shard without the company codeunits, each company shard with only them).
+--max-minutes M adds shards, per major and for the company shards apart, until no shard measures more than M minutes
+of tests; the cut gives the smallest largest shard. A shard never starts between two neighbour test codeunits of one
+file (joined()). Rerun it when the shards drift apart (the run summary of each shard shows its time).
 
 plan: the shards each leg of a run runs, as the job output `shards`: {bc_version: {test app dir: [{"n": "1 of 3",
 "range": codeunit_range}]}}. An app without entry in FILE runs as one shard. A full run gives each shard its id range,
@@ -31,6 +37,24 @@ alike.
 
 ranges: the shards of one app on one BC major as [{"n": "1 of 3", "range": "0..69518"}, ...], the same partition `plan`
 uses for a full run. The nightly Windows workflow (nightly-windows.yml) runs its corpus in these shards.
+
+UNIT SHARDS. A unit is a chapter: the first folder below the app, or the first two for `datatypes`, `objects` and `pages` (UNIT_TWO_LEVEL;
+before the restructure it is a top folder of the old tree). measure-units packs the units of the test codeunits (company
+codeunits left out) into N shards by the wall time of a full run (largest unit first into the lightest shard, ties by name) and
+writes them under "units" in FILE. When FILE has units for an app and a BC major, `plan` gives each shard the ids of its
+units instead of a contiguous id range, and a full run also gives it `seeds`: the base64 JSON list of the test files of its
+units, which bc-leg.yml passes to slim-app.py apply, so the shard publishes only the files its tests reach (the same app, the
+same identity). A new codeunit lands in the shard of its unit; a unit missing from FILE (a new chapter) goes to the shard
+with the fewest units. Without "units" in FILE nothing changes.
+
+UNITS APART. "units_apart" of FILE ({app: [unit, ...]}) names units that run in one shard of their own, after the packed shards, in every
+unit run (measure-units leaves them out of the packing, plan appends them as the last shard). A probe that checks the first load of a Base
+Application object in the session fails when an earlier test of the same container loaded that object. objects/permissionset holds
+LTY93WildScope (Y93_Cross_SetInXapp_C_1) expects the denial "CodeUnit 365 Format Address Execute" on its control case. In the failed job
+(CI run 50063955954, BC 29.0 / shard 5 of 5) the Execute check passed and the next check failed (TableData 98 General Ledger Setup Read):
+Format Address was already loaded in the session. Only 29.0 failed; the other shards of 29.0 were not run through it, and 27.5 and 28.5 passed. The
+likely loader is a report dataset header test of the same shard (the header carries a company address block from BC 29, AhDatasetHeader.al); the
+old id ranges had put the unit behind none of them. The reason is a guess; the placement does not depend on it.
 
 COMPANY SHARDS (issue 1919). A test codeunit that copies, creates, renames, deletes or locks a company (COMPANY_OP,
 directly or through any object of tests/ it names) runs in a "company" shard of its own, never beside the other
@@ -50,6 +74,7 @@ merge: merges JUnit files into one, in the order given. A codeunit that appears 
 re-run) replaces the earlier result in place. The totals are summed again.
 """
 import argparse
+import base64
 import datetime
 import functools
 import importlib.util
@@ -108,7 +133,10 @@ def _al_objects(root):
             if f.endswith('.al'):
                 path = os.path.join(d, f)
                 with open(path, encoding='utf-8-sig', errors='replace') as fh:
-                    objs += [o for o in st.parse_al(path, fh.read()) if o.kind and o.name]
+                    # parse_al sets text only on an object whose braces close; one that never closes (a
+                    # must-not-compile case such as 5019) is no readable object and runs no company operation.
+                    objs += [o for o in st.parse_al(path, fh.read())
+                             if o.kind and o.name and getattr(o, 'text', None) is not None]
     return objs
 
 
@@ -190,50 +218,176 @@ def _ts(text):
     return datetime.datetime.fromisoformat(text.replace('Z', '+00:00')).timestamp()
 
 
+def containers(starts, company_starts, cids):
+    """The containers a run ran, as id tests: one per normal shard (its id span without the company codeunits cids) and,
+    when company_starts is given, one per company shard (its span, company codeunits only). The containers ran at the
+    same time, so each one has its own timeline."""
+    out = [functools.partial(lambda lo, hi, i: lo <= i <= hi and i not in cids, lo, hi) for lo, hi in shard_spans(starts)]
+    if company_starts is not None:
+        out += [functools.partial(lambda lo, hi, i: lo <= i <= hi and i in cids, lo, hi) for lo, hi in shard_spans(company_starts)]
+    return out
+
+
 def wall_costs(path, groups=None):
     """{codeunit id: seconds}: time from its start to the next codeunit's start, in run order. For the merged JUnit of a
-    sharded run, `groups` are the shard spans that run used: the shards ran at the same time, so the next start is
-    taken within the codeunit's own shard."""
-    groups = groups or [(0, TOP)]
-    cost = {}
-    for lo, hi in groups:
-        for cu, c in _wall_costs(path, lo, hi).items():
-            cost[cu] = cost.get(cu, 0) + c
-    return cost
-
-
-def _wall_costs(path, lo, hi):
+    sharded run, `groups` are the containers that run used (containers()): the next start is taken within the
+    codeunit's own container."""
     rows = []
     for i, s in enumerate(ET.parse(path).getroot().iter('testsuite')):
         name = (s.get('name') or '').split()
         if len(name) == 2 and name[0] == 'Codeunit' and name[1].isdigit() and s.get('timestamp'):
-            if lo <= int(name[1]) <= hi:
-                rows.append((_ts(s.get('timestamp')), i, int(name[1]), float(s.get('time') or 0)))
-    rows.sort()
+            rows.append((_ts(s.get('timestamp')), i, int(name[1]), float(s.get('time') or 0)))
     cost = {}
-    for k, (t, _, cu, own) in enumerate(rows):
-        c = rows[k + 1][0] - t if k + 1 < len(rows) else own
-        cost[cu] = cost.get(cu, 0) + c
+    for member in groups or [lambda i: True]:
+        mine = sorted(r for r in rows if member(r[2]))
+        for k, (t, _, cu, own) in enumerate(mine):
+            cost[cu] = cost.get(cu, 0) + (mine[k + 1][0] - t if k + 1 < len(mine) else own)
     return cost
 
 
-def cut(cost, n, start):
-    """The first codeunit id of each of n contiguous shards, balanced by cost; the first shard starts at `start`."""
-    ids = sorted(cost)
-    total = sum(cost.values())
-    before, acc = [], 0
-    for i in ids:
-        before.append(acc)
-        acc += cost[i]
-    starts = [start]
-    for k in range(1, n):
-        target = total * k / n
-        cands = [j for j, i in enumerate(ids) if i > starts[-1]]
-        if not cands:
-            break
-        j = min(cands, key=lambda j: abs(before[j] - target))
-        starts.append(ids[j])
+# ---------- cut ----------
+
+def test_files(app_dirs, tests_root='tests'):
+    """{id: file} of the test codeunits in app_dirs."""
+    objs, _ = _company_objects(os.path.normpath(tests_root))
+    dirs = [os.path.normpath(a) + os.sep for a in app_dirs]
+    return {int(o.id): o.path for o in objs
+            if o.subtype == 'test' and o.id and any(os.path.normpath(o.path).startswith(x) for x in dirs)}
+
+
+def joined(files):
+    """The ids of `files` ({id: file}) whose neighbour below, in id order, is a test codeunit of the same file. A shard
+    never starts at one of them: neighbour test codeunits of one file may depend on each other (a setup codeunit whose
+    committed state the next ones read, as the SQFI NumberSequence probe 83476-83814, or a writer and its reader, as
+    OnRunDeleteCarry.al), and a container runs its codeunits in id order."""
+    ids = sorted(files)
+    return {b for a, b in zip(ids, ids[1:]) if files[a] == files[b]}
+
+
+def boundary_ok(start, files):
+    """A shard may start at `start`: the test codeunits right below and right above it are not of one file."""
+    below = [i for i in files if i < start]
+    above = [i for i in files if i >= start]
+    return not below or not above or files[max(below)] != files[min(above)]
+
+
+def _units(cost, keep):
+    """[(first id, cost)]: the codeunits in id order, each one that may not start a shard (keep) merged into the one before."""
+    units = []
+    for i in sorted(cost):
+        if units and i in keep:
+            units[-1][1] += cost[i]
+        else:
+            units.append([i, cost[i]])
+    return units
+
+
+def _fill(units, limit):
+    """Indexes in units where a shard starts, filling each shard up to limit (a unit above the limit stands alone)."""
+    starts, acc = [0], 0
+    for k, (_, c) in enumerate(units):
+        if k and acc + c > limit:
+            starts.append(k)
+            acc = 0
+        acc += c
     return starts
+
+
+def cut(cost, n, start, keep=frozenset()):
+    """The first codeunit id of each of at most n contiguous shards with the smallest largest shard by cost; the first
+    shard starts at `start`. No shard starts at an id of keep (joined())."""
+    units = _units(cost, keep)
+    if not units:
+        return [start]
+    lo, hi = max(c for _, c in units), sum(c for _, c in units)
+    for _ in range(100):
+        mid = (lo + hi) / 2
+        if len(_fill(units, mid)) <= n:
+            hi = mid
+        else:
+            lo = mid
+    return [start] + [units[k][0] for k in _fill(units, hi)[1:]]
+
+
+def count(cost, limit, keep=frozenset()):
+    """The fewest contiguous shards in which no shard costs more than limit (a codeunit above it gets a shard of its own)."""
+    return len(_fill(_units(cost, keep), limit)) if cost else 1
+
+
+# ---------- units ----------
+
+UNIT_TWO_LEVEL = ('datatypes', 'objects', 'pages')  # pages alone is 30 of 93 test minutes on BC 27.5: one shard
+
+
+def unit_of(path, app):
+    """The unit of a file of the app: its first folder below the app (two for UNIT_TWO_LEVEL), '(root)' for a file in the app folder."""
+    parts = os.path.relpath(path, app).replace(os.sep, '/').split('/')
+    if len(parts) == 1:
+        return '(root)'
+    return '/'.join(parts[:2]) if parts[0] in UNIT_TWO_LEVEL and len(parts) > 2 else parts[0]
+
+
+def unit_tests(app, tests_root='tests'):
+    """{unit: {id: file}} of the test codeunits of the app."""
+    out = {}
+    for i, f in test_files([app], tests_root).items():
+        out.setdefault(unit_of(f, app), {})[i] = f
+    return out
+
+
+def pack(costs, n):
+    """[[unit, ...]] in at most n shards: units by falling cost into the shard with the least cost so far, ties by name."""
+    shards = [[0.0, []] for _ in range(max(1, n))]
+    for unit, c in sorted(costs.items(), key=lambda kv: (-kv[1], kv[0])):
+        lightest = min(shards, key=lambda s: (s[0], len(s[1])))
+        lightest[0] += c
+        lightest[1].append(unit)
+    return [sorted(s[1]) for s in shards if s[1]]
+
+
+def slim_units(app, units):
+    """The units of `units` (unit_tests(app)) whose test files reach no listing of the whole app, by the rule slim-app.py applies to
+    a pull request and to a side app (reads_whole_app, the keep ratio): their shard may publish a slim app. The empty set when
+    slim-app.py or its config is not there or fails: every shard then publishes the full app."""
+    try:
+        spec = importlib.util.spec_from_file_location('slim_app', os.path.join(HERE, 'slim-app.py'))
+        sa = importlib.util.module_from_spec(spec)
+        sys.modules['slim_app'] = sa
+        spec.loader.exec_module(sa)
+        config = sa.load_config(os.path.join(HERE, '..', 'slim-app.json'))
+        if config['app'] != app:
+            return set()
+        tree = sa.Tree(sa.read_app('.', app))
+        always = sa.always_paths(tree, config)
+        out = set()
+        for u, ids in units.items():
+            seeds = {f for f in ids.values() if f in tree.files}
+            reached = sa.closure(tree, seeds, always, with_always=False)
+            if seeds and not sa.whole_app_reasons(tree, reached, config) \
+                    and len(sa.closure(tree, seeds, always)) <= config.get('max_keep_ratio', 0.6) * len(tree.files):
+                out.add(u)
+        return out
+    except Exception as e:  # noqa: BLE001 - any failure is the full app
+        print('slim units: %s: %s (full app)' % (type(e).__name__, e))
+        return set()
+
+
+def unit_shard_ids(conf, app, major, units):
+    """[set of codeunit ids] per unit shard of the app on a BC major, or None when FILE has no unit shards for it. `units` is
+    unit_tests(app). A unit that FILE does not list joins the shard with the fewest units. The units under "units_apart" of FILE
+    (UNITS APART in the module text) are in no listed group: they make the last shard together."""
+    groups = _starts(conf.get('units', {}).get(app, {}), major)
+    if not groups:
+        return None
+    apart = [u for u in conf.get('units_apart', {}).get(app, []) if u in units]
+    groups = [[u for u in g if u not in apart] for g in groups]
+    groups = [g for g in groups if g]
+    listed = {u for g in groups for u in g} | set(apart)
+    for u in sorted(set(units) - listed):
+        min(groups, key=len).append(u)
+    if apart:
+        groups.append(sorted(apart))
+    return [{i for u in g for i in units.get(u, {})} for g in groups], groups
 
 
 # ---------- plan ----------
@@ -244,9 +398,11 @@ def app_spans(conf, app, major):
     return shard_spans(starts) if starts else [(0, TOP)]
 
 
-def plan(sel, jobs, versions, conf, event, single_max=SINGLE_SHARD_MAX, company=None):
+def plan(sel, jobs, versions, conf, event, single_max=SINGLE_SHARD_MAX, company=None, units=None, slim=None):
     """company: {test app key: set of company codeunit ids} (company_codeunits); they run in the app's company shards
-    (boundaries conf["company"][key][major], one shard when the app has none) and in no other shard."""
+    (boundaries conf["company"][key][major], one shard when the app has none) and in no other shard.
+    units: {test app key: unit_tests(app)}; with conf["units"] an app runs in unit shards (see UNIT SHARDS above).
+    slim: {test app key: set of units whose shard may publish a slim app} (slim_units); a shard gets seeds only when all its units are in it."""
     out = {}
     subset = (sel or {}).get('mode') == 'subset'
     for v in versions.get('include', []):
@@ -257,16 +413,27 @@ def plan(sel, jobs, versions, conf, event, single_max=SINGLE_SHARD_MAX, company=
             key = j['key'] or j['test_app_dirs'][0]
             job_range = spans(j['range'])
             sp = app_spans(conf, key, major)
-            n = len(sp)
+            by_unit = unit_shard_ids(conf, key, major, units[key]) if units and key in units else None  # no unit data for the app: span shards
+            if by_unit:  # unit shards: a shard holds a set of ids, not one span
+                sets, groups = by_unit
+                n = len(sets)
+                spans_of = [norm([(x, x) for x in sorted(ids)]) for ids in sets]
+                files_of = [sorted({f for u in g for f in units[key].get(u, {}).values()}) for g in groups]
+            else:
+                n = len(sp)
+                spans_of = [[s_] for s_ in sp]
+                files_of = None
             csp = shard_spans(_starts(conf.get('company', {}).get(key, {}), major) or [0])
             cids = sorted(i for i in (company or {}).get(key, ()) if intersect(job_range, [(i, i)]))
             entry = sel['apps'].get(key) if subset else None
             shards = []
             if entry is None:
-                for i, s in enumerate(sp):
-                    r = subtract(intersect(job_range, [s]), cids)
+                for i, s in enumerate(spans_of):
+                    r = subtract(intersect(job_range, s), cids)
                     if r:
                         shards.append({'n': '%d of %d' % (i + 1, n), 'range': fmt(r)})
+                        if files_of and set(groups[i]) <= (slim or {}).get(key, set()):
+                            shards[-1]['seeds'] = _seeds(files_of[i])
                 shards += _company_shards(cids, csp, [])
             elif entry.get('sentinel'):
                 shards = []  # nothing in this app is affected: the leg reports success without starting BC
@@ -278,8 +445,8 @@ def plan(sel, jobs, versions, conf, event, single_max=SINGLE_SHARD_MAX, company=
                 mine_c = sorted(picked & set(cids))
                 if own and len(own) <= single_max:
                     shards = [{'n': '1 of 1', 'range': ','.join(map(str, sorted(set(own) | set(sentinels))))}]
-                for i, (lo, hi) in enumerate(sp if not shards else []):
-                    mine = [c for c in own if lo <= c <= hi]
+                for i, sps in enumerate(spans_of if not shards else []):
+                    mine = [c for c in own if intersect(sps, [(c, c)])]
                     if mine:
                         ids = sorted(set(mine) | set(sentinels))
                         shards.append({'n': '%d of %d' % (i + 1, n), 'range': ','.join(map(str, ids))})
@@ -287,13 +454,18 @@ def plan(sel, jobs, versions, conf, event, single_max=SINGLE_SHARD_MAX, company=
                     shards = _company_shards(mine_c, csp, sentinels)  # the sentinel rides along: no container for it alone
                 else:
                     if not shards and sentinels:
-                        i = next(i for i, (lo, hi) in enumerate(sp) if lo <= sentinels[0] <= hi)
+                        i = next(i for i, sps in enumerate(spans_of) if intersect(sps, [(sentinels[0], sentinels[0])]))
                         shards.append({'n': '%d of %d' % (i + 1, n), 'range': ','.join(map(str, sentinels))})
                     shards += _company_shards(mine_c, csp, [])
                 if not shards:  # an empty selection: run the full range rather than nothing
                     shards = [{'n': '1 of 1', 'range': fmt(subtract(job_range, cids))}] + _company_shards(cids, csp, [])
             legs[key] = shards
     return out
+
+
+def _seeds(files):
+    """The seeds of a unit shard's slim app (slim-app.py apply --seeds-b64): the test files of its units."""
+    return base64.b64encode(json.dumps(sorted(files)).encode()).decode()
 
 
 def _starts(by_major, major):
@@ -357,7 +529,7 @@ def main(argv=None):
     sub = ap.add_subparsers(dest='cmd', required=True)
     m = sub.add_parser('measure')
     m.add_argument('--junit', action='append', required=True, help='MAJOR=FILE, the al-language JUnit of a full run')
-    m.add_argument('--shards', type=int, required=True)
+    m.add_argument('--shards', type=int, default=1, help='shards per major (with --max-minutes: at least this many)')
     m.add_argument('--shards-for', action='append', default=[], help='MAJOR=N: another shard count for one major')
     m.add_argument('--app', required=True)
     m.add_argument('--range-start', type=int, default=50000)
@@ -365,6 +537,7 @@ def main(argv=None):
     m.add_argument('--source', default='')
     m.add_argument('--company-shards', type=int, default=1, help='shards for the company codeunits of the app')
     m.add_argument('--company-shards-for', action='append', default=[], help='MAJOR=N: another company shard count')
+    m.add_argument('--max-minutes', type=float, help='add shards until no shard (normal or company) measures more than this')
     m.add_argument('--file', required=True)
     p = sub.add_parser('plan')
     p.add_argument('--ci-yml', required=True)
@@ -373,6 +546,16 @@ def main(argv=None):
     p.add_argument('--event', required=True)
     p.add_argument('--selection', help='select-tests.py --json output; missing or unreadable: a full run')
     p.add_argument('--github', action='store_true')
+    mu = sub.add_parser('measure-units')
+    mu.add_argument('--junit', action='append', required=True, help='MAJOR=FILE, the JUnit of a full run')
+    mu.add_argument('--shards', type=int, default=5)
+    mu.add_argument('--shards-for', action='append', default=[], help='MAJOR=N: another shard count for one major')
+    mu.add_argument('--app', required=True)
+    mu.add_argument('--sharded-by', help='the ci-shards.json the measured run used, when it ran in shards')
+    mu.add_argument('--source', default='')
+    mu.add_argument('--file', required=True)
+    un = sub.add_parser('units')
+    un.add_argument('--app', required=True)
     r = sub.add_parser('ranges')
     r.add_argument('--file', required=True)
     r.add_argument('--app', required=True)
@@ -386,17 +569,24 @@ def main(argv=None):
 
     if a.cmd == 'measure':
         conf = json.load(open(a.file)) if os.path.exists(a.file) else {}
-        used = json.load(open(a.sharded_by))['apps'].get(a.app, {}) if a.sharded_by else {}
+        used = json.load(open(a.sharded_by)) if a.sharded_by else {}
+        used_app, used_comp = used.get('apps', {}).get(a.app, {}), used.get('company', {}).get(a.app, {})
         app, comp = {}, {}
         counts = {k: int(v) for k, _, v in (x.partition('=') for x in a.shards_for)}
         ccounts = {k: int(v) for k, _, v in (x.partition('=') for x in a.company_shards_for)}
         cids = set(company_codeunits([a.app]))
+        files = test_files([a.app])
+        keep = joined({i: f for i, f in files.items() if i not in cids})
+        ckeep = joined({i: f for i, f in files.items() if i in cids})
         for spec in a.junit:
             major, _, path = spec.partition('=')
-            groups = shard_spans(used[major]) if major in used else None
+            groups = containers(used_app[major], used_comp.get(major), cids) if major in used_app else None
             cost = wall_costs(path, groups)
-            app[major] = cut({k: c for k, c in cost.items() if k not in cids}, counts.get(major, a.shards), a.range_start)
-            comp[major] = cut({k: c for k, c in cost.items() if k in cids}, ccounts.get(major, a.company_shards), 0)
+            for out, n, mine, start, k in ((app, counts.get(major, a.shards), {i: c for i, c in cost.items() if i not in cids}, a.range_start, keep),
+                                           (comp, ccounts.get(major, a.company_shards), {i: c for i, c in cost.items() if i in cids}, 0, ckeep)):
+                if a.max_minutes:
+                    n = max(n, count(mine, a.max_minutes * 60, k))
+                out[major] = cut(mine, n, start, k)
         conf.setdefault('apps', {})[a.app] = app
         if cids:
             conf.setdefault('company', {})[a.app] = comp
@@ -415,7 +605,11 @@ def main(argv=None):
                 print('selection %s not readable (%s): a full run' % (a.selection, e))
         jobs = parse_ci(open(a.ci_yml).read())
         company = {j['key'] or j['test_app_dirs'][0]: set(company_codeunits(j['test_app_dirs'])) for j in jobs}
-        out = plan(sel, jobs, json.loads(a.versions), json.load(open(a.file)), a.event, company=company)
+        conf = json.load(open(a.file))
+        units = {k: unit_tests(k) for k in {j['key'] or j['test_app_dirs'][0] for j in jobs} if k in conf.get('units', {})}
+        # Seeds go only to shards of a full run; the closure of every unit is the slow part, so a subset run skips it.
+        slim = {k: slim_units(k, u) for k, u in units.items()} if (sel or {}).get('mode') != 'subset' else {}
+        out = plan(sel, jobs, json.loads(a.versions), conf, a.event, company=company, units=units, slim=slim)
         text = summary(out)
         print(text)
         if a.github:
@@ -424,6 +618,40 @@ def main(argv=None):
                     f.write(text)
             with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
                 f.write('shards=%s\n' % json.dumps(out, separators=(',', ':')))
+    elif a.cmd == 'measure-units':
+        conf = json.load(open(a.file)) if os.path.exists(a.file) else {}
+        used = json.load(open(a.sharded_by)) if a.sharded_by else {}
+        used_app, used_comp = used.get('apps', {}).get(a.app, {}), used.get('company', {}).get(a.app, {})
+        cids = set(company_codeunits([a.app]))
+        units = unit_tests(a.app)
+        of = {i: u for u, ids in units.items() for i in ids}
+        counts = {k: int(v) for k, _, v in (x.partition('=') for x in a.shards_for)}
+        out = {}
+        for spec in a.junit:
+            major, _, path = spec.partition('=')
+            groups = containers(used_app[major], used_comp.get(major), cids) if major in used_app else None
+            cost = {}
+            for i, c in wall_costs(path, groups).items():
+                if i in of and i not in cids:
+                    cost[of[i]] = cost.get(of[i], 0) + c
+            apart = set(conf.get('units_apart', {}).get(a.app, []))  # they run in a shard of their own, outside the packing
+            cost = {u: c for u, c in cost.items() if u not in apart}
+            for u in units:  # a unit with no measured time still gets a shard
+                if u not in apart:
+                    cost.setdefault(u, 0.0)
+            out[major] = pack(cost, counts.get(major, a.shards))
+        conf.setdefault('units', {})[a.app] = out
+        if a.source:
+            conf.setdefault('units_source', {})[a.app] = a.source
+        with open(a.file, 'w') as f:
+            json.dump(conf, f, indent=1, sort_keys=True)
+            f.write('\n')
+        for major, shards in out.items():
+            print('BC %s: %s' % (major, ' | '.join('%d units' % len(g) for g in shards)))
+    elif a.cmd == 'units':
+        cids = set(company_codeunits([a.app]))
+        for u, ids in sorted(unit_tests(a.app).items()):
+            print('%s\t%d codeunits\t%d company' % (u, len(ids), len(set(ids) & cids)))
     elif a.cmd == 'ranges':
         sp = app_spans(json.load(open(a.file)), a.app, a.major)
         print(json.dumps([{'i': i + 1, 'n': '%d of %d' % (i + 1, len(sp)), 'range': fmt([s])} for i, s in enumerate(sp)], separators=(',', ':')))
