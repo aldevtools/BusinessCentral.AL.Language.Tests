@@ -2,9 +2,9 @@
 // Scope: in-scope
 // Fixtures used: none; own objects 79680..79684 (BVC Crm, BVC Log, BVC Pub, BVC Sub, BVC Crm By Value Tests)
 // local object: the view a by-value subscriber parameter of a TableType = CRM record holds is what is under test.
-// Follow-up of ByValueSubscriberView.al (al-runner issue 10586): the publisher's parameter by value or var, the subscriber's
+// Follow-up of ByValueSubscriberViewTests.al (al-runner issue 10586): the publisher's parameter by value or var, the subscriber's
 // parameter temporary or not, one view fact of the caller per test (a filter in group 0, a filter in group 2, SetCurrentKey,
-// Ascending(false), a mark with MarkedOnly, SetLoadFields). The rows of a stored CRM table come from the test connection
+// Ascending(false), a mark with MarkedOnly). The rows of a stored CRM table come from the test connection
 // ('@@test@@'), registered by the test itself.
 // Facts (measured on BC 28.5): the subscriber's record has no filters, the primary key ascending, MarkedOnly No and filter
 // group 0 in every test. A parameter not declared temporary is not temporary, also for a temporary caller record; a parameter
@@ -267,6 +267,8 @@ codeunit 79684 "BVC Crm By Value Tests"
     var
         Actual: Text;
     begin
+        if HasTableConnection(TableConnectionType::CRM, 'BVC') then
+            UnregisterTableConnection(TableConnectionType::CRM, 'BVC');
         Actual := Log.Take();
         Assert.AreEqual(Expected, Actual, 'the view of the subscriber record');
     end;
@@ -709,87 +711,50 @@ codeunit 79684 "BVC Crm By Value Tests"
         Check('temp=No grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=3');
     end;
 
+    // The caller-side control of SetLoadFields: it does not narrow the record, so no test here can show it on a
+    // subscriber's record.
     [Test]
-    procedure TempRec_ByValuePub_TempSub_LoadFields()
+    procedure TempRec_SetLoadFields_KeepsEveryFieldLoaded()
     var
         R: Record "BVC Crm" temporary;
+        Id: Guid;
     begin
-        Log.Take();
+        Evaluate(Id, '{00000000-0000-0000-0000-000000000001}');
         Seed(R);
-        R.FindFirst();
+        R.Reset();
         R.SetLoadFields(Name);
-        Pub.RaiseByValueTemp(R);
-        Check('temp=Yes grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=0');
+        R.Get(Id);
+        Assert.IsTrue(R.AreFieldsLoaded(Amount), 'Get');
+        R.Find();
+        Assert.IsTrue(R.AreFieldsLoaded(Amount), 'Find');
+        R.FindFirst();
+        Assert.IsTrue(R.AreFieldsLoaded(Amount), 'FindFirst');
+        R.FindSet();
+        Assert.IsTrue(R.AreFieldsLoaded(Amount), 'FindSet');
     end;
 
+    // The caller-side control of SetLoadFields: it does not narrow the record, so no test here can show it on a
+    // subscriber's record.
     [Test]
-    procedure Conn_TempRec_ByValuePub_PlainSub_LoadFields()
-    var
-        R: Record "BVC Crm" temporary;
-    begin
-        Log.Take();
-        Connect();
-        Seed(R);
-        R.FindFirst();
-        R.SetLoadFields(Name);
-        Pub.RaiseByValuePlain(R);
-        Check('temp=No grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=0');
-    end;
-
-    [Test]
-    procedure Conn_StoredRec_ByValuePub_PlainSub_LoadFields()
+    procedure Conn_StoredRec_SetLoadFields_KeepsEveryFieldLoaded()
     var
         R: Record "BVC Crm";
+        Id: Guid;
     begin
-        Log.Take();
+        Evaluate(Id, '{00000000-0000-0000-0000-000000000001}');
         Connect();
         SeedStored();
-        Evaluate(R.Id, '{00000000-0000-0000-0000-000000000001}');
+        R.Reset();
+        R.SetLoadFields(Name);
+        R.Get(Id);
+        Assert.IsTrue(R.AreFieldsLoaded(Amount), 'Get');
         R.Find();
-        R.SetLoadFields(Name);
-        Pub.RaiseByValueStored(R);
-        Check('temp=No grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=3');
-    end;
-
-    [Test]
-    procedure TempRec_VarPub_TempSub_LoadFields()
-    var
-        R: Record "BVC Crm" temporary;
-    begin
-        Log.Take();
-        Seed(R);
+        Assert.IsTrue(R.AreFieldsLoaded(Amount), 'Find');
         R.FindFirst();
-        R.SetLoadFields(Name);
-        Pub.RaiseVarTemp(R);
-        Check('temp=Yes grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=0');
-    end;
-
-    [Test]
-    procedure Conn_TempRec_VarPub_PlainSub_LoadFields()
-    var
-        R: Record "BVC Crm" temporary;
-    begin
-        Log.Take();
-        Connect();
-        Seed(R);
-        R.FindFirst();
-        R.SetLoadFields(Name);
-        Pub.RaiseVarPlain(R);
-        Check('temp=No grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=0');
-    end;
-
-    [Test]
-    procedure Conn_StoredRec_VarPub_PlainSub_LoadFields()
-    var
-        R: Record "BVC Crm";
-    begin
-        Log.Take();
-        Connect();
-        SeedStored();
-        Evaluate(R.Id, '{00000000-0000-0000-0000-000000000001}');
-        R.Find();
-        R.SetLoadFields(Name);
-        Pub.RaiseVarStored(R);
-        Check('temp=No grp=0 f={} g2={} key=Id asc=Yes mo=No view=VERSION(1) SORTING(Field1) loaded=Yes count=3');
+        Assert.IsTrue(R.AreFieldsLoaded(Amount), 'FindFirst');
+        R.FindSet();
+        Assert.IsTrue(R.AreFieldsLoaded(Amount), 'FindSet');
+        if HasTableConnection(TableConnectionType::CRM, 'BVC') then
+            UnregisterTableConnection(TableConnectionType::CRM, 'BVC');
     end;
 }

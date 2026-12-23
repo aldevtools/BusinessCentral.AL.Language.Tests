@@ -496,6 +496,12 @@ codeunit 79688 "BVW Fixture"
         SetDefaultTableConnection(TableConnectionType::CRM, 'BVW');
     end;
 
+    procedure Disconnect()
+    begin
+        if HasTableConnection(TableConnectionType::CRM, 'BVW') then
+            UnregisterTableConnection(TableConnectionType::CRM, 'BVW');
+    end;
+
     procedure SeedStored()
     var
         R: Record "BVW Crm";
@@ -521,7 +527,8 @@ codeunit 79688 "BVW Fixture"
     var
         Company: Record Company;
     begin
-        // Created once and never deleted: a delete per test drops the session on the server.
+        // Created by the first test that needs it and deleted once, by ZZ_RemoveOtherCompany: a delete per test drops the
+        // session on the server.
         if Company.Get('BVW OTHER') then
             exit;
         Company.Name := 'BVW OTHER';
@@ -544,6 +551,7 @@ codeunit 79688 "BVW Fixture"
     var
         Assert: Codeunit Assert;
     begin
+        Disconnect();
         Assert.AreEqual(Expected, Log.Take(), 'what the subscriber saw');
     end;
 }
@@ -557,6 +565,7 @@ codeunit 79689 "BVW Crm State Tests"
         Pub: Codeunit "BVW Pub";
         Log: Codeunit "BVW Log";
         Fixture: Codeunit "BVW Fixture";
+        Assert: Codeunit Assert;
 
     [Test]
     procedure TempRec_ByValuePub_TempSub_Fresh()
@@ -770,8 +779,9 @@ codeunit 79689 "BVW Crm State Tests"
         Log.Take();
         Fixture.SeedSide();
         Fixture.Seed(R);
-        R.FindFirst();
         R.SetAutoCalcFields(Entries);
+        R.FindFirst();
+        Assert.AreEqual(2, R.Entries, 'SetAutoCalcFields calculates on the caller''s record');
         Pub.RaiseByValueTemp(R);
         Fixture.Check('temp=Yes grp=0 f={} g1={} g2={} g4={} key=Id asc=Yes view=VERSION(1) SORTING(Field1) co=session iso=Default count=0 entries=0');
     end;
@@ -785,8 +795,9 @@ codeunit 79689 "BVW Crm State Tests"
         Fixture.Connect();
         Fixture.SeedSide();
         Fixture.Seed(R);
-        R.FindFirst();
         R.SetAutoCalcFields(Entries);
+        R.FindFirst();
+        Assert.AreEqual(2, R.Entries, 'SetAutoCalcFields calculates on the caller''s record');
         Pub.RaiseByValuePlain(R);
         Fixture.Check('temp=No grp=0 f={} g1={} g2={} g4={} key=Id asc=Yes view=VERSION(1) SORTING(Field1) co=session iso=Default count=0 entries=0');
     end;
@@ -801,8 +812,9 @@ codeunit 79689 "BVW Crm State Tests"
         Fixture.SeedSide();
         Fixture.SeedStored();
         Evaluate(R.Id, '{00000000-0000-0000-0000-000000000001}');
-        R.Find();
         R.SetAutoCalcFields(Entries);
+        R.Find();
+        Assert.AreEqual(2, R.Entries, 'SetAutoCalcFields calculates on the caller''s record');
         Pub.RaiseByValueStored(R);
         Fixture.Check('temp=No grp=0 f={} g1={} g2={} g4={} key=Id asc=Yes view=VERSION(1) SORTING(Field1) co=session iso=Default count=3 entries=0');
     end;
@@ -815,8 +827,9 @@ codeunit 79689 "BVW Crm State Tests"
         Log.Take();
         Fixture.SeedSide();
         Fixture.Seed(R);
-        R.FindFirst();
         R.SetAutoCalcFields(Entries);
+        R.FindFirst();
+        Assert.AreEqual(2, R.Entries, 'SetAutoCalcFields calculates on the caller''s record');
         Pub.RaiseVarTemp(R);
         Fixture.Check('temp=Yes grp=0 f={} g1={} g2={} g4={} key=Id asc=Yes view=VERSION(1) SORTING(Field1) co=session iso=Default count=0 entries=0');
     end;
@@ -830,8 +843,9 @@ codeunit 79689 "BVW Crm State Tests"
         Fixture.Connect();
         Fixture.SeedSide();
         Fixture.Seed(R);
-        R.FindFirst();
         R.SetAutoCalcFields(Entries);
+        R.FindFirst();
+        Assert.AreEqual(2, R.Entries, 'SetAutoCalcFields calculates on the caller''s record');
         Pub.RaiseVarPlain(R);
         Fixture.Check('temp=No grp=0 f={} g1={} g2={} g4={} key=Id asc=Yes view=VERSION(1) SORTING(Field1) co=session iso=Default count=0 entries=0');
     end;
@@ -846,8 +860,9 @@ codeunit 79689 "BVW Crm State Tests"
         Fixture.SeedSide();
         Fixture.SeedStored();
         Evaluate(R.Id, '{00000000-0000-0000-0000-000000000001}');
-        R.Find();
         R.SetAutoCalcFields(Entries);
+        R.Find();
+        Assert.AreEqual(2, R.Entries, 'SetAutoCalcFields calculates on the caller''s record');
         Pub.RaiseVarStored(R);
         Fixture.Check('temp=No grp=0 f={} g1={} g2={} g4={} key=Id asc=Yes view=VERSION(1) SORTING(Field1) co=session iso=Default count=3 entries=0');
     end;
@@ -1127,8 +1142,10 @@ codeunit 79689 "BVW Crm State Tests"
     var
         Company: Record Company;
     begin
-        if Company.Get('BVW OTHER') then
-            Company.Delete();
+        Fixture.OpenOtherCompany();
+        Company.Get('BVW OTHER');
+        Company.Delete();
         Commit();
+        Assert.IsFalse(Company.Get('BVW OTHER'), 'the other company is gone');
     end;
 }
