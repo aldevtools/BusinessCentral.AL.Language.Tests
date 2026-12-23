@@ -2,19 +2,35 @@
 //   Runner issue 10886)
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/database/database-registertableconnection-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); shared table "ALT CRM Entity" (60291); test codeunit 59333
-// Setup of every cell: connection A ('LTCMO', '@@test@@') registered and default, Bound opened under it and one row 'a' inserted; then
-//   connection B ('LTCMOB', the same string) registered and default, with rows 'b1' and 'b2' inserted through another record. So a Count of
-//   1 is A's rows and 2 is B's. Each cell runs with A still registered (_AReg) and with A unregistered before the measured statement
-//   (_AGone).
+// Fixtures used: Probe Observer (69160); shared table "ALT CRM Entity" (60291); helper codeunit 59334; test codeunit 59333
+// Setup of the tests before NC_FindLast_Runs: connection A ('LTCMO', '@@test@@') registered and default, Bound opened under it and one row
+//   'a' inserted; then connection B ('LTCMOB', the same string) registered and default, with rows 'b1' and 'b2' inserted through another
+//   record. So a Count of 1 is A's rows and 2 is B's. Each cell runs with A still registered (_AReg) and with A unregistered before the
+//   measured statement (_AGone).
 // Readings: whether the cell raised, the error code and text; value is the Count of the receiver; for the writes, the count and names of
 //   A's rows (read through a second record opened under A) and of B's.
 // Known from CrmRecordMoveOrder.al (G5 to G12): an open record keeps the rows of the registration it was opened under.
-// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: every cell here. A record belongs to the
-//   registration that is the default when it is first used. No move passes the source's registration on: a record, Variant, RecordRef,
-//   parameter or result not yet opened counts B's rows, also when A is unregistered. The source keeps A, as do Clear, Reset, Init and an
-//   assignment from a record of B. Writes go to the record's own rows.
+// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: every cell of the tests before NC_FindLast_Runs. A
+//   record belongs to the registration that is the default when it is first used. No move passes the source's registration on: a record,
+//   Variant, RecordRef, parameter or result not yet opened counts B's rows, also when A is unregistered. The source keeps A, as do Clear,
+//   Reset, Init and an assignment from a record of B. Writes go to the record's own rows.
+// PREDICTED, not measured yet: the NC_ tests (two rows under A, then no connection at all: every read and write runs on them), the OD_
+//   tests (the record of A while B is default stays on the rows of A; a key of B is not found) and the RB_ tests (an error, a failing
+//   Codeunit.Run and a failing TryFunction keep the written rows).
 // BC versions: 27, 28, 29 by CI
+
+// local object: a codeunit that inserts a CRM row and fails, for Codeunit.Run.
+codeunit 59334 "REC CrmRows Insert Fail"
+{
+    trigger OnRun()
+    var
+        Row: Record "ALT CRM Entity";
+    begin
+        Row.Name := 'h';
+        Row.Insert();
+        Error('x');
+    end;
+}
 
 codeunit 59333 "REC CrmRows Move Tests"
 {
@@ -1541,6 +1557,638 @@ codeunit 59333 "REC CrmRows Move Tests"
         Observer.Verify();
     end;
 
+    [Test]
+    procedure NC_FindLast_Runs()
+    // CLAIM: A record opened under A, two rows inserted, then no connection at all: FindLast, then whether Name is not empty on it. Runs on
+    //   the rows of A: Yes.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a1');
+        InsertRow(Bound, 'a2');
+        Disconnect();
+        asserterror begin
+            Bound.FindLast();
+            Held := Format(Bound.Name <> '');
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=Yes');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NC_FindMinus_Runs()
+    // CLAIM: A record opened under A, two rows inserted, then no connection at all: Find('-') on it. Runs on the rows of A: Yes.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a1');
+        InsertRow(Bound, 'a2');
+        Disconnect();
+        asserterror begin
+            Held := Format(Bound.Find('-'));
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=Yes');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NC_FindSetNext_Runs()
+    // CLAIM: A record opened under A, two rows inserted, then no connection at all: FindSet and Next over the rows on it. Runs on the rows
+    //   of A: 2.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a1');
+        InsertRow(Bound, 'a2');
+        Disconnect();
+        asserterror begin
+            Held := Format(Walk(Bound));
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=2');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NC_Get_Runs()
+    // CLAIM: A record opened under A, two rows inserted, then no connection at all: Get of the first row by its key on it. Runs on the rows
+    //   of A: a1.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        FirstId: Guid;
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a1');
+        FirstId := Bound.EntityId;
+        InsertRow(Bound, 'a2');
+        Disconnect();
+        asserterror begin
+            Bound.Get(FirstId);
+            Held := Bound.Name;
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=a1');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NC_SetRangeCount_Runs()
+    // CLAIM: A record opened under A, two rows inserted, then no connection at all: SetRange on the name of the second row, then Count on
+    //   it. Runs on the rows of A: 1.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a1');
+        InsertRow(Bound, 'a2');
+        Disconnect();
+        asserterror begin
+            Bound.SetRange(Name, 'a2');
+            Held := Format(Bound.Count());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NC_DeleteAll_Runs()
+    // CLAIM: A record opened under A, two rows inserted, then no connection at all: DeleteAll, then Count on it. Runs on the rows of A: 0.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a1');
+        InsertRow(Bound, 'a2');
+        Disconnect();
+        asserterror begin
+            Bound.DeleteAll();
+            Held := Format(Bound.Count());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=0');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NC_Ref_FindFirst_Runs()
+    // CLAIM: A record opened under A, two rows inserted, then no connection at all: FindFirst through a RecordRef that took it by GetTable
+    //   while connected. Runs on the rows of A: Yes.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Ref: RecordRef;
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a1');
+        InsertRow(Bound, 'a2');
+        Ref.GetTable(Bound);
+        Disconnect();
+        asserterror begin
+            Held := Format(Ref.FindFirst());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=Yes');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NC_Ref_FindSetNext_Runs()
+    // CLAIM: A record opened under A, two rows inserted, then no connection at all: FindSet and Next over the rows through a RecordRef that
+    //   took it by GetTable while connected. Runs on the rows of A: 2.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Ref: RecordRef;
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a1');
+        InsertRow(Bound, 'a2');
+        Ref.GetTable(Bound);
+        Disconnect();
+        asserterror begin
+            Held := Format(WalkRef(Ref));
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=2');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NC_Ref_IsEmpty_Runs()
+    // CLAIM: A record opened under A, two rows inserted, then no connection at all: IsEmpty through a RecordRef that took it by GetTable
+    //   while connected. Runs on the rows of A: No.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Ref: RecordRef;
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a1');
+        InsertRow(Bound, 'a2');
+        Ref.GetTable(Bound);
+        Disconnect();
+        asserterror begin
+            Held := Format(Ref.IsEmpty());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=No');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NC_Ref_Insert_Runs()
+    // CLAIM: A record opened under A, two rows inserted, then no connection at all: Insert of a third row, then Count through a RecordRef
+    //   that took it by GetTable while connected. Runs on the rows of A: 3.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Ref: RecordRef;
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a1');
+        InsertRow(Bound, 'a2');
+        Ref.GetTable(Bound);
+        Disconnect();
+        asserterror begin
+            Ref.Init();
+            Ref.Field(1).Value := CreateGuid();
+            Ref.Field(2).Value := 'a3';
+            Ref.Insert();
+            Held := Format(Ref.Count());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=3');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NC_Ref_Delete_Runs()
+    // CLAIM: A record opened under A, two rows inserted, then no connection at all: Delete of the first row found, then Count through a
+    //   RecordRef that took it by GetTable while connected. Runs on the rows of A: 1.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Ref: RecordRef;
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a1');
+        InsertRow(Bound, 'a2');
+        Ref.GetTable(Bound);
+        Disconnect();
+        asserterror begin
+            Ref.FindFirst();
+            Ref.Delete();
+            Held := Format(Ref.Count());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure NC_Ref_DeleteAll_Runs()
+    // CLAIM: A record opened under A, two rows inserted, then no connection at all: DeleteAll, then Count through a RecordRef that took it
+    //   by GetTable while connected. Runs on the rows of A: 0.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Ref: RecordRef;
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a1');
+        InsertRow(Bound, 'a2');
+        Ref.GetTable(Bound);
+        Disconnect();
+        asserterror begin
+            Ref.DeleteAll();
+            Held := Format(Ref.Count());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=0');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OD_FindLast_Runs()
+    // CLAIM: A record opened under A with one row, B then the default with two rows: FindLast, then its Name is a.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        RowB: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a');
+        RegisterB();
+        InsertRow(RowB, 'b1');
+        InsertRow(RowB, 'b2');
+        asserterror begin
+            Bound.FindLast();
+            Held := Bound.Name;
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=a');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OD_FindSetNext_Runs()
+    // CLAIM: A record opened under A with one row, B then the default with two rows: FindSet and Next walk one row.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        RowB: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a');
+        RegisterB();
+        InsertRow(RowB, 'b1');
+        InsertRow(RowB, 'b2');
+        asserterror begin
+            Held := Format(Walk(Bound));
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OD_GetOwnRow_Runs()
+    // CLAIM: A record opened under A with one row, B then the default with two rows: Get of the row of A by its key.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        RowB: Record "ALT CRM Entity";
+        OwnId: Guid;
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a');
+        OwnId := Bound.EntityId;
+        RegisterB();
+        InsertRow(RowB, 'b1');
+        InsertRow(RowB, 'b2');
+        asserterror begin
+            Bound.Get(OwnId);
+            Held := Bound.Name;
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=a');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OD_GetOtherRow_RaisesRecordNotFound()
+    // CLAIM: A record opened under A with one row, B then the default with two rows: Get of a row of B by its key raises the
+    //   record-not-found error.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        RowB: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a');
+        RegisterB();
+        InsertRow(RowB, 'b1');
+        InsertRow(RowB, 'b2');
+        asserterror begin
+            Bound.Get(RowB.EntityId);
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=Yes; code=DB:RecordNotFound; text=The ALT CRM Entity does not exist. Identification fields and values: Entity Id=''' + Format(RowB.EntityId) + '''');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OD_DeleteOwnRow_Runs()
+    // CLAIM: A record opened under A with one row, B then the default with two rows: Delete of the row of A leaves the two of B.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        RowB: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a');
+        RegisterB();
+        InsertRow(RowB, 'b1');
+        InsertRow(RowB, 'b2');
+        asserterror begin
+            Bound.Delete();
+            Held := Format(RowB.Count());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=2');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure OD_GetTableBefore_Runs()
+    // CLAIM: A record opened under A with one row, B then the default with two rows: RecordRef.GetTable of it taken while A was the
+    //   default: Count of the RecordRef is 1.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        RowB: Record "ALT CRM Entity";
+        Ref: RecordRef;
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a');
+        Ref.GetTable(Bound);
+        RegisterB();
+        InsertRow(RowB, 'b1');
+        InsertRow(RowB, 'b2');
+        asserterror begin
+            Held := Format(Ref.Count());
+            Error('cell done');
+        end;
+        Reading := Outcome();
+        Reading += '; value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RB_ErrorAfterInsert_Runs()
+    // CLAIM: Connection A registered and default throughout: a row inserted, then asserterror Error: Count is still 1.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a');
+        asserterror Error('x');
+        Held := Format(Bound.Count());
+        Reading := 'value=' + Held;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'value=1');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RB_ErrorAfterCommitModify_Runs()
+    // CLAIM: Connection A registered and default throughout: a row inserted and committed, its Name modified, then asserterror Error: the
+    //   modified Name is kept.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        InsertRow(Bound, 'a');
+        Commit();
+        Bound.Name := 'm';
+        Bound.Modify();
+        asserterror Error('x');
+        Bound.FindFirst();
+        Reading := 'value=' + Bound.Name;
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'value=m');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RB_CodeunitRunThatFails_Runs()
+    // CLAIM: Connection A registered and default throughout: Codeunit.Run of a codeunit that inserts a row and fails returns false, and the
+    //   row stays.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        Commit();
+        Held := Format(Codeunit.Run(Codeunit::"REC CrmRows Insert Fail"));
+        Reading := 'value=' + Held + ' count=' + Format(Bound.Count());
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'value=No count=1');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure RB_TryFunctionThatFails_Runs()
+    // CLAIM: Connection A registered and default throughout: a TryFunction that inserts a row and fails returns false, and the row stays.
+    var
+        Observer: Codeunit "Probe Observer";
+        Bound: Record "ALT CRM Entity";
+        Held: Text;
+        Reading: Text;
+    begin
+        Initialize();
+        Connect();
+        Bound.DeleteAll();
+        Commit();
+        Held := Format(TryInsertFail());
+        Reading := 'value=' + Held + ' count=' + Format(Bound.Count());
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'value=No count=1');
+        LeaveDisconnected();
+        Observer.Verify();
+    end;
+
     local procedure Initialize()
     begin
         LeaveDisconnected();
@@ -1595,6 +2243,38 @@ codeunit 59333 "REC CrmRows Move Tests"
         end;
         Row.Reset();
         exit('count=' + Format(Row.Count()) + ' names=' + CopyStr(Names, 2));
+    end;
+
+    local procedure Walk(var Row: Record "ALT CRM Entity"): Integer
+    var
+        Walked: Integer;
+    begin
+        if Row.FindSet() then
+            repeat
+                Walked += 1;
+            until Row.Next() = 0;
+        exit(Walked);
+    end;
+
+    local procedure WalkRef(var Ref: RecordRef): Integer
+    var
+        Walked: Integer;
+    begin
+        if Ref.FindSet() then
+            repeat
+                Walked += 1;
+            until Ref.Next() = 0;
+        exit(Walked);
+    end;
+
+    [TryFunction]
+    local procedure TryInsertFail()
+    var
+        Row: Record "ALT CRM Entity";
+    begin
+        Row.Name := 't';
+        Row.Insert();
+        Error('x');
     end;
 
     local procedure CountInCallee(Param: Record "ALT CRM Entity"): Text
