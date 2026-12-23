@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-events-in-al
 // Scope: in-scope
-// Fixtures used: own objects in XRecNestedMatrixDeleteSObjects.al
+// Fixtures used: own objects in XRecNestedMatrixDeleteFreshObjects.al (a copy of the S objects, so that no SingleInstance state is shared)
 // Probe (al-runner issue 6924): Row.Delete(RunTrigger) of a variable whose fields were only assigned, never read
 //   from the database. Source 0: the row with that key is stored; source 1: it is not. Flag: the place writes
 //   Rec.Val := 'mod' before a table procedure on Rec reads xRec. Each log line is a tag, xRec and Rec as K/Val;
@@ -14,12 +14,12 @@ codeunit 79785 "LT XN5DF Tests"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT XN5SD Log";
-        Setup: Codeunit "LT XN5SD Setup";
+        Log: Codeunit "LT XN5DF Log";
+        Setup: Codeunit "LT XN5DF Setup";
 
-    local procedure Prepare(var Row: Record "LT XN5SD Row"; Source: Integer)
+    local procedure Prepare(var Row: Record "LT XN5DF Row"; Source: Integer)
     var
-        Other: Record "LT XN5SD Row";
+        Other: Record "LT XN5DF Row";
     begin
         Setup.Arm(0, 0, false);
         Other.DeleteAll();
@@ -53,9 +53,9 @@ codeunit 79785 "LT XN5DF Tests"
         Log.Reset();
     end;
 
-    local procedure After(var Row: Record "LT XN5SD Row")
+    local procedure After(var Row: Record "LT XN5DF Row")
     var
-        Chk: Record "LT XN5SD Row";
+        Chk: Record "LT XN5DF Row";
         Rows: Text;
     begin
         if Chk.FindSet() then
@@ -67,7 +67,7 @@ codeunit 79785 "LT XN5DF Tests"
 
     local procedure Cell(Source: Integer; Place: Integer; RunTrigger: Boolean; Flag: Boolean; Want: Text)
     var
-        Row: Record "LT XN5SD Row";
+        Row: Record "LT XN5DF Row";
         Got: Text;
     begin
         Prepare(Row, Source);
@@ -119,32 +119,32 @@ codeunit 79785 "LT XN5DF Tests"
     procedure DeleteTrue_FreshMissing_SB()
     begin
         // OnBefore subscriber; Row is not stored and was never read
-        Cell(1, 1, true, true, 'PSB X=NEW/buf R=NEW/mod;|| The LT XN5SD Row does not exist. Identification fields and values: K=''NEW''');
-        Cell(1, 1, true, false, 'PSB X=NEW/buf R=NEW/buf;|| The LT XN5SD Row does not exist. Identification fields and values: K=''NEW''');
+        Cell(1, 1, true, true, 'PSB X=NEW/buf R=NEW/mod;|| The LT XN5DF Row does not exist. Identification fields and values: K=''NEW''');
+        Cell(1, 1, true, false, 'PSB X=NEW/buf R=NEW/buf;|| The LT XN5DF Row does not exist. Identification fields and values: K=''NEW''');
     end;
 
     [Test]
     procedure DeleteTrue_FreshMissing_T()
     begin
         // table's OnDelete; Row is not stored and was never read
-        Cell(1, 3, true, true, 'PT X=NEW/buf R=NEW/mod;|| The LT XN5SD Row does not exist. Identification fields and values: K=''NEW''');
-        Cell(1, 3, true, false, 'PT X=NEW/buf R=NEW/buf;|| The LT XN5SD Row does not exist. Identification fields and values: K=''NEW''');
+        Cell(1, 3, true, true, 'PT X=NEW/buf R=NEW/mod;|| The LT XN5DF Row does not exist. Identification fields and values: K=''NEW''');
+        Cell(1, 3, true, false, 'PT X=NEW/buf R=NEW/buf;|| The LT XN5DF Row does not exist. Identification fields and values: K=''NEW''');
     end;
 
     [Test]
     procedure DeleteTrue_FreshMissing_I()
     begin
         // integration event subscriber; Row is not stored and was never read
-        Cell(1, 4, true, true, 'PI X=NEW/buf R=NEW/mod;|| The LT XN5SD Row does not exist. Identification fields and values: K=''NEW''');
-        Cell(1, 4, true, false, 'PI X=NEW/buf R=NEW/buf;|| The LT XN5SD Row does not exist. Identification fields and values: K=''NEW''');
+        Cell(1, 4, true, true, 'PI X=NEW/buf R=NEW/mod;|| The LT XN5DF Row does not exist. Identification fields and values: K=''NEW''');
+        Cell(1, 4, true, false, 'PI X=NEW/buf R=NEW/buf;|| The LT XN5DF Row does not exist. Identification fields and values: K=''NEW''');
     end;
 
     [Test]
     procedure DeleteTrue_FreshMissing_SA()
     begin
         // OnAfter subscriber; Row is not stored and was never read
-        Cell(1, 7, true, true, '|| The LT XN5SD Row does not exist. Identification fields and values: K=''NEW''');
-        Cell(1, 7, true, false, '|| The LT XN5SD Row does not exist. Identification fields and values: K=''NEW''');
+        Cell(1, 7, true, true, '|| The LT XN5DF Row does not exist. Identification fields and values: K=''NEW''');
+        Cell(1, 7, true, false, '|| The LT XN5DF Row does not exist. Identification fields and values: K=''NEW''');
     end;
 
     [Test]
@@ -167,15 +167,15 @@ codeunit 79785 "LT XN5DF Tests"
     procedure DeleteFalse_FreshMissing_SB()
     begin
         // OnBefore subscriber; Row is not stored and was never read
-        Cell(1, 1, false, true, 'PSB X=NEW/buf R=NEW/mod;|| The LT XN5SD Row does not exist. Identification fields and values: K=''NEW''');
-        Cell(1, 1, false, false, 'PSB X=NEW/buf R=NEW/buf;|| The LT XN5SD Row does not exist. Identification fields and values: K=''NEW''');
+        Cell(1, 1, false, true, 'PSB X=NEW/buf R=NEW/mod;|| The LT XN5DF Row does not exist. Identification fields and values: K=''NEW''');
+        Cell(1, 1, false, false, 'PSB X=NEW/buf R=NEW/buf;|| The LT XN5DF Row does not exist. Identification fields and values: K=''NEW''');
     end;
 
     [Test]
     procedure DeleteFalse_FreshMissing_SA()
     begin
         // OnAfter subscriber; Row is not stored and was never read
-        Cell(1, 7, false, true, '|| The LT XN5SD Row does not exist. Identification fields and values: K=''NEW''');
-        Cell(1, 7, false, false, '|| The LT XN5SD Row does not exist. Identification fields and values: K=''NEW''');
+        Cell(1, 7, false, true, '|| The LT XN5DF Row does not exist. Identification fields and values: K=''NEW''');
+        Cell(1, 7, false, false, '|| The LT XN5DF Row does not exist. Identification fields and values: K=''NEW''');
     end;
 }
