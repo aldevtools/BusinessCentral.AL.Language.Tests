@@ -2818,3 +2818,6 @@ stem	area
 6090-modifyall-pairs-field-twice	record
 6091-modifyall-pairs-variable-for-field	record
 6092-modifyall-pairs-literal-for-field	record
+6093-modifyall-pairs-field-of-other-variable	record
+6094-modifyall-pairs-first-field-of-other-variable	record
+6095-modifyall-pairs-field-of-other-table	record
