@@ -5,10 +5,14 @@
 //
 // When a part WITHOUT a SourceTable shows a page global that a host row trigger set without the part's CurrPage.Update
 // (al-runner issue 11165). NoSrcPartOwnUpdate.al measured the first move (GoToRecord on a Document, Next on a List): the part
-// keeps the text of its last refresh. This probe observes what keeps or refreshes it: later moves and an action on a
+// keeps the text of its last refresh. This probe measures what keeps or refreshes it: later moves and an action on a
 // Document, Card, List, ListPlus and Worksheet host; on the Document also Next, Previous, Last, First, GoToKey, a GoToRecord
 // onto the same row, a sibling part's Update, the host's own Update, a trapped Page.Run, a modal run, a host SetValue, the
 // part field's Visible and Enabled and typed reads, with a ListPart beside the CardParts.
+// Result: the part's text and number are those of its last refresh: the host's open, a host action (also after moves, on all
+// five host types), or the part's own Update from a sibling call (only that part). They stay across GoToRecord, GoToKey, Next,
+// Previous, Last, First, a GoToRecord onto the same row, a sibling part's Update, the host's own Update from
+// OnAfterGetCurrRecord, a trapped Page.Run, a modal run, a host SetValue and the part field's Visible, Enabled and typed reads.
 // Not measured: OpenNew and New(), OK().Invoke, a move under a filter, a ListPart with a repeater, the lagging part's own
 // Update after the set, a part linked by SubPageLink, a host without a SourceTable, a host SetValue on the other host types.
 // Observed strings are short, so one test's observations fit in Probe Observer's message. A log: a = OnAfterGetRecord and c =
@@ -94,7 +98,16 @@ codeunit 64180 "TP NSS Tests"
         Observer.Observe('close ok', Format(TryCloseDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'acMOL r1 M=R11 O=R11 L=R11');
+        Observer.Expect('1 goto2', 'truetrue acMOLacMOL r2 M=R11 O=R11 L=R11');
+        Observer.Expect('2 goto3', 'truetrue acMOLacMOLacMOL r3 M=R11 O=R11 L=R11');
+        Observer.Expect('3 action', 'truefalse aAaacMOL r3 M=R33 O=R33 L=R33');
+        Observer.Expect('4 goto1', 'truetrue acMOL r1 M=R33 O=R33 L=R33');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -139,7 +152,16 @@ codeunit 64180 "TP NSS Tests"
         Observer.Observe('close ok', Format(TryCloseDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'acMOL r1 M=R11 O=R11 L=R11');
+        Observer.Expect('1 next', 'truetrue acMOL r2 M=R11 O=R11 L=R11');
+        Observer.Expect('2 previous', 'truetrue acMOL r1 M=R11 O=R11 L=R11');
+        Observer.Expect('3 last', 'truetrue acMOL r3 M=R11 O=R11 L=R11');
+        Observer.Expect('4 first', 'truetrue acMOL r1 M=R11 O=R11 L=R11');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -172,7 +194,14 @@ codeunit 64180 "TP NSS Tests"
         Observer.Observe('close ok', Format(TryCloseDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'acMOL r1 M=R11 O=R11 L=R11');
+        Observer.Expect('1 gotokey2', 'truetrue acMOLacMOL r2 M=R11 O=R11 L=R11');
+        Observer.Expect('2 gotokey3', 'truetrue acMOLacMOLacMOL r3 M=R11 O=R11 L=R11');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -214,7 +243,15 @@ codeunit 64180 "TP NSS Tests"
         Observer.Observe('close ok', Format(TryCloseDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'acMOL r1 M=R11 O=R11 L=R11');
+        Observer.Expect('1 goto1', 'truetrue acMOL r1 M=R11 O=R11 L=R11');
+        Observer.Expect('2 goto2', 'truetrue acMOLacMOL r2 M=R11 O=R11 L=R11');
+        Observer.Expect('3 goto2', 'truetrue acMOLacMOL r2 M=R11 O=R11 L=R11');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -249,7 +286,14 @@ codeunit 64180 "TP NSS Tests"
         Observer.Observe('close ok', Format(TryCloseDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'aMOLc r1 M=R11 O=R11 L=R11');
+        Observer.Expect('1 goto2', 'truetrue aMOLcaMOLc r2 M=R11 O=R11 L=R11');
+        Observer.Expect('2 goto3', 'truetrue aMOLcaMOLcaMOLc r3 M=R11 O=R11 L=R11');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -297,7 +341,16 @@ codeunit 64180 "TP NSS Tests"
         Observer.Observe('close ok', Format(TryCloseCard(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'acM r1 M=R11');
+        Observer.Expect('1 goto2', 'truetrue acMacM r2 M=R11');
+        Observer.Expect('2 goto3', 'truetrue acMacMacM r3 M=R11');
+        Observer.Expect('3 action', 'truefalse aAaacM r3 M=R33');
+        Observer.Expect('4 goto1', 'truetrue acM r1 M=R33');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -330,7 +383,14 @@ codeunit 64180 "TP NSS Tests"
         Observer.Observe('close ok', Format(TryCloseCard(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'acM r1 M=R11');
+        Observer.Expect('1 next', 'truetrue acM r2 M=R11');
+        Observer.Expect('2 previous', 'truetrue acM r1 M=R11');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -369,7 +429,15 @@ codeunit 64180 "TP NSS Tests"
         Observer.Observe('close ok', Format(TryCloseList(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'aaaaacM r1 M=R11');
+        Observer.Expect('1 next', 'truetrue aacM r2 M=R11');
+        Observer.Expect('2 action', 'truefalse aAaaaaaaacM r2 M=R22');
+        Observer.Expect('3 next', 'truetrue aacM r3 M=R22');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -417,7 +485,16 @@ codeunit 64180 "TP NSS Tests"
         Observer.Observe('close ok', Format(TryCloseList(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'aaaaacM r1 M=R11');
+        Observer.Expect('1 goto2', 'truetrue aacM r2 M=R11');
+        Observer.Expect('2 goto3', 'truetrue aacMaacMaacM r3 M=R11');
+        Observer.Expect('3 action', 'truefalse aAaaaaaacM r3 M=R33');
+        Observer.Expect('4 goto1', 'truetrue aacM r1 M=R33');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -465,7 +542,16 @@ codeunit 64180 "TP NSS Tests"
         Observer.Observe('close ok', Format(TryCloseListPlus(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'acM r1 M=R11');
+        Observer.Expect('1 goto2', 'truetrue acMacM r2 M=R11');
+        Observer.Expect('2 goto3', 'truetrue acMacMacM r3 M=R11');
+        Observer.Expect('3 action', 'truefalse aAaacM r3 M=R33');
+        Observer.Expect('4 goto1', 'truetrue acM r1 M=R33');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -513,7 +599,16 @@ codeunit 64180 "TP NSS Tests"
         Observer.Observe('close ok', Format(TryCloseWks(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'aaaaacM r1 M=R11');
+        Observer.Expect('1 goto2', 'truetrue aacM r2 M=R11');
+        Observer.Expect('2 goto3', 'truetrue aacMaacMaacM r3 M=R11');
+        Observer.Expect('3 action', 'truefalse aAaaaaaacM r3 M=R33');
+        Observer.Expect('4 goto1', 'truetrue aacM r1 M=R33');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -548,7 +643,14 @@ codeunit 64180 "TP NSS Tests"
         Observer.Observe('close ok', Format(TryCloseDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'acMOOuL r1 M=R11 O=R11 L=R11');
+        Observer.Expect('1 goto2', 'truetrue acMOOuLacMOOuL r2 M=R11 O=R22 L=R11');
+        Observer.Expect('2 goto3', 'truetrue acMOOuLacMOOuLacMOOuL r3 M=R11 O=R33 L=R11');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -583,7 +685,14 @@ codeunit 64180 "TP NSS Tests"
         Observer.Observe('close ok', Format(TryCloseDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'acMUu r1 M=R11 O=0 L=0');
+        Observer.Expect('1 goto2', 'truetrue acMacMUu r2 M=R11 O=0 L=0');
+        Observer.Expect('2 goto3', 'truetrue acMUuacMUuacMUu r3 M=R11 O=0 L=0');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -613,7 +722,14 @@ codeunit 64180 "TP NSS Tests"
         Observer.Observe('close ok', Format(TryCloseDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('run', 'Yes');
+        Observer.Expect('open', 'acMOL r1 M=R11 O=R11 L=R11');
+        Observer.Expect('1 goto2', 'truetrue acMOLacMOL r2 M=R11 O=R11 L=R11');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -633,7 +749,10 @@ codeunit 64180 "TP NSS Tests"
         Observer.Observe('open', ModalOpen);
         Observer.Observe('1 goto2', ModalMoved);
         Observer.Observe('after close log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'acMOL r1 M=R11 O=R11 L=R11');
+        Observer.Expect('1 goto2', 'truetrue log=acMOLacMOL r2 M=R11 O=R11 L=R11');
+        Observer.Expect('after close log', '');
+        Observer.Verify();
     end;
 
     [ModalPageHandler]
@@ -680,7 +799,12 @@ codeunit 64180 "TP NSS Tests"
         Observer.Observe('3 goto3', Format(Found, 0, 9) + ' ' + Log.Take() + StateDoc(Host));
         Host.Close();
         Observer.Observe('close log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'acMOL r1 M=R11 O=R11 L=R11');
+        Observer.Expect('1 goto2', 'truetrue acMOLacMOL r2 M=R11 O=R11 L=R11');
+        Observer.Expect('2 setnote', 'false  r2 M=R11 O=R11 L=R11');
+        Observer.Expect('3 goto3', 'true acMOLacMOLacMOL r3 M=R11 O=R11 L=R11');
+        Observer.Expect('close log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -721,7 +845,15 @@ codeunit 64180 "TP NSS Tests"
         Observer.Observe('close ok', Format(TryCloseDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'acMOL r1 M=R11 O=R11 L=R11');
+        Observer.Expect('1 goto2', 'truetrue acMOLacMOL r2 M=R11 O=R11 L=R11');
+        Observer.Expect('2 visible', 'true Yes|Yes  r2 M=R11 O=R11 L=R11');
+        Observer.Expect('3 goto3', 'truetrue acMOLacMOLacMOL r3 M=R11 O=R11 L=R11');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close log', '');
+        Observer.Verify();
     end;
 
     [Test]
@@ -763,7 +895,15 @@ codeunit 64180 "TP NSS Tests"
         Observer.Observe('close ok', Format(TryCloseDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
-        Observer.Finish();
+        Observer.Expect('open', 'acMOL r1 M=R11 O=R11 L=R11');
+        Observer.Expect('1 goto2', 'truetrue acMOLacMOL r2 M=R11 O=R11 L=R11');
+        Observer.Expect('2 typed', 'true 1|No|1.5 assertOld=Yes  r2 M=R11 O=R11 L=R11');
+        Observer.Expect('3 goto3', 'truetrue acMOLacMOLacMOL r3 M=R11 O=R11 L=R11');
+        Observer.Expect('close ok', 'Yes');
+        Observer.Expect('close|text', '');
+        Observer.Expect('close|code', '');
+        Observer.Expect('close log', '');
+        Observer.Verify();
     end;
 
     local procedure StateDoc(var Host: TestPage "TP NSS Doc"): Text
