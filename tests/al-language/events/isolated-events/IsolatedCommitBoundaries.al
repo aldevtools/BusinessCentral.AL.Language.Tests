@@ -8,8 +8,8 @@
 // The measured base is codeunits/TransactionEndShapes.al:112 (CommitThenError_RowsAfterTheEvent, BC 27.5, 28.5, 29.0): the row the
 // subscriber wrote before its Commit stays, the row after it is rolled back, and the error does not reach the caller. That cell is
 // not repeated here. "base" below is the same shape on this file's tables: insert row 1, Commit, insert row 20, Error. Every cell
-// reads the rows it touched, the count, the last error and whether the raise returned. The caller holds no pending write at the raise
-// (Initialize commits), as in the base.
+// reads the rows it touched, the count and the last error. The caller holds no pending write at the raise (Initialize commits), as in
+// the base.
 //   H1 where the Commit runs: in a helper, two and three helper levels down.
 //   H2 what is around the Commit (same post-commit insert of row 20 and Error): an empty Commit; a committed Modify and a committed
 //      Delete of a row the caller seeded and committed; 2 and 5 pre-commit inserts; an insert whose OnInsert writes a second table,
@@ -28,17 +28,17 @@
 //   H6 error and publisher routes: the Error from a helper; from the OnInsert trigger of the post-commit insert; the raise inside
 //      the publisher's OnRun called as "if Publisher.Run() then"; the same with an Error in OnRun after the raise; a direct call of
 //      a publisher procedure that raises and then errors, under asserterror.
-// H1, H2, H3a-H3c, H4, H5 and H6 assert what BC 27.5, 28.5 and 29.0 gave, the same on all three (the run is cited in the pull request).
+// All cells assert what BC 27.5, 28.5 and 29.0 gave, the same on all three (measured before this follow-up, cited in pull request 2405).
 // Readings: the subscriber's writes up to its last Commit stay and the writes after it are rolled back, wherever the Commit runs (H1),
 // whatever the committed write is (insert, Modify, Delete, 1/2/5 rows, a trigger's second-table write) and when the Commit is empty
 // (nothing stays, H2a). A later subscriber sees the committed row and not the rolled-back one, and a later subscriber's write stays
-// (H3a-H3c, order base first, as the codeunit ids predict). Nested (H4): an inner subscriber that succeeds or commits keeps its
-// committed row after the outer error; an inner error rolls back only the inner writes, and with an outer that ends cleanly
-// GetLastErrorText is the inner error. H5: the caller's committed rows are untouched unless the subscriber modified them before its
+// (H3a-H3c, order base first, as the codeunit ids predict; H3d, a writer in the lower codeunit id first: order writer;base, both rows
+// stay). Nested (H4): an inner subscriber that succeeds or commits keeps its committed row after the outer error; an inner error rolls
+// back only the inner writes, and with an outer that ends cleanly GetLastErrorText is the inner error. H5: the caller's committed rows are untouched unless the subscriber modified them before its
 // Commit. H6: an error from a helper or an OnInsert trigger gives the same rows; inside "if Publisher.Run() then" the Run returns
 // true, with an Error in OnRun after the raise it returns false; under asserterror after a direct call the subscriber's committed
-// row stays. The error never reaches the caller; the last error is the failing code's text.
-// H3d asserts a prediction, not yet run: order writer;base from the codeunit ids, and the rows of H3a.
+// row stays. The error never reaches the caller (the raise returns, so the test reaches its Verify); the last error is the failing
+// code's text.
 // BC versions: 27.5, 28.5, 29.0
 
 // local object: the rows the isolated subscribers write.
@@ -580,7 +580,6 @@ codeunit 69632 "TxB Event Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RaiseOneAndObserve('H1B', Observer);
-        Observer.Expect('returned', 'yes');
         Observer.Expect('last error', 'txb subscriber fails');
         Observer.Expect('row 1', 'Yes');
         Observer.Expect('row 20', 'No');
@@ -595,7 +594,6 @@ codeunit 69632 "TxB Event Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RaiseOneAndObserve('H1C', Observer);
-        Observer.Expect('returned', 'yes');
         Observer.Expect('last error', 'txb subscriber fails');
         Observer.Expect('row 1', 'Yes');
         Observer.Expect('row 20', 'No');
@@ -610,7 +608,6 @@ codeunit 69632 "TxB Event Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RaiseOneAndObserve('H1D', Observer);
-        Observer.Expect('returned', 'yes');
         Observer.Expect('last error', 'txb subscriber fails');
         Observer.Expect('row 1', 'Yes');
         Observer.Expect('row 20', 'No');
@@ -625,7 +622,6 @@ codeunit 69632 "TxB Event Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RaiseOneAndObserve('H2A', Observer);
-        Observer.Expect('returned', 'yes');
         Observer.Expect('last error', 'txb subscriber fails');
         Observer.Expect('row 1', 'No');
         Observer.Expect('row 20', 'No');
@@ -642,12 +638,10 @@ codeunit 69632 "TxB Event Tests"
     begin
         InitializeSeeded(50, 0);
         Publisher.RaiseOne('H2B');
-        Observer.Observe('returned', 'yes');
         Observer.Observe('last error', GetLastErrorText());
         Observer.Observe('row 50 source', SourceOf(50));
         Observer.Observe('row 20', Has(20));
         Observer.Observe('count', CountRows());
-        Observer.Expect('returned', 'yes');
         Observer.Expect('last error', 'txb subscriber fails');
         Observer.Expect('row 50 source', 'subscriber');
         Observer.Expect('row 20', 'No');
@@ -664,12 +658,10 @@ codeunit 69632 "TxB Event Tests"
     begin
         InitializeSeeded(50, 0);
         Publisher.RaiseOne('H2C');
-        Observer.Observe('returned', 'yes');
         Observer.Observe('last error', GetLastErrorText());
         Observer.Observe('row 50', Has(50));
         Observer.Observe('row 20', Has(20));
         Observer.Observe('count', CountRows());
-        Observer.Expect('returned', 'yes');
         Observer.Expect('last error', 'txb subscriber fails');
         Observer.Expect('row 50', 'No');
         Observer.Expect('row 20', 'No');
@@ -686,13 +678,11 @@ codeunit 69632 "TxB Event Tests"
     begin
         Initialize();
         Publisher.RaiseOne('H2D');
-        Observer.Observe('returned', 'yes');
         Observer.Observe('last error', GetLastErrorText());
         Observer.Observe('row 1', Has(1));
         Observer.Observe('row 2', Has(2));
         Observer.Observe('row 20', Has(20));
         Observer.Observe('count', CountRows());
-        Observer.Expect('returned', 'yes');
         Observer.Expect('last error', 'txb subscriber fails');
         Observer.Expect('row 1', 'Yes');
         Observer.Expect('row 2', 'Yes');
@@ -711,13 +701,11 @@ codeunit 69632 "TxB Event Tests"
     begin
         Initialize();
         Publisher.RaiseOne('H2E');
-        Observer.Observe('returned', 'yes');
         Observer.Observe('last error', GetLastErrorText());
         for i := 1 to 5 do
             Observer.Observe('row ' + Format(i), Has(i));
         Observer.Observe('row 20', Has(20));
         Observer.Observe('count', CountRows());
-        Observer.Expect('returned', 'yes');
         Observer.Expect('last error', 'txb subscriber fails');
         Observer.Expect('row 1', 'Yes');
         Observer.Expect('row 2', 'Yes');
@@ -736,7 +724,6 @@ codeunit 69632 "TxB Event Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RaiseOneAndObserveTrig('H2F', 1, Observer);
-        Observer.Expect('returned', 'yes');
         Observer.Expect('last error', 'txb subscriber fails');
         Observer.Expect('row 1', 'No');
         Observer.Expect('row 20', 'No');
@@ -753,7 +740,6 @@ codeunit 69632 "TxB Event Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RaiseOneAndObserveTrig('H2G', 20, Observer);
-        Observer.Expect('returned', 'yes');
         Observer.Expect('last error', 'txb subscriber fails');
         Observer.Expect('row 1', 'Yes');
         Observer.Expect('row 20', 'No');
@@ -773,7 +759,6 @@ codeunit 69632 "TxB Event Tests"
         Initialize();
         Publisher.RaiseTwo('H3A');
         ObserveSubscribers(Observer);
-        Observer.Expect('returned', 'yes');
         Observer.Expect('last error', 'txb subscriber fails');
         Observer.Expect('order', 'base;writer');
         Observer.Expect('row 1', 'Yes');
@@ -793,7 +778,6 @@ codeunit 69632 "TxB Event Tests"
         Initialize();
         Publisher.RaiseTwo('H3B');
         ObserveSubscribers(Observer);
-        Observer.Expect('returned', 'yes');
         Observer.Expect('last error', 'txb subscriber fails');
         Observer.Expect('order', 'base;reader(1=Yes,10=No,20=No)');
         Observer.Expect('row 1', 'Yes');
@@ -813,7 +797,6 @@ codeunit 69632 "TxB Event Tests"
         Initialize();
         Publisher.RaiseThree('H3C');
         ObserveSubscribers(Observer);
-        Observer.Expect('returned', 'yes');
         Observer.Expect('last error', 'txb subscriber fails');
         Observer.Expect('order', 'base;writer;reader(1=Yes,10=Yes,20=No)');
         Observer.Expect('row 1', 'Yes');
@@ -833,10 +816,6 @@ codeunit 69632 "TxB Event Tests"
         Initialize();
         Publisher.RaiseTwo('H3D');
         ObserveSubscribers(Observer);
-        // Predicted, not yet run: the order from LTBWSubscriberOrderTests.Codeunit.al:61-69 (ascending codeunit id inside one app;
-        // H3a-H3c show it for this isolated event too), the rows from H3a (a succeeding subscriber's row stays, the failing one keeps
-        // what it committed).
-        Observer.Expect('returned', 'yes');
         Observer.Expect('last error', 'txb subscriber fails');
         Observer.Expect('order', 'writer;base');
         Observer.Expect('row 1', 'Yes');
@@ -853,7 +832,6 @@ codeunit 69632 "TxB Event Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RaiseOneAndObserveNested('H4A', Observer);
-        Observer.Expect('returned', 'yes');
         Observer.Expect('last error', 'txb subscriber fails');
         Observer.Expect('order', 'base;inner;outer-after-inner');
         Observer.Expect('row 1', 'Yes');
@@ -871,7 +849,6 @@ codeunit 69632 "TxB Event Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RaiseOneAndObserveNested('H4B', Observer);
-        Observer.Expect('returned', 'yes');
         Observer.Expect('last error', 'txb subscriber fails');
         Observer.Expect('order', 'base;inner;outer-after-inner');
         Observer.Expect('row 1', 'Yes');
@@ -889,7 +866,6 @@ codeunit 69632 "TxB Event Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RaiseOneAndObserveNested('H4C', Observer);
-        Observer.Expect('returned', 'yes');
         Observer.Expect('last error', 'txb subscriber fails');
         Observer.Expect('order', 'base;inner;outer-after-inner');
         Observer.Expect('row 1', 'Yes');
@@ -907,7 +883,6 @@ codeunit 69632 "TxB Event Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RaiseOneAndObserveNested('H4D', Observer);
-        Observer.Expect('returned', 'yes');
         Observer.Expect('last error', 'txb inner subscriber fails');
         Observer.Expect('order', 'base;inner;outer-after-inner');
         Observer.Expect('row 1', 'Yes');
@@ -925,7 +900,6 @@ codeunit 69632 "TxB Event Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RaiseSeededAndObserve('BASE', Observer);
-        Observer.Expect('returned', 'yes');
         Observer.Expect('last error', 'txb subscriber fails');
         Observer.Expect('row 1', 'Yes');
         Observer.Expect('row 20', 'No');
@@ -942,7 +916,6 @@ codeunit 69632 "TxB Event Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RaiseSeededAndObserve('H5B', Observer);
-        Observer.Expect('returned', 'yes');
         Observer.Expect('last error', 'txb subscriber fails');
         Observer.Expect('row 1', 'No');
         Observer.Expect('row 20', 'No');
@@ -959,7 +932,6 @@ codeunit 69632 "TxB Event Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RaiseSeededAndObserve('H5C', Observer);
-        Observer.Expect('returned', 'yes');
         Observer.Expect('last error', 'txb subscriber fails');
         Observer.Expect('row 1', 'Yes');
         Observer.Expect('row 20', 'No');
@@ -976,7 +948,6 @@ codeunit 69632 "TxB Event Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RaiseOneAndObserve('H6A', Observer);
-        Observer.Expect('returned', 'yes');
         Observer.Expect('last error', 'txb subscriber fails');
         Observer.Expect('row 1', 'Yes');
         Observer.Expect('row 20', 'No');
@@ -991,7 +962,6 @@ codeunit 69632 "TxB Event Tests"
         Observer: Codeunit "Probe Observer";
     begin
         RaiseOneAndObserveTrig('H6B', 20, Observer);
-        Observer.Expect('returned', 'yes');
         Observer.Expect('last error', 'txb trigger refuses the insert');
         Observer.Expect('row 1', 'Yes');
         Observer.Expect('row 20', 'No');
@@ -1059,7 +1029,6 @@ codeunit 69632 "TxB Event Tests"
     begin
         Initialize();
         Publisher.RaiseOne(Scenario);
-        Observer.Observe('returned', 'yes');
         Observer.Observe('last error', GetLastErrorText());
         Observer.Observe('row 1', Has(1));
         Observer.Observe('row 20', Has(20));
@@ -1073,7 +1042,6 @@ codeunit 69632 "TxB Event Tests"
     begin
         Initialize();
         Publisher.RaiseOne(Scenario);
-        Observer.Observe('returned', 'yes');
         Observer.Observe('last error', GetLastErrorText());
         Observer.Observe('row 1', Has(1));
         Observer.Observe('row 20', Has(20));
@@ -1087,7 +1055,6 @@ codeunit 69632 "TxB Event Tests"
     var
         Log: Codeunit "TxB Order Log";
     begin
-        Observer.Observe('returned', 'yes');
         Observer.Observe('last error', GetLastErrorText());
         Observer.Observe('order', Log.Get());
         Observer.Observe('row 1', Has(1));
@@ -1104,7 +1071,6 @@ codeunit 69632 "TxB Event Tests"
     begin
         Initialize();
         Publisher.RaiseOne(Scenario);
-        Observer.Observe('returned', 'yes');
         Observer.Observe('last error', GetLastErrorText());
         Observer.Observe('order', Log.Get());
         Observer.Observe('row 1', Has(1));
@@ -1121,7 +1087,6 @@ codeunit 69632 "TxB Event Tests"
     begin
         InitializeSeeded(101, 102);
         Publisher.RaiseOne(Scenario);
-        Observer.Observe('returned', 'yes');
         Observer.Observe('last error', GetLastErrorText());
         Observer.Observe('row 1', Has(1));
         Observer.Observe('row 20', Has(20));
