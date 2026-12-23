@@ -6,6 +6,7 @@ Test handlers: MessageHandler, ConfirmHandler, StrMenuHandler, ModalPageHandler,
 
 - (area folder itself): 95 AL files that are about the area as a whole or were not given a topic yet.
 - `Modal*.al` (here, 8 AL files): the error, the order of the close triggers of the page and its parts, and the writes and Commit, when a ModalPageHandler or an action it invokes raises an error and the page's close is allowed or refused (`ModalCloseErrorOrigin.al`, `ModalFormsStatement.al`, `ModalFormsParts.al`, `ModalFormsWrites.al`, `ModalLookupParts.al`, `ModalLookupPartsSrc.al`, `ModalCommit.al`, `ModalCommitSrc.al`).
+- `MxModalCloseClearedTypes*.al` (here, 2 AL files): what a Page variable holds after its `RunModal` ends in an error, on CardPart, ListPart, HeadlinePart, API, ConfigurationDialog, PromptDialog, UserControlHost, RoleCenter, ReportPreview, ReportProcessingOnly and XmlPort pages (`MxModalCloseClearedTypesTests.al`, `MxModalCloseClearedTypesPages.al`).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
