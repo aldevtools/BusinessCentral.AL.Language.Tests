@@ -65,6 +65,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=src; temporary=No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -109,6 +110,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -154,6 +156,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=src; temporary=No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -199,6 +202,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -241,6 +245,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=src; temporary=No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -283,6 +288,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -326,6 +332,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=src; temporary=No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -369,6 +376,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -411,6 +419,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=; temporary=No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -453,6 +462,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -496,6 +506,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=; temporary=No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -539,6 +550,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -578,6 +590,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -617,6 +630,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -657,6 +671,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=; temporary=No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -698,6 +713,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -740,6 +756,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=src; temporary=No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -782,6 +799,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -825,6 +843,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=src; temporary=No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -869,6 +888,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -909,6 +929,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=src; temporary=No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -949,6 +970,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -990,6 +1012,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=src; temporary=No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1032,6 +1055,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1074,6 +1098,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=src; temporary=Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1116,6 +1141,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1159,6 +1185,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=src; temporary=Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1202,6 +1229,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1242,6 +1270,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=src; temporary=Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1282,6 +1311,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=src; temporary=Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1323,6 +1353,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=src; temporary=Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1364,6 +1395,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=src; temporary=Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1404,6 +1436,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=; temporary=Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1444,6 +1477,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1485,6 +1519,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=; temporary=Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1526,6 +1561,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1563,6 +1599,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1600,6 +1637,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1638,6 +1676,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=; temporary=Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1677,6 +1716,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1717,6 +1757,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=src; temporary=Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1757,6 +1798,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1798,6 +1840,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=src; temporary=Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1840,6 +1883,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1878,6 +1922,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=src; temporary=Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1916,6 +1961,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=src; temporary=Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1955,6 +2001,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=src; temporary=Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1994,6 +2041,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=src; temporary=Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2036,6 +2084,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=src; temporary=No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2078,6 +2127,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2121,6 +2171,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=src; temporary=No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2164,6 +2215,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2204,6 +2256,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=src; temporary=No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2244,6 +2297,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2285,6 +2339,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=src; temporary=No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2326,6 +2381,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2366,6 +2422,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=; temporary=No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2406,6 +2463,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2447,6 +2505,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=; temporary=No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2488,6 +2547,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2525,6 +2585,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2562,6 +2623,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2600,6 +2662,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=; temporary=No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2639,6 +2702,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2679,6 +2743,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=src; temporary=No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2719,6 +2784,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2760,6 +2826,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=src; temporary=No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2802,6 +2869,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2840,6 +2908,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=src; temporary=No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2878,6 +2947,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2917,6 +2987,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; name=src; temporary=No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2957,6 +3028,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2984,12 +3056,14 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
     [Test]
     procedure M_RefBound_Reset_Runs()
-    // CLAIM: No connection, RefBound: Reset, then Field(2).Value. No error.
+    // CLAIM: No connection, RefBound: Reset, then Field(2).Value. No error. Control: R2_ResetAfterGetTable_Runs of CrmRecordMoveOrder.al
+    //   (corpus pull request 2581) has the same Reset; this cell also reads the field.
     var
         Observer: Codeunit "Probe Observer";
         Ref: RecordRef;
@@ -3011,6 +3085,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=x');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3038,6 +3113,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3064,6 +3140,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3090,6 +3167,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3116,6 +3194,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=VERSION(1) SORTING(Entity Id)');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3140,6 +3219,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3166,6 +3246,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=Entity Id=CONST({00000000-0000-0000-0000-000000000000})');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3192,6 +3273,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3218,6 +3300,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=ALT CRM Entity: {00000000-0000-0000-0000-000000000000}');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3244,6 +3327,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3268,6 +3352,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3294,6 +3379,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=ALT CRM Entity');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3320,6 +3406,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=ALT CRM Entity');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3346,6 +3433,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=60291');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3372,6 +3460,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=3');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3398,12 +3487,14 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
     [Test]
     procedure M_RefBound_FieldValueRead_Runs()
-    // CLAIM: No connection, RefBound: Field(2).Value read. No error.
+    // CLAIM: No connection, RefBound: Field(2).Value read. No error. Control: R1_ReadFieldAfterGetTable_Runs of CrmRecordMoveOrder.al
+    //   (corpus pull request 2581) has the same read.
     var
         Observer: Codeunit "Probe Observer";
         Ref: RecordRef;
@@ -3424,6 +3515,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=x');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3448,6 +3540,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3474,6 +3567,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3500,6 +3594,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3527,6 +3622,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=y');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3554,6 +3650,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=y');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3578,6 +3675,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3604,6 +3702,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=Name');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3630,6 +3729,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=Name');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3654,6 +3754,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3678,6 +3779,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3705,6 +3807,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=0');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3729,6 +3832,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3751,6 +3855,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3775,6 +3880,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3799,6 +3905,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3821,12 +3928,14 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
     [Test]
     procedure M_RefOpened_FieldValueRead_Runs()
-    // CLAIM: No connection, RefOpened: Field(2).Value read. No error.
+    // CLAIM: No connection, RefOpened: Field(2).Value read. No error. Control: R5_ReadFieldAfterOpen_Runs of CrmRecordMoveOrder.al (corpus
+    //   pull request 2581) has the same read.
     var
         Observer: Codeunit "Probe Observer";
         Ref: RecordRef;
@@ -3845,6 +3954,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3878,6 +3988,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3915,6 +4026,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3950,6 +4062,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3986,12 +4099,14 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
     [Test]
     procedure CopyFilters_RecBound_SrcBound_NoConn_Runs()
-    // CLAIM: Record.CopyFilters, receiver Bound, source Bound, no connection. No error.
+    // CLAIM: Record.CopyFilters, receiver Bound, source Bound, no connection. No error. Control: C22_CopyFilters_Runs of
+    //   CrmRecordMoveOrder.al (corpus pull request 2581) has the same move without a filter; this cell also reads that the filter arrives.
     var
         Observer: Codeunit "Probe Observer";
         Target: Record "ALT CRM Entity";
@@ -4026,6 +4141,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; filters=Name: y');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4064,6 +4180,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; filters=Name: y');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4098,6 +4215,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4136,6 +4254,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; filters=Name: y');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4172,6 +4291,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; filters=Name: y');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4206,6 +4326,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; filters=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4243,6 +4364,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; filters=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4279,6 +4401,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4316,6 +4439,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4356,6 +4480,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Expect('after', 'raised=No; code=; text=; filters=Name: y');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4390,6 +4515,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Observer.Observe('after', After);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
         Observer.Expect('after', '-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4415,6 +4541,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4439,6 +4566,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=VERSION(1) SORTING(Entity Id)');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4461,6 +4589,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4485,6 +4614,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=Entity Id=CONST({00000000-0000-0000-0000-000000000000})');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4509,6 +4639,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4534,6 +4665,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=y');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4559,6 +4691,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=y');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4584,6 +4717,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=2');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4608,6 +4742,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=Entity Id');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4632,6 +4767,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4656,6 +4792,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4678,6 +4815,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4700,6 +4838,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4722,6 +4861,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4746,6 +4886,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4770,6 +4911,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=ALT CRM Entity');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4794,6 +4936,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=Name');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4818,6 +4961,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4845,6 +4989,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4869,6 +5014,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4895,6 +5041,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4919,6 +5066,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4945,6 +5093,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4972,6 +5121,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -4998,6 +5148,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=Entity Id');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -5025,6 +5176,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=2');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -5051,6 +5203,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -5077,6 +5230,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -5103,6 +5257,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -5130,6 +5285,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=y');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -5154,6 +5310,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -5180,6 +5337,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -5204,6 +5362,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -5228,6 +5387,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -5253,6 +5413,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -5276,6 +5437,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=DB:Ok; text=Cannot call SetAscending on field Name because it is not part of the current sorting.');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -5301,6 +5463,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=DB:Ok; text=Cannot call GetAscending on field Name because it is not part of the current sorting.; value=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -5326,6 +5489,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=y');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -5348,6 +5512,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -5371,6 +5536,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=Entity Id=CONST({00000000-0000-0000-0000-000000000000})');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -5394,6 +5560,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -5417,6 +5584,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=VERSION(1) SORTING(Entity Id)');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -5438,6 +5606,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -5462,6 +5631,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -5486,6 +5656,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -5507,6 +5678,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -5529,6 +5701,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -5553,6 +5726,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -5576,6 +5750,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -5597,6 +5772,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -5620,6 +5796,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -5641,6 +5818,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -5672,6 +5850,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -5701,6 +5880,7 @@ codeunit 59332 "REC CrmRefMove Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=loaded');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -5710,6 +5890,13 @@ codeunit 59332 "REC CrmRefMove Tests"
         if HasTableConnection(TableConnectionType::CRM, 'LTCRR') then
             Disconnect();
         ClearLastError();
+    end;
+
+    // Every test ends here, before Verify: no connection stays registered for the next test or codeunit.
+    local procedure LeaveDisconnected()
+    begin
+        if HasTableConnection(TableConnectionType::CRM, 'LTCRR') then
+            Disconnect();
     end;
 
     local procedure Connect()
