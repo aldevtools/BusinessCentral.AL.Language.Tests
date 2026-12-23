@@ -18,8 +18,9 @@
 //   a normal table, only false over an assigned and over a calculated count, and only Rec.FindLast() over an assigned SystemId.
 // Result (27.5, 28.5 and 29.0 gave the same values): the first OnFindRecord of the open gets '=>' in every cell. An answer of
 //   true is not followed by a second ask; an answer of false is followed by '=><', and the reads and the row shown follow from
-//   where that ask leaves Rec: the last row with Rec.FindLast() or Get of the last row, the row Get names otherwise, on every
-//   surface listed under Cells. Next to the later part each mode reads as it does without it. Each test asserts its own log.
+//   where that ask leaves Rec: the last row when it runs Rec.FindLast() or Gets the last row, the row Get names when it Gets
+//   another row, and the first row when it runs Rec.Find(Which) or returns true without a find, on every surface listed under
+//   Cells. Next to the later part each mode reads as it does without it. Each test asserts its own log.
 // Not measured: OnNextRecord bodies other than Rec.Next(Steps); other row counts; page types other than List and ListPart.
 // BC versions: 27, 28, 29
 
