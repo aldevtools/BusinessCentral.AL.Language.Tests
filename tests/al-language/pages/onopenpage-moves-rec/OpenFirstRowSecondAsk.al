@@ -16,6 +16,10 @@
 //   view and in a ListPart followed by a second unlinked ListPart; MF and ML on a temporary and a normal-table List; A, C, D, F,
 //   G1, G2, H1, H2, I next to the later part; K and M bodies without any Find(Which), temporary and normal table; on a List over
 //   a normal table, only false over an assigned and over a calculated count, and only Rec.FindLast() over an assigned SystemId.
+// Result (27.5, 28.5 and 29.0 gave the same values): the first OnFindRecord of the open gets '=>' in every cell. An answer of
+//   true is not followed by a second ask; an answer of false is followed by '=><', and the reads and the row shown follow from
+//   where that ask leaves Rec: the last row with Rec.FindLast() or Get of the last row, the row Get names otherwise, on every
+//   surface listed under Cells. Next to the later part each mode reads as it does without it. Each test asserts its own log.
 // Not measured: OnNextRecord bodies other than Rec.Next(Steps); other row counts; page types other than List and ListPart.
 // BC versions: 27, 28, 29
 
@@ -1470,292 +1474,367 @@ codeunit 72483 "LT OFS Tests"
     end;
 
     [Test]
-    procedure RealList_OpenView_FalseThenFindLast_OpenReads()
-    // CLAIM: A List over a normal table opened with OpenView: when OnFindRecord returns false to '=>' and Rec.FindLast() to '=><', the page triggers the open runs and the row shown are the ones asserted here.
+    procedure RealList_OpenView_FalseThenFindLast_AsksAgainShowsLastRow()
+    // CLAIM: A List over a normal table opened with OpenView: when OnFindRecord returns false to '=>' and Rec.FindLast() to '=><', the open asks again with '=><' and shows the last row.
     begin
         Initialize();
         Cell('REAL', 'K');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/other;F:=>=No:R1;V:R1/other;F:=><=Yes:R3;R:R3/other;N:1=0;N:-1=-1;R:R2/other;N:-1=-1;R:R1/other;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RealList_OpenView_FalseThenGetR2_OpenReads()
-    // CLAIM: A List over a normal table opened with OpenView: when OnFindRecord returns false to '=>' and runs Rec.Get('R2') and returns true to '=><', the page triggers the open runs and the row shown are the ones asserted here.
+    procedure RealList_OpenView_FalseThenGetR2_AsksAgainShowsSecondRow()
+    // CLAIM: A List over a normal table opened with OpenView: when OnFindRecord returns false to '=>' and runs Rec.Get('R2') and returns true to '=><', the open asks again with '=><' and shows the second row.
     begin
         Initialize();
         Cell('REAL', 'M');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/other;F:=>=No:R1;V:R1/other;F:=><=Yes:R2;R:R2/other;N:1=1;R:R3/other;N:1=0;R:R2/other;N:-1=-1;R:R1/other;N:-1=0;');
+        Observer.Expect('current', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_OpenEdit_FalseThenFindLast_OpenReads()
-    // CLAIM: A List opened with OpenEdit: when OnFindRecord returns false to '=>' and Rec.FindLast() to '=><', the page triggers the open runs and the row shown are the ones asserted here.
+    procedure List_OpenEdit_FalseThenFindLast_AsksAgainShowsLastRow()
+    // CLAIM: A List opened with OpenEdit: when OnFindRecord returns false to '=>' and Rec.FindLast() to '=><', the open asks again with '=><' and shows the last row.
     begin
         Initialize();
         Cell('EDIT', 'K');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;F:=>=No:R1;V:R1/null;F:=><=Yes:R3;R:R3/null;N:1=0;N:-1=-1;R:R2/null;N:-1=-1;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_OpenEdit_FalseThenGetR2_OpenReads()
-    // CLAIM: A List opened with OpenEdit: when OnFindRecord returns false to '=>' and runs Rec.Get('R2') and returns true to '=><', the page triggers the open runs and the row shown are the ones asserted here.
+    procedure List_OpenEdit_FalseThenGetR2_AsksAgainShowsSecondRow()
+    // CLAIM: A List opened with OpenEdit: when OnFindRecord returns false to '=>' and runs Rec.Get('R2') and returns true to '=><', the open asks again with '=><' and shows the second row.
     begin
         Initialize();
         Cell('EDIT', 'M');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;F:=>=No:R1;V:R1/null;F:=><=Yes:R2;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R2/null;N:-1=-1;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_Run_FalseThenFindLast_OpenReads()
-    // CLAIM: A List run with Page.Run behind Trap: when OnFindRecord returns false to '=>' and Rec.FindLast() to '=><', the page triggers the open runs and the row shown are the ones asserted here.
+    procedure List_Run_FalseThenFindLast_AsksAgainShowsLastRow()
+    // CLAIM: A List run with Page.Run behind Trap: when OnFindRecord returns false to '=>' and Rec.FindLast() to '=><', the open asks again with '=><' and shows the last row.
     begin
         Initialize();
         Cell('RUN', 'K');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;F:=>=No:R1;V:R1/null;F:=><=Yes:R3;R:R3/null;N:1=0;N:-1=-1;R:R2/null;N:-1=-1;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_Run_FalseThenGetR2_OpenReads()
-    // CLAIM: A List run with Page.Run behind Trap: when OnFindRecord returns false to '=>' and runs Rec.Get('R2') and returns true to '=><', the page triggers the open runs and the row shown are the ones asserted here.
+    procedure List_Run_FalseThenGetR2_AsksAgainShowsSecondRow()
+    // CLAIM: A List run with Page.Run behind Trap: when OnFindRecord returns false to '=>' and runs Rec.Get('R2') and returns true to '=><', the open asks again with '=><' and shows the second row.
     begin
         Initialize();
         Cell('RUN', 'M');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;F:=>=No:R1;V:R1/null;F:=><=Yes:R2;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R2/null;N:-1=-1;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ListModalHandler')]
-    procedure List_RunModal_FalseThenFindLast_OpenReads()
-    // CLAIM: A List run with Page.RunModal: when OnFindRecord returns false to '=>' and Rec.FindLast() to '=><', the page triggers the open runs and the row shown are the ones asserted here.
+    procedure List_RunModal_FalseThenFindLast_AsksAgainShowsLastRow()
+    // CLAIM: A List run with Page.RunModal: when OnFindRecord returns false to '=>' and Rec.FindLast() to '=><', the open asks again with '=><' and shows the last row.
     begin
         Initialize();
         Cell('MODAL', 'K');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;F:=>=No:R1;V:R1/null;F:=><=Yes:R3;R:R3/null;N:1=0;N:-1=-1;R:R2/null;N:-1=-1;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
     [HandlerFunctions('ListModalHandler')]
-    procedure List_RunModal_FalseThenGetR2_OpenReads()
-    // CLAIM: A List run with Page.RunModal: when OnFindRecord returns false to '=>' and runs Rec.Get('R2') and returns true to '=><', the page triggers the open runs and the row shown are the ones asserted here.
+    procedure List_RunModal_FalseThenGetR2_AsksAgainShowsSecondRow()
+    // CLAIM: A List run with Page.RunModal: when OnFindRecord returns false to '=>' and runs Rec.Get('R2') and returns true to '=><', the open asks again with '=><' and shows the second row.
     begin
         Initialize();
         Cell('MODAL', 'M');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;F:=>=No:R1;V:R1/null;F:=><=Yes:R2;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R2/null;N:-1=-1;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_OpenView_Filtered_FalseThenFindLast_OpenReads()
-    // CLAIM: A List opened with OpenView over a filtered view (R2 to R4): when OnFindRecord returns false to '=>' and Rec.FindLast() to '=><', the page triggers the open runs and the row shown are the ones asserted here.
+    procedure List_OpenView_Filtered_FalseThenFindLast_AsksAgainShowsLastRow()
+    // CLAIM: A List opened with OpenView over a filtered view (R2 to R4): when OnFindRecord returns false to '=>' and Rec.FindLast() to '=><', the open asks again with '=><' and shows the last row.
     begin
         Initialize();
         Cell('FILTER', 'K');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R2/null;F:=>=No:R2;V:R2/null;F:=><=Yes:R4;R:R4/null;N:1=0;N:-1=-1;R:R3/null;N:-1=-1;R:R2/null;N:-1=0;');
+        Observer.Expect('current', 'R4');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_OpenView_Filtered_FalseThenGetR3_OpenReads()
-    // CLAIM: A List opened with OpenView over a filtered view (R2 to R4): when OnFindRecord returns false to '=>' and runs Rec.Get('R3') and returns true to '=><', the page triggers the open runs and the row shown are the ones asserted here.
+    procedure List_OpenView_Filtered_FalseThenGetR3_AsksAgainShowsSecondRow()
+    // CLAIM: A List opened with OpenView over a filtered view (R2 to R4): when OnFindRecord returns false to '=>' and runs Rec.Get('R3') and returns true to '=><', the open asks again with '=><' and shows the second row.
     begin
         Initialize();
         Cell('FILTER', 'MV');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R2/null;F:=>=No:R2;V:R2/null;F:=><=Yes:R3;R:R3/null;N:1=1;R:R4/null;N:1=0;R:R3/null;N:-1=-1;R:R2/null;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TwoParts_OpenView_FalseThenFindLast_OpenReads()
-    // CLAIM: The first of two unlinked ListParts in a Card opened with OpenView: when OnFindRecord returns false to '=>' and Rec.FindLast() to '=><', the page triggers the open runs and the row shown are the ones asserted here.
+    procedure TwoParts_OpenView_FalseThenFindLast_AsksAgainShowsLastRow()
+    // CLAIM: The first of two unlinked ListParts in a Card opened with OpenView: when OnFindRecord returns false to '=>' and Rec.FindLast() to '=><', the open asks again with '=><' and shows the last row.
     begin
         Initialize();
         Cell('TWO', 'K');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;F:=>=No:R1;V:R1/null;F:=><=Yes:R3;R:R3/null;N:1=0;N:-1=-1;R:R2/null;N:-1=-1;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Expect('later current', 'B1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TwoParts_OpenView_FalseThenGetR2_OpenReads()
-    // CLAIM: The first of two unlinked ListParts in a Card opened with OpenView: when OnFindRecord returns false to '=>' and runs Rec.Get('R2') and returns true to '=><', the page triggers the open runs and the row shown are the ones asserted here.
+    procedure TwoParts_OpenView_FalseThenGetR2_AsksAgainShowsSecondRow()
+    // CLAIM: The first of two unlinked ListParts in a Card opened with OpenView: when OnFindRecord returns false to '=>' and runs Rec.Get('R2') and returns true to '=><', the open asks again with '=><' and shows the second row.
     begin
         Initialize();
         Cell('TWO', 'M');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;F:=>=No:R1;V:R1/null;F:=><=Yes:R2;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R2/null;N:-1=-1;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R2');
+        Observer.Expect('later current', 'B1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_OpenView_FalseThenGetFirst_OpenReads()
-    // CLAIM: A List opened with OpenView: when OnFindRecord returns false to '=>' and runs Rec.Get('R1') (the first row) and returns true to '=><', the page triggers the open runs and the row shown are the ones asserted here.
+    procedure List_OpenView_FalseThenGetFirst_AsksAgainShowsFirstRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns false to '=>' and runs Rec.Get('R1') (the first row) and returns true to '=><', the open asks again with '=><' and shows the first row.
     begin
         Initialize();
         Cell('LIST', 'MF');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;F:=>=No:R1;V:R1/null;F:=><=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_OpenView_FalseThenGetLast_OpenReads()
-    // CLAIM: A List opened with OpenView: when OnFindRecord returns false to '=>' and runs Rec.Get('R3') (the last row) and returns true to '=><', the page triggers the open runs and the row shown are the ones asserted here.
+    procedure List_OpenView_FalseThenGetLast_AsksAgainShowsLastRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns false to '=>' and runs Rec.Get('R3') (the last row) and returns true to '=><', the open asks again with '=><' and shows the last row.
     begin
         Initialize();
         Cell('LIST', 'ML');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;F:=>=No:R1;V:R1/null;F:=><=Yes:R3;R:R3/null;N:1=0;N:-1=-1;R:R2/null;N:-1=-1;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RealList_OpenView_FalseThenGetFirst_OpenReads()
-    // CLAIM: A List over a normal table opened with OpenView: when OnFindRecord returns false to '=>' and runs Rec.Get('R1') (the first row) and returns true to '=><', the page triggers the open runs and the row shown are the ones asserted here.
+    procedure RealList_OpenView_FalseThenGetFirst_AsksAgainShowsFirstRow()
+    // CLAIM: A List over a normal table opened with OpenView: when OnFindRecord returns false to '=>' and runs Rec.Get('R1') (the first row) and returns true to '=><', the open asks again with '=><' and shows the first row.
     begin
         Initialize();
         Cell('REAL', 'MF');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/other;F:=>=No:R1;V:R1/other;F:=><=Yes:R1;R:R1/other;N:1=1;R:R2/other;N:1=1;R:R3/other;N:1=0;R:R1/other;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RealList_OpenView_FalseThenGetLast_OpenReads()
-    // CLAIM: A List over a normal table opened with OpenView: when OnFindRecord returns false to '=>' and runs Rec.Get('R3') (the last row) and returns true to '=><', the page triggers the open runs and the row shown are the ones asserted here.
+    procedure RealList_OpenView_FalseThenGetLast_AsksAgainShowsLastRow()
+    // CLAIM: A List over a normal table opened with OpenView: when OnFindRecord returns false to '=>' and runs Rec.Get('R3') (the last row) and returns true to '=><', the open asks again with '=><' and shows the last row.
     begin
         Initialize();
         Cell('REAL', 'ML');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/other;F:=>=No:R1;V:R1/other;F:=><=Yes:R3;R:R3/other;N:1=0;N:-1=-1;R:R2/other;N:-1=-1;R:R1/other;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TwoParts_OpenView_FindAnswer_OpenReads()
-    // CLAIM: The first of two unlinked ListParts in a Card opened with OpenView: when OnFindRecord returns Rec.Find(Which) to '=>', the page triggers the open runs and the row shown are the ones asserted here.
+    procedure TwoParts_OpenView_FindAnswer_OneAskShowsFirstRow()
+    // CLAIM: The first of two unlinked ListParts in a Card opened with OpenView: when OnFindRecord returns Rec.Find(Which) to '=>', the open asks once and shows the first row.
     begin
         Initialize();
         Cell('TWO', 'A');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;F:=>=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('later current', 'B1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TwoParts_OpenView_FindThenFalse_OpenReads()
-    // CLAIM: The first of two unlinked ListParts in a Card opened with OpenView: when OnFindRecord runs Rec.Find(Which) and returns false to '=>', the page triggers the open runs and the row shown are the ones asserted here.
+    procedure TwoParts_OpenView_FindThenFalse_AsksAgainShowsFirstRow()
+    // CLAIM: The first of two unlinked ListParts in a Card opened with OpenView: when OnFindRecord runs Rec.Find(Which) and returns false to '=>', the open asks again with '=><' and shows the first row.
     begin
         Initialize();
         Cell('TWO', 'C');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;F:=>=No:R1;V:R1/null;F:=><=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('later current', 'B1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TwoParts_OpenView_TrueWithoutFind_OpenReads()
-    // CLAIM: The first of two unlinked ListParts in a Card opened with OpenView: when OnFindRecord returns true without a find to '=>', the page triggers the open runs and the row shown are the ones asserted here.
+    procedure TwoParts_OpenView_TrueWithoutFind_OneAskShowsFirstRow()
+    // CLAIM: The first of two unlinked ListParts in a Card opened with OpenView: when OnFindRecord returns true without a find to '=>', the open asks once and shows the first row.
     begin
         Initialize();
         Cell('TWO', 'D');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;F:=>=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('later current', 'B1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TwoParts_OpenView_FindLastThenFalse_OpenReads()
-    // CLAIM: The first of two unlinked ListParts in a Card opened with OpenView: when OnFindRecord runs Rec.FindLast() and returns false to '=>', the page triggers the open runs and the row shown are the ones asserted here.
+    procedure TwoParts_OpenView_FindLastThenFalse_AsksAgainShowsFirstRow()
+    // CLAIM: The first of two unlinked ListParts in a Card opened with OpenView: when OnFindRecord runs Rec.FindLast() and returns false to '=>', the open asks again with '=><' and shows the first row.
     begin
         Initialize();
         Cell('TWO', 'F');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;F:=>=No:R3;V:R1/null;F:=><=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('later current', 'B1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TwoParts_OpenView_FindSetAnswer_OpenReads()
-    // CLAIM: The first of two unlinked ListParts in a Card opened with OpenView: when OnFindRecord returns Rec.FindSet() to '=>', the page triggers the open runs and the row shown are the ones asserted here.
+    procedure TwoParts_OpenView_FindSetAnswer_OneAskShowsFirstRow()
+    // CLAIM: The first of two unlinked ListParts in a Card opened with OpenView: when OnFindRecord returns Rec.FindSet() to '=>', the open asks once and shows the first row.
     begin
         Initialize();
         Cell('TWO', 'G1');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;F:=>=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('later current', 'B1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TwoParts_OpenView_FindPlusAnswer_OpenReads()
-    // CLAIM: The first of two unlinked ListParts in a Card opened with OpenView: when OnFindRecord returns Rec.Find('+') to '=>', the page triggers the open runs and the row shown are the ones asserted here.
+    procedure TwoParts_OpenView_FindPlusAnswer_OneAskShowsLastRow()
+    // CLAIM: The first of two unlinked ListParts in a Card opened with OpenView: when OnFindRecord returns Rec.Find('+') to '=>', the open asks once and shows the last row.
     begin
         Initialize();
         Cell('TWO', 'G2');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;F:=>=Yes:R3;R:R3/null;N:1=0;N:-1=-1;R:R2/null;N:-1=-1;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Expect('later current', 'B1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TwoParts_OpenView_IsR1Answer_OpenReads()
-    // CLAIM: The first of two unlinked ListParts in a Card opened with OpenView: when OnFindRecord returns Rec."No." = 'R1' to '=>', the page triggers the open runs and the row shown are the ones asserted here.
+    procedure TwoParts_OpenView_IsR1Answer_OneAskShowsFirstRow()
+    // CLAIM: The first of two unlinked ListParts in a Card opened with OpenView: when OnFindRecord returns Rec."No." = 'R1' to '=>', the open asks once and shows the first row.
     begin
         Initialize();
         Cell('TWO', 'H1');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;F:=>=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('later current', 'B1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TwoParts_OpenView_IsR2Answer_OpenReads()
-    // CLAIM: The first of two unlinked ListParts in a Card opened with OpenView: when OnFindRecord returns Rec."No." = 'R2' to '=>', the page triggers the open runs and the row shown are the ones asserted here.
+    procedure TwoParts_OpenView_IsR2Answer_AsksAgainShowsFirstRow()
+    // CLAIM: The first of two unlinked ListParts in a Card opened with OpenView: when OnFindRecord returns Rec."No." = 'R2' to '=>', the open asks again with '=><' and shows the first row.
     begin
         Initialize();
         Cell('TWO', 'H2');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;F:=>=No:R1;V:R1/null;F:=><=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('later current', 'B1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure TwoParts_OpenView_FalseThenTrue_OpenReads()
-    // CLAIM: The first of two unlinked ListParts in a Card opened with OpenView: when OnFindRecord returns false to '=>' and true without a find to '=><', the page triggers the open runs and the row shown are the ones asserted here.
+    procedure TwoParts_OpenView_FalseThenTrue_AsksAgainShowsFirstRow()
+    // CLAIM: The first of two unlinked ListParts in a Card opened with OpenView: when OnFindRecord returns false to '=>' and true without a find to '=><', the open asks again with '=><' and shows the first row.
     begin
         Initialize();
         Cell('TWO', 'I');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;F:=>=No:R1;V:R1/null;F:=><=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Expect('later current', 'B1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_OpenView_NoFindBody_FalseThenFindLast_OpenReads()
-    // CLAIM: A List opened with OpenView: when OnFindRecord returns false to '=>' and Rec.FindLast() to every other ask, with no Find(Which) in its body, the page triggers the open runs and the row shown are the ones asserted here.
+    procedure List_OpenView_NoFindBody_FalseThenFindLast_AsksAgainShowsLastRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns false to '=>' and Rec.FindLast() to every other ask, with no Find(Which) in its body, the open asks again with '=><' and shows the last row.
     begin
         Initialize();
         PageCell('KT', 'PLAIN');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;Q:=>;V:R1/null;Q:=><;R:R3/null;N:1=0;N:-1=-1;R:R2/null;N:-1=-1;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure List_OpenView_NoFindBody_FalseThenGetR2_OpenReads()
-    // CLAIM: A List opened with OpenView: when OnFindRecord returns false to '=>' and runs Rec.Get('R2') and returns true to every other ask, with no Find(Which) in its body, the page triggers the open runs and the row shown are the ones asserted here.
+    procedure List_OpenView_NoFindBody_FalseThenGetR2_AsksAgainShowsSecondRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns false to '=>' and runs Rec.Get('R2') and returns true to every other ask, with no Find(Which) in its body, the open asks again with '=><' and shows the second row.
     begin
         Initialize();
         PageCell('MT', 'PLAIN');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/null;Q:=>;V:R1/null;Q:=><;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R2/null;N:-1=-1;R:R1/null;N:-1=0;');
+        Observer.Expect('current', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RealList_OpenView_NoFindBody_FalseThenFindLast_OpenReads()
-    // CLAIM: A List over a normal table: when OnFindRecord returns false to '=>' and Rec.FindLast() to every other ask, with no Find(Which) in its body, the page triggers the open runs and the row shown are the ones asserted here.
+    procedure RealList_OpenView_NoFindBody_FalseThenFindLast_AsksAgainShowsLastRow()
+    // CLAIM: A List over a normal table: when OnFindRecord returns false to '=>' and Rec.FindLast() to every other ask, with no Find(Which) in its body, the open asks again with '=><' and shows the last row.
     begin
         Initialize();
         PageCell('KR', 'PLAIN');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/other;Q:=>;V:R1/other;Q:=><;R:R3/other;N:1=0;N:-1=-1;R:R2/other;N:-1=-1;R:R1/other;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RealList_OpenView_NoFindBody_FalseThenGetR2_OpenReads()
-    // CLAIM: A List over a normal table: when OnFindRecord returns false to '=>' and runs Rec.Get('R2') and returns true to every other ask, with no Find(Which) in its body, the page triggers the open runs and the row shown are the ones asserted here.
+    procedure RealList_OpenView_NoFindBody_FalseThenGetR2_AsksAgainShowsSecondRow()
+    // CLAIM: A List over a normal table: when OnFindRecord returns false to '=>' and runs Rec.Get('R2') and returns true to every other ask, with no Find(Which) in its body, the open asks again with '=><' and shows the second row.
     begin
         Initialize();
         PageCell('MR', 'PLAIN');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/other;Q:=>;V:R1/other;Q:=><;R:R2/other;N:1=1;R:R3/other;N:1=0;R:R2/other;N:-1=-1;R:R1/other;N:-1=0;');
+        Observer.Expect('current', 'R2');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RealList_OpenView_AssignedFlowField_OnlyFalseAnswer_OpenReads()
-    // CLAIM: A List over a normal table with an assigned count FlowField on Rec: when OnFindRecord returns false to '=>' and Rec.Find(Which) otherwise, the page triggers the open runs and the row shown are the ones asserted here.
+    procedure RealList_OpenView_AssignedFlowField_OnlyFalseAnswer_AsksAgainShowsFirstRow()
+    // CLAIM: A List over a normal table with an assigned count FlowField on Rec: when OnFindRecord returns false to '=>' and Rec.Find(Which) otherwise, the open asks again with '=><' and shows the first row.
     begin
         Initialize();
         PageCell('SA', 'SETALT');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/other;L:7;Q:=>;V:R1/other;L:7;Q:=><;R:R1/other;N:1=1;R:R2/other;N:1=1;R:R3/other;N:1=0;R:R1/other;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RealList_OpenView_CalcFlowField_OnlyFalseAnswer_OpenReads()
-    // CLAIM: A List over a normal table with a calculated count FlowField on Rec: when OnFindRecord returns false to '=>' and Rec.Find(Which) otherwise, the page triggers the open runs and the row shown are the ones asserted here.
+    procedure RealList_OpenView_CalcFlowField_OnlyFalseAnswer_AsksAgainShowsFirstRow()
+    // CLAIM: A List over a normal table with a calculated count FlowField on Rec: when OnFindRecord returns false to '=>' and Rec.Find(Which) otherwise, the open asks again with '=><' and shows the first row.
     begin
         Initialize();
         PageCell('CA', 'CALCALT');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/other;L:2;Q:=>;V:R1/other;L:2;Q:=><;R:R1/other;N:1=1;R:R2/other;N:1=1;R:R3/other;N:1=0;R:R1/other;N:-1=0;');
+        Observer.Expect('current', 'R1');
+        Observer.Verify();
     end;
 
     [Test]
-    procedure RealList_OpenView_AssignedSystemId_OnlyFindLastAnswer_OpenReads()
-    // CLAIM: A List over a normal table with an assigned SystemId on Rec: when OnFindRecord returns Rec.FindLast() to '=>' and Rec.Find(Which) otherwise, the page triggers the open runs and the row shown are the ones asserted here.
+    procedure RealList_OpenView_AssignedSystemId_OnlyFindLastAnswer_OneAskShowsLastRow()
+    // CLAIM: A List over a normal table with an assigned SystemId on Rec: when OnFindRecord returns Rec.FindLast() to '=>' and Rec.Find(Which) otherwise, the open asks once and shows the last row.
     begin
         Initialize();
         PageCell('LS', 'SYSID');
-        Observer.Finish();
+        Observer.Expect('open', 'V:R1/assigned;Q:=>;R:R3/other;N:1=0;N:-1=-1;R:R2/other;N:-1=-1;R:R1/other;N:-1=0;');
+        Observer.Expect('current', 'R3');
+        Observer.Verify();
     end;
 }
