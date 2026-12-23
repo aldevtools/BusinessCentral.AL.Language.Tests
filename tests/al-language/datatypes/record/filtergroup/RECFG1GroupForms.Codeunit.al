@@ -1,47 +1,13 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-filtergroup-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own objects 61890-61925 (tables), 61944 (log), 61945-61980 (tests), 62020-62055 (subscribers)
+// Fixtures used: Probe Observer (codeunit 69160); own tables, tests, subscribers and log codeunits from 63000 on
 // Probe: al-runner issue 10646.
 // Area: the calls of another Record variable while one set stands in filter group 1: writes with their triggers, a reader that
 // stands in group 1, and a second variable that sets or takes back a filter in group 1.
 // Each cell has its own table: a filter in group 1 can stay on a table for the session (P145PageRunView.al).
 // BC versions: 27.5, 28.5, 29.0 (measured by the corpus CI)
 
-codeunit 61944 "REC FG1 LF Log"
-{
-    SingleInstance = true;
-
-    var
-        On: Boolean;
-        Text: Text;
-
-    procedure Start()
-    begin
-        On := true;
-        Text := '';
-    end;
-
-    procedure IsOn(): Boolean
-    begin
-        exit(On);
-    end;
-
-    procedure Add(Line: Text)
-    begin
-        On := false;
-        Text += Line;
-        On := true;
-    end;
-
-    procedure Take() Out: Text
-    begin
-        On := false;
-        Out := Text;
-        Text := '';
-    end;
-}
-
-table 61890 "REC FG1 LF WBoolInsOut"
+table 63000 "REC FG1 LF WBoolInsOut"
 {
     DataClassification = SystemMetadata;
 
@@ -83,7 +49,7 @@ table 61890 "REC FG1 LF WBoolInsOut"
     procedure See(Ev: Text)
     var
         Other: Record "REC FG1 LF WBoolInsOut";
-        Log: Codeunit "REC FG1 LF Log";
+        Log: Codeunit "REC FG1 LF Log WBoolInsOut";
         Group: Integer;
         Zero: Text;
         One: Text;
@@ -103,7 +69,41 @@ table 61890 "REC FG1 LF WBoolInsOut"
     end;
 }
 
-codeunit 61945 "REC FG1 LF WBoolInsOut"
+codeunit 63129 "REC FG1 LF Log WBoolInsOut"
+{
+    SingleInstance = true;
+
+    var
+        On: Boolean;
+        Text: Text;
+
+    procedure Start()
+    begin
+        On := true;
+        Text := '';
+    end;
+
+    procedure IsOn(): Boolean
+    begin
+        exit(On);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        On := false;
+        Text += Line;
+        On := true;
+    end;
+
+    procedure Take() Out: Text
+    begin
+        On := false;
+        Out := Text;
+        Text := '';
+    end;
+}
+
+codeunit 63001 "REC FG1 LF WBoolInsOut"
 {
     Subtype = Test;
 
@@ -111,7 +111,7 @@ codeunit 61945 "REC FG1 LF WBoolInsOut"
     procedure Group1_WBoolInsOut()
     var
         R: Record "REC FG1 LF WBoolInsOut";
-        L: Codeunit "REC FG1 LF Log";
+        L: Codeunit "REC FG1 LF Log WBoolInsOut";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -191,7 +191,7 @@ codeunit 61945 "REC FG1 LF WBoolInsOut"
     end;
 }
 
-table 61891 "REC FG1 LF WBoolInsFalse"
+table 63005 "REC FG1 LF WBoolInsFalse"
 {
     DataClassification = SystemMetadata;
 
@@ -233,7 +233,7 @@ table 61891 "REC FG1 LF WBoolInsFalse"
     procedure See(Ev: Text)
     var
         Other: Record "REC FG1 LF WBoolInsFalse";
-        Log: Codeunit "REC FG1 LF Log";
+        Log: Codeunit "REC FG1 LF Log WBoolInsFalse";
         Group: Integer;
         Zero: Text;
         One: Text;
@@ -253,7 +253,41 @@ table 61891 "REC FG1 LF WBoolInsFalse"
     end;
 }
 
-codeunit 61946 "REC FG1 LF WBoolInsFalse"
+codeunit 63132 "REC FG1 LF Log WBoolInsFalse"
+{
+    SingleInstance = true;
+
+    var
+        On: Boolean;
+        Text: Text;
+
+    procedure Start()
+    begin
+        On := true;
+        Text := '';
+    end;
+
+    procedure IsOn(): Boolean
+    begin
+        exit(On);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        On := false;
+        Text += Line;
+        On := true;
+    end;
+
+    procedure Take() Out: Text
+    begin
+        On := false;
+        Out := Text;
+        Text := '';
+    end;
+}
+
+codeunit 63002 "REC FG1 LF WBoolInsFalse"
 {
     Subtype = Test;
 
@@ -261,7 +295,7 @@ codeunit 61946 "REC FG1 LF WBoolInsFalse"
     procedure Group1_WBoolInsFalse()
     var
         R: Record "REC FG1 LF WBoolInsFalse";
-        L: Codeunit "REC FG1 LF Log";
+        L: Codeunit "REC FG1 LF Log WBoolInsFalse";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -341,7 +375,7 @@ codeunit 61946 "REC FG1 LF WBoolInsFalse"
     end;
 }
 
-table 61892 "REC FG1 LF WBoolModOut"
+table 63006 "REC FG1 LF WBoolModOut"
 {
     DataClassification = SystemMetadata;
 
@@ -383,7 +417,7 @@ table 61892 "REC FG1 LF WBoolModOut"
     procedure See(Ev: Text)
     var
         Other: Record "REC FG1 LF WBoolModOut";
-        Log: Codeunit "REC FG1 LF Log";
+        Log: Codeunit "REC FG1 LF Log WBoolModOut";
         Group: Integer;
         Zero: Text;
         One: Text;
@@ -403,7 +437,41 @@ table 61892 "REC FG1 LF WBoolModOut"
     end;
 }
 
-codeunit 61947 "REC FG1 LF WBoolModOut"
+codeunit 63134 "REC FG1 LF Log WBoolModOut"
+{
+    SingleInstance = true;
+
+    var
+        On: Boolean;
+        Text: Text;
+
+    procedure Start()
+    begin
+        On := true;
+        Text := '';
+    end;
+
+    procedure IsOn(): Boolean
+    begin
+        exit(On);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        On := false;
+        Text += Line;
+        On := true;
+    end;
+
+    procedure Take() Out: Text
+    begin
+        On := false;
+        Out := Text;
+        Text := '';
+    end;
+}
+
+codeunit 63003 "REC FG1 LF WBoolModOut"
 {
     Subtype = Test;
 
@@ -411,7 +479,7 @@ codeunit 61947 "REC FG1 LF WBoolModOut"
     procedure Group1_WBoolModOut()
     var
         R: Record "REC FG1 LF WBoolModOut";
-        L: Codeunit "REC FG1 LF Log";
+        L: Codeunit "REC FG1 LF Log WBoolModOut";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -491,7 +559,7 @@ codeunit 61947 "REC FG1 LF WBoolModOut"
     end;
 }
 
-table 61893 "REC FG1 LF WBoolDelOut"
+table 63007 "REC FG1 LF WBoolDelOut"
 {
     DataClassification = SystemMetadata;
 
@@ -533,7 +601,7 @@ table 61893 "REC FG1 LF WBoolDelOut"
     procedure See(Ev: Text)
     var
         Other: Record "REC FG1 LF WBoolDelOut";
-        Log: Codeunit "REC FG1 LF Log";
+        Log: Codeunit "REC FG1 LF Log WBoolDelOut";
         Group: Integer;
         Zero: Text;
         One: Text;
@@ -553,7 +621,41 @@ table 61893 "REC FG1 LF WBoolDelOut"
     end;
 }
 
-codeunit 61948 "REC FG1 LF WBoolDelOut"
+codeunit 63136 "REC FG1 LF Log WBoolDelOut"
+{
+    SingleInstance = true;
+
+    var
+        On: Boolean;
+        Text: Text;
+
+    procedure Start()
+    begin
+        On := true;
+        Text := '';
+    end;
+
+    procedure IsOn(): Boolean
+    begin
+        exit(On);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        On := false;
+        Text += Line;
+        On := true;
+    end;
+
+    procedure Take() Out: Text
+    begin
+        On := false;
+        Out := Text;
+        Text := '';
+    end;
+}
+
+codeunit 63004 "REC FG1 LF WBoolDelOut"
 {
     Subtype = Test;
 
@@ -561,7 +663,7 @@ codeunit 61948 "REC FG1 LF WBoolDelOut"
     procedure Group1_WBoolDelOut()
     var
         R: Record "REC FG1 LF WBoolDelOut";
-        L: Codeunit "REC FG1 LF Log";
+        L: Codeunit "REC FG1 LF Log WBoolDelOut";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -641,7 +743,7 @@ codeunit 61948 "REC FG1 LF WBoolDelOut"
     end;
 }
 
-table 61894 "REC FG1 LF WBoolRenOut"
+table 63008 "REC FG1 LF WBoolRenOut"
 {
     DataClassification = SystemMetadata;
 
@@ -683,7 +785,7 @@ table 61894 "REC FG1 LF WBoolRenOut"
     procedure See(Ev: Text)
     var
         Other: Record "REC FG1 LF WBoolRenOut";
-        Log: Codeunit "REC FG1 LF Log";
+        Log: Codeunit "REC FG1 LF Log WBoolRenOut";
         Group: Integer;
         Zero: Text;
         One: Text;
@@ -703,7 +805,41 @@ table 61894 "REC FG1 LF WBoolRenOut"
     end;
 }
 
-codeunit 61949 "REC FG1 LF WBoolRenOut"
+codeunit 63138 "REC FG1 LF Log WBoolRenOut"
+{
+    SingleInstance = true;
+
+    var
+        On: Boolean;
+        Text: Text;
+
+    procedure Start()
+    begin
+        On := true;
+        Text := '';
+    end;
+
+    procedure IsOn(): Boolean
+    begin
+        exit(On);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        On := false;
+        Text += Line;
+        On := true;
+    end;
+
+    procedure Take() Out: Text
+    begin
+        On := false;
+        Out := Text;
+        Text := '';
+    end;
+}
+
+codeunit 63005 "REC FG1 LF WBoolRenOut"
 {
     Subtype = Test;
 
@@ -711,7 +847,7 @@ codeunit 61949 "REC FG1 LF WBoolRenOut"
     procedure Group1_WBoolRenOut()
     var
         R: Record "REC FG1 LF WBoolRenOut";
-        L: Codeunit "REC FG1 LF Log";
+        L: Codeunit "REC FG1 LF Log WBoolRenOut";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -791,7 +927,7 @@ codeunit 61949 "REC FG1 LF WBoolRenOut"
     end;
 }
 
-table 61895 "REC FG1 LF WBoolDelAll"
+table 63009 "REC FG1 LF WBoolDelAll"
 {
     DataClassification = SystemMetadata;
 
@@ -833,7 +969,7 @@ table 61895 "REC FG1 LF WBoolDelAll"
     procedure See(Ev: Text)
     var
         Other: Record "REC FG1 LF WBoolDelAll";
-        Log: Codeunit "REC FG1 LF Log";
+        Log: Codeunit "REC FG1 LF Log WBoolDelAll";
         Group: Integer;
         Zero: Text;
         One: Text;
@@ -853,7 +989,41 @@ table 61895 "REC FG1 LF WBoolDelAll"
     end;
 }
 
-codeunit 61950 "REC FG1 LF WBoolDelAll"
+codeunit 63140 "REC FG1 LF Log WBoolDelAll"
+{
+    SingleInstance = true;
+
+    var
+        On: Boolean;
+        Text: Text;
+
+    procedure Start()
+    begin
+        On := true;
+        Text := '';
+    end;
+
+    procedure IsOn(): Boolean
+    begin
+        exit(On);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        On := false;
+        Text += Line;
+        On := true;
+    end;
+
+    procedure Take() Out: Text
+    begin
+        On := false;
+        Out := Text;
+        Text := '';
+    end;
+}
+
+codeunit 63006 "REC FG1 LF WBoolDelAll"
 {
     Subtype = Test;
 
@@ -861,7 +1031,7 @@ codeunit 61950 "REC FG1 LF WBoolDelAll"
     procedure Group1_WBoolDelAll()
     var
         R: Record "REC FG1 LF WBoolDelAll";
-        L: Codeunit "REC FG1 LF Log";
+        L: Codeunit "REC FG1 LF Log WBoolDelAll";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -941,7 +1111,7 @@ codeunit 61950 "REC FG1 LF WBoolDelAll"
     end;
 }
 
-table 61896 "REC FG1 LF WBoolModAll"
+table 63010 "REC FG1 LF WBoolModAll"
 {
     DataClassification = SystemMetadata;
 
@@ -983,7 +1153,7 @@ table 61896 "REC FG1 LF WBoolModAll"
     procedure See(Ev: Text)
     var
         Other: Record "REC FG1 LF WBoolModAll";
-        Log: Codeunit "REC FG1 LF Log";
+        Log: Codeunit "REC FG1 LF Log WBoolModAll";
         Group: Integer;
         Zero: Text;
         One: Text;
@@ -1003,7 +1173,41 @@ table 61896 "REC FG1 LF WBoolModAll"
     end;
 }
 
-codeunit 61951 "REC FG1 LF WBoolModAll"
+codeunit 63142 "REC FG1 LF Log WBoolModAll"
+{
+    SingleInstance = true;
+
+    var
+        On: Boolean;
+        Text: Text;
+
+    procedure Start()
+    begin
+        On := true;
+        Text := '';
+    end;
+
+    procedure IsOn(): Boolean
+    begin
+        exit(On);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        On := false;
+        Text += Line;
+        On := true;
+    end;
+
+    procedure Take() Out: Text
+    begin
+        On := false;
+        Out := Text;
+        Text := '';
+    end;
+}
+
+codeunit 63007 "REC FG1 LF WBoolModAll"
 {
     Subtype = Test;
 
@@ -1011,7 +1215,7 @@ codeunit 61951 "REC FG1 LF WBoolModAll"
     procedure Group1_WBoolModAll()
     var
         R: Record "REC FG1 LF WBoolModAll";
-        L: Codeunit "REC FG1 LF Log";
+        L: Codeunit "REC FG1 LF Log WBoolModAll";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -1091,7 +1295,7 @@ codeunit 61951 "REC FG1 LF WBoolModAll"
     end;
 }
 
-table 61897 "REC FG1 LF WKeyWInsOut"
+table 63011 "REC FG1 LF WKeyWInsOut"
 {
     DataClassification = SystemMetadata;
 
@@ -1133,7 +1337,7 @@ table 61897 "REC FG1 LF WKeyWInsOut"
     procedure See(Ev: Text)
     var
         Other: Record "REC FG1 LF WKeyWInsOut";
-        Log: Codeunit "REC FG1 LF Log";
+        Log: Codeunit "REC FG1 LF Log WKeyWInsOut";
         Group: Integer;
         Zero: Text;
         One: Text;
@@ -1153,7 +1357,41 @@ table 61897 "REC FG1 LF WKeyWInsOut"
     end;
 }
 
-codeunit 61952 "REC FG1 LF WKeyWInsOut"
+codeunit 63144 "REC FG1 LF Log WKeyWInsOut"
+{
+    SingleInstance = true;
+
+    var
+        On: Boolean;
+        Text: Text;
+
+    procedure Start()
+    begin
+        On := true;
+        Text := '';
+    end;
+
+    procedure IsOn(): Boolean
+    begin
+        exit(On);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        On := false;
+        Text += Line;
+        On := true;
+    end;
+
+    procedure Take() Out: Text
+    begin
+        On := false;
+        Out := Text;
+        Text := '';
+    end;
+}
+
+codeunit 63008 "REC FG1 LF WKeyWInsOut"
 {
     Subtype = Test;
 
@@ -1161,7 +1399,7 @@ codeunit 61952 "REC FG1 LF WKeyWInsOut"
     procedure Group1_WKeyWInsOut()
     var
         R: Record "REC FG1 LF WKeyWInsOut";
-        L: Codeunit "REC FG1 LF Log";
+        L: Codeunit "REC FG1 LF Log WKeyWInsOut";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -1241,7 +1479,7 @@ codeunit 61952 "REC FG1 LF WKeyWInsOut"
     end;
 }
 
-table 61898 "REC FG1 LF WKeyWDelAll"
+table 63012 "REC FG1 LF WKeyWDelAll"
 {
     DataClassification = SystemMetadata;
 
@@ -1283,7 +1521,7 @@ table 61898 "REC FG1 LF WKeyWDelAll"
     procedure See(Ev: Text)
     var
         Other: Record "REC FG1 LF WKeyWDelAll";
-        Log: Codeunit "REC FG1 LF Log";
+        Log: Codeunit "REC FG1 LF Log WKeyWDelAll";
         Group: Integer;
         Zero: Text;
         One: Text;
@@ -1303,7 +1541,41 @@ table 61898 "REC FG1 LF WKeyWDelAll"
     end;
 }
 
-codeunit 61953 "REC FG1 LF WKeyWDelAll"
+codeunit 63146 "REC FG1 LF Log WKeyWDelAll"
+{
+    SingleInstance = true;
+
+    var
+        On: Boolean;
+        Text: Text;
+
+    procedure Start()
+    begin
+        On := true;
+        Text := '';
+    end;
+
+    procedure IsOn(): Boolean
+    begin
+        exit(On);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        On := false;
+        Text += Line;
+        On := true;
+    end;
+
+    procedure Take() Out: Text
+    begin
+        On := false;
+        Out := Text;
+        Text := '';
+    end;
+}
+
+codeunit 63009 "REC FG1 LF WKeyWDelAll"
 {
     Subtype = Test;
 
@@ -1311,7 +1583,7 @@ codeunit 61953 "REC FG1 LF WKeyWDelAll"
     procedure Group1_WKeyWDelAll()
     var
         R: Record "REC FG1 LF WKeyWDelAll";
-        L: Codeunit "REC FG1 LF Log";
+        L: Codeunit "REC FG1 LF Log WKeyWDelAll";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -1391,7 +1663,7 @@ codeunit 61953 "REC FG1 LF WKeyWDelAll"
     end;
 }
 
-table 61899 "REC FG1 LF WSubInsOut"
+table 63013 "REC FG1 LF WSubInsOut"
 {
     DataClassification = SystemMetadata;
 
@@ -1433,7 +1705,7 @@ table 61899 "REC FG1 LF WSubInsOut"
     procedure See(Ev: Text)
     var
         Other: Record "REC FG1 LF WSubInsOut";
-        Log: Codeunit "REC FG1 LF Log";
+        Log: Codeunit "REC FG1 LF Log WSubInsOut";
         Group: Integer;
         Zero: Text;
         One: Text;
@@ -1453,7 +1725,7 @@ table 61899 "REC FG1 LF WSubInsOut"
     end;
 }
 
-codeunit 62029 "REC FG1 LF Subs WSubInsOut"
+codeunit 63073 "REC FG1 LF Subs WSubInsOut"
 {
     [EventSubscriber(ObjectType::Table, Database::"REC FG1 LF WSubInsOut", OnBeforeInsertEvent, '', false, false)]
     local procedure BeforeInsert(var Rec: Record "REC FG1 LF WSubInsOut")
@@ -1474,7 +1746,41 @@ codeunit 62029 "REC FG1 LF Subs WSubInsOut"
     end;
 }
 
-codeunit 61954 "REC FG1 LF WSubInsOut"
+codeunit 63148 "REC FG1 LF Log WSubInsOut"
+{
+    SingleInstance = true;
+
+    var
+        On: Boolean;
+        Text: Text;
+
+    procedure Start()
+    begin
+        On := true;
+        Text := '';
+    end;
+
+    procedure IsOn(): Boolean
+    begin
+        exit(On);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        On := false;
+        Text += Line;
+        On := true;
+    end;
+
+    procedure Take() Out: Text
+    begin
+        On := false;
+        Out := Text;
+        Text := '';
+    end;
+}
+
+codeunit 63010 "REC FG1 LF WSubInsOut"
 {
     Subtype = Test;
 
@@ -1482,7 +1788,7 @@ codeunit 61954 "REC FG1 LF WSubInsOut"
     procedure Group1_WSubInsOut()
     var
         R: Record "REC FG1 LF WSubInsOut";
-        L: Codeunit "REC FG1 LF Log";
+        L: Codeunit "REC FG1 LF Log WSubInsOut";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -1562,7 +1868,7 @@ codeunit 61954 "REC FG1 LF WSubInsOut"
     end;
 }
 
-table 61900 "REC FG1 LF WSubDelAll"
+table 63014 "REC FG1 LF WSubDelAll"
 {
     DataClassification = SystemMetadata;
 
@@ -1604,7 +1910,7 @@ table 61900 "REC FG1 LF WSubDelAll"
     procedure See(Ev: Text)
     var
         Other: Record "REC FG1 LF WSubDelAll";
-        Log: Codeunit "REC FG1 LF Log";
+        Log: Codeunit "REC FG1 LF Log WSubDelAll";
         Group: Integer;
         Zero: Text;
         One: Text;
@@ -1624,7 +1930,7 @@ table 61900 "REC FG1 LF WSubDelAll"
     end;
 }
 
-codeunit 62030 "REC FG1 LF Subs WSubDelAll"
+codeunit 63074 "REC FG1 LF Subs WSubDelAll"
 {
     [EventSubscriber(ObjectType::Table, Database::"REC FG1 LF WSubDelAll", OnBeforeInsertEvent, '', false, false)]
     local procedure BeforeInsert(var Rec: Record "REC FG1 LF WSubDelAll")
@@ -1645,7 +1951,41 @@ codeunit 62030 "REC FG1 LF Subs WSubDelAll"
     end;
 }
 
-codeunit 61955 "REC FG1 LF WSubDelAll"
+codeunit 63150 "REC FG1 LF Log WSubDelAll"
+{
+    SingleInstance = true;
+
+    var
+        On: Boolean;
+        Text: Text;
+
+    procedure Start()
+    begin
+        On := true;
+        Text := '';
+    end;
+
+    procedure IsOn(): Boolean
+    begin
+        exit(On);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        On := false;
+        Text += Line;
+        On := true;
+    end;
+
+    procedure Take() Out: Text
+    begin
+        On := false;
+        Out := Text;
+        Text := '';
+    end;
+}
+
+codeunit 63011 "REC FG1 LF WSubDelAll"
 {
     Subtype = Test;
 
@@ -1653,7 +1993,7 @@ codeunit 61955 "REC FG1 LF WSubDelAll"
     procedure Group1_WSubDelAll()
     var
         R: Record "REC FG1 LF WSubDelAll";
-        L: Codeunit "REC FG1 LF Log";
+        L: Codeunit "REC FG1 LF Log WSubDelAll";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -1733,7 +2073,7 @@ codeunit 61955 "REC FG1 LF WSubDelAll"
     end;
 }
 
-table 61901 "REC FG1 LF WSetterInsOut"
+table 63015 "REC FG1 LF WSetterInsOut"
 {
     DataClassification = SystemMetadata;
 
@@ -1775,7 +2115,7 @@ table 61901 "REC FG1 LF WSetterInsOut"
     procedure See(Ev: Text)
     var
         Other: Record "REC FG1 LF WSetterInsOut";
-        Log: Codeunit "REC FG1 LF Log";
+        Log: Codeunit "REC FG1 LF Log WSetterInsOut";
         Group: Integer;
         Zero: Text;
         One: Text;
@@ -1795,7 +2135,41 @@ table 61901 "REC FG1 LF WSetterInsOut"
     end;
 }
 
-codeunit 61956 "REC FG1 LF WSetterInsOut"
+codeunit 63152 "REC FG1 LF Log WSetterInsOut"
+{
+    SingleInstance = true;
+
+    var
+        On: Boolean;
+        Text: Text;
+
+    procedure Start()
+    begin
+        On := true;
+        Text := '';
+    end;
+
+    procedure IsOn(): Boolean
+    begin
+        exit(On);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        On := false;
+        Text += Line;
+        On := true;
+    end;
+
+    procedure Take() Out: Text
+    begin
+        On := false;
+        Out := Text;
+        Text := '';
+    end;
+}
+
+codeunit 63012 "REC FG1 LF WSetterInsOut"
 {
     Subtype = Test;
 
@@ -1803,7 +2177,7 @@ codeunit 61956 "REC FG1 LF WSetterInsOut"
     procedure Group1_WSetterInsOut()
     var
         R: Record "REC FG1 LF WSetterInsOut";
-        L: Codeunit "REC FG1 LF Log";
+        L: Codeunit "REC FG1 LF Log WSetterInsOut";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -1874,7 +2248,7 @@ codeunit 61956 "REC FG1 LF WSetterInsOut"
     end;
 }
 
-table 61902 "REC FG1 LF GBool"
+table 63016 "REC FG1 LF GBool"
 {
     DataClassification = SystemMetadata;
 
@@ -1892,51 +2266,9 @@ table 61902 "REC FG1 LF GBool"
     {
         key(PK; Id) { Clustered = true; }
     }
-
-    trigger OnInsert()
-    begin
-        See('I');
-    end;
-
-    trigger OnModify()
-    begin
-        See('M');
-    end;
-
-    trigger OnDelete()
-    begin
-        See('D');
-    end;
-
-    trigger OnRename()
-    begin
-        See('R');
-    end;
-
-    procedure See(Ev: Text)
-    var
-        Other: Record "REC FG1 LF GBool";
-        Log: Codeunit "REC FG1 LF Log";
-        Group: Integer;
-        Zero: Text;
-        One: Text;
-        N: Integer;
-    begin
-        if not Log.IsOn() then
-            exit;
-        Group := FilterGroup();
-        FilterGroup(0);
-        Zero := GetFilters();
-        FilterGroup(1);
-        One := GetFilters();
-        FilterGroup(Group);
-        N := Count();
-        Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
-            ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
 }
 
-codeunit 61957 "REC FG1 LF GBool"
+codeunit 63013 "REC FG1 LF GBool"
 {
     Subtype = Test;
 
@@ -1944,7 +2276,6 @@ codeunit 61957 "REC FG1 LF GBool"
     procedure Group1_GBool()
     var
         R, C: Record "REC FG1 LF GBool";
-        L: Codeunit "REC FG1 LF Log";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -2024,7 +2355,7 @@ codeunit 61957 "REC FG1 LF GBool"
     end;
 }
 
-table 61903 "REC FG1 LF GInt1"
+table 63017 "REC FG1 LF GInt1"
 {
     DataClassification = SystemMetadata;
 
@@ -2042,51 +2373,9 @@ table 61903 "REC FG1 LF GInt1"
     {
         key(PK; Id) { Clustered = true; }
     }
-
-    trigger OnInsert()
-    begin
-        See('I');
-    end;
-
-    trigger OnModify()
-    begin
-        See('M');
-    end;
-
-    trigger OnDelete()
-    begin
-        See('D');
-    end;
-
-    trigger OnRename()
-    begin
-        See('R');
-    end;
-
-    procedure See(Ev: Text)
-    var
-        Other: Record "REC FG1 LF GInt1";
-        Log: Codeunit "REC FG1 LF Log";
-        Group: Integer;
-        Zero: Text;
-        One: Text;
-        N: Integer;
-    begin
-        if not Log.IsOn() then
-            exit;
-        Group := FilterGroup();
-        FilterGroup(0);
-        Zero := GetFilters();
-        FilterGroup(1);
-        One := GetFilters();
-        FilterGroup(Group);
-        N := Count();
-        Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
-            ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
 }
 
-codeunit 61958 "REC FG1 LF GInt1"
+codeunit 63014 "REC FG1 LF GInt1"
 {
     Subtype = Test;
 
@@ -2094,7 +2383,6 @@ codeunit 61958 "REC FG1 LF GInt1"
     procedure Group1_GInt1()
     var
         R, C: Record "REC FG1 LF GInt1";
-        L: Codeunit "REC FG1 LF Log";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -2174,7 +2462,7 @@ codeunit 61958 "REC FG1 LF GInt1"
     end;
 }
 
-table 61904 "REC FG1 LF GFlow"
+table 63018 "REC FG1 LF GFlow"
 {
     DataClassification = SystemMetadata;
 
@@ -2192,51 +2480,9 @@ table 61904 "REC FG1 LF GFlow"
     {
         key(PK; Id) { Clustered = true; }
     }
-
-    trigger OnInsert()
-    begin
-        See('I');
-    end;
-
-    trigger OnModify()
-    begin
-        See('M');
-    end;
-
-    trigger OnDelete()
-    begin
-        See('D');
-    end;
-
-    trigger OnRename()
-    begin
-        See('R');
-    end;
-
-    procedure See(Ev: Text)
-    var
-        Other: Record "REC FG1 LF GFlow";
-        Log: Codeunit "REC FG1 LF Log";
-        Group: Integer;
-        Zero: Text;
-        One: Text;
-        N: Integer;
-    begin
-        if not Log.IsOn() then
-            exit;
-        Group := FilterGroup();
-        FilterGroup(0);
-        Zero := GetFilters();
-        FilterGroup(1);
-        One := GetFilters();
-        FilterGroup(Group);
-        N := Count();
-        Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
-            ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
 }
 
-codeunit 61959 "REC FG1 LF GFlow"
+codeunit 63015 "REC FG1 LF GFlow"
 {
     Subtype = Test;
 
@@ -2244,7 +2490,6 @@ codeunit 61959 "REC FG1 LF GFlow"
     procedure Group1_GFlow()
     var
         R, C: Record "REC FG1 LF GFlow";
-        L: Codeunit "REC FG1 LF Log";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -2324,7 +2569,7 @@ codeunit 61959 "REC FG1 LF GFlow"
     end;
 }
 
-table 61905 "REC FG1 LF GOpt"
+table 63019 "REC FG1 LF GOpt"
 {
     DataClassification = SystemMetadata;
 
@@ -2342,51 +2587,9 @@ table 61905 "REC FG1 LF GOpt"
     {
         key(PK; Id) { Clustered = true; }
     }
-
-    trigger OnInsert()
-    begin
-        See('I');
-    end;
-
-    trigger OnModify()
-    begin
-        See('M');
-    end;
-
-    trigger OnDelete()
-    begin
-        See('D');
-    end;
-
-    trigger OnRename()
-    begin
-        See('R');
-    end;
-
-    procedure See(Ev: Text)
-    var
-        Other: Record "REC FG1 LF GOpt";
-        Log: Codeunit "REC FG1 LF Log";
-        Group: Integer;
-        Zero: Text;
-        One: Text;
-        N: Integer;
-    begin
-        if not Log.IsOn() then
-            exit;
-        Group := FilterGroup();
-        FilterGroup(0);
-        Zero := GetFilters();
-        FilterGroup(1);
-        One := GetFilters();
-        FilterGroup(Group);
-        N := Count();
-        Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
-            ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
 }
 
-codeunit 61960 "REC FG1 LF GOpt"
+codeunit 63016 "REC FG1 LF GOpt"
 {
     Subtype = Test;
 
@@ -2394,7 +2597,6 @@ codeunit 61960 "REC FG1 LF GOpt"
     procedure Group1_GOpt()
     var
         R, C: Record "REC FG1 LF GOpt";
-        L: Codeunit "REC FG1 LF Log";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -2474,7 +2676,7 @@ codeunit 61960 "REC FG1 LF GOpt"
     end;
 }
 
-table 61906 "REC FG1 LF GKeyRange"
+table 63020 "REC FG1 LF GKeyRange"
 {
     DataClassification = SystemMetadata;
 
@@ -2492,51 +2694,9 @@ table 61906 "REC FG1 LF GKeyRange"
     {
         key(PK; Id) { Clustered = true; }
     }
-
-    trigger OnInsert()
-    begin
-        See('I');
-    end;
-
-    trigger OnModify()
-    begin
-        See('M');
-    end;
-
-    trigger OnDelete()
-    begin
-        See('D');
-    end;
-
-    trigger OnRename()
-    begin
-        See('R');
-    end;
-
-    procedure See(Ev: Text)
-    var
-        Other: Record "REC FG1 LF GKeyRange";
-        Log: Codeunit "REC FG1 LF Log";
-        Group: Integer;
-        Zero: Text;
-        One: Text;
-        N: Integer;
-    begin
-        if not Log.IsOn() then
-            exit;
-        Group := FilterGroup();
-        FilterGroup(0);
-        Zero := GetFilters();
-        FilterGroup(1);
-        One := GetFilters();
-        FilterGroup(Group);
-        N := Count();
-        Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
-            ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
 }
 
-codeunit 61961 "REC FG1 LF GKeyRange"
+codeunit 63017 "REC FG1 LF GKeyRange"
 {
     Subtype = Test;
 
@@ -2544,7 +2704,6 @@ codeunit 61961 "REC FG1 LF GKeyRange"
     procedure Group1_GKeyRange()
     var
         R, C: Record "REC FG1 LF GKeyRange";
-        L: Codeunit "REC FG1 LF Log";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -2624,7 +2783,7 @@ codeunit 61961 "REC FG1 LF GKeyRange"
     end;
 }
 
-table 61907 "REC FG1 LF GBoolDeleteAll"
+table 63021 "REC FG1 LF GBoolDeleteAll"
 {
     DataClassification = SystemMetadata;
 
@@ -2642,51 +2801,9 @@ table 61907 "REC FG1 LF GBoolDeleteAll"
     {
         key(PK; Id) { Clustered = true; }
     }
-
-    trigger OnInsert()
-    begin
-        See('I');
-    end;
-
-    trigger OnModify()
-    begin
-        See('M');
-    end;
-
-    trigger OnDelete()
-    begin
-        See('D');
-    end;
-
-    trigger OnRename()
-    begin
-        See('R');
-    end;
-
-    procedure See(Ev: Text)
-    var
-        Other: Record "REC FG1 LF GBoolDeleteAll";
-        Log: Codeunit "REC FG1 LF Log";
-        Group: Integer;
-        Zero: Text;
-        One: Text;
-        N: Integer;
-    begin
-        if not Log.IsOn() then
-            exit;
-        Group := FilterGroup();
-        FilterGroup(0);
-        Zero := GetFilters();
-        FilterGroup(1);
-        One := GetFilters();
-        FilterGroup(Group);
-        N := Count();
-        Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
-            ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
 }
 
-codeunit 61962 "REC FG1 LF GBoolDeleteAll"
+codeunit 63018 "REC FG1 LF GBoolDeleteAll"
 {
     Subtype = Test;
 
@@ -2694,7 +2811,6 @@ codeunit 61962 "REC FG1 LF GBoolDeleteAll"
     procedure Group1_GBoolDeleteAll()
     var
         R: Record "REC FG1 LF GBoolDeleteAll";
-        L: Codeunit "REC FG1 LF Log";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -2774,7 +2890,7 @@ codeunit 61962 "REC FG1 LF GBoolDeleteAll"
     end;
 }
 
-table 61908 "REC FG1 LF GBoolModifyAll"
+table 63022 "REC FG1 LF GBoolModifyAll"
 {
     DataClassification = SystemMetadata;
 
@@ -2792,51 +2908,9 @@ table 61908 "REC FG1 LF GBoolModifyAll"
     {
         key(PK; Id) { Clustered = true; }
     }
-
-    trigger OnInsert()
-    begin
-        See('I');
-    end;
-
-    trigger OnModify()
-    begin
-        See('M');
-    end;
-
-    trigger OnDelete()
-    begin
-        See('D');
-    end;
-
-    trigger OnRename()
-    begin
-        See('R');
-    end;
-
-    procedure See(Ev: Text)
-    var
-        Other: Record "REC FG1 LF GBoolModifyAll";
-        Log: Codeunit "REC FG1 LF Log";
-        Group: Integer;
-        Zero: Text;
-        One: Text;
-        N: Integer;
-    begin
-        if not Log.IsOn() then
-            exit;
-        Group := FilterGroup();
-        FilterGroup(0);
-        Zero := GetFilters();
-        FilterGroup(1);
-        One := GetFilters();
-        FilterGroup(Group);
-        N := Count();
-        Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
-            ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
 }
 
-codeunit 61963 "REC FG1 LF GBoolModifyAll"
+codeunit 63019 "REC FG1 LF GBoolModifyAll"
 {
     Subtype = Test;
 
@@ -2844,7 +2918,6 @@ codeunit 61963 "REC FG1 LF GBoolModifyAll"
     procedure Group1_GBoolModifyAll()
     var
         R: Record "REC FG1 LF GBoolModifyAll";
-        L: Codeunit "REC FG1 LF Log";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -2924,7 +2997,7 @@ codeunit 61963 "REC FG1 LF GBoolModifyAll"
     end;
 }
 
-table 61909 "REC FG1 LF GBoolTrigger"
+table 63023 "REC FG1 LF GBoolTrigger"
 {
     DataClassification = SystemMetadata;
 
@@ -2966,7 +3039,7 @@ table 61909 "REC FG1 LF GBoolTrigger"
     procedure See(Ev: Text)
     var
         Other: Record "REC FG1 LF GBoolTrigger";
-        Log: Codeunit "REC FG1 LF Log";
+        Log: Codeunit "REC FG1 LF Log GBoolTrigger";
         Group: Integer;
         Zero: Text;
         One: Text;
@@ -2986,7 +3059,41 @@ table 61909 "REC FG1 LF GBoolTrigger"
     end;
 }
 
-codeunit 61964 "REC FG1 LF GBoolTrigger"
+codeunit 63167 "REC FG1 LF Log GBoolTrigger"
+{
+    SingleInstance = true;
+
+    var
+        On: Boolean;
+        Text: Text;
+
+    procedure Start()
+    begin
+        On := true;
+        Text := '';
+    end;
+
+    procedure IsOn(): Boolean
+    begin
+        exit(On);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        On := false;
+        Text += Line;
+        On := true;
+    end;
+
+    procedure Take() Out: Text
+    begin
+        On := false;
+        Out := Text;
+        Text := '';
+    end;
+}
+
+codeunit 63020 "REC FG1 LF GBoolTrigger"
 {
     Subtype = Test;
 
@@ -2994,7 +3101,7 @@ codeunit 61964 "REC FG1 LF GBoolTrigger"
     procedure Group1_GBoolTrigger()
     var
         R: Record "REC FG1 LF GBoolTrigger";
-        L: Codeunit "REC FG1 LF Log";
+        L: Codeunit "REC FG1 LF Log GBoolTrigger";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -3074,7 +3181,7 @@ codeunit 61964 "REC FG1 LF GBoolTrigger"
     end;
 }
 
-table 61910 "REC FG1 LF GBoolTrigModify"
+table 63024 "REC FG1 LF GBoolTrigModify"
 {
     DataClassification = SystemMetadata;
 
@@ -3116,7 +3223,7 @@ table 61910 "REC FG1 LF GBoolTrigModify"
     procedure See(Ev: Text)
     var
         Other: Record "REC FG1 LF GBoolTrigModify";
-        Log: Codeunit "REC FG1 LF Log";
+        Log: Codeunit "REC FG1 LF Log GBoolTrigModify";
         Group: Integer;
         Zero: Text;
         One: Text;
@@ -3136,7 +3243,41 @@ table 61910 "REC FG1 LF GBoolTrigModify"
     end;
 }
 
-codeunit 61965 "REC FG1 LF GBoolTrigModify"
+codeunit 63169 "REC FG1 LF Log GBoolTrigModify"
+{
+    SingleInstance = true;
+
+    var
+        On: Boolean;
+        Text: Text;
+
+    procedure Start()
+    begin
+        On := true;
+        Text := '';
+    end;
+
+    procedure IsOn(): Boolean
+    begin
+        exit(On);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        On := false;
+        Text += Line;
+        On := true;
+    end;
+
+    procedure Take() Out: Text
+    begin
+        On := false;
+        Out := Text;
+        Text := '';
+    end;
+}
+
+codeunit 63021 "REC FG1 LF GBoolTrigModify"
 {
     Subtype = Test;
 
@@ -3144,7 +3285,7 @@ codeunit 61965 "REC FG1 LF GBoolTrigModify"
     procedure Group1_GBoolTrigModify()
     var
         R: Record "REC FG1 LF GBoolTrigModify";
-        L: Codeunit "REC FG1 LF Log";
+        L: Codeunit "REC FG1 LF Log GBoolTrigModify";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -3224,7 +3365,7 @@ codeunit 61965 "REC FG1 LF GBoolTrigModify"
     end;
 }
 
-table 61911 "REC FG1 LF GBoolTrigRename"
+table 63025 "REC FG1 LF GBoolTrigRename"
 {
     DataClassification = SystemMetadata;
 
@@ -3266,7 +3407,7 @@ table 61911 "REC FG1 LF GBoolTrigRename"
     procedure See(Ev: Text)
     var
         Other: Record "REC FG1 LF GBoolTrigRename";
-        Log: Codeunit "REC FG1 LF Log";
+        Log: Codeunit "REC FG1 LF Log GBoolTrigRename";
         Group: Integer;
         Zero: Text;
         One: Text;
@@ -3286,7 +3427,41 @@ table 61911 "REC FG1 LF GBoolTrigRename"
     end;
 }
 
-codeunit 61966 "REC FG1 LF GBoolTrigRename"
+codeunit 63171 "REC FG1 LF Log GBoolTrigRename"
+{
+    SingleInstance = true;
+
+    var
+        On: Boolean;
+        Text: Text;
+
+    procedure Start()
+    begin
+        On := true;
+        Text := '';
+    end;
+
+    procedure IsOn(): Boolean
+    begin
+        exit(On);
+    end;
+
+    procedure Add(Line: Text)
+    begin
+        On := false;
+        Text += Line;
+        On := true;
+    end;
+
+    procedure Take() Out: Text
+    begin
+        On := false;
+        Out := Text;
+        Text := '';
+    end;
+}
+
+codeunit 63022 "REC FG1 LF GBoolTrigRename"
 {
     Subtype = Test;
 
@@ -3294,7 +3469,7 @@ codeunit 61966 "REC FG1 LF GBoolTrigRename"
     procedure Group1_GBoolTrigRename()
     var
         R: Record "REC FG1 LF GBoolTrigRename";
-        L: Codeunit "REC FG1 LF Log";
+        L: Codeunit "REC FG1 LF Log GBoolTrigRename";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -3374,7 +3549,7 @@ codeunit 61966 "REC FG1 LF GBoolTrigRename"
     end;
 }
 
-table 61912 "REC FG1 LF GBoolInitReset"
+table 63026 "REC FG1 LF GBoolInitReset"
 {
     DataClassification = SystemMetadata;
 
@@ -3392,51 +3567,9 @@ table 61912 "REC FG1 LF GBoolInitReset"
     {
         key(PK; Id) { Clustered = true; }
     }
-
-    trigger OnInsert()
-    begin
-        See('I');
-    end;
-
-    trigger OnModify()
-    begin
-        See('M');
-    end;
-
-    trigger OnDelete()
-    begin
-        See('D');
-    end;
-
-    trigger OnRename()
-    begin
-        See('R');
-    end;
-
-    procedure See(Ev: Text)
-    var
-        Other: Record "REC FG1 LF GBoolInitReset";
-        Log: Codeunit "REC FG1 LF Log";
-        Group: Integer;
-        Zero: Text;
-        One: Text;
-        N: Integer;
-    begin
-        if not Log.IsOn() then
-            exit;
-        Group := FilterGroup();
-        FilterGroup(0);
-        Zero := GetFilters();
-        FilterGroup(1);
-        One := GetFilters();
-        FilterGroup(Group);
-        N := Count();
-        Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
-            ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
 }
 
-codeunit 61967 "REC FG1 LF GBoolInitReset"
+codeunit 63023 "REC FG1 LF GBoolInitReset"
 {
     Subtype = Test;
 
@@ -3444,7 +3577,6 @@ codeunit 61967 "REC FG1 LF GBoolInitReset"
     procedure Group1_GBoolInitReset()
     var
         R: Record "REC FG1 LF GBoolInitReset";
-        L: Codeunit "REC FG1 LF Log";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -3524,7 +3656,7 @@ codeunit 61967 "REC FG1 LF GBoolInitReset"
     end;
 }
 
-table 61913 "REC FG1 LF GOwnOnly"
+table 63027 "REC FG1 LF GOwnOnly"
 {
     DataClassification = SystemMetadata;
 
@@ -3542,51 +3674,9 @@ table 61913 "REC FG1 LF GOwnOnly"
     {
         key(PK; Id) { Clustered = true; }
     }
-
-    trigger OnInsert()
-    begin
-        See('I');
-    end;
-
-    trigger OnModify()
-    begin
-        See('M');
-    end;
-
-    trigger OnDelete()
-    begin
-        See('D');
-    end;
-
-    trigger OnRename()
-    begin
-        See('R');
-    end;
-
-    procedure See(Ev: Text)
-    var
-        Other: Record "REC FG1 LF GOwnOnly";
-        Log: Codeunit "REC FG1 LF Log";
-        Group: Integer;
-        Zero: Text;
-        One: Text;
-        N: Integer;
-    begin
-        if not Log.IsOn() then
-            exit;
-        Group := FilterGroup();
-        FilterGroup(0);
-        Zero := GetFilters();
-        FilterGroup(1);
-        One := GetFilters();
-        FilterGroup(Group);
-        N := Count();
-        Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
-            ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
 }
 
-codeunit 61968 "REC FG1 LF GOwnOnly"
+codeunit 63024 "REC FG1 LF GOwnOnly"
 {
     Subtype = Test;
 
@@ -3594,7 +3684,6 @@ codeunit 61968 "REC FG1 LF GOwnOnly"
     procedure Group1_GOwnOnly()
     var
         R: Record "REC FG1 LF GOwnOnly";
-        L: Codeunit "REC FG1 LF Log";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -3665,7 +3754,7 @@ codeunit 61968 "REC FG1 LF GOwnOnly"
     end;
 }
 
-table 61914 "REC FG1 LF SFilterSame"
+table 63028 "REC FG1 LF SFilterSame"
 {
     DataClassification = SystemMetadata;
 
@@ -3683,51 +3772,9 @@ table 61914 "REC FG1 LF SFilterSame"
     {
         key(PK; Id) { Clustered = true; }
     }
-
-    trigger OnInsert()
-    begin
-        See('I');
-    end;
-
-    trigger OnModify()
-    begin
-        See('M');
-    end;
-
-    trigger OnDelete()
-    begin
-        See('D');
-    end;
-
-    trigger OnRename()
-    begin
-        See('R');
-    end;
-
-    procedure See(Ev: Text)
-    var
-        Other: Record "REC FG1 LF SFilterSame";
-        Log: Codeunit "REC FG1 LF Log";
-        Group: Integer;
-        Zero: Text;
-        One: Text;
-        N: Integer;
-    begin
-        if not Log.IsOn() then
-            exit;
-        Group := FilterGroup();
-        FilterGroup(0);
-        Zero := GetFilters();
-        FilterGroup(1);
-        One := GetFilters();
-        FilterGroup(Group);
-        N := Count();
-        Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
-            ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
 }
 
-codeunit 61969 "REC FG1 LF SFilterSame"
+codeunit 63025 "REC FG1 LF SFilterSame"
 {
     Subtype = Test;
 
@@ -3735,7 +3782,6 @@ codeunit 61969 "REC FG1 LF SFilterSame"
     procedure Group1_SFilterSame()
     var
         A, B, C: Record "REC FG1 LF SFilterSame";
-        L: Codeunit "REC FG1 LF Log";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -3806,7 +3852,7 @@ codeunit 61969 "REC FG1 LF SFilterSame"
     end;
 }
 
-table 61915 "REC FG1 LF SRangeOther"
+table 63029 "REC FG1 LF SRangeOther"
 {
     DataClassification = SystemMetadata;
 
@@ -3824,51 +3870,9 @@ table 61915 "REC FG1 LF SRangeOther"
     {
         key(PK; Id) { Clustered = true; }
     }
-
-    trigger OnInsert()
-    begin
-        See('I');
-    end;
-
-    trigger OnModify()
-    begin
-        See('M');
-    end;
-
-    trigger OnDelete()
-    begin
-        See('D');
-    end;
-
-    trigger OnRename()
-    begin
-        See('R');
-    end;
-
-    procedure See(Ev: Text)
-    var
-        Other: Record "REC FG1 LF SRangeOther";
-        Log: Codeunit "REC FG1 LF Log";
-        Group: Integer;
-        Zero: Text;
-        One: Text;
-        N: Integer;
-    begin
-        if not Log.IsOn() then
-            exit;
-        Group := FilterGroup();
-        FilterGroup(0);
-        Zero := GetFilters();
-        FilterGroup(1);
-        One := GetFilters();
-        FilterGroup(Group);
-        N := Count();
-        Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
-            ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
 }
 
-codeunit 61970 "REC FG1 LF SRangeOther"
+codeunit 63026 "REC FG1 LF SRangeOther"
 {
     Subtype = Test;
 
@@ -3876,7 +3880,6 @@ codeunit 61970 "REC FG1 LF SRangeOther"
     procedure Group1_SRangeOther()
     var
         A, B, C: Record "REC FG1 LF SRangeOther";
-        L: Codeunit "REC FG1 LF Log";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -3947,7 +3950,7 @@ codeunit 61970 "REC FG1 LF SRangeOther"
     end;
 }
 
-table 61916 "REC FG1 LF SRangeSameRet"
+table 63030 "REC FG1 LF SRangeSameRet"
 {
     DataClassification = SystemMetadata;
 
@@ -3965,51 +3968,9 @@ table 61916 "REC FG1 LF SRangeSameRet"
     {
         key(PK; Id) { Clustered = true; }
     }
-
-    trigger OnInsert()
-    begin
-        See('I');
-    end;
-
-    trigger OnModify()
-    begin
-        See('M');
-    end;
-
-    trigger OnDelete()
-    begin
-        See('D');
-    end;
-
-    trigger OnRename()
-    begin
-        See('R');
-    end;
-
-    procedure See(Ev: Text)
-    var
-        Other: Record "REC FG1 LF SRangeSameRet";
-        Log: Codeunit "REC FG1 LF Log";
-        Group: Integer;
-        Zero: Text;
-        One: Text;
-        N: Integer;
-    begin
-        if not Log.IsOn() then
-            exit;
-        Group := FilterGroup();
-        FilterGroup(0);
-        Zero := GetFilters();
-        FilterGroup(1);
-        One := GetFilters();
-        FilterGroup(Group);
-        N := Count();
-        Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
-            ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
 }
 
-codeunit 61971 "REC FG1 LF SRangeSameRet"
+codeunit 63027 "REC FG1 LF SRangeSameRet"
 {
     Subtype = Test;
 
@@ -4017,7 +3978,6 @@ codeunit 61971 "REC FG1 LF SRangeSameRet"
     procedure Group1_SRangeSameRet()
     var
         A, B, C: Record "REC FG1 LF SRangeSameRet";
-        L: Codeunit "REC FG1 LF Log";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -4097,7 +4057,7 @@ codeunit 61971 "REC FG1 LF SRangeSameRet"
     end;
 }
 
-table 61917 "REC FG1 LF SFilterOtherOwn"
+table 63031 "REC FG1 LF SFilterOtherOwn"
 {
     DataClassification = SystemMetadata;
 
@@ -4115,51 +4075,9 @@ table 61917 "REC FG1 LF SFilterOtherOwn"
     {
         key(PK; Id) { Clustered = true; }
     }
-
-    trigger OnInsert()
-    begin
-        See('I');
-    end;
-
-    trigger OnModify()
-    begin
-        See('M');
-    end;
-
-    trigger OnDelete()
-    begin
-        See('D');
-    end;
-
-    trigger OnRename()
-    begin
-        See('R');
-    end;
-
-    procedure See(Ev: Text)
-    var
-        Other: Record "REC FG1 LF SFilterOtherOwn";
-        Log: Codeunit "REC FG1 LF Log";
-        Group: Integer;
-        Zero: Text;
-        One: Text;
-        N: Integer;
-    begin
-        if not Log.IsOn() then
-            exit;
-        Group := FilterGroup();
-        FilterGroup(0);
-        Zero := GetFilters();
-        FilterGroup(1);
-        One := GetFilters();
-        FilterGroup(Group);
-        N := Count();
-        Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
-            ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
 }
 
-codeunit 61972 "REC FG1 LF SFilterOtherOwn"
+codeunit 63028 "REC FG1 LF SFilterOtherOwn"
 {
     Subtype = Test;
 
@@ -4167,7 +4085,6 @@ codeunit 61972 "REC FG1 LF SFilterOtherOwn"
     procedure Group1_SFilterOtherOwn()
     var
         A, B, C: Record "REC FG1 LF SFilterOtherOwn";
-        L: Codeunit "REC FG1 LF Log";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -4238,7 +4155,7 @@ codeunit 61972 "REC FG1 LF SFilterOtherOwn"
     end;
 }
 
-table 61918 "REC FG1 LF TTbFlagC"
+table 63036 "REC FG1 LF TTbFlagC"
 {
     DataClassification = SystemMetadata;
 
@@ -4256,51 +4173,9 @@ table 61918 "REC FG1 LF TTbFlagC"
     {
         key(PK; Id) { Clustered = true; }
     }
-
-    trigger OnInsert()
-    begin
-        See('I');
-    end;
-
-    trigger OnModify()
-    begin
-        See('M');
-    end;
-
-    trigger OnDelete()
-    begin
-        See('D');
-    end;
-
-    trigger OnRename()
-    begin
-        See('R');
-    end;
-
-    procedure See(Ev: Text)
-    var
-        Other: Record "REC FG1 LF TTbFlagC";
-        Log: Codeunit "REC FG1 LF Log";
-        Group: Integer;
-        Zero: Text;
-        One: Text;
-        N: Integer;
-    begin
-        if not Log.IsOn() then
-            exit;
-        Group := FilterGroup();
-        FilterGroup(0);
-        Zero := GetFilters();
-        FilterGroup(1);
-        One := GetFilters();
-        FilterGroup(Group);
-        N := Count();
-        Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
-            ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
 }
 
-codeunit 61973 "REC FG1 LF TTbFlagC"
+codeunit 63029 "REC FG1 LF TTbFlagC"
 {
     Subtype = Test;
 
@@ -4308,7 +4183,6 @@ codeunit 61973 "REC FG1 LF TTbFlagC"
     procedure Group1_TTbFlagC()
     var
         A, B, C: Record "REC FG1 LF TTbFlagC";
-        L: Codeunit "REC FG1 LF Log";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -4379,7 +4253,7 @@ codeunit 61973 "REC FG1 LF TTbFlagC"
     end;
 }
 
-table 61919 "REC FG1 LF TTbTagA"
+table 63037 "REC FG1 LF TTbTagA"
 {
     DataClassification = SystemMetadata;
 
@@ -4397,51 +4271,9 @@ table 61919 "REC FG1 LF TTbTagA"
     {
         key(PK; Id) { Clustered = true; }
     }
-
-    trigger OnInsert()
-    begin
-        See('I');
-    end;
-
-    trigger OnModify()
-    begin
-        See('M');
-    end;
-
-    trigger OnDelete()
-    begin
-        See('D');
-    end;
-
-    trigger OnRename()
-    begin
-        See('R');
-    end;
-
-    procedure See(Ev: Text)
-    var
-        Other: Record "REC FG1 LF TTbTagA";
-        Log: Codeunit "REC FG1 LF Log";
-        Group: Integer;
-        Zero: Text;
-        One: Text;
-        N: Integer;
-    begin
-        if not Log.IsOn() then
-            exit;
-        Group := FilterGroup();
-        FilterGroup(0);
-        Zero := GetFilters();
-        FilterGroup(1);
-        One := GetFilters();
-        FilterGroup(Group);
-        N := Count();
-        Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
-            ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
 }
 
-codeunit 61974 "REC FG1 LF TTbTagA"
+codeunit 63031 "REC FG1 LF TTbTagA"
 {
     Subtype = Test;
 
@@ -4449,7 +4281,6 @@ codeunit 61974 "REC FG1 LF TTbTagA"
     procedure Group1_TTbTagA()
     var
         A, B, C: Record "REC FG1 LF TTbTagA";
-        L: Codeunit "REC FG1 LF Log";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -4520,7 +4351,7 @@ codeunit 61974 "REC FG1 LF TTbTagA"
     end;
 }
 
-table 61920 "REC FG1 LF TResetB"
+table 63038 "REC FG1 LF TResetB"
 {
     DataClassification = SystemMetadata;
 
@@ -4538,51 +4369,9 @@ table 61920 "REC FG1 LF TResetB"
     {
         key(PK; Id) { Clustered = true; }
     }
-
-    trigger OnInsert()
-    begin
-        See('I');
-    end;
-
-    trigger OnModify()
-    begin
-        See('M');
-    end;
-
-    trigger OnDelete()
-    begin
-        See('D');
-    end;
-
-    trigger OnRename()
-    begin
-        See('R');
-    end;
-
-    procedure See(Ev: Text)
-    var
-        Other: Record "REC FG1 LF TResetB";
-        Log: Codeunit "REC FG1 LF Log";
-        Group: Integer;
-        Zero: Text;
-        One: Text;
-        N: Integer;
-    begin
-        if not Log.IsOn() then
-            exit;
-        Group := FilterGroup();
-        FilterGroup(0);
-        Zero := GetFilters();
-        FilterGroup(1);
-        One := GetFilters();
-        FilterGroup(Group);
-        N := Count();
-        Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
-            ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
 }
 
-codeunit 61975 "REC FG1 LF TResetB"
+codeunit 63032 "REC FG1 LF TResetB"
 {
     Subtype = Test;
 
@@ -4590,7 +4379,6 @@ codeunit 61975 "REC FG1 LF TResetB"
     procedure Group1_TResetB()
     var
         A, B, C: Record "REC FG1 LF TResetB";
-        L: Codeunit "REC FG1 LF Log";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -4661,7 +4449,7 @@ codeunit 61975 "REC FG1 LF TResetB"
     end;
 }
 
-table 61921 "REC FG1 LF TClearC"
+table 63039 "REC FG1 LF TClearC"
 {
     DataClassification = SystemMetadata;
 
@@ -4679,51 +4467,9 @@ table 61921 "REC FG1 LF TClearC"
     {
         key(PK; Id) { Clustered = true; }
     }
-
-    trigger OnInsert()
-    begin
-        See('I');
-    end;
-
-    trigger OnModify()
-    begin
-        See('M');
-    end;
-
-    trigger OnDelete()
-    begin
-        See('D');
-    end;
-
-    trigger OnRename()
-    begin
-        See('R');
-    end;
-
-    procedure See(Ev: Text)
-    var
-        Other: Record "REC FG1 LF TClearC";
-        Log: Codeunit "REC FG1 LF Log";
-        Group: Integer;
-        Zero: Text;
-        One: Text;
-        N: Integer;
-    begin
-        if not Log.IsOn() then
-            exit;
-        Group := FilterGroup();
-        FilterGroup(0);
-        Zero := GetFilters();
-        FilterGroup(1);
-        One := GetFilters();
-        FilterGroup(Group);
-        N := Count();
-        Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
-            ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
 }
 
-codeunit 61976 "REC FG1 LF TClearC"
+codeunit 63033 "REC FG1 LF TClearC"
 {
     Subtype = Test;
 
@@ -4731,7 +4477,6 @@ codeunit 61976 "REC FG1 LF TClearC"
     procedure Group1_TClearC()
     var
         A, B, C: Record "REC FG1 LF TClearC";
-        L: Codeunit "REC FG1 LF Log";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -4802,7 +4547,7 @@ codeunit 61976 "REC FG1 LF TClearC"
     end;
 }
 
-table 61922 "REC FG1 LF TSameB"
+table 63040 "REC FG1 LF TSameB"
 {
     DataClassification = SystemMetadata;
 
@@ -4820,51 +4565,9 @@ table 61922 "REC FG1 LF TSameB"
     {
         key(PK; Id) { Clustered = true; }
     }
-
-    trigger OnInsert()
-    begin
-        See('I');
-    end;
-
-    trigger OnModify()
-    begin
-        See('M');
-    end;
-
-    trigger OnDelete()
-    begin
-        See('D');
-    end;
-
-    trigger OnRename()
-    begin
-        See('R');
-    end;
-
-    procedure See(Ev: Text)
-    var
-        Other: Record "REC FG1 LF TSameB";
-        Log: Codeunit "REC FG1 LF Log";
-        Group: Integer;
-        Zero: Text;
-        One: Text;
-        N: Integer;
-    begin
-        if not Log.IsOn() then
-            exit;
-        Group := FilterGroup();
-        FilterGroup(0);
-        Zero := GetFilters();
-        FilterGroup(1);
-        One := GetFilters();
-        FilterGroup(Group);
-        N := Count();
-        Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
-            ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
 }
 
-codeunit 61977 "REC FG1 LF TSameB"
+codeunit 63034 "REC FG1 LF TSameB"
 {
     Subtype = Test;
 
@@ -4872,7 +4575,6 @@ codeunit 61977 "REC FG1 LF TSameB"
     procedure Group1_TSameB()
     var
         A, B, C: Record "REC FG1 LF TSameB";
-        L: Codeunit "REC FG1 LF Log";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -4943,7 +4645,7 @@ codeunit 61977 "REC FG1 LF TSameB"
     end;
 }
 
-table 61923 "REC FG1 LF SKeyOther"
+table 63041 "REC FG1 LF SKeyOther"
 {
     DataClassification = SystemMetadata;
 
@@ -4961,51 +4663,9 @@ table 61923 "REC FG1 LF SKeyOther"
     {
         key(PK; Id) { Clustered = true; }
     }
-
-    trigger OnInsert()
-    begin
-        See('I');
-    end;
-
-    trigger OnModify()
-    begin
-        See('M');
-    end;
-
-    trigger OnDelete()
-    begin
-        See('D');
-    end;
-
-    trigger OnRename()
-    begin
-        See('R');
-    end;
-
-    procedure See(Ev: Text)
-    var
-        Other: Record "REC FG1 LF SKeyOther";
-        Log: Codeunit "REC FG1 LF Log";
-        Group: Integer;
-        Zero: Text;
-        One: Text;
-        N: Integer;
-    begin
-        if not Log.IsOn() then
-            exit;
-        Group := FilterGroup();
-        FilterGroup(0);
-        Zero := GetFilters();
-        FilterGroup(1);
-        One := GetFilters();
-        FilterGroup(Group);
-        N := Count();
-        Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
-            ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
 }
 
-codeunit 61978 "REC FG1 LF SKeyOther"
+codeunit 63035 "REC FG1 LF SKeyOther"
 {
     Subtype = Test;
 
@@ -5013,7 +4673,6 @@ codeunit 61978 "REC FG1 LF SKeyOther"
     procedure Group1_SKeyOther()
     var
         A, B, C: Record "REC FG1 LF SKeyOther";
-        L: Codeunit "REC FG1 LF Log";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -5084,7 +4743,7 @@ codeunit 61978 "REC FG1 LF SKeyOther"
     end;
 }
 
-table 61924 "REC FG1 LF SFlowSame"
+table 63042 "REC FG1 LF SFlowSame"
 {
     DataClassification = SystemMetadata;
 
@@ -5102,51 +4761,9 @@ table 61924 "REC FG1 LF SFlowSame"
     {
         key(PK; Id) { Clustered = true; }
     }
-
-    trigger OnInsert()
-    begin
-        See('I');
-    end;
-
-    trigger OnModify()
-    begin
-        See('M');
-    end;
-
-    trigger OnDelete()
-    begin
-        See('D');
-    end;
-
-    trigger OnRename()
-    begin
-        See('R');
-    end;
-
-    procedure See(Ev: Text)
-    var
-        Other: Record "REC FG1 LF SFlowSame";
-        Log: Codeunit "REC FG1 LF Log";
-        Group: Integer;
-        Zero: Text;
-        One: Text;
-        N: Integer;
-    begin
-        if not Log.IsOn() then
-            exit;
-        Group := FilterGroup();
-        FilterGroup(0);
-        Zero := GetFilters();
-        FilterGroup(1);
-        One := GetFilters();
-        FilterGroup(Group);
-        N := Count();
-        Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
-            ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
 }
 
-codeunit 61979 "REC FG1 LF SFlowSame"
+codeunit 63038 "REC FG1 LF SFlowSame"
 {
     Subtype = Test;
 
@@ -5154,7 +4771,6 @@ codeunit 61979 "REC FG1 LF SFlowSame"
     procedure Group1_SFlowSame()
     var
         A, B, C: Record "REC FG1 LF SFlowSame";
-        L: Codeunit "REC FG1 LF Log";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
@@ -5225,7 +4841,7 @@ codeunit 61979 "REC FG1 LF SFlowSame"
     end;
 }
 
-table 61925 "REC FG1 LF SAgainTag"
+table 63047 "REC FG1 LF SAgainTag"
 {
     DataClassification = SystemMetadata;
 
@@ -5243,51 +4859,9 @@ table 61925 "REC FG1 LF SAgainTag"
     {
         key(PK; Id) { Clustered = true; }
     }
-
-    trigger OnInsert()
-    begin
-        See('I');
-    end;
-
-    trigger OnModify()
-    begin
-        See('M');
-    end;
-
-    trigger OnDelete()
-    begin
-        See('D');
-    end;
-
-    trigger OnRename()
-    begin
-        See('R');
-    end;
-
-    procedure See(Ev: Text)
-    var
-        Other: Record "REC FG1 LF SAgainTag";
-        Log: Codeunit "REC FG1 LF Log";
-        Group: Integer;
-        Zero: Text;
-        One: Text;
-        N: Integer;
-    begin
-        if not Log.IsOn() then
-            exit;
-        Group := FilterGroup();
-        FilterGroup(0);
-        Zero := GetFilters();
-        FilterGroup(1);
-        One := GetFilters();
-        FilterGroup(Group);
-        N := Count();
-        Log.Add(Ev + Format(Id) + ' fg=' + Format(Group) + ' g0={' + Zero + '} g1={' + One + '} c=' + Format(N) +
-            ' other=' + Format(Other.Count()) + ' get2=' + Format(Other.Get(2)) + ' get4=' + Format(Other.Get(4)) + ';');
-    end;
 }
 
-codeunit 61980 "REC FG1 LF SAgainTag"
+codeunit 63039 "REC FG1 LF SAgainTag"
 {
     Subtype = Test;
 
@@ -5295,7 +4869,6 @@ codeunit 61980 "REC FG1 LF SAgainTag"
     procedure Group1_SAgainTag()
     var
         A, B, C: Record "REC FG1 LF SAgainTag";
-        L: Codeunit "REC FG1 LF Log";
         Observer: Codeunit "Probe Observer";
         O: Text;
     begin
