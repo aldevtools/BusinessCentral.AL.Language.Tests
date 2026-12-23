@@ -234,7 +234,6 @@ codeunit 77655 "LT MSP Position"
         InS: InStream;
     begin
         NewRow(Row);
-        Commit();
         StreamOf(TempBlob, InS, NoPicture, true);
         asserterror Row.Pic.ImportStream(InS, 'd', 'image/png');
         Assert.AreEqual('ImageLoadError:Argument', GetLastErrorCode(), 'error code');
