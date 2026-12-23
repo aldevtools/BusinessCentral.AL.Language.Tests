@@ -1866,6 +1866,11 @@ jobs:
       # probe's standalone runs published them (the log app first, then ascending app id; a reversed order gave the same result).
       app_dirs: |
         tests/al-language-internals-fixture
+        tests/al-language-xapp-o
+        tests/al-language-xapp-s
+        tests/al-language-xapp-x
+        tests/al-language-xapp-w
+        tests/al-language-xapp-y
         tests/al-language-xapp-a
         tests/al-language-xapp-d
         tests/al-language-xapp-b
@@ -1876,6 +1881,20 @@ jobs:
         tests/al-language-xapp-p
         tests/al-language-xapp-q
         tests/al-language-xapp-r
+        tests/al-language-xapp-u
+        tests/al-language-xapp-v
+        tests/al-language-tx-t
+        tests/al-language-tx-s1
+        tests/al-language-tx-s2
+        tests/al-language-tx-e
+        tests/al-language-tx-sub
+        tests/al-language-tx-r
+        tests/al-language-tx-q
+        tests/al-language-tx-w
+        tests/al-language-tx-v
+        tests/al-language-tx-z
+        tests/al-language-tx-zx
+        tests/al-language-tx-ms
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support
@@ -2004,6 +2023,11 @@ jobs:
       # al-language is published because the test app depends on it (Probe Observer). Same publish order as test-install-session.
       app_dirs: |
         tests/al-language-internals-fixture
+        tests/al-language-xapp-o
+        tests/al-language-xapp-s
+        tests/al-language-xapp-x
+        tests/al-language-xapp-w
+        tests/al-language-xapp-y
         tests/al-language-xapp-a
         tests/al-language-xapp-d
         tests/al-language-xapp-b
@@ -2014,6 +2038,20 @@ jobs:
         tests/al-language-xapp-p
         tests/al-language-xapp-q
         tests/al-language-xapp-r
+        tests/al-language-xapp-u
+        tests/al-language-xapp-v
+        tests/al-language-tx-t
+        tests/al-language-tx-s1
+        tests/al-language-tx-s2
+        tests/al-language-tx-e
+        tests/al-language-tx-sub
+        tests/al-language-tx-r
+        tests/al-language-tx-q
+        tests/al-language-tx-w
+        tests/al-language-tx-v
+        tests/al-language-tx-z
+        tests/al-language-tx-zx
+        tests/al-language-tx-ms
         tests/al-language-xapp-m
         tests/al-language-xapp-f
         tests/al-language-support

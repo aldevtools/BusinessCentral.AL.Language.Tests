@@ -2,7 +2,8 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-gotokey-method
 // Scope: in-scope (Cloud). TestPage.
 // local object: what a move or GoToKey on a list page or a standalone ListPart reads over rows the table lost, or rows not held
-// Fixtures used: Probe Observer (codeunit 69160); the table, log codeunit and pages of ListRowMoves.al; test codeunits 87005..87006
+// Fixtures used: Probe Observer (codeunit 69160); the table of ListRowMoves.al, pages 87004..87005 (ListRowGonePages.al),
+// log codeunits 87010..87011 (ListRowMovesLogs.al); test codeunits 87005..87006
 // Probe (al-runtime-rs issue 11066). A name is <L list|P ListPart>_<rows>_<state before>_<change behind the page>_<move>.
 //   State: open, wN (walked to row N with Next), last (after Last()). gkN is GoToKey of row N.
 //   Change, around the cursor row: del5 (row 5), del2 (the two rows after), delpp (the two before), delcur, delcn (cursor and next),
@@ -17,7 +18,7 @@ codeunit 87005 "LT MV GL"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT MV Trace";
+        Log: Codeunit "LT MV Trace GL";
         Observer: Codeunit "Probe Observer";
         Got: Text;
 
@@ -44,7 +45,7 @@ codeunit 87005 "LT MV GL"
         Line.Delete();
     end;
 
-    local procedure Stand(var Pg: TestPage "LT MV List"): Text
+    local procedure Stand(var Pg: TestPage "LT MV List Gone"): Text
     var
         T: Text;
     begin
@@ -54,7 +55,7 @@ codeunit 87005 "LT MV GL"
     end;
 
     [TryFunction]
-    local procedure TryStand(var Pg: TestPage "LT MV List"; var T: Text)
+    local procedure TryStand(var Pg: TestPage "LT MV List Gone"; var T: Text)
     var
         I: Integer;
     begin
@@ -64,7 +65,7 @@ codeunit 87005 "LT MV GL"
     end;
 
     [TryFunction]
-    local procedure TryMove(var Pg: TestPage "LT MV List"; Move: Text; N: Integer; var Ret: Text)
+    local procedure TryMove(var Pg: TestPage "LT MV List Gone"; Move: Text; N: Integer; var Ret: Text)
     var
         K: Integer;
     begin
@@ -91,7 +92,7 @@ codeunit 87005 "LT MV GL"
         end;
     end;
 
-    local procedure Act(var Pg: TestPage "LT MV List"; Move: Text; N: Integer; Name: Text)
+    local procedure Act(var Pg: TestPage "LT MV List Gone"; Move: Text; N: Integer; Name: Text)
     var
         Ret: Text;
     begin
@@ -103,7 +104,7 @@ codeunit 87005 "LT MV GL"
     local procedure Cell(N: Integer; State: Text; Change: Text; Move: Text; Expected: Text)
     var
         Line: Record "LT MV Line";
-        Pg: TestPage "LT MV List";
+        Pg: TestPage "LT MV List Gone";
         I: Integer;
         Cur: Integer;
     begin
@@ -587,7 +588,7 @@ codeunit 87006 "LT MV GP"
     TestPermissions = Disabled;
 
     var
-        Log: Codeunit "LT MV Trace";
+        Log: Codeunit "LT MV Trace GP";
         Observer: Codeunit "Probe Observer";
         Got: Text;
 
@@ -614,7 +615,7 @@ codeunit 87006 "LT MV GP"
         Line.Delete();
     end;
 
-    local procedure Stand(var Pg: TestPage "LT MV Part"): Text
+    local procedure Stand(var Pg: TestPage "LT MV Part Gone"): Text
     var
         T: Text;
     begin
@@ -624,7 +625,7 @@ codeunit 87006 "LT MV GP"
     end;
 
     [TryFunction]
-    local procedure TryStand(var Pg: TestPage "LT MV Part"; var T: Text)
+    local procedure TryStand(var Pg: TestPage "LT MV Part Gone"; var T: Text)
     var
         I: Integer;
     begin
@@ -634,7 +635,7 @@ codeunit 87006 "LT MV GP"
     end;
 
     [TryFunction]
-    local procedure TryMove(var Pg: TestPage "LT MV Part"; Move: Text; N: Integer; var Ret: Text)
+    local procedure TryMove(var Pg: TestPage "LT MV Part Gone"; Move: Text; N: Integer; var Ret: Text)
     var
         K: Integer;
     begin
@@ -661,7 +662,7 @@ codeunit 87006 "LT MV GP"
         end;
     end;
 
-    local procedure Act(var Pg: TestPage "LT MV Part"; Move: Text; N: Integer; Name: Text)
+    local procedure Act(var Pg: TestPage "LT MV Part Gone"; Move: Text; N: Integer; Name: Text)
     var
         Ret: Text;
     begin
@@ -673,7 +674,7 @@ codeunit 87006 "LT MV GP"
     local procedure Cell(N: Integer; State: Text; Change: Text; Move: Text; Expected: Text)
     var
         Line: Record "LT MV Line";
-        Pg: TestPage "LT MV Part";
+        Pg: TestPage "LT MV Part Gone";
         I: Integer;
         Cur: Integer;
     begin
