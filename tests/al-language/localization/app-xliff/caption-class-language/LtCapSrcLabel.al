@@ -6,7 +6,7 @@
 // Probe: written against real BC 28.5 (al-runner issue 11286).
 // BC versions: 27.0+
 
-codeunit 97709 "LT CapSrc Label"
+codeunit 97805 "LT CapSrc Label"
 {
     Subtype = Test;
     TestPermissions = Disabled;

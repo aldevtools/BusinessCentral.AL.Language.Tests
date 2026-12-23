@@ -7,7 +7,7 @@
 // Probe: written against real BC 28.5 (al-runner issue 11286).
 // BC versions: 27.0+
 
-codeunit 97707 "LT CapSrc Own Ctl Caption"
+codeunit 97803 "LT CapSrc Own Ctl Caption"
 {
     Subtype = Test;
     TestPermissions = Disabled;

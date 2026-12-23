@@ -9,7 +9,7 @@
 // Probe: written against real BC 28.5 (al-runner issue 11286).
 // BC versions: 27.0+
 
-codeunit 97708 "LT CapSrc Read Order"
+codeunit 97804 "LT CapSrc Read Order"
 {
     Subtype = Test;
     TestPermissions = Disabled;

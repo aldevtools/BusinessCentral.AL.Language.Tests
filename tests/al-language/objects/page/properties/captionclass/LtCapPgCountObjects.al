@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-captionclass-property
 // Scope: in-scope
-// Fixtures used: own tables 97722 to 97724, pages 97732 to 97750
+// Fixtures used: own tables 97722 to 97724 and the pages in this file
 // Tables and pages of the CaptionClass run count tests
 // local object: the number of expression fields and of page controls is what the tests check.
 // Probe: written against real BC 28.5 (al-runner issue 11286).
@@ -140,7 +140,7 @@ page 97733 "LT CapPg C3"
     }
 }
 
-page 97734 "LT CapPg C8"
+page 97805 "LT CapPg C8"
 {
     PageType = Card;
     SourceTable = "LT CapPg Cnt 2";
@@ -162,7 +162,7 @@ page 97734 "LT CapPg C8"
     }
 }
 
-page 97735 "LT CapPg C0"
+page 97806 "LT CapPg C0"
 {
     PageType = Card;
     SourceTable = "LT CapPg Cnt 2";
@@ -176,7 +176,7 @@ page 97735 "LT CapPg C0"
     }
 }
 
-page 97736 "LT CapPg C3None"
+page 97807 "LT CapPg C3None"
 {
     PageType = Card;
     SourceTable = "LT CapPg Cnt 2";
@@ -193,7 +193,7 @@ page 97736 "LT CapPg C3None"
     }
 }
 
-page 97737 "LT CapPg C1Act"
+page 97808 "LT CapPg C1Act"
 {
     PageType = Card;
     SourceTable = "LT CapPg Cnt 2";
@@ -239,7 +239,7 @@ page 97738 "LT CapPg C3Act"
     }
 }
 
-page 97739 "LT CapPg C8Act"
+page 97809 "LT CapPg C8Act"
 {
     PageType = Card;
     SourceTable = "LT CapPg Cnt 2";
@@ -268,7 +268,7 @@ page 97739 "LT CapPg C8Act"
     }
 }
 
-page 97740 "LT CapPg C3Grp"
+page 97810 "LT CapPg C3Grp"
 {
     PageType = Card;
     SourceTable = "LT CapPg Cnt 2";
@@ -291,7 +291,7 @@ page 97740 "LT CapPg C3Grp"
     }
 }
 
-page 97741 "LT CapPg C3Var"
+page 97811 "LT CapPg C3Var"
 {
     PageType = Card;
     SourceTable = "LT CapPg Cnt 2";
@@ -310,7 +310,7 @@ page 97741 "LT CapPg C3Var"
         Vr: Text;
 }
 
-page 97742 "LT CapPg C3Hid"
+page 97812 "LT CapPg C3Hid"
 {
     PageType = Card;
     SourceTable = "LT CapPg Cnt 2";
@@ -384,7 +384,7 @@ page 97745 "LT CapPg C8x3"
     }
 }
 
-page 97746 "LT CapPg C1x1"
+page 97813 "LT CapPg C1x1"
 {
     PageType = Card;
     SourceTable = "LT CapPg Cnt 1";
@@ -438,7 +438,7 @@ page 97748 "LT CapPg C8x1"
     }
 }
 
-page 97749 "LT CapPg L1"
+page 97814 "LT CapPg L1"
 {
     PageType = List;
     SourceTable = "LT CapPg Cnt 2";

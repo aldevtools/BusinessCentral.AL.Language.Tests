@@ -6,7 +6,7 @@
 // Probe: written against real BC 28.5 (al-runner issue 11286).
 // BC versions: 27.0+
 
-codeunit 97724 "LT CapPg Run Counts"
+codeunit 97806 "LT CapPg Run Counts"
 {
     Subtype = Test;
     TestPermissions = Disabled;

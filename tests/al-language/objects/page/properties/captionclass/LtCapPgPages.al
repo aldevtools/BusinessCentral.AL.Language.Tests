@@ -1,12 +1,12 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-captionclass-property
 // Scope: in-scope
-// Fixtures used: own pages 97720 to 97731
+// Fixtures used: own pages, one per PageType, in this file
 // One page per PageType, each with the same fields, for the CaptionClass tests of a page open
 // local object: the page type is what the tests check.
 // Probe: written against real BC 28.5 (al-runner issue 11286).
 // BC versions: 27.0+
 
-page 97720 "LT CapPg ListPart"
+page 97800 "LT CapPg ListPart"
 {
     PageType = ListPart;
     SourceTable = "LT CapPg Line";
@@ -30,7 +30,7 @@ page 97720 "LT CapPg ListPart"
     }
 }
 
-page 97721 "LT CapPg CardPart"
+page 97801 "LT CapPg CardPart"
 {
     PageType = CardPart;
     SourceTable = "LT CapPg Line";
@@ -51,7 +51,7 @@ page 97721 "LT CapPg CardPart"
     }
 }
 
-page 97722 "LT CapPg Card"
+page 97802 "LT CapPg Card"
 {
     PageType = Card;
     SourceTable = "LT CapPg Row";
@@ -75,7 +75,7 @@ page 97722 "LT CapPg Card"
     }
 }
 
-page 97723 "LT CapPg CardP"
+page 97803 "LT CapPg CardP"
 {
     PageType = Card;
     SourceTable = "LT CapPg Row";
@@ -185,7 +185,7 @@ page 97726 "LT CapPg Worksheet"
     }
 }
 
-page 97727 "LT CapPg ListPlus"
+page 97804 "LT CapPg ListPlus"
 {
     PageType = ListPlus;
     SourceTable = "LT CapPg Row";
