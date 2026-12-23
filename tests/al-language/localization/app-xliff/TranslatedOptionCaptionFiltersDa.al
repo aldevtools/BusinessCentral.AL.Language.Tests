@@ -7,7 +7,7 @@
 //   extension of the table's app, and the same three on a table of another app. The asserted values are the record of each case.
 // BC versions: 27+
 
-codeunit 78959 "LT OC Filters"
+codeunit 78966 "LT OC Filters"
 {
     Subtype = Test;
     TestPermissions = Disabled;
