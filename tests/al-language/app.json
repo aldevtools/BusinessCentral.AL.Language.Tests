@@ -44,6 +44,12 @@
       "version": "1.0.0.0"
     },
     {
+      "id": "b0000000-0000-4000-8000-000000000001",
+      "name": "AL Language TX T",
+      "publisher": "Probe Publisher",
+      "version": "1.0.0.0"
+    },
+    {
       "id": "e92be076-de11-44ed-895e-17031341df29",
       "name": "AL Language XApp D",
       "publisher": "Mike Probe Publisher",

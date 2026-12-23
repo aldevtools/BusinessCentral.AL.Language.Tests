@@ -1,0 +1,161 @@
+{
+  "id": "d2000000-0000-4000-8000-000000000003",
+  "name": "AL Language TX S2",
+  "publisher": "Probe Publisher",
+  "version": "1.0.0.0",
+  "brief": "Cross-app fixture TX S2 of the cross-app table extension order probe.",
+  "description": "Part of tests/al-language/table-objects/extensions/cross-app-order. The app id, name and dependencies are fixed on purpose: the order of the table extension triggers of several apps depends on the app ids and on the dependencies (CONTRIBUTING.md, \"Multi-app fixtures\"). Do not change them.",
+  "privacyStatement": "",
+  "EULA": "",
+  "help": "",
+  "url": "",
+  "logo": "",
+  "platform": "27.0.0.0",
+  "application": "27.0.0.0",
+  "dependencies": [
+    {
+      "id": "b0000000-0000-4000-8000-000000000001",
+      "name": "AL Language TX T",
+      "publisher": "Probe Publisher",
+      "version": "1.0.0.0"
+    },
+    {
+      "id": "63ca2fa4-4f03-4f2b-a480-172fef340d3f",
+      "name": "System Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    },
+    {
+      "id": "437dbf0e-84ff-417a-965d-ed2bb9650972",
+      "name": "Base Application",
+      "publisher": "Microsoft",
+      "version": "27.0.0.0"
+    }
+  ],
+  "screenshots": [],
+  "idRanges": [
+    {
+      "from": 65059,
+      "to": 65068
+    },
+    {
+      "from": 65112,
+      "to": 65112
+    },
+    {
+      "from": 65114,
+      "to": 65114
+    },
+    {
+      "from": 65117,
+      "to": 65117
+    },
+    {
+      "from": 65120,
+      "to": 65120
+    },
+    {
+      "from": 65123,
+      "to": 65123
+    },
+    {
+      "from": 65127,
+      "to": 65127
+    },
+    {
+      "from": 65129,
+      "to": 65129
+    },
+    {
+      "from": 65131,
+      "to": 65131
+    },
+    {
+      "from": 65133,
+      "to": 65133
+    },
+    {
+      "from": 65144,
+      "to": 65144
+    },
+    {
+      "from": 65149,
+      "to": 65149
+    },
+    {
+      "from": 65152,
+      "to": 65152
+    },
+    {
+      "from": 65156,
+      "to": 65156
+    },
+    {
+      "from": 65158,
+      "to": 65158
+    },
+    {
+      "from": 65160,
+      "to": 65162
+    },
+    {
+      "from": 65164,
+      "to": 65164
+    },
+    {
+      "from": 65166,
+      "to": 65166
+    },
+    {
+      "from": 65168,
+      "to": 65168
+    },
+    {
+      "from": 65170,
+      "to": 65170
+    },
+    {
+      "from": 65172,
+      "to": 65172
+    },
+    {
+      "from": 65239,
+      "to": 65239
+    },
+    {
+      "from": 65241,
+      "to": 65241
+    },
+    {
+      "from": 65245,
+      "to": 65245
+    },
+    {
+      "from": 65248,
+      "to": 65248
+    },
+    {
+      "from": 65252,
+      "to": 65252
+    },
+    {
+      "from": 65255,
+      "to": 65255
+    },
+    {
+      "from": 65258,
+      "to": 65258
+    },
+    {
+      "from": 65262,
+      "to": 65262
+    },
+    {
+      "from": 65270,
+      "to": 65270
+    }
+  ],
+  "features": [],
+  "runtime": "16.0",
+  "target": "Cloud"
+}
