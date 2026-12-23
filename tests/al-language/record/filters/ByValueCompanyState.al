@@ -6,6 +6,7 @@
 // Probe (al-runner issue 11257): what the by-value copy of a record keeps after the caller did ChangeCompany.
 // Measured on: BC 28.5 (standalone); the pull request CI proves the corpus form on every version.
 //   O is the other company, S the session company. Session rows are named S1..S5, the other company's O1..O6.
+// The ByValueCopy_*SessionCompany* tests are the same cells with a caller that did no ChangeCompany.
 
 table 89530 "BYS Row"
 {
@@ -1161,5 +1162,664 @@ codeunit 89534 "BYS Company State Tests"
         Cell(Observer, 'Group1 before', Before, 'co=O iso=Default f={Status: Posted} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=1 total now=101000 n=2 g0={Status: Posted} g1={Id: 2..4} g2={} g10={}');
         Cell(Observer, 'Group1 copy', Copy, 'co=S iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=1 total now=101 n=3 g0={} g1={Id: 2..4} g2={} g10={}');
         Cell(Observer, 'Group1 after', After, 'co=O iso=Default f={Status: Posted} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=1 total now=101000 n=2 g0={Status: Posted} g1={Id: 2..4} g2={} g10={}');
+    end;
+
+    [Test]
+    procedure ByValueCopy_CallerInSessionCompany_HasNoFiltersOfOtherGroupsKeyOrIsolation()
+    // CLAIM: from a codeunit to a codeunit procedure, a by-value copy of a caller in the session company has no filters of groups 0, 2 and 10, stands in group 0, on the primary key, with isolation level Default and without SetAutoCalcFields, also on a second hop.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        DoSGroup2(Observer);
+        DoSGroup10(Observer);
+        DoSStandingG10(Observer);
+        DoSUpdLock(Observer);
+        DoSReadUncommitted(Observer);
+        DoSAutoCalc(Observer);
+        DoSSecondaryKey(Observer);
+        DoSSecondaryKeyFiltered(Observer);
+        DoSStoredMarks(Observer);
+        DoSChain(Observer);
+        DoSChainUnread(Observer);
+        Finish(Observer);
+    end;
+
+    [Test]
+    procedure ByValueCopy_SessionCompanyKeptOrTemporary_HasAFreshView()
+    // CLAIM: a by-value copy of a caller in the session company kept in a SingleInstance codeunit, and the stored copy of a temporary record, have no filters and no marks.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        DoSKeepAssign(Observer);
+        DoSKeepCopy(Observer);
+        DoSKeepVariant(Observer);
+        DoSTempToTemp(Observer);
+        DoSTempToStored(Observer);
+        Finish(Observer);
+    end;
+
+    [Test]
+    [HandlerFunctions('ListHandler')]
+    procedure ByValueCopy_SessionCompanyHandedOn_ShowsAllRows()
+    // CLAIM: with filters, descending order and marks in a caller in the session company, a by-value copy handed to a report, XmlPort, page, FilterPageBuilder or GetUrl gives all rows.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        DoSReportSetTableView(Observer);
+        DoSReportRun(Observer);
+        DoSReportRunModal(Observer);
+        DoSXmlPortExport(Observer);
+        DoSPageRunModal(Observer);
+        DoSPageSetTableView(Observer);
+        DoSFilterPageBuilder(Observer);
+        DoSGetUrlCompany(Observer);
+        Finish(Observer);
+    end;
+
+    [Test]
+    procedure ByValueCopy_SessionCompanySharedTable_HasAFreshView()
+    // CLAIM: on a table with DataPerCompany = false, the by-value copy of a caller in the session company has a fresh view.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        DoSSharedView(Observer);
+        DoSSharedUpdLock(Observer);
+        Finish(Observer);
+    end;
+
+    [Test]
+    procedure ByValueCopy_SessionCompanyFilterInGroup1_StaysOnTheCopy()
+    // CLAIM: a filter in filter group 1 stays on the by-value copy, the group 0 filter does not.
+    var
+        Observer: Codeunit "Probe Observer";
+    begin
+        Start();
+        DoSGroup1(Observer);
+        Finish(Observer);
+    end;
+
+    local procedure DoSGroup2(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "BYS Row";
+        Before: Text;
+        Copy: Text;
+        After: Text;
+    begin
+        Seed();
+        Row.Get(1);
+        Row.SetRange(Status, Row.Status::Posted);
+        Row.FilterGroup(2);
+        Row.SetRange(Id, 2, 4);
+        Row.FilterGroup(0);
+        Before := Tools.State(Row) + Tools.Groups(Row);
+        Copy := Callee.ReadGroups(Row);
+        After := Tools.State(Row) + Tools.Groups(Row);
+        Cell(Observer, 'Group2 before', Before, 'co=S iso=Default f={Status: Posted} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=1 total now=101 n=2 g0={Status: Posted} g1={} g2={Id: 2..4} g10={}');
+        Cell(Observer, 'Group2 copy', Copy, 'co=S iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=1 total now=101 n=5 g0={} g1={} g2={} g10={}');
+        Cell(Observer, 'Group2 after', After, 'co=S iso=Default f={Status: Posted} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=1 total now=101 n=2 g0={Status: Posted} g1={} g2={Id: 2..4} g10={}');
+    end;
+
+    local procedure DoSGroup10(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "BYS Row";
+        Before: Text;
+        Copy: Text;
+        After: Text;
+    begin
+        Seed();
+        Row.Get(1);
+        Row.SetRange(Status, Row.Status::Posted);
+        Row.FilterGroup(10);
+        Row.SetRange(Id, 2, 4);
+        Row.FilterGroup(0);
+        Before := Tools.State(Row) + Tools.Groups(Row);
+        Copy := Callee.ReadGroups(Row);
+        After := Tools.State(Row) + Tools.Groups(Row);
+        Cell(Observer, 'Group10 before', Before, 'co=S iso=Default f={Status: Posted} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=1 total now=101 n=2 g0={Status: Posted} g1={} g2={} g10={Id: 2..4}');
+        Cell(Observer, 'Group10 copy', Copy, 'co=S iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=1 total now=101 n=5 g0={} g1={} g2={} g10={}');
+        Cell(Observer, 'Group10 after', After, 'co=S iso=Default f={Status: Posted} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=1 total now=101 n=2 g0={Status: Posted} g1={} g2={} g10={Id: 2..4}');
+    end;
+
+    local procedure DoSStandingG10(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "BYS Row";
+        Before: Text;
+        Copy: Text;
+        After: Text;
+    begin
+        Seed();
+        Row.Get(1);
+        Row.SetRange(Status, Row.Status::Posted);
+        Row.FilterGroup(10);
+        Row.SetRange(Id, 2, 4);
+        Before := Tools.State(Row) + Tools.Groups(Row);
+        Copy := Callee.ReadGroups(Row);
+        After := Tools.State(Row) + Tools.Groups(Row);
+        Cell(Observer, 'StandingG10 before', Before, 'co=S iso=Default f={Id: 2..4} grp=10 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=1 total now=101 n=2 g0={Status: Posted} g1={} g2={} g10={Id: 2..4}');
+        Cell(Observer, 'StandingG10 copy', Copy, 'co=S iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=1 total now=101 n=5 g0={} g1={} g2={} g10={}');
+        Cell(Observer, 'StandingG10 after', After, 'co=S iso=Default f={Id: 2..4} grp=10 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=1 total now=101 n=2 g0={Status: Posted} g1={} g2={} g10={Id: 2..4}');
+    end;
+
+    local procedure DoSUpdLock(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "BYS Row";
+        Before: Text;
+        Copy: Text;
+        After: Text;
+    begin
+        Seed();
+        Row.Get(1);
+        Row.SetRange(Id, 2, 4);
+        Row.SetAscending(Id, false);
+        Row.ReadIsolation(IsolationLevel::UpdLock);
+        Before := Tools.State(Row);
+        Copy := Callee.Read(Row);
+        After := Tools.State(Row);
+        Cell(Observer, 'UpdLock before', Before, 'co=S iso=UpdLock f={Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=1 total now=101 n=3');
+        Cell(Observer, 'UpdLock copy', Copy, 'co=S iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=1 total now=101 n=5');
+        Cell(Observer, 'UpdLock after', After, 'co=S iso=UpdLock f={Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=1 total now=101 n=3');
+    end;
+
+    local procedure DoSReadUncommitted(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "BYS Row";
+        Before: Text;
+        Copy: Text;
+        After: Text;
+    begin
+        Seed();
+        Row.Get(1);
+        Row.SetRange(Id, 2, 4);
+        Row.SetAscending(Id, false);
+        Row.ReadIsolation(IsolationLevel::ReadUncommitted);
+        Before := Tools.State(Row);
+        Copy := Callee.Read(Row);
+        After := Tools.State(Row);
+        Cell(Observer, 'ReadUncommitted before', Before, 'co=S iso=ReadUncommitted f={Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=1 total now=101 n=3');
+        Cell(Observer, 'ReadUncommitted copy', Copy, 'co=S iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=1 total now=101 n=5');
+        Cell(Observer, 'ReadUncommitted after', After, 'co=S iso=ReadUncommitted f={Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=1 total now=101 n=3');
+    end;
+
+    local procedure DoSAutoCalc(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "BYS Row";
+        Before: Text;
+        Copy: Text;
+        After: Text;
+    begin
+        Seed();
+        Row.Get(1);
+        Row.SetAutoCalcFields(Total);
+        Before := Tools.State(Row);
+        Copy := Callee.ReadAuto(Row);
+        After := AfterAuto(Row);
+        Cell(Observer, 'AutoCalc before', Before, 'co=S iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=1 total now=101 n=5');
+        Cell(Observer, 'AutoCalc copy', Copy, 'co=S iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes found=S1 auto=0 total now=101 n=5');
+        Cell(Observer, 'AutoCalc after', After, 'co=S iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes found=S1 auto=101');
+    end;
+
+    local procedure DoSSecondaryKey(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "BYS Row";
+        Before: Text;
+        Copy: Text;
+        After: Text;
+    begin
+        Seed();
+        Row.Get(1);
+        Row.SetCurrentKey(Status, Name);
+        Before := Tools.State(Row);
+        Copy := Callee.Read(Row);
+        After := Tools.State(Row);
+        Cell(Observer, 'SecondaryKey before', Before, 'co=S iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes id=1 total now=101 n=5');
+        Cell(Observer, 'SecondaryKey copy', Copy, 'co=S iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=1 total now=101 n=5');
+        Cell(Observer, 'SecondaryKey after', After, 'co=S iso=Default f={} grp=0 key=Status,Name asc=Yes doc loaded=Yes amount loaded=Yes id=1 total now=101 n=5');
+    end;
+
+    local procedure DoSSecondaryKeyFiltered(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "BYS Row";
+        Before: Text;
+        Copy: Text;
+        After: Text;
+    begin
+        Seed();
+        Row.Get(1);
+        Row.SetCurrentKey(Status, Name);
+        Row.SetRange(Id, 2, 4);
+        Row.SetAscending(Status, false);
+        Before := Tools.State(Row);
+        Copy := Callee.Read(Row);
+        After := Tools.State(Row);
+        Cell(Observer, 'SecondaryKey_Filtered before', Before, 'co=S iso=Default f={Id: 2..4} grp=0 key=Status,Name asc=No doc loaded=Yes amount loaded=Yes id=1 total now=101 n=3');
+        Cell(Observer, 'SecondaryKey_Filtered copy', Copy, 'co=S iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=1 total now=101 n=5');
+        Cell(Observer, 'SecondaryKey_Filtered after', After, 'co=S iso=Default f={Id: 2..4} grp=0 key=Status,Name asc=No doc loaded=Yes amount loaded=Yes id=1 total now=101 n=3');
+    end;
+
+    local procedure DoSStoredMarks(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "BYS Row";
+        Before: Text;
+        Copy: Text;
+        After: Text;
+    begin
+        Seed();
+        Row.SetRange(Id, 2, 4);
+        Row.SetAscending(Id, false);
+        Row.Get(2);
+        Row.Mark(true);
+        Row.Get(4);
+        Row.Mark(true);
+        Row.MarkedOnly(true);
+        Before := Tools.State(Row);
+        Copy := Callee.ReadStored(Row);
+        After := Tools.State(Row);
+        Cell(Observer, 'Stored_Marks before', Before, 'co=S iso=Default f={Marked: Yes, Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=4 total now=104 n=2');
+        Cell(Observer, 'Stored_Marks copy', Copy, 'co=S iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=4 total now=104 n=5 markedOnly=No rows=S1;S2;S3;S4;S5;');
+        Cell(Observer, 'Stored_Marks after', After, 'co=S iso=Default f={Marked: Yes, Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=4 total now=104 n=2');
+    end;
+
+    local procedure DoSChain(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "BYS Row";
+        Before: Text;
+        Copy: Text;
+        After: Text;
+    begin
+        Seed();
+        Row.Get(1);
+        Row.SetRange(Id, 2, 4);
+        Row.SetAscending(Id, false);
+        Row.ReadIsolation(IsolationLevel::UpdLock);
+        Before := Tools.State(Row);
+        Copy := Callee.Chain(Row);
+        After := Tools.State(Row);
+        Cell(Observer, 'Chain before', Before, 'co=S iso=UpdLock f={Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=1 total now=101 n=3');
+        Cell(Observer, 'Chain copy', Copy, 'first co=S iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=1 total now=101 n=5 second co=S iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=1 total now=101 n=5');
+        Cell(Observer, 'Chain after', After, 'co=S iso=UpdLock f={Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=1 total now=101 n=3');
+    end;
+
+    local procedure DoSChainUnread(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "BYS Row";
+        Before: Text;
+        Copy: Text;
+        After: Text;
+    begin
+        Seed();
+        Row.SetRange(Id, 2, 4);
+        Row.SetAscending(Id, false);
+        Row.Get(2);
+        Row.Mark(true);
+        Row.Get(4);
+        Row.Mark(true);
+        Row.MarkedOnly(true);
+        Before := Tools.State(Row);
+        Copy := Callee.ChainOnly(Row);
+        After := Tools.State(Row);
+        Cell(Observer, 'Chain_Unread before', Before, 'co=S iso=Default f={Marked: Yes, Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=4 total now=104 n=2');
+        Cell(Observer, 'Chain_Unread copy', Copy, 'second co=S iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=4 total now=104 n=5');
+        Cell(Observer, 'Chain_Unread after', After, 'co=S iso=Default f={Marked: Yes, Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=4 total now=104 n=2');
+    end;
+
+    local procedure DoSKeepAssign(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "BYS Row";
+        Before: Text;
+        Copy: Text;
+        After: Text;
+    begin
+        Seed();
+        Row.Get(1);
+        Row.SetRange(Id, 2, 4);
+        Row.SetAscending(Id, false);
+        Before := Tools.State(Row);
+        Copy := Kept('assign', Row);
+        After := Tools.State(Row);
+        Cell(Observer, 'Keep_Assign before', Before, 'co=S iso=Default f={Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=1 total now=101 n=3');
+        Cell(Observer, 'Keep_Assign copy', Copy, 'co=S iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=1 total now=101 n=5');
+        Cell(Observer, 'Keep_Assign after', After, 'co=S iso=Default f={Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=1 total now=101 n=3');
+    end;
+
+    local procedure DoSKeepCopy(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "BYS Row";
+        Before: Text;
+        Copy: Text;
+        After: Text;
+    begin
+        Seed();
+        Row.Get(1);
+        Row.SetRange(Id, 2, 4);
+        Row.SetAscending(Id, false);
+        Before := Tools.State(Row);
+        Copy := Kept('copy', Row);
+        After := Tools.State(Row);
+        Cell(Observer, 'Keep_Copy before', Before, 'co=S iso=Default f={Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=1 total now=101 n=3');
+        Cell(Observer, 'Keep_Copy copy', Copy, 'co=S iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=1 total now=101 n=5');
+        Cell(Observer, 'Keep_Copy after', After, 'co=S iso=Default f={Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=1 total now=101 n=3');
+    end;
+
+    local procedure DoSKeepVariant(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "BYS Row";
+        Before: Text;
+        Copy: Text;
+        After: Text;
+    begin
+        Seed();
+        Row.Get(1);
+        Row.SetRange(Id, 2, 4);
+        Row.SetAscending(Id, false);
+        Before := Tools.State(Row);
+        Copy := Kept('value', Row);
+        After := Tools.State(Row);
+        Cell(Observer, 'Keep_Variant before', Before, 'co=S iso=Default f={Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=1 total now=101 n=3');
+        Cell(Observer, 'Keep_Variant copy', Copy, 'co=S iso=Default f={} grp=0 key=Id name=S1 n=5');
+        Cell(Observer, 'Keep_Variant after', After, 'co=S iso=Default f={Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=1 total now=101 n=3');
+    end;
+
+    local procedure DoSTempToTemp(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "BYS Row" temporary;
+        Before: Text;
+        Copy: Text;
+        After: Text;
+    begin
+        Seed();
+        SeedTemp(Row);
+        Row.SetRange(Id, 2, 3);
+        Row.SetAscending(Id, false);
+        Row.Get(2);
+        Row.Mark(true);
+        Row.MarkedOnly(true);
+        Row.ReadIsolation(IsolationLevel::UpdLock);
+        Before := Tools.State(Row);
+        Copy := Callee.ReadTemp(Row);
+        After := Tools.State(Row);
+        Cell(Observer, 'Temp_ToTemp before', Before, 'co=S iso=UpdLock f={Marked: Yes, Id: 2..3} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=2 total now=102 n=1');
+        Cell(Observer, 'Temp_ToTemp copy', Copy, 'co=S iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=2 total now=102 n=0 markedOnly=No rows=');
+        Cell(Observer, 'Temp_ToTemp after', After, 'co=S iso=UpdLock f={Marked: Yes, Id: 2..3} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=2 total now=102 n=1');
+    end;
+
+    local procedure DoSTempToStored(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "BYS Row" temporary;
+        Before: Text;
+        Copy: Text;
+        After: Text;
+    begin
+        Seed();
+        SeedTemp(Row);
+        Row.SetRange(Id, 2, 3);
+        Row.SetAscending(Id, false);
+        Row.Get(2);
+        Row.Mark(true);
+        Row.MarkedOnly(true);
+        Row.ReadIsolation(IsolationLevel::UpdLock);
+        Before := Tools.State(Row);
+        Copy := Callee.ReadStored(Row);
+        After := Tools.State(Row);
+        Cell(Observer, 'Temp_ToStored before', Before, 'co=S iso=UpdLock f={Marked: Yes, Id: 2..3} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=2 total now=102 n=1');
+        Cell(Observer, 'Temp_ToStored copy', Copy, 'co=S iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=2 total now=102 n=5 markedOnly=No rows=S1;S2;S3;S4;S5;');
+        Cell(Observer, 'Temp_ToStored after', After, 'co=S iso=UpdLock f={Marked: Yes, Id: 2..3} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=2 total now=102 n=1');
+    end;
+
+    local procedure DoSReportSetTableView(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "BYS Row";
+        Before: Text;
+        Copy: Text;
+        After: Text;
+    begin
+        Seed();
+        Row.SetRange(Id, 2, 4);
+        Row.SetAscending(Id, false);
+        Row.Get(2);
+        Row.Mark(true);
+        Row.Get(4);
+        Row.Mark(true);
+        Row.MarkedOnly(true);
+        Before := Tools.State(Row);
+        Copy := Handed('RepView', Row);
+        After := Tools.State(Row);
+        Cell(Observer, 'Report_SetTableView before', Before, 'co=S iso=Default f={Marked: Yes, Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=4 total now=104 n=2');
+        Cell(Observer, 'Report_SetTableView copy', Copy, 'pre co=S f={} rows= S1 S2 S3 S4 S5 ');
+        Cell(Observer, 'Report_SetTableView after', After, 'co=S iso=Default f={Marked: Yes, Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=4 total now=104 n=2');
+    end;
+
+    local procedure DoSReportRun(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "BYS Row";
+        Before: Text;
+        Copy: Text;
+        After: Text;
+    begin
+        Seed();
+        Row.SetRange(Id, 2, 4);
+        Row.SetAscending(Id, false);
+        Row.Get(2);
+        Row.Mark(true);
+        Row.Get(4);
+        Row.Mark(true);
+        Row.MarkedOnly(true);
+        Before := Tools.State(Row);
+        Copy := Handed('RepRun', Row);
+        After := Tools.State(Row);
+        Cell(Observer, 'Report_Run before', Before, 'co=S iso=Default f={Marked: Yes, Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=4 total now=104 n=2');
+        Cell(Observer, 'Report_Run copy', Copy, 'pre co=S f={} rows= S1 S2 S3 S4 S5 ');
+        Cell(Observer, 'Report_Run after', After, 'co=S iso=Default f={Marked: Yes, Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=4 total now=104 n=2');
+    end;
+
+    local procedure DoSReportRunModal(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "BYS Row";
+        Before: Text;
+        Copy: Text;
+        After: Text;
+    begin
+        Seed();
+        Row.SetRange(Id, 2, 4);
+        Row.SetAscending(Id, false);
+        Row.Get(2);
+        Row.Mark(true);
+        Row.Get(4);
+        Row.Mark(true);
+        Row.MarkedOnly(true);
+        Before := Tools.State(Row);
+        Copy := Handed('RepRunModal', Row);
+        After := Tools.State(Row);
+        Cell(Observer, 'Report_RunModal before', Before, 'co=S iso=Default f={Marked: Yes, Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=4 total now=104 n=2');
+        Cell(Observer, 'Report_RunModal copy', Copy, 'pre co=S f={} rows= S1 S2 S3 S4 S5 ');
+        Cell(Observer, 'Report_RunModal after', After, 'co=S iso=Default f={Marked: Yes, Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=4 total now=104 n=2');
+    end;
+
+    local procedure DoSXmlPortExport(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "BYS Row";
+        Before: Text;
+        Copy: Text;
+        After: Text;
+    begin
+        Seed();
+        Row.SetRange(Id, 2, 4);
+        Row.SetAscending(Id, false);
+        Row.Get(2);
+        Row.Mark(true);
+        Row.Get(4);
+        Row.Mark(true);
+        Row.MarkedOnly(true);
+        Before := Tools.State(Row);
+        Copy := Handed('XmlExport', Row);
+        After := Tools.State(Row);
+        Cell(Observer, 'XmlPort_Export before', Before, 'co=S iso=Default f={Marked: Yes, Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=4 total now=104 n=2');
+        Cell(Observer, 'XmlPort_Export copy', Copy, 'pre co=S f={} rows= S1 S2 S3 S4 S5 ');
+        Cell(Observer, 'XmlPort_Export after', After, 'co=S iso=Default f={Marked: Yes, Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=4 total now=104 n=2');
+    end;
+
+    local procedure DoSPageRunModal(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "BYS Row";
+        Before: Text;
+        Copy: Text;
+        After: Text;
+    begin
+        Seed();
+        Row.SetRange(Id, 2, 4);
+        Row.SetAscending(Id, false);
+        Row.Get(2);
+        Row.Mark(true);
+        Row.Get(4);
+        Row.Mark(true);
+        Row.MarkedOnly(true);
+        Before := Tools.State(Row);
+        Copy := Handed('PageRun', Row);
+        After := Tools.State(Row);
+        Cell(Observer, 'Page_RunModal before', Before, 'co=S iso=Default f={Marked: Yes, Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=4 total now=104 n=2');
+        Cell(Observer, 'Page_RunModal copy', Copy, 'f={} asc=Yes rows= S1 S2 S3 S4 S5  ');
+        Cell(Observer, 'Page_RunModal after', After, 'co=S iso=Default f={Marked: Yes, Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=4 total now=104 n=2');
+    end;
+
+    local procedure DoSPageSetTableView(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "BYS Row";
+        Before: Text;
+        Copy: Text;
+        After: Text;
+    begin
+        Seed();
+        Row.SetRange(Id, 2, 4);
+        Row.SetAscending(Id, false);
+        Row.Get(2);
+        Row.Mark(true);
+        Row.Get(4);
+        Row.Mark(true);
+        Row.MarkedOnly(true);
+        Before := Tools.State(Row);
+        Copy := Handed('PageView', Row);
+        After := Tools.State(Row);
+        Cell(Observer, 'Page_SetTableView before', Before, 'co=S iso=Default f={Marked: Yes, Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=4 total now=104 n=2');
+        Cell(Observer, 'Page_SetTableView copy', Copy, 'f={} asc=Yes rows= S1 S2 S3 S4 S5  ');
+        Cell(Observer, 'Page_SetTableView after', After, 'co=S iso=Default f={Marked: Yes, Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=4 total now=104 n=2');
+    end;
+
+    local procedure DoSFilterPageBuilder(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "BYS Row";
+        Before: Text;
+        Copy: Text;
+        After: Text;
+    begin
+        Seed();
+        Row.SetRange(Id, 2, 4);
+        Row.SetAscending(Id, false);
+        Row.Get(2);
+        Row.Mark(true);
+        Row.Get(4);
+        Row.Mark(true);
+        Row.MarkedOnly(true);
+        Before := Tools.State(Row);
+        Copy := Callee.FilterPage(Row);
+        After := Tools.State(Row);
+        Cell(Observer, 'FilterPageBuilder before', Before, 'co=S iso=Default f={Marked: Yes, Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=4 total now=104 n=2');
+        Cell(Observer, 'FilterPageBuilder copy', Copy, 'view=VERSION(1) SORTING(Field1)');
+        Cell(Observer, 'FilterPageBuilder after', After, 'co=S iso=Default f={Marked: Yes, Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=4 total now=104 n=2');
+    end;
+
+    local procedure DoSGetUrlCompany(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "BYS Row";
+        Before: Text;
+        Copy: Text;
+        After: Text;
+    begin
+        Seed();
+        Row.SetRange(Id, 2, 4);
+        Row.SetAscending(Id, false);
+        Row.Get(2);
+        Row.Mark(true);
+        Row.Get(4);
+        Row.Mark(true);
+        Row.MarkedOnly(true);
+        Before := Tools.State(Row);
+        Copy := Callee.UrlCompany(Row);
+        After := Tools.State(Row);
+        Cell(Observer, 'GetUrl_Company before', Before, 'co=S iso=Default f={Marked: Yes, Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=4 total now=104 n=2');
+        Cell(Observer, 'GetUrl_Company copy', Copy, 'company=S page=.. ');
+        Cell(Observer, 'GetUrl_Company after', After, 'co=S iso=Default f={Marked: Yes, Id: 2..4} grp=0 key=Id asc=No doc loaded=Yes amount loaded=Yes id=4 total now=104 n=2');
+    end;
+
+    local procedure DoSSharedView(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "BYS Shared";
+        Row2: Record "BYS Shared";
+        Before: Text;
+        Copy: Text;
+        After: Text;
+    begin
+        Seed();
+        Row.SetRange(Id, 2, 4);
+        Row.SetAscending(Id, false);
+        Row.Get(2);
+        Row.Mark(true);
+        Row.Get(4);
+        Row.Mark(true);
+        Row.MarkedOnly(true);
+        Row2.Copy(Row);
+        Before := Tools.SharedState(Row2);
+        Copy := Callee.ReadShared(Row);
+        After := 'co=' + Tools.Co(Row.CurrentCompany()) + ' f={' + Row.GetFilters() + '} markedOnly=' + Format(Row.MarkedOnly()) + ' iso=' + Format(Row.ReadIsolation());
+        Cell(Observer, 'Shared_View before', Before, 'co=S iso=Default f={Marked: Yes, Id: 2..4} asc=No markedOnly=Yes amount loaded=Yes id=4 n=2 rows=G4;G2;');
+        Cell(Observer, 'Shared_View copy', Copy, 'co=S iso=Default f={} asc=Yes markedOnly=No amount loaded=Yes id=4 n=5 rows=G1;G2;G3;G4;G5;');
+        Cell(Observer, 'Shared_View after', After, 'co=S f={Marked: Yes, Id: 2..4} markedOnly=Yes iso=Default');
+    end;
+
+    local procedure DoSSharedUpdLock(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "BYS Shared";
+        Row2: Record "BYS Shared";
+        Before: Text;
+        Copy: Text;
+        After: Text;
+    begin
+        Seed();
+        Row.Get(1);
+        Row.SetRange(Id, 2, 4);
+        Row.ReadIsolation(IsolationLevel::UpdLock);
+        Row2.Copy(Row);
+        Before := Tools.SharedState(Row2);
+        Copy := Callee.ReadShared(Row);
+        After := 'co=' + Tools.Co(Row.CurrentCompany()) + ' f={' + Row.GetFilters() + '} markedOnly=' + Format(Row.MarkedOnly()) + ' iso=' + Format(Row.ReadIsolation());
+        Cell(Observer, 'Shared_UpdLock before', Before, 'co=S iso=UpdLock f={Id: 2..4} asc=Yes markedOnly=No amount loaded=Yes id=1 n=3 rows=G2;G3;G4;');
+        Cell(Observer, 'Shared_UpdLock copy', Copy, 'co=S iso=Default f={} asc=Yes markedOnly=No amount loaded=Yes id=1 n=5 rows=G1;G2;G3;G4;G5;');
+        Cell(Observer, 'Shared_UpdLock after', After, 'co=S f={Id: 2..4} markedOnly=No iso=UpdLock');
+    end;
+
+    local procedure DoSGroup1(var Observer: Codeunit "Probe Observer")
+    var
+        Row: Record "BYS Row";
+        Before: Text;
+        Copy: Text;
+        After: Text;
+    begin
+        Seed();
+        Row.Get(1);
+        Row.SetRange(Status, Row.Status::Posted);
+        Row.FilterGroup(1);
+        Row.SetRange(Id, 2, 4);
+        Row.FilterGroup(0);
+        Before := Tools.State(Row) + Tools.Groups(Row);
+        Copy := Callee.ReadGroups(Row);
+        After := Tools.State(Row) + Tools.Groups(Row);
+        Row.FilterGroup(1);
+        Row.SetRange(Id);
+        Row.FilterGroup(0);
+        Cell(Observer, 'Group1 before', Before, 'co=S iso=Default f={Status: Posted} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=1 total now=101 n=2 g0={Status: Posted} g1={Id: 2..4} g2={} g10={}');
+        Cell(Observer, 'Group1 copy', Copy, 'co=S iso=Default f={} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=1 total now=101 n=3 g0={} g1={Id: 2..4} g2={} g10={}');
+        Cell(Observer, 'Group1 after', After, 'co=S iso=Default f={Status: Posted} grp=0 key=Id asc=Yes doc loaded=Yes amount loaded=Yes id=1 total now=101 n=2 g0={Status: Posted} g1={Id: 2..4} g2={} g10={}');
     end;
 }
