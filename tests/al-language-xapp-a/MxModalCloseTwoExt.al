@@ -1,5 +1,11 @@
-// Issue 6924 (al-runtime-rs): a modal page with two page extensions that hold close triggers, one in the app of the page
-// (XApp A) and one in the main test app, closed after its handler raised an error. The pages and the extension of their own app.
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/page/page-onqueryclosepage-trigger
+// Scope: in-scope
+// Fixtures used: none (own objects)
+// local object: two page extensions of one page in two apps, parts and subscribers that trace their close triggers; no shared fixture has them.
+// BC versions: 27, 28, 29
+// Probe: al-runner issue 6924. The pages, the page extension of the pages' own app (XApp A) and the event subscribers. The cells and the
+//   key of the trace are in tests/al-language/ui-handlers/MxModalCloseTwoExtTests.al.
+
 table 55400 "MX Row"
 {
     fields { field(1; Code; Code[20]) { } }
@@ -20,9 +26,8 @@ codeunit 55401 "MX Cfg"
         Plan: Dictionary of [Text, Text];
         TraceTxt: Text;
         ErrTxt: Text;
-        ActionMode: Boolean;
 
-    procedure Start(PlanTxt: Text; Mode: Text)
+    procedure Start(PlanTxt: Text)
     var
         Row: Record "MX Row";
         Src: Record "MX Src";
@@ -32,13 +37,10 @@ codeunit 55401 "MX Cfg"
         Clear(Plan);
         TraceTxt := '';
         ErrTxt := '';
-        ActionMode := Mode.Contains('AA');
         Row.DeleteAll();
         Src.DeleteAll();
-        if not Mode.Contains('ZZ') then begin
-            Src.Code := 'S1';
-            Src.Insert();
-        end;
+        Src.Code := 'S1';
+        Src.Insert();
         Commit();
         Row.Code := 'PRE';
         Row.Insert();
@@ -83,11 +85,6 @@ codeunit 55401 "MX Cfg"
     procedure Note(What: Text)
     begin
         TraceTxt += What + ' ';
-    end;
-
-    procedure InActionMode(): Boolean
-    begin
-        exit(ActionMode);
     end;
 
     procedure Caught()
@@ -184,49 +181,11 @@ pageextension 55401 "MX PB X" extends "MX PB"
         Cfg: Codeunit "MX Cfg";
 }
 
-page 55402 "MX PC"
-{
-    PageType = ListPart;
-    SourceTable = "MX Src";
-    layout { area(Content) { repeater(R) { field(Code; Rec.Code) { ApplicationArea = All; } } } }
-
-    trigger OnQueryClosePage(CloseAction: Action): Boolean
-    begin
-        exit(Cfg.Hit('C.q', '(' + Format(CloseAction) + ')'));
-    end;
-
-    trigger OnClosePage()
-    begin
-        Cfg.Hit('C.c', '');
-    end;
-
-    var
-        Cfg: Codeunit "MX Cfg";
-        Txt: Text;
-}
-
-pageextension 55402 "MX PC X" extends "MX PC"
-{
-    trigger OnQueryClosePage(CloseAction: Action): Boolean
-    begin
-        exit(Cfg.Hit('C.qx', '(' + Format(CloseAction) + ')'));
-    end;
-
-    trigger OnClosePage()
-    begin
-        Cfg.Hit('C.cx', '');
-    end;
-
-    var
-        Cfg: Codeunit "MX Cfg";
-}
-
 page 55403 "MX C0"
 {
     PageType = Card;
     SourceTable = "MX Src";
     layout { area(Content) { group(Gr) { field(Code; Rec.Code) { ApplicationArea = All; } }  } }
-    actions { area(Processing) { action(Fail) { ApplicationArea = All; trigger OnAction() begin Error('AERR'); end; } } }
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     begin
@@ -270,7 +229,6 @@ page 55404 "MX C2"
     PageType = Card;
     SourceTable = "MX Src";
     layout { area(Content) { group(Gr) { field(Code; Rec.Code) { ApplicationArea = All; } } part(A; "MX PA") { ApplicationArea = All; } part(B; "MX PB") { ApplicationArea = All; } } }
-    actions { area(Processing) { action(Fail) { ApplicationArea = All; trigger OnAction() begin Error('AERR'); end; } } }
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     begin
@@ -314,7 +272,6 @@ page 55405 "MX L0"
     PageType = List;
     SourceTable = "MX Src";
     layout { area(Content) { repeater(R) { field(Code; Rec.Code) { ApplicationArea = All; } } } }
-    actions { area(Processing) { action(Fail) { ApplicationArea = All; trigger OnAction() begin Error('AERR'); end; } } }
 
     trigger OnQueryClosePage(CloseAction: Action): Boolean
     begin
@@ -389,19 +346,6 @@ codeunit 55402 "MX Subs 1"
     local procedure MXPBC()
     begin
         Cfg.Hit('B.ce', '');
-    end;
-
-    [EventSubscriber(ObjectType::Page, Page::"MX PC", 'OnQueryClosePageEvent', '', false, false)]
-    local procedure MXPCQ(var Rec: Record "MX Src"; var AllowClose: Boolean)
-    begin
-        if not Cfg.Hit('C.qe', Fmt(AllowClose)) then
-            AllowClose := false;
-    end;
-
-    [EventSubscriber(ObjectType::Page, Page::"MX PC", 'OnClosePageEvent', '', false, false)]
-    local procedure MXPCC(var Rec: Record "MX Src")
-    begin
-        Cfg.Hit('C.ce', '');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"MX C0", 'OnQueryClosePageEvent', '', false, false)]
@@ -480,19 +424,6 @@ codeunit 55405 "MX Subs 2"
     local procedure MXPBC()
     begin
         Cfg.Hit('B.cf', '');
-    end;
-
-    [EventSubscriber(ObjectType::Page, Page::"MX PC", 'OnQueryClosePageEvent', '', false, false)]
-    local procedure MXPCQ(var Rec: Record "MX Src"; var AllowClose: Boolean)
-    begin
-        if not Cfg.Hit('C.qf', Fmt(AllowClose)) then
-            AllowClose := false;
-    end;
-
-    [EventSubscriber(ObjectType::Page, Page::"MX PC", 'OnClosePageEvent', '', false, false)]
-    local procedure MXPCC(var Rec: Record "MX Src")
-    begin
-        Cfg.Hit('C.cf', '');
     end;
 
     [EventSubscriber(ObjectType::Page, Page::"MX C0", 'OnQueryClosePageEvent', '', false, false)]
