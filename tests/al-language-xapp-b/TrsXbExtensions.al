@@ -173,3 +173,21 @@ tableextension 65244 "REC TRS Enum Rem Ext" extends "REC TRS Enum Rem"
         field(65041; "TRS E2"; Enum "REC TRS Fixed Kind") { DataClassification = SystemMetadata; }
     }
 }
+
+// ---- Integer primary keys ----
+
+tableextension 65250 "REC TRS Int Src Ext" extends "REC TRS Int Src"
+{
+    fields
+    {
+        field(65030; "TRS Group No."; Code[10]) { DataClassification = SystemMetadata; ObsoleteState = Removed; ObsoleteReason = 'Probe: removed field'; ObsoleteTag = '1.0'; }
+    }
+}
+
+tableextension 65251 "REC TRS Int Tgt Ext" extends "REC TRS Int Tgt"
+{
+    fields
+    {
+        field(65030; "TRS Prior No."; Code[20]) { DataClassification = SystemMetadata; }
+    }
+}

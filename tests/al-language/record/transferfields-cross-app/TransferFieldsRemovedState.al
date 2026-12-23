@@ -49,7 +49,7 @@
 //     not), started with Codeunit.Run(Id, Rec), the source built or read with Get: the same result; the caller's target shows the copy afterwards.
 //   - A card's Rec as the target, in OnAfterGetRecord and in an action invoked by a TestPage, the source read with Get, the stored row seeded or not: Rec holds the copy (key
 //     C1, live field KEEP or blank), the stored row is unchanged (no Modify), no row with the copied key is stored.
-//   - Unseeded runs of the mixed pairs: (stored source, temporary target), (temporary, stored), (temporary, temporary): the live field of the target keeps its value (blank, OLD, blank).
+//   - Unseeded runs of the mixed pairs: (stored source, temporary target), (temporary, stored), (temporary, temporary): the live field of the target keeps its value (blank, OLD, blank). Round 4 (14 more cells, at the end of the codeunit, 187 in all; not run on a local BC, CI measures them; the expected values are those of the neighboring cells): source and target filled by RecordRef.SetTable, by Page.SetRecord and GetRecord and from a Variant; asserterror (the source row is rolled back), a failed TryFunction and a failed Codeunit.Run between the read and the call; the record of a report dataitem, of an XMLport export table element, of a table extension trigger and of an OnBeforeInsertEvent subscriber as the source; two tables with an Integer primary key.
 // Not measured: a removed field with a value (no AL code can write one); a source of another table than the one with the OnInsert trigger.
 // local object: the owner app of each removed field and the state of each record are under test.
 // BC versions: 27, 28, 29 by CI
@@ -4231,6 +4231,312 @@ codeunit 65060 "REC TRS State Tests"
         Observer.Expect('source', 'temporary=Yes stored=No');
         Observer.Verify();
     end;
+
+    // ---- Origin of a record (RecordRef.SetTable, Page.GetRecord, Variant), a caught error between the read of the source and the call, further frames, Integer keys
+
+    [Test]
+    procedure Source_RecordRefSetTable_TargetAfterInit()
+    var
+        Stored: Record "REC TRS Src";
+        S: Record "REC TRS Src";
+        T: Record "REC TRS Main Tgt";
+        RecRef: RecordRef;
+    begin
+        Initialize();
+        StoreSrc();
+        Stored.Get('C1');
+        RecRef.Open(Database::"REC TRS Src");
+        RecRef.Get(Stored.RecordId());
+        RecRef.SetTable(S);
+        T.Init();
+        T."TRS Prior No." := 'KEEP';
+        RunMain('', T, S, 0);
+        Observer.Expect('error', '');
+        Observer.Expect('target', 'tmp=No C1|Adam|3|KEEP');
+        Observer.Expect('source', 'temporary=No stored=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Source_PageGetRecord_TargetAfterInit()
+    var
+        Stored: Record "REC TRS Src";
+        S: Record "REC TRS Src";
+        T: Record "REC TRS Main Tgt";
+        Card: Page "REC TRS Src Card";
+    begin
+        Initialize();
+        StoreSrc();
+        Stored.Get('C1');
+        Card.SetRecord(Stored);
+        Card.GetRecord(S);
+        T.Init();
+        T."TRS Prior No." := 'KEEP';
+        RunMain('', T, S, 0);
+        Observer.Expect('error', '');
+        Observer.Expect('target', 'tmp=No C1|Adam|3|KEEP');
+        Observer.Expect('source', 'temporary=No stored=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Source_FromVariant_TargetAfterInit()
+    var
+        Stored: Record "REC TRS Src";
+        S: Record "REC TRS Src";
+        T: Record "REC TRS Main Tgt";
+        V: Variant;
+    begin
+        Initialize();
+        StoreSrc();
+        Stored.Get('C1');
+        V := Stored;
+        S := V;
+        T.Init();
+        T."TRS Prior No." := 'KEEP';
+        RunMain('', T, S, 0);
+        Observer.Expect('error', '');
+        Observer.Expect('target', 'tmp=No C1|Adam|3|KEEP');
+        Observer.Expect('source', 'temporary=No stored=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Target_RecordRefSetTable()
+    var
+        S: Record "REC TRS Src";
+        Stored: Record "REC TRS Main Tgt";
+        T: Record "REC TRS Main Tgt";
+        RecRef: RecordRef;
+    begin
+        Initialize();
+        Fill(S);
+        StoreTgt('X1', 'OLD');
+        Stored.Get('X1');
+        RecRef.Open(Database::"REC TRS Main Tgt");
+        RecRef.Get(Stored.RecordId());
+        RecRef.SetTable(T);
+        RunMain('', T, S, 0);
+        Observer.Expect('error', '');
+        Observer.Expect('target', 'tmp=No C1|Adam|3|OLD');
+        Observer.Expect('source', 'temporary=No stored=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Target_PageGetRecord()
+    var
+        S: Record "REC TRS Frm Src";
+        Stored: Record "REC TRS Frm Tgt";
+        T: Record "REC TRS Frm Tgt";
+        Card: Page "REC TRS Tgt Card";
+    begin
+        Initialize();
+        Initialize2();
+        FrmFill(S);
+        FrmStoreTgtAt('X1', 'OLD');
+        Stored.Get('X1');
+        Card.SetRecord(Stored);
+        Card.GetRecord(T);
+        T.TransferFields(S);
+        Observer.Observe('target', FrmSnap(T));
+        FrmSrcFacts(S);
+        Observer.Expect('target', 'tmp=No C1|Adam|3|OLD');
+        Observer.Expect('source', 'temporary=No stored=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Target_FromVariant()
+    var
+        S: Record "REC TRS Src";
+        Stored: Record "REC TRS Main Tgt";
+        T: Record "REC TRS Main Tgt";
+        V: Variant;
+    begin
+        Initialize();
+        Fill(S);
+        StoreTgt('X1', 'OLD');
+        Stored.Get('X1');
+        V := Stored;
+        T := V;
+        RunMain('', T, S, 0);
+        Observer.Expect('error', '');
+        Observer.Expect('target', 'tmp=No C1|Adam|3|OLD');
+        Observer.Expect('source', 'temporary=No stored=No');
+        Observer.Verify();
+    end;
+
+    // The error rolls back the insert of the source row; the variable read before it is the source.
+    [Test]
+    procedure Source_AssertErrorAfterGet_TargetAfterInit()
+    var
+        S: Record "REC TRS Src";
+        T: Record "REC TRS Main Tgt";
+    begin
+        Initialize();
+        Commit();
+        StoreSrc();
+        S.Get('C1');
+        asserterror Error('TRS rollback');
+        T.Init();
+        T."TRS Prior No." := 'KEEP';
+        RunMain('', T, S, 0);
+        Observer.Expect('error', '');
+        Observer.Expect('target', 'tmp=No C1|Adam|3|KEEP');
+        Observer.Expect('source', 'temporary=No stored=No');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Source_FailedTryFunctionAfterGet_TargetAfterInit()
+    var
+        S: Record "REC TRS Src";
+        T: Record "REC TRS Main Tgt";
+        Ok: Boolean;
+    begin
+        Initialize();
+        StoreSrc();
+        S.Get('C1');
+        Ok := TryRaise();
+        Observer.Observe('try', Format(Ok));
+        T.Init();
+        T."TRS Prior No." := 'KEEP';
+        RunMain('', T, S, 0);
+        Observer.Expect('try', 'No');
+        Observer.Expect('error', '');
+        Observer.Expect('target', 'tmp=No C1|Adam|3|KEEP');
+        Observer.Expect('source', 'temporary=No stored=Yes');
+        Observer.Verify();
+    end;
+
+    [TryFunction]
+    local procedure TryRaise()
+    begin
+        Error('TRS caught');
+    end;
+
+    // The Codeunit.Run fails on the key of the stored row (a second variable).
+    [Test]
+    procedure Source_FailedCodeunitRunAfterGet_TargetAfterInit()
+    var
+        S: Record "REC TRS Src";
+        Dup: Record "REC TRS Src";
+        T: Record "REC TRS Main Tgt";
+        Ok: Boolean;
+    begin
+        Initialize();
+        StoreSrc();
+        Commit();
+        S.Get('C1');
+        Dup."No." := 'C1';
+        Ok := TryInsert(Dup);
+        Observer.Observe('run', Format(Ok));
+        T.Init();
+        T."TRS Prior No." := 'KEEP';
+        RunMain('', T, S, 0);
+        Observer.Expect('run', 'No');
+        Observer.Expect('error', '');
+        Observer.Expect('target', 'tmp=No C1|Adam|3|KEEP');
+        Observer.Expect('source', 'temporary=No stored=Yes');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SourceFrame_ReportDataItem_OnAfterGetRecord()
+    var
+        Log: Codeunit "REC TRS Real Log";
+    begin
+        Initialize();
+        Initialize2();
+        FrmStoreSrc();
+        Commit();
+        Log.Take();
+        Report.Run(Report::"REC TRS Src Report", false);
+        Observer.Observe('target', Log.Take());
+        Observer.Expect('target', 'tmp=No C1|Adam|3|KEEP;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SourceFrame_XmlPortExport_OnAfterGetRecord()
+    var
+        Log: Codeunit "REC TRS Real Log";
+        TempBlob: Codeunit "Temp Blob";
+        OutStr: OutStream;
+    begin
+        Initialize();
+        Initialize2();
+        FrmStoreSrc();
+        Log.Take();
+        TempBlob.CreateOutStream(OutStr);
+        Xmlport.Export(Xmlport::"REC TRS Src Port", OutStr);
+        Observer.Observe('target', Log.Take());
+        Observer.Expect('target', 'tmp=No C1|Adam|3|KEEP;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SourceFrame_TableExtension_OnAfterModify()
+    var
+        FS: Record "REC TRS Frm Src";
+        FrameMode: Codeunit "REC TRS Frame Mode";
+        Log: Codeunit "REC TRS Real Log";
+    begin
+        Initialize();
+        Initialize2();
+        FrmStoreSrc();
+        FS.Get('C1');
+        FrameMode.SetAll(41, 0, '');
+        Log.Take();
+        FS.Modify(true);
+        FrameMode.SetAll(0, 0, '');
+        Observer.Observe('target', Log.Take());
+        Observer.Expect('target', 'tmp=No C1|Adam|3|KEEP;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure SourceFrame_Subscriber_OnBeforeInsertEvent()
+    var
+        FS: Record "REC TRS Frm Src";
+        BeforeInsert: Codeunit "REC TRS BeforeInsert Sub";
+        Log: Codeunit "REC TRS Real Log";
+    begin
+        Initialize();
+        Initialize2();
+        FrmFill(FS);
+        BindSubscription(BeforeInsert);
+        Log.Take();
+        FS.Insert(true);
+        Observer.Observe('target', Log.Take());
+        Observer.Expect('target', 'tmp=No C1|Adam|3|KEEP;');
+        Observer.Verify();
+    end;
+
+    // The same pair of extension fields on two tables whose primary key is an Integer.
+    [Test]
+    procedure IntegerKey_SourceAfterGet_TargetAfterInit()
+    var
+        S: Record "REC TRS Int Src";
+        T: Record "REC TRS Int Tgt";
+    begin
+        Initialize();
+        S.DeleteAll(false);
+        S."Entry No." := 1;
+        S.Name := 'Adam';
+        S.Keep := 3;
+        S.Insert(false);
+        S.Get(1);
+        T.Init();
+        T."TRS Prior No." := 'KEEP';
+        T.TransferFields(S);
+        Observer.Observe('target', 'tmp=' + Format(T.IsTemporary()) + ' ' + Format(T."Entry No.") + '|' + T.Name + '|' + Format(T.Keep) + '|' + T."TRS Prior No.");
+        Observer.Observe('source', 'temporary=' + Format(S.IsTemporary()) + ' stored=' + Format(S.Get(1)));
+        Observer.Expect('target', 'tmp=No 1|Adam|3|KEEP');
+        Observer.Expect('source', 'temporary=No stored=Yes');
+        Observer.Verify();
+    end;
 }
 
 // local object: runs the Insert(true) of the source so that the test can read the error and the rows left
@@ -4519,5 +4825,94 @@ page 65283 "REC TRS Tgt Card"
         Src.Get(Mode.GetKey());
         Rec.TransferFields(Src);
         Log.Add('tmp=' + Format(Rec.IsTemporary()) + ' ' + Rec."No." + '|' + Rec.Name + '|' + Format(Rec.Keep) + '|' + Rec."TRS Prior No.");
+    end;
+}
+
+// local object: a report whose dataitem record of the frame source is the source of TransferFields
+report 65284 "REC TRS Src Report"
+{
+    ProcessingOnly = true;
+    UseRequestPage = false;
+    UsageCategory = None;
+
+    dataset
+    {
+        dataitem(Src; "REC TRS Frm Src")
+        {
+            trigger OnAfterGetRecord()
+            var
+                T: Record "REC TRS Frm Tgt";
+                Log: Codeunit "REC TRS Real Log";
+            begin
+                T.Init();
+                T."TRS Prior No." := 'KEEP';
+                T.TransferFields(Src);
+                Log.Add('tmp=' + Format(T.IsTemporary()) + ' ' + T."No." + '|' + T.Name + '|' + Format(T.Keep) + '|' + T."TRS Prior No.");
+            end;
+        }
+    }
+}
+
+// local object: an export whose table element record of the frame source is the source of TransferFields
+xmlport 65285 "REC TRS Src Port"
+{
+    Direction = Export;
+
+    schema
+    {
+        textelement(Root)
+        {
+            tableelement(Src; "REC TRS Frm Src")
+            {
+                fieldelement(No; Src."No.") { }
+
+                trigger OnAfterGetRecord()
+                var
+                    T: Record "REC TRS Frm Tgt";
+                    Log: Codeunit "REC TRS Real Log";
+                begin
+                    T.Init();
+                    T."TRS Prior No." := 'KEEP';
+                    T.TransferFields(Src);
+                    Log.Add('tmp=' + Format(T.IsTemporary()) + ' ' + T."No." + '|' + T.Name + '|' + Format(T.Keep) + '|' + T."TRS Prior No.");
+                end;
+            }
+        }
+    }
+}
+
+// local object: the Rec of a table extension trigger is the source (frame 41 only)
+tableextension 65286 "REC TRS Frm Src Trg Ext" extends "REC TRS Frm Src"
+{
+    trigger OnAfterModify()
+    var
+        Mode: Codeunit "REC TRS Frame Mode";
+        T: Record "REC TRS Frm Tgt";
+        Log: Codeunit "REC TRS Real Log";
+    begin
+        if Mode.GetFrame() <> 41 then
+            exit;
+        T.Init();
+        T."TRS Prior No." := 'KEEP';
+        T.TransferFields(Rec);
+        Log.Add('tmp=' + Format(T.IsTemporary()) + ' ' + T."No." + '|' + T.Name + '|' + Format(T.Keep) + '|' + T."TRS Prior No.");
+    end;
+}
+
+// local object: the Rec of a subscriber of OnBeforeInsertEvent is the source (bound by one cell)
+codeunit 65287 "REC TRS BeforeInsert Sub"
+{
+    EventSubscriberInstance = Manual;
+
+    [EventSubscriber(ObjectType::Table, Database::"REC TRS Frm Src", 'OnBeforeInsertEvent', '', false, false)]
+    local procedure OnBeforeInsertSource(var Rec: Record "REC TRS Frm Src")
+    var
+        T: Record "REC TRS Frm Tgt";
+        Log: Codeunit "REC TRS Real Log";
+    begin
+        T.Init();
+        T."TRS Prior No." := 'KEEP';
+        T.TransferFields(Rec);
+        Log.Add('tmp=' + Format(T.IsTemporary()) + ' ' + T."No." + '|' + T.Name + '|' + Format(T.Keep) + '|' + T."TRS Prior No.");
     end;
 }

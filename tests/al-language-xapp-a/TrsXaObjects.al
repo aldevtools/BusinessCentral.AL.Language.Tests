@@ -1095,3 +1095,31 @@ page 65235 "REC TRS Src Card"
         end;
     end;
 }
+
+table 65271 "REC TRS Int Src"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { }
+        field(2; Name; Text[30]) { }
+        field(9; Keep; Integer) { }
+    }
+
+    keys { key(PK; "Entry No.") { Clustered = true; } }
+}
+
+table 65272 "REC TRS Int Tgt"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "Entry No."; Integer) { }
+        field(2; Name; Text[30]) { }
+        field(9; Keep; Integer) { }
+    }
+
+    keys { key(PK; "Entry No.") { Clustered = true; } }
+}
