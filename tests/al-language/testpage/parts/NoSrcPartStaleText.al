@@ -11,6 +11,10 @@
 // part field's Visible and Enabled and typed reads, with a ListPart beside the CardParts.
 // Not measured: OpenNew and New(), OK().Invoke, a move under a filter, a ListPart with a repeater, the lagging part's own
 // Update after the set, a part linked by SubPageLink, a host without a SourceTable, a host SetValue on the other host types.
+// Observed strings are short, so one test's observations fit in Probe Observer's message. A log: a = OnAfterGetRecord and c =
+// OnAfterGetCurrRecord of the host, M, O, L = the part (MsgPart, OtherPart, LinePart) set its globals, Ou = OtherPart's Update
+// returned, U / u = before and after the host's Update, A = the host action. A state: r = the host's row, M=, O=, L= = the
+// part's text and number.
 // BC versions: 27, 28, 29 by CI
 
 codeunit 64180 "TP NSS Tests"
@@ -40,7 +44,7 @@ codeunit 64180 "TP NSS Tests"
         for Number := 1 to 3 do begin
             Row.Init();
             Row."Entry No." := Number;
-            Row."Text Field" := 'Hello from R' + Format(Number);
+            Row."Text Field" := 'R' + Format(Number);
             Row.Insert();
         end;
     end;
@@ -59,50 +63,38 @@ codeunit 64180 "TP NSS Tests"
         SeedRows();
         Mode.Set(3, 3);
         Host.OpenEdit();
-        Observer.Observe('open', 'log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('open', Log.Take() + StateDoc(Host));
         Row.Get(2);
         Found := false;
         Ok := TryGoToDoc(Host, Row, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('1 goto2', Shown + ' log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('1 goto2', Shown + ' ' + Log.Take() + StateDoc(Host));
         Row.Get(3);
         Found := false;
         Ok := TryGoToDoc(Host, Row, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('2 goto3', Shown + ' log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('2 goto3', Shown + ' ' + Log.Take() + StateDoc(Host));
         Found := false;
         Ok := TryActionDoc(Host);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('3 action', Shown + ' log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('3 action', Shown + ' ' + Log.Take() + StateDoc(Host));
         Row.Get(1);
         Found := false;
         Ok := TryGoToDoc(Host, Row, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('4 goto1', Shown + ' log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('4 goto1', Shown + ' ' + Log.Take() + StateDoc(Host));
         Observer.Observe('close ok', Format(TryCloseDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
         Observer.Finish();
-    end;
-
-    [Test]
-    procedure Doc_GoToTwice_Action_GoTo_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Doc_GoToTwice_Action_GoTo_More2()
-    begin
-        Observer.More();
     end;
 
     [Test]
@@ -119,47 +111,35 @@ codeunit 64180 "TP NSS Tests"
         SeedRows();
         Mode.Set(3, 3);
         Host.OpenView();
-        Observer.Observe('open', 'log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('open', Log.Take() + StateDoc(Host));
         Found := false;
         Ok := TryNextDoc(Host, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('1 next', Shown + ' log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('1 next', Shown + ' ' + Log.Take() + StateDoc(Host));
         Found := false;
         Ok := TryPreviousDoc(Host, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('2 previous', Shown + ' log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('2 previous', Shown + ' ' + Log.Take() + StateDoc(Host));
         Found := false;
         Ok := TryLastDoc(Host, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('3 last', Shown + ' log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('3 last', Shown + ' ' + Log.Take() + StateDoc(Host));
         Found := false;
         Ok := TryFirstDoc(Host, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('4 first', Shown + ' log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('4 first', Shown + ' ' + Log.Take() + StateDoc(Host));
         Observer.Observe('close ok', Format(TryCloseDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
         Observer.Finish();
-    end;
-
-    [Test]
-    procedure Doc_View_Next_Previous_Last_First_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Doc_View_Next_Previous_Last_First_More2()
-    begin
-        Observer.More();
     end;
 
     [Test]
@@ -176,35 +156,23 @@ codeunit 64180 "TP NSS Tests"
         SeedRows();
         Mode.Set(3, 3);
         Host.OpenEdit();
-        Observer.Observe('open', 'log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('open', Log.Take() + StateDoc(Host));
         Found := false;
         Ok := TryGoToKeyDoc(Host, 2, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('1 gotokey2', Shown + ' log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('1 gotokey2', Shown + ' ' + Log.Take() + StateDoc(Host));
         Found := false;
         Ok := TryGoToKeyDoc(Host, 3, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('2 gotokey3', Shown + ' log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('2 gotokey3', Shown + ' ' + Log.Take() + StateDoc(Host));
         Observer.Observe('close ok', Format(TryCloseDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
         Observer.Finish();
-    end;
-
-    [Test]
-    procedure Doc_GoToKey_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Doc_GoToKey_More2()
-    begin
-        Observer.More();
     end;
 
     [Test]
@@ -221,44 +189,32 @@ codeunit 64180 "TP NSS Tests"
         SeedRows();
         Mode.Set(3, 3);
         Host.OpenEdit();
-        Observer.Observe('open', 'log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('open', Log.Take() + StateDoc(Host));
         Row.Get(1);
         Found := false;
         Ok := TryGoToDoc(Host, Row, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('1 goto1', Shown + ' log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('1 goto1', Shown + ' ' + Log.Take() + StateDoc(Host));
         Row.Get(2);
         Found := false;
         Ok := TryGoToDoc(Host, Row, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('2 goto2', Shown + ' log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('2 goto2', Shown + ' ' + Log.Take() + StateDoc(Host));
         Row.Get(2);
         Found := false;
         Ok := TryGoToDoc(Host, Row, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('3 goto2', Shown + ' log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('3 goto2', Shown + ' ' + Log.Take() + StateDoc(Host));
         Observer.Observe('close ok', Format(TryCloseDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
         Observer.Finish();
-    end;
-
-    [Test]
-    procedure Doc_GoToSameRow_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Doc_GoToSameRow_More2()
-    begin
-        Observer.More();
     end;
 
     [Test]
@@ -275,37 +231,25 @@ codeunit 64180 "TP NSS Tests"
         SeedRows();
         Mode.Set(2, 3);
         Host.OpenEdit();
-        Observer.Observe('open', 'log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('open', Log.Take() + StateDoc(Host));
         Row.Get(2);
         Found := false;
         Ok := TryGoToDoc(Host, Row, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('1 goto2', Shown + ' log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('1 goto2', Shown + ' ' + Log.Take() + StateDoc(Host));
         Row.Get(3);
         Found := false;
         Ok := TryGoToDoc(Host, Row, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('2 goto3', Shown + ' log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('2 goto3', Shown + ' ' + Log.Take() + StateDoc(Host));
         Observer.Observe('close ok', Format(TryCloseDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
         Observer.Finish();
-    end;
-
-    [Test]
-    procedure Doc_AGR_GoTo_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Doc_AGR_GoTo_More2()
-    begin
-        Observer.More();
     end;
 
     [Test]
@@ -322,50 +266,38 @@ codeunit 64180 "TP NSS Tests"
         SeedRows();
         Mode.Set(3, 3);
         Host.OpenEdit();
-        Observer.Observe('open', 'log=' + Log.Take() + StateCard(Host));
+        Observer.Observe('open', Log.Take() + StateCard(Host));
         Row.Get(2);
         Found := false;
         Ok := TryGoToCard(Host, Row, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('1 goto2', Shown + ' log=' + Log.Take() + StateCard(Host));
+        Observer.Observe('1 goto2', Shown + ' ' + Log.Take() + StateCard(Host));
         Row.Get(3);
         Found := false;
         Ok := TryGoToCard(Host, Row, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('2 goto3', Shown + ' log=' + Log.Take() + StateCard(Host));
+        Observer.Observe('2 goto3', Shown + ' ' + Log.Take() + StateCard(Host));
         Found := false;
         Ok := TryActionCard(Host);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('3 action', Shown + ' log=' + Log.Take() + StateCard(Host));
+        Observer.Observe('3 action', Shown + ' ' + Log.Take() + StateCard(Host));
         Row.Get(1);
         Found := false;
         Ok := TryGoToCard(Host, Row, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('4 goto1', Shown + ' log=' + Log.Take() + StateCard(Host));
+        Observer.Observe('4 goto1', Shown + ' ' + Log.Take() + StateCard(Host));
         Observer.Observe('close ok', Format(TryCloseCard(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
         Observer.Finish();
-    end;
-
-    [Test]
-    procedure Card_GoToTwice_Action_GoTo_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Card_GoToTwice_Action_GoTo_More2()
-    begin
-        Observer.More();
     end;
 
     [Test]
@@ -382,35 +314,23 @@ codeunit 64180 "TP NSS Tests"
         SeedRows();
         Mode.Set(3, 3);
         Host.OpenView();
-        Observer.Observe('open', 'log=' + Log.Take() + StateCard(Host));
+        Observer.Observe('open', Log.Take() + StateCard(Host));
         Found := false;
         Ok := TryNextCard(Host, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('1 next', Shown + ' log=' + Log.Take() + StateCard(Host));
+        Observer.Observe('1 next', Shown + ' ' + Log.Take() + StateCard(Host));
         Found := false;
         Ok := TryPreviousCard(Host, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('2 previous', Shown + ' log=' + Log.Take() + StateCard(Host));
+        Observer.Observe('2 previous', Shown + ' ' + Log.Take() + StateCard(Host));
         Observer.Observe('close ok', Format(TryCloseCard(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
         Observer.Finish();
-    end;
-
-    [Test]
-    procedure Card_View_Next_Previous_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Card_View_Next_Previous_More2()
-    begin
-        Observer.More();
     end;
 
     [Test]
@@ -427,41 +347,29 @@ codeunit 64180 "TP NSS Tests"
         SeedRows();
         Mode.Set(3, 3);
         Host.OpenView();
-        Observer.Observe('open', 'log=' + Log.Take() + StateList(Host));
+        Observer.Observe('open', Log.Take() + StateList(Host));
         Found := false;
         Ok := TryNextList(Host, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('1 next', Shown + ' log=' + Log.Take() + StateList(Host));
+        Observer.Observe('1 next', Shown + ' ' + Log.Take() + StateList(Host));
         Found := false;
         Ok := TryActionList(Host);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('2 action', Shown + ' log=' + Log.Take() + StateList(Host));
+        Observer.Observe('2 action', Shown + ' ' + Log.Take() + StateList(Host));
         Found := false;
         Ok := TryNextList(Host, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('3 next', Shown + ' log=' + Log.Take() + StateList(Host));
+        Observer.Observe('3 next', Shown + ' ' + Log.Take() + StateList(Host));
         Observer.Observe('close ok', Format(TryCloseList(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
         Observer.Finish();
-    end;
-
-    [Test]
-    procedure List_View_Next_Action_Next_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure List_View_Next_Action_Next_More2()
-    begin
-        Observer.More();
     end;
 
     [Test]
@@ -478,50 +386,38 @@ codeunit 64180 "TP NSS Tests"
         SeedRows();
         Mode.Set(3, 3);
         Host.OpenEdit();
-        Observer.Observe('open', 'log=' + Log.Take() + StateList(Host));
+        Observer.Observe('open', Log.Take() + StateList(Host));
         Row.Get(2);
         Found := false;
         Ok := TryGoToList(Host, Row, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('1 goto2', Shown + ' log=' + Log.Take() + StateList(Host));
+        Observer.Observe('1 goto2', Shown + ' ' + Log.Take() + StateList(Host));
         Row.Get(3);
         Found := false;
         Ok := TryGoToList(Host, Row, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('2 goto3', Shown + ' log=' + Log.Take() + StateList(Host));
+        Observer.Observe('2 goto3', Shown + ' ' + Log.Take() + StateList(Host));
         Found := false;
         Ok := TryActionList(Host);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('3 action', Shown + ' log=' + Log.Take() + StateList(Host));
+        Observer.Observe('3 action', Shown + ' ' + Log.Take() + StateList(Host));
         Row.Get(1);
         Found := false;
         Ok := TryGoToList(Host, Row, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('4 goto1', Shown + ' log=' + Log.Take() + StateList(Host));
+        Observer.Observe('4 goto1', Shown + ' ' + Log.Take() + StateList(Host));
         Observer.Observe('close ok', Format(TryCloseList(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
         Observer.Finish();
-    end;
-
-    [Test]
-    procedure List_GoToTwice_Action_GoTo_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure List_GoToTwice_Action_GoTo_More2()
-    begin
-        Observer.More();
     end;
 
     [Test]
@@ -538,50 +434,38 @@ codeunit 64180 "TP NSS Tests"
         SeedRows();
         Mode.Set(3, 3);
         Host.OpenEdit();
-        Observer.Observe('open', 'log=' + Log.Take() + StateListPlus(Host));
+        Observer.Observe('open', Log.Take() + StateListPlus(Host));
         Row.Get(2);
         Found := false;
         Ok := TryGoToListPlus(Host, Row, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('1 goto2', Shown + ' log=' + Log.Take() + StateListPlus(Host));
+        Observer.Observe('1 goto2', Shown + ' ' + Log.Take() + StateListPlus(Host));
         Row.Get(3);
         Found := false;
         Ok := TryGoToListPlus(Host, Row, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('2 goto3', Shown + ' log=' + Log.Take() + StateListPlus(Host));
+        Observer.Observe('2 goto3', Shown + ' ' + Log.Take() + StateListPlus(Host));
         Found := false;
         Ok := TryActionListPlus(Host);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('3 action', Shown + ' log=' + Log.Take() + StateListPlus(Host));
+        Observer.Observe('3 action', Shown + ' ' + Log.Take() + StateListPlus(Host));
         Row.Get(1);
         Found := false;
         Ok := TryGoToListPlus(Host, Row, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('4 goto1', Shown + ' log=' + Log.Take() + StateListPlus(Host));
+        Observer.Observe('4 goto1', Shown + ' ' + Log.Take() + StateListPlus(Host));
         Observer.Observe('close ok', Format(TryCloseListPlus(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
         Observer.Finish();
-    end;
-
-    [Test]
-    procedure ListPlus_GoToTwice_Action_GoTo_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure ListPlus_GoToTwice_Action_GoTo_More2()
-    begin
-        Observer.More();
     end;
 
     [Test]
@@ -598,50 +482,38 @@ codeunit 64180 "TP NSS Tests"
         SeedRows();
         Mode.Set(3, 3);
         Host.OpenEdit();
-        Observer.Observe('open', 'log=' + Log.Take() + StateWks(Host));
+        Observer.Observe('open', Log.Take() + StateWks(Host));
         Row.Get(2);
         Found := false;
         Ok := TryGoToWks(Host, Row, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('1 goto2', Shown + ' log=' + Log.Take() + StateWks(Host));
+        Observer.Observe('1 goto2', Shown + ' ' + Log.Take() + StateWks(Host));
         Row.Get(3);
         Found := false;
         Ok := TryGoToWks(Host, Row, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('2 goto3', Shown + ' log=' + Log.Take() + StateWks(Host));
+        Observer.Observe('2 goto3', Shown + ' ' + Log.Take() + StateWks(Host));
         Found := false;
         Ok := TryActionWks(Host);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('3 action', Shown + ' log=' + Log.Take() + StateWks(Host));
+        Observer.Observe('3 action', Shown + ' ' + Log.Take() + StateWks(Host));
         Row.Get(1);
         Found := false;
         Ok := TryGoToWks(Host, Row, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('4 goto1', Shown + ' log=' + Log.Take() + StateWks(Host));
+        Observer.Observe('4 goto1', Shown + ' ' + Log.Take() + StateWks(Host));
         Observer.Observe('close ok', Format(TryCloseWks(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
         Observer.Finish();
-    end;
-
-    [Test]
-    procedure Worksheet_GoToTwice_Action_GoTo_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Worksheet_GoToTwice_Action_GoTo_More2()
-    begin
-        Observer.More();
     end;
 
     [Test]
@@ -658,37 +530,25 @@ codeunit 64180 "TP NSS Tests"
         SeedRows();
         Mode.Set(3, 5);
         Host.OpenEdit();
-        Observer.Observe('open', 'log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('open', Log.Take() + StateDoc(Host));
         Row.Get(2);
         Found := false;
         Ok := TryGoToDoc(Host, Row, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('1 goto2', Shown + ' log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('1 goto2', Shown + ' ' + Log.Take() + StateDoc(Host));
         Row.Get(3);
         Found := false;
         Ok := TryGoToDoc(Host, Row, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('2 goto3', Shown + ' log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('2 goto3', Shown + ' ' + Log.Take() + StateDoc(Host));
         Observer.Observe('close ok', Format(TryCloseDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
         Observer.Finish();
-    end;
-
-    [Test]
-    procedure Doc_OtherPartUpdates_GoTo_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Doc_OtherPartUpdates_GoTo_More2()
-    begin
-        Observer.More();
     end;
 
     [Test]
@@ -705,37 +565,25 @@ codeunit 64180 "TP NSS Tests"
         SeedRows();
         Mode.Set(3, 6);
         Host.OpenEdit();
-        Observer.Observe('open', 'log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('open', Log.Take() + StateDoc(Host));
         Row.Get(2);
         Found := false;
         Ok := TryGoToDoc(Host, Row, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('1 goto2', Shown + ' log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('1 goto2', Shown + ' ' + Log.Take() + StateDoc(Host));
         Row.Get(3);
         Found := false;
         Ok := TryGoToDoc(Host, Row, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('2 goto3', Shown + ' log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('2 goto3', Shown + ' ' + Log.Take() + StateDoc(Host));
         Observer.Observe('close ok', Format(TryCloseDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
         Observer.Finish();
-    end;
-
-    [Test]
-    procedure Doc_HostUpdates_GoTo_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Doc_HostUpdates_GoTo_More2()
-    begin
-        Observer.More();
     end;
 
     [Test]
@@ -754,30 +602,18 @@ codeunit 64180 "TP NSS Tests"
         Host.Trap();
         Row.Get(1);
         Observer.Observe('run', Format(TryRunDoc(Row)));
-        Observer.Observe('open', 'log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('open', Log.Take() + StateDoc(Host));
         Row.Get(2);
         Found := false;
         Ok := TryGoToDoc(Host, Row, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('1 goto2', Shown + ' log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('1 goto2', Shown + ' ' + Log.Take() + StateDoc(Host));
         Observer.Observe('close ok', Format(TryCloseDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
         Observer.Finish();
-    end;
-
-    [Test]
-    procedure Doc_Trap_GoTo_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Doc_Trap_GoTo_More2()
-    begin
-        Observer.More();
     end;
 
     [Test]
@@ -807,22 +643,10 @@ codeunit 64180 "TP NSS Tests"
         Found: Boolean;
         Ok: Boolean;
     begin
-        ModalOpen := 'log=' + Log.Take() + StateDoc(Host);
+        ModalOpen := Log.Take() + StateDoc(Host);
         Row.Get(2);
         Ok := TryGoToDoc(Host, Row, Found);
-        ModalMoved := 'ok=' + Format(Ok) + ' found=' + Format(Found) + ' log=' + Log.Take() + StateDoc(Host);
-    end;
-
-    [Test]
-    procedure Doc_Modal_GoTo_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Doc_Modal_GoTo_More2()
-    begin
-        Observer.More();
+        ModalMoved := '' + Format(Ok, 0, 9) + Format(Found, 0, 9) + ' log=' + Log.Take() + StateDoc(Host);
     end;
 
     [Test]
@@ -839,36 +663,24 @@ codeunit 64180 "TP NSS Tests"
         SeedRows();
         Mode.Set(3, 3);
         Host.OpenEdit();
-        Observer.Observe('open', 'log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('open', Log.Take() + StateDoc(Host));
         Row.Get(2);
         Found := false;
         Ok := TryGoToDoc(Host, Row, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('1 goto2', Shown + ' log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('1 goto2', Shown + ' ' + Log.Take() + StateDoc(Host));
         Found := false;
         Host.Note.SetValue('typed');
-        Observer.Observe('2 setnote', 'found=' + Format(Found) + ' log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('2 setnote', Format(Found, 0, 9) + ' ' + Log.Take() + StateDoc(Host));
         Row.Get(3);
         Found := false;
         Found := Host.GoToRecord(Row);
-        Observer.Observe('3 goto3', 'found=' + Format(Found) + ' log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('3 goto3', Format(Found, 0, 9) + ' ' + Log.Take() + StateDoc(Host));
         Host.Close();
         Observer.Observe('close log', Log.Take());
         Observer.Finish();
-    end;
-
-    [Test]
-    procedure Doc_GoTo_HostSetValue_GoTo_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Doc_GoTo_HostSetValue_GoTo_More2()
-    begin
-        Observer.More();
     end;
 
     [Test]
@@ -885,43 +697,31 @@ codeunit 64180 "TP NSS Tests"
         SeedRows();
         Mode.Set(3, 3);
         Host.OpenEdit();
-        Observer.Observe('open', 'log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('open', Log.Take() + StateDoc(Host));
         Row.Get(2);
         Found := false;
         Ok := TryGoToDoc(Host, Row, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('1 goto2', Shown + ' log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('1 goto2', Shown + ' ' + Log.Take() + StateDoc(Host));
         Shown := '';
         Ok := TryVisibleDoc(Host, Shown);
-        Shown := 'ok=' + Format(Ok) + ' ' + Shown;
+        Shown := Format(Ok, 0, 9) + ' ' + Shown;
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('2 visible', Shown + ' log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('2 visible', Shown + ' ' + Log.Take() + StateDoc(Host));
         Row.Get(3);
         Found := false;
         Ok := TryGoToDoc(Host, Row, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('3 goto3', Shown + ' log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('3 goto3', Shown + ' ' + Log.Take() + StateDoc(Host));
         Observer.Observe('close ok', Format(TryCloseDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
         Observer.Finish();
-    end;
-
-    [Test]
-    procedure Doc_GoTo_Visible_GoTo_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Doc_GoTo_Visible_GoTo_More2()
-    begin
-        Observer.More();
     end;
 
     [Test]
@@ -938,44 +738,32 @@ codeunit 64180 "TP NSS Tests"
         SeedRows();
         Mode.Set(3, 3);
         Host.OpenEdit();
-        Observer.Observe('open', 'log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('open', Log.Take() + StateDoc(Host));
         Row.Get(2);
         Found := false;
         Ok := TryGoToDoc(Host, Row, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('1 goto2', Shown + ' log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('1 goto2', Shown + ' ' + Log.Take() + StateDoc(Host));
         Shown := '';
         Ok := TryTypedDoc(Host, Shown);
-        Shown := 'ok=' + Format(Ok) + ' ' + Shown;
+        Shown := Format(Ok, 0, 9) + ' ' + Shown;
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
         Shown += ' assertOld=' + Format(TryAssertOldDoc(Host));
-        Observer.Observe('2 typed', Shown + ' log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('2 typed', Shown + ' ' + Log.Take() + StateDoc(Host));
         Row.Get(3);
         Found := false;
         Ok := TryGoToDoc(Host, Row, Found);
-        Shown := 'ok=' + Format(Ok) + ' found=' + Format(Found);
+        Shown := '' + Format(Ok, 0, 9) + Format(Found, 0, 9);
         if not Ok then
             Shown += ' err=' + GetLastErrorText();
-        Observer.Observe('3 goto3', Shown + ' log=' + Log.Take() + StateDoc(Host));
+        Observer.Observe('3 goto3', Shown + ' ' + Log.Take() + StateDoc(Host));
         Observer.Observe('close ok', Format(TryCloseDoc(Host)));
         Observer.ObserveError('close');
         Observer.Observe('close log', Log.Take());
         Observer.Finish();
-    end;
-
-    [Test]
-    procedure Doc_GoTo_TypedReads_GoTo_More1()
-    begin
-        Observer.More();
-    end;
-
-    [Test]
-    procedure Doc_GoTo_TypedReads_GoTo_More2()
-    begin
-        Observer.More();
     end;
 
     local procedure StateDoc(var Host: TestPage "TP NSS Doc"): Text
@@ -986,38 +774,38 @@ codeunit 64180 "TP NSS Tests"
         Shown := '';
         if not TryRowDoc(Host, Shown) then
             Shown := 'ERR ' + GetLastErrorText();
-        Result := ' row=' + Shown;
+        Result := ' r' + Shown;
         Shown := '';
         if not TryReadDocMsgPart(Host, Shown) then
             Shown := 'ERR ' + GetLastErrorText();
-        Result += ' Msg=' + Shown;
+        Result += ' M=' + Shown;
         Shown := '';
         if not TryReadDocOtherPart(Host, Shown) then
             Shown := 'ERR ' + GetLastErrorText();
-        Result += ' Other=' + Shown;
+        Result += ' O=' + Shown;
         Shown := '';
         if not TryReadDocLinePart(Host, Shown) then
             Shown := 'ERR ' + GetLastErrorText();
-        Result += ' Line=' + Shown;
+        Result += ' L=' + Shown;
         exit(Result);
     end;
 
     [TryFunction]
     local procedure TryReadDocMsgPart(var Host: TestPage "TP NSS Doc"; var Shown: Text)
     begin
-        Shown := Host.MsgPart.MsgText.Value() + '|' + Host.MsgPart.NumText.Value() + '|' + Host.MsgPart.FlagText.Value() + '|' + Host.MsgPart.AmtText.Value();
+        Shown := Host.MsgPart.MsgText.Value() + Host.MsgPart.NumText.Value();
     end;
 
     [TryFunction]
     local procedure TryReadDocOtherPart(var Host: TestPage "TP NSS Doc"; var Shown: Text)
     begin
-        Shown := Host.OtherPart.MsgText.Value() + '|' + Host.OtherPart.NumText.Value() + '|' + Host.OtherPart.FlagText.Value() + '|' + Host.OtherPart.AmtText.Value();
+        Shown := Host.OtherPart.MsgText.Value() + Host.OtherPart.NumText.Value();
     end;
 
     [TryFunction]
     local procedure TryReadDocLinePart(var Host: TestPage "TP NSS Doc"; var Shown: Text)
     begin
-        Shown := Host.LinePart.MsgText.Value() + '|' + Host.LinePart.NumText.Value() + '|' + Host.LinePart.FlagText.Value() + '|' + Host.LinePart.AmtText.Value();
+        Shown := Host.LinePart.MsgText.Value() + Host.LinePart.NumText.Value();
     end;
 
     [TryFunction]
@@ -1083,7 +871,7 @@ codeunit 64180 "TP NSS Tests"
     [TryFunction]
     local procedure TryAssertOldDoc(var Host: TestPage "TP NSS Doc")
     begin
-        Host.MsgPart.MsgText.AssertEquals('Hello from R1');
+        Host.MsgPart.MsgText.AssertEquals('R1');
     end;
 
     [TryFunction]
@@ -1100,18 +888,18 @@ codeunit 64180 "TP NSS Tests"
         Shown := '';
         if not TryRowCard(Host, Shown) then
             Shown := 'ERR ' + GetLastErrorText();
-        Result := ' row=' + Shown;
+        Result := ' r' + Shown;
         Shown := '';
         if not TryReadCardMsgPart(Host, Shown) then
             Shown := 'ERR ' + GetLastErrorText();
-        Result += ' Msg=' + Shown;
+        Result += ' M=' + Shown;
         exit(Result);
     end;
 
     [TryFunction]
     local procedure TryReadCardMsgPart(var Host: TestPage "TP NSS Card"; var Shown: Text)
     begin
-        Shown := Host.MsgPart.MsgText.Value() + '|' + Host.MsgPart.NumText.Value() + '|' + Host.MsgPart.FlagText.Value() + '|' + Host.MsgPart.AmtText.Value();
+        Shown := Host.MsgPart.MsgText.Value() + Host.MsgPart.NumText.Value();
     end;
 
     [TryFunction]
@@ -1158,18 +946,18 @@ codeunit 64180 "TP NSS Tests"
         Shown := '';
         if not TryRowList(Host, Shown) then
             Shown := 'ERR ' + GetLastErrorText();
-        Result := ' row=' + Shown;
+        Result := ' r' + Shown;
         Shown := '';
         if not TryReadListMsgPart(Host, Shown) then
             Shown := 'ERR ' + GetLastErrorText();
-        Result += ' Msg=' + Shown;
+        Result += ' M=' + Shown;
         exit(Result);
     end;
 
     [TryFunction]
     local procedure TryReadListMsgPart(var Host: TestPage "TP NSS List"; var Shown: Text)
     begin
-        Shown := Host.MsgPart.MsgText.Value() + '|' + Host.MsgPart.NumText.Value() + '|' + Host.MsgPart.FlagText.Value() + '|' + Host.MsgPart.AmtText.Value();
+        Shown := Host.MsgPart.MsgText.Value() + Host.MsgPart.NumText.Value();
     end;
 
     [TryFunction]
@@ -1210,18 +998,18 @@ codeunit 64180 "TP NSS Tests"
         Shown := '';
         if not TryRowListPlus(Host, Shown) then
             Shown := 'ERR ' + GetLastErrorText();
-        Result := ' row=' + Shown;
+        Result := ' r' + Shown;
         Shown := '';
         if not TryReadListPlusMsgPart(Host, Shown) then
             Shown := 'ERR ' + GetLastErrorText();
-        Result += ' Msg=' + Shown;
+        Result += ' M=' + Shown;
         exit(Result);
     end;
 
     [TryFunction]
     local procedure TryReadListPlusMsgPart(var Host: TestPage "TP NSS ListPlus"; var Shown: Text)
     begin
-        Shown := Host.MsgPart.MsgText.Value() + '|' + Host.MsgPart.NumText.Value() + '|' + Host.MsgPart.FlagText.Value() + '|' + Host.MsgPart.AmtText.Value();
+        Shown := Host.MsgPart.MsgText.Value() + Host.MsgPart.NumText.Value();
     end;
 
     [TryFunction]
@@ -1256,18 +1044,18 @@ codeunit 64180 "TP NSS Tests"
         Shown := '';
         if not TryRowWks(Host, Shown) then
             Shown := 'ERR ' + GetLastErrorText();
-        Result := ' row=' + Shown;
+        Result := ' r' + Shown;
         Shown := '';
         if not TryReadWksMsgPart(Host, Shown) then
             Shown := 'ERR ' + GetLastErrorText();
-        Result += ' Msg=' + Shown;
+        Result += ' M=' + Shown;
         exit(Result);
     end;
 
     [TryFunction]
     local procedure TryReadWksMsgPart(var Host: TestPage "TP NSS Worksheet"; var Shown: Text)
     begin
-        Shown := Host.MsgPart.MsgText.Value() + '|' + Host.MsgPart.NumText.Value() + '|' + Host.MsgPart.FlagText.Value() + '|' + Host.MsgPart.AmtText.Value();
+        Shown := Host.MsgPart.MsgText.Value() + Host.MsgPart.NumText.Value();
     end;
 
     [TryFunction]

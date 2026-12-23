@@ -38,7 +38,7 @@ page 64181 "TP NSS Part"
     procedure SetQuiet(SourceRow: Record "ALT Universal")
     begin
         SetValues(SourceRow);
-        Log.Add('MsgSet');
+        Log.Add('M');
     end;
 
     local procedure SetValues(SourceRow: Record "ALT Universal")
@@ -95,7 +95,7 @@ page 64182 "TP NSS ListPart"
     procedure SetQuiet(SourceRow: Record "ALT Universal")
     begin
         SetValues(SourceRow);
-        Log.Add('LineSet');
+        Log.Add('L');
     end;
 
     local procedure SetValues(SourceRow: Record "ALT Universal")
@@ -152,15 +152,15 @@ page 64188 "TP NSS Other Part"
     procedure SetQuiet(SourceRow: Record "ALT Universal")
     begin
         SetValues(SourceRow);
-        Log.Add('OtherSet');
+        Log.Add('O');
     end;
 
     procedure SetUpdated(SourceRow: Record "ALT Universal")
     begin
         SetValues(SourceRow);
-        Log.Add('OtherSet');
+        Log.Add('O');
         CurrPage.Update(false);
-        Log.Add('OtherUpdated');
+        Log.Add('Ou');
     end;
 
     local procedure SetValues(SourceRow: Record "ALT Universal")
@@ -230,7 +230,7 @@ page 64183 "TP NSS Doc"
 
                 trigger OnAction()
                 begin
-                    Log.Add('Action');
+                    Log.Add('A');
                 end;
             }
         }
@@ -238,13 +238,13 @@ page 64183 "TP NSS Doc"
 
     trigger OnAfterGetRecord()
     begin
-        Log.Add('HostAGR');
+        Log.Add('a');
         Fire(2);
     end;
 
     trigger OnAfterGetCurrRecord()
     begin
-        Log.Add('HostAGCR');
+        Log.Add('c');
         Fire(3);
     end;
 
@@ -270,9 +270,9 @@ page 64183 "TP NSS Doc"
                     CurrPage.MsgPart.Page.SetQuiet(Rec);
                     if UpdatedFor <> Rec."Entry No." then begin
                         UpdatedFor := Rec."Entry No.";
-                        Log.Add('HostUpdate');
+                        Log.Add('U');
                         CurrPage.Update(false);
-                        Log.Add('HostUpdated');
+                        Log.Add('u');
                     end;
                 end;
         end;
@@ -327,7 +327,7 @@ page 64184 "TP NSS Card"
 
                 trigger OnAction()
                 begin
-                    Log.Add('Action');
+                    Log.Add('A');
                 end;
             }
         }
@@ -335,13 +335,13 @@ page 64184 "TP NSS Card"
 
     trigger OnAfterGetRecord()
     begin
-        Log.Add('HostAGR');
+        Log.Add('a');
         Fire(2);
     end;
 
     trigger OnAfterGetCurrRecord()
     begin
-        Log.Add('HostAGCR');
+        Log.Add('c');
         Fire(3);
     end;
 
@@ -400,7 +400,7 @@ page 64185 "TP NSS List"
 
                 trigger OnAction()
                 begin
-                    Log.Add('Action');
+                    Log.Add('A');
                 end;
             }
         }
@@ -408,13 +408,13 @@ page 64185 "TP NSS List"
 
     trigger OnAfterGetRecord()
     begin
-        Log.Add('HostAGR');
+        Log.Add('a');
         Fire(2);
     end;
 
     trigger OnAfterGetCurrRecord()
     begin
-        Log.Add('HostAGCR');
+        Log.Add('c');
         Fire(3);
     end;
 
@@ -473,7 +473,7 @@ page 64186 "TP NSS ListPlus"
 
                 trigger OnAction()
                 begin
-                    Log.Add('Action');
+                    Log.Add('A');
                 end;
             }
         }
@@ -481,13 +481,13 @@ page 64186 "TP NSS ListPlus"
 
     trigger OnAfterGetRecord()
     begin
-        Log.Add('HostAGR');
+        Log.Add('a');
         Fire(2);
     end;
 
     trigger OnAfterGetCurrRecord()
     begin
-        Log.Add('HostAGCR');
+        Log.Add('c');
         Fire(3);
     end;
 
@@ -546,7 +546,7 @@ page 64187 "TP NSS Worksheet"
 
                 trigger OnAction()
                 begin
-                    Log.Add('Action');
+                    Log.Add('A');
                 end;
             }
         }
@@ -554,13 +554,13 @@ page 64187 "TP NSS Worksheet"
 
     trigger OnAfterGetRecord()
     begin
-        Log.Add('HostAGR');
+        Log.Add('a');
         Fire(2);
     end;
 
     trigger OnAfterGetCurrRecord()
     begin
-        Log.Add('HostAGCR');
+        Log.Add('c');
         Fire(3);
     end;
 
@@ -591,7 +591,7 @@ codeunit 64189 "TP NSS Log"
 
     procedure Add(Entry: Text)
     begin
-        Entries += Entry + ';';
+        Entries += Entry;
     end;
 
     procedure Take() Result: Text
