@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); table 81159, pages 81164-81167, codeunit 81163, test codeunit 81164
+// Fixtures used: Probe Observer (codeunit 69160); table 81159, pages 81164-81167, codeunit 81163, test codeunit 81164; SH Trace (codeunit 53001)
 // Probe: written against BC on the corpus CI matrix; every literal asserted below is what that tier produced.
 // Facts: a card run with Page.Run(Id, Rec): which Which strings OnFindRecord is asked, and whether the card shows (in a control, in
 //   OnAfterGetRecord and in an action) the field that OnOpenPage set on Rec without Modify, or the row read again from the table.
@@ -29,30 +29,6 @@ table 81159 "LT BE Cf Row"
     }
 
     keys { key(PK; Id) { Clustered = true; } }
-}
-
-codeunit 81163 "LT BE Cf Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        if Entries <> '' then
-            Entries += ';';
-        Entries += Entry;
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 page 81164 "LT BE Cf Card TF"
@@ -89,7 +65,7 @@ page 81164 "LT BE Cf Card TF"
     }
 
     var
-        Log: Codeunit "LT BE Cf Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnOpenPage()
     begin
@@ -143,7 +119,7 @@ page 81165 "LT BE Cf Card T"
     }
 
     var
-        Log: Codeunit "LT BE Cf Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnOpenPage()
     begin
@@ -190,7 +166,7 @@ page 81166 "LT BE Cf Card DF"
     }
 
     var
-        Log: Codeunit "LT BE Cf Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnOpenPage()
     begin
@@ -243,7 +219,7 @@ page 81167 "LT BE Cf Card D"
     }
 
     var
-        Log: Codeunit "LT BE Cf Log";
+        Log: Codeunit "SH Trace";
 
     trigger OnOpenPage()
     begin
@@ -264,7 +240,7 @@ codeunit 81164 "LT BE Card OnFindRecord Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT BE Cf Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Store()
     var
@@ -301,6 +277,8 @@ codeunit 81164 "LT BE Card OnFindRecord Tests"
     var
         Row: Record "LT BE Cf Row" temporary;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Store();
         MakeTemp(Row);
         Log.Take();
@@ -319,6 +297,8 @@ codeunit 81164 "LT BE Card OnFindRecord Tests"
     var
         Row: Record "LT BE Cf Row";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Store();
         Row.Get(1);
         Log.Take();
@@ -349,6 +329,8 @@ codeunit 81164 "LT BE Card OnFindRecord Tests"
     var
         Row: Record "LT BE Cf Row" temporary;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Store();
         MakeTemp(Row);
         Log.Take();
@@ -367,6 +349,8 @@ codeunit 81164 "LT BE Card OnFindRecord Tests"
     var
         Row: Record "LT BE Cf Row";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Store();
         Row.Get(1);
         Log.Take();
@@ -397,6 +381,8 @@ codeunit 81164 "LT BE Card OnFindRecord Tests"
     var
         Row: Record "LT BE Cf Row" temporary;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Store();
         MakeTemp(Row);
         Log.Take();
@@ -415,6 +401,8 @@ codeunit 81164 "LT BE Card OnFindRecord Tests"
     var
         Row: Record "LT BE Cf Row";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Store();
         Row.Get(1);
         Log.Take();
@@ -445,6 +433,8 @@ codeunit 81164 "LT BE Card OnFindRecord Tests"
     var
         Row: Record "LT BE Cf Row" temporary;
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Store();
         MakeTemp(Row);
         Log.Take();
@@ -463,6 +453,8 @@ codeunit 81164 "LT BE Card OnFindRecord Tests"
     var
         Row: Record "LT BE Cf Row";
     begin
+        Log.Reset();
+        Log.SetSeparator(';', true);
         Store();
         Row.Get(1);
         Log.Take();

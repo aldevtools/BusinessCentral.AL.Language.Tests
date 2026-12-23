@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-extension-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160)
+// Fixtures used: Probe Observer (69160); SH Trace (codeunit 53001)
 // local object: the page's controls and the page extension's modify() triggers are under test (page 62380, page extension 62381, log 62382).
 // Area: OnBeforeValidate and OnAfterValidate in a pageextension modify() of a control bound to a page VARIABLE, on a page with no
 //   source table that runs modally and is driven from a ModalPageHandler (al-runner issue 7372: Microsoft's StandardDialog page
@@ -13,28 +13,6 @@
 //   Text control of a Card page with a temporary source table opened with OpenEdit (pages/extensions/W2ExtModify.al,
 //   Validate_VariableControl and Validate_VariableControlWithoutOwnTrigger).
 // BC versions: 27-29
-codeunit 62382 "PAG ModVar Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Entries += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
-}
-
 page 62380 "PAG ModVar Dialog"
 {
     PageType = StandardDialog;
@@ -70,7 +48,7 @@ page 62380 "PAG ModVar Dialog"
     }
 
     var
-        L: Codeunit "PAG ModVar Log";
+        L: Codeunit "SH Trace";
         AddWordValue: Boolean;
         AddRdlcValue: Boolean;
 
@@ -139,7 +117,7 @@ pageextension 62381 "PAG ModVar Dialog Ext" extends "PAG ModVar Dialog"
     }
 
     var
-        ExtLog: Codeunit "PAG ModVar Log";
+        ExtLog: Codeunit "SH Trace";
         MyFlag: Boolean;
         MyNote: Text;
         MyEnabled: Boolean;
@@ -153,7 +131,7 @@ codeunit 62383 "PAG ModVar Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        L: Codeunit "PAG ModVar Log";
+        L: Codeunit "SH Trace";
         Mode: Integer;
 
     [TryFunction]
@@ -180,6 +158,7 @@ codeunit 62383 "PAG ModVar Tests"
     var
         Result: Action;
     begin
+        L.Reset();
         Mode := 1;
         L.Take();
         Result := Page.RunModal(Page::"PAG ModVar Dialog");
@@ -199,6 +178,7 @@ codeunit 62383 "PAG ModVar Tests"
     var
         Result: Action;
     begin
+        L.Reset();
         Mode := 2;
         L.Take();
         Result := Page.RunModal(Page::"PAG ModVar Dialog");
@@ -217,6 +197,7 @@ codeunit 62383 "PAG ModVar Tests"
     var
         Result: Action;
     begin
+        L.Reset();
         Mode := 3;
         L.Take();
         Result := Page.RunModal(Page::"PAG ModVar Dialog");
@@ -250,6 +231,7 @@ codeunit 62383 "PAG ModVar Tests"
     var
         Result: Action;
     begin
+        L.Reset();
         Mode := 4;
         L.Take();
         Result := Page.RunModal(Page::"PAG ModVar Dialog");
@@ -267,6 +249,7 @@ codeunit 62383 "PAG ModVar Tests"
     var
         Dialog: TestPage "PAG ModVar Dialog";
     begin
+        L.Reset();
         L.Take();
         Dialog.OpenEdit();
         Observer.Observe('state before', State(Dialog));

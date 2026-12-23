@@ -323,7 +323,7 @@ codeunit 88362 "WD T3 Tests"
 
     [Test]
     procedure EPlain_OpenEdit_15()
-    // CLAIM: 15 rows: OpenEdit() reads 18 entries; Last() Yes, row 15, 4 row trigger entries; Previous() Yes, 3 row trigger entries
+    // CLAIM: 15 rows: OpenEdit() reads 18 entries; Last() Yes, row 15, 4 log entries; Previous() Yes, 3 log entries
     var
         P: TestPage "WD E Plain";
     begin
@@ -347,7 +347,7 @@ codeunit 88362 "WD T3 Tests"
 
     [Test]
     procedure EPlain_OpenEdit_20()
-    // CLAIM: 20 rows: OpenEdit() reads 23 entries; Last() Yes, row 20, 4 row trigger entries; Previous() Yes, 3 row trigger entries
+    // CLAIM: 20 rows: OpenEdit() reads 23 entries; Last() Yes, row 20, 4 log entries; Previous() Yes, 3 log entries
     var
         P: TestPage "WD E Plain";
     begin
@@ -371,7 +371,7 @@ codeunit 88362 "WD T3 Tests"
 
     [Test]
     procedure EPlain_OpenEdit_21()
-    // CLAIM: 21 rows: OpenEdit() reads 23 entries; Last() Yes, row 21, 6 row trigger entries; Previous() Yes, 3 row trigger entries
+    // CLAIM: 21 rows: OpenEdit() reads 23 entries; Last() Yes, row 21, 6 log entries; Previous() Yes, 3 log entries
     var
         P: TestPage "WD E Plain";
     begin
@@ -395,7 +395,7 @@ codeunit 88362 "WD T3 Tests"
 
     [Test]
     procedure EPlain_OpenEdit_25()
-    // CLAIM: 25 rows: OpenEdit() reads 23 entries; Last() Yes, row 25, 10 row trigger entries; Previous() Yes, 3 row trigger entries
+    // CLAIM: 25 rows: OpenEdit() reads 23 entries; Last() Yes, row 25, 10 log entries; Previous() Yes, 3 log entries
     var
         P: TestPage "WD E Plain";
     begin
@@ -419,7 +419,7 @@ codeunit 88362 "WD T3 Tests"
 
     [Test]
     procedure EPlain_OpenEdit_41()
-    // CLAIM: 41 rows: OpenEdit() reads 23 entries; Last() Yes, row 41, 26 row trigger entries; Previous() Yes, 3 row trigger entries
+    // CLAIM: 41 rows: OpenEdit() reads 23 entries; Last() Yes, row 41, 26 log entries; Previous() Yes, 3 log entries
     var
         P: TestPage "WD E Plain";
     begin
@@ -443,7 +443,7 @@ codeunit 88362 "WD T3 Tests"
 
     [Test]
     procedure EPlain_OpenEdit_61()
-    // CLAIM: 61 rows: OpenEdit() reads 23 entries; Last() Yes, row 61, 46 row trigger entries; Previous() Yes, 3 row trigger entries
+    // CLAIM: 61 rows: OpenEdit() reads 23 entries; Last() Yes, row 61, 46 log entries; Previous() Yes, 3 log entries
     var
         P: TestPage "WD E Plain";
     begin
@@ -467,7 +467,7 @@ codeunit 88362 "WD T3 Tests"
 
     [Test]
     procedure EPlain_OpenView_25()
-    // CLAIM: 25 rows: OpenView() reads 23 entries; Last() Yes, row 25, 8 row trigger entries; Previous() Yes, 3 row trigger entries
+    // CLAIM: 25 rows: OpenView() reads 23 entries; Last() Yes, row 25, 8 log entries; Previous() Yes, 3 log entries
     var
         P: TestPage "WD E Plain";
     begin
@@ -491,7 +491,7 @@ codeunit 88362 "WD T3 Tests"
 
     [Test]
     procedure EPlain_OpenView_41()
-    // CLAIM: 41 rows: OpenView() reads 23 entries; Last() Yes, row 41, 24 row trigger entries; Previous() Yes, 3 row trigger entries
+    // CLAIM: 41 rows: OpenView() reads 23 entries; Last() Yes, row 41, 24 log entries; Previous() Yes, 3 log entries
     var
         P: TestPage "WD E Plain";
     begin
@@ -515,7 +515,7 @@ codeunit 88362 "WD T3 Tests"
 
     [Test]
     procedure EFind_OpenEdit_41()
-    // CLAIM: 41 rows: OpenEdit() reads 45 entries; Last() Yes, row 41, 49 row trigger entries; Previous() Yes, 4 row trigger entries
+    // CLAIM: 41 rows: OpenEdit() reads 45 entries; Last() Yes, row 41, 49 log entries; Previous() Yes, 4 log entries
     var
         P: TestPage "WD E Find";
     begin
@@ -539,7 +539,7 @@ codeunit 88362 "WD T3 Tests"
 
     [Test]
     procedure EFind_OpenEdit_25()
-    // CLAIM: 25 rows: OpenEdit() reads 45 entries; Last() Yes, row 25, 17 row trigger entries; Previous() Yes, 4 row trigger entries
+    // CLAIM: 25 rows: OpenEdit() reads 45 entries; Last() Yes, row 25, 17 log entries; Previous() Yes, 4 log entries
     var
         P: TestPage "WD E Find";
     begin
@@ -563,7 +563,7 @@ codeunit 88362 "WD T3 Tests"
 
     [Test]
     procedure ENoIns_OpenEdit_41()
-    // CLAIM: 41 rows: OpenEdit() reads 23 entries; Last() Yes, row 41, 24 row trigger entries; Previous() Yes, 3 row trigger entries
+    // CLAIM: 41 rows: OpenEdit() reads 23 entries; Last() Yes, row 41, 24 log entries; Previous() Yes, 3 log entries
     var
         P: TestPage "WD E NoIns";
     begin
@@ -587,7 +587,7 @@ codeunit 88362 "WD T3 Tests"
 
     [Test]
     procedure EDelay_OpenEdit_41()
-    // CLAIM: 41 rows: OpenEdit() reads 23 entries; Last() Yes, row 41, 26 row trigger entries; Previous() Yes, 3 row trigger entries
+    // CLAIM: 41 rows: OpenEdit() reads 23 entries; Last() Yes, row 41, 26 log entries; Previous() Yes, 3 log entries
     var
         P: TestPage "WD E Delay";
     begin
@@ -611,7 +611,7 @@ codeunit 88362 "WD T3 Tests"
 
     [Test]
     procedure ENoMod_OpenEdit_41()
-    // CLAIM: 41 rows: OpenEdit() reads 23 entries; Last() Yes, row 41, 26 row trigger entries; Previous() Yes, 3 row trigger entries
+    // CLAIM: 41 rows: OpenEdit() reads 23 entries; Last() Yes, row 41, 26 log entries; Previous() Yes, 3 log entries
     var
         P: TestPage "WD E NoMod";
     begin
@@ -635,7 +635,7 @@ codeunit 88362 "WD T3 Tests"
 
     [Test]
     procedure ENoDel_OpenEdit_41()
-    // CLAIM: 41 rows: OpenEdit() reads 23 entries; Last() Yes, row 41, 26 row trigger entries; Previous() Yes, 3 row trigger entries
+    // CLAIM: 41 rows: OpenEdit() reads 23 entries; Last() Yes, row 41, 26 log entries; Previous() Yes, 3 log entries
     var
         P: TestPage "WD E NoDel";
     begin
@@ -659,7 +659,7 @@ codeunit 88362 "WD T3 Tests"
 
     [Test]
     procedure NPlain_OpenEdit_41()
-    // CLAIM: 41 rows: OpenEdit() reads 23 entries; Last() Yes, row 41, 24 row trigger entries; Previous() Yes, 3 row trigger entries
+    // CLAIM: 41 rows: OpenEdit() reads 23 entries; Last() Yes, row 41, 24 log entries; Previous() Yes, 3 log entries
     var
         P: TestPage "WD N Plain";
     begin
@@ -684,7 +684,7 @@ codeunit 88362 "WD T3 Tests"
     [Test]
     [HandlerFunctions('HandleEPlain')]
     procedure EPlain_LookupVar_41()
-    // CLAIM: Edit walk: the log of the open, the result and the row of Last(), the log of Last() and the values after it are the ones asserted below (cell EPlain_LookupVar_41).
+    // CLAIM: 41 rows: open: 23 log entries; Last() Yes, row 41, 24 log entries; RunModal returns LookupOK with row 41 current at the close; OK 0 log entries; after the close 0 log entries
     var
         List: Page "WD E Plain";
         Action: Action;

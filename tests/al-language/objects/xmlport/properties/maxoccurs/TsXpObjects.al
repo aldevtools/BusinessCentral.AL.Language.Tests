@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-maxoccurs-property
 // Scope: in-scope
 // Fixtures used: own table 90080, xmlports 90081-90086 and 90088, runner codeunit 90087 (writer TS); tables 90060-90063 and xmlports 90064-90065
-//   (TrXpReplyObjects.al); the temporary blob table 87279 (QrXpContainerOccurs.al); tests TS_* in codeunit 87280 (QrXpContainerOccurs.al)
+//   (TrXpReplyObjects.al); the temporary blob table 93805 (QrXpContainerOccurs.al); tests TS_* in codeunit 87280 (QrXpContainerOccurs.al)
 // Probe: observed on the BC 29.0 SaaS sandbox (the Windows 29.0 container was down); every literal asserted in the TS_* tests is what it
 //   produced. Other versions: corpus CI matrix (Linux 27.5, 28.5, 29.0).
 // Facts (BC 29):
@@ -826,7 +826,7 @@ codeunit 90087 "LT TS XP Runner"
 
     trigger OnRun()
     var
-        Buffer: Record "LT QR XP Blob" temporary;
+        Buffer: Record "LT Y71 Blob Row" temporary;
         Unbounded: XmlPort "LT TS XP Linked Unbounded";
         Linked: XmlPort "LT TS XP Linked Default";
         RootOnce: XmlPort "LT TS XP Root Once";

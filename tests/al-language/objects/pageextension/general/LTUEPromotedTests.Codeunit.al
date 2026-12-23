@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-page-ext-object
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); objects in UePromotedObjects.al and UeTriggerObjects.al (table 90330); test codeunit 90345
+// Fixtures used: Probe Observer (codeunit 69160); objects in UePromotedObjects.al and UeTriggerObjects.al (table 90330); test codeunit 90345; SH Trace (codeunit 53001)
 // Probe: written against the Windows BC 29 container.
 // BC versions: 29 (27 and 28 by CI)
 // Facts (AL Runner issues 6150 and 6158): a page extension adds an actionref to Category_New / Category_Report / Category_Process of a base page whose
@@ -16,7 +16,7 @@ codeunit 90345 "LT UE Promoted Tests"
 
     var
         Observer: Codeunit "Probe Observer";
-        Log: Codeunit "LT UE Promo Log";
+        Log: Codeunit "SH Trace";
 
     local procedure Initialize()
     var
@@ -33,6 +33,7 @@ codeunit 90345 "LT UE Promoted Tests"
     var
         Card: TestPage "LT UE Promo Process";
     begin
+        Log.Reset();
         Initialize();
         Card.OpenEdit();
         Observer.Observe('base visible', Format(Card.BaseAct.Visible()));
@@ -63,6 +64,7 @@ codeunit 90345 "LT UE Promoted Tests"
     var
         Card: TestPage "LT UE Promo No Area";
     begin
+        Log.Reset();
         Initialize();
         Card.OpenEdit();
         Observer.Observe('last ref visible', Format(Card.ExtLast_Promoted.Visible()));
@@ -83,6 +85,7 @@ codeunit 90345 "LT UE Promoted Tests"
     var
         Card: TestPage "LT UE Promo No Actions";
     begin
+        Log.Reset();
         Initialize();
         Card.OpenView();
         Observer.Observe('action visible', Format(Card.NavAct.Visible()));
@@ -105,6 +108,7 @@ codeunit 90345 "LT UE Promoted Tests"
     var
         Card: TestPage "LT UE Promo No Actions Cat";
     begin
+        Log.Reset();
         Initialize();
         Card.OpenView();
         Observer.Observe('action visible', Format(Card.CatAct.Visible()));

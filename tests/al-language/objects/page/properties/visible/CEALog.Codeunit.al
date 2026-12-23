@@ -4,7 +4,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-enabled-property
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-hidevalue-property
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); own table 82000, pages 82001 to 82053, codeunits 82090 to 82092
+// Fixtures used: Probe Observer (codeunit 69160); own table 82000, pages 82001 to 82053, codeunits 82090 to 82092; SH Trace (codeunit 53001)
 // Probe (al-runner issues 9694 and 9695): a control expression (Visible, Editable, Enabled, HideValue) with an arithmetic operator.
 //   The AL compiler accepts it; the client compiles the expression again when the page opens, with a grammar that has no
 //   binary arithmetic.
@@ -1814,7 +1814,7 @@ page 82052 "CEA E Div Logged"
     end;
 
     var
-        Log: Codeunit "CEA Log";
+        Log: Codeunit "SH Trace";
         Zero: Integer;
         One: Integer;
 }
@@ -1870,34 +1870,9 @@ page 82053 "CEA V Div Logged"
     end;
 
     var
-        Log: Codeunit "CEA Log";
+        Log: Codeunit "SH Trace";
         Zero: Integer;
         One: Integer;
-}
-
-// The log of the triggers of pages 82052 and 82053.
-codeunit 82092 "CEA Log"
-{
-    SingleInstance = true;
-
-    var
-        Entries: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        if Entries <> '' then
-            Entries += ',';
-        Entries += Entry;
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Entries;
-        Entries := '';
-        exit(Result);
-    end;
 }
 
 // Opens the issue's page and the group page by Page.RunModal and Page.Run, with the row as the record.
@@ -3058,8 +3033,10 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "CEA E Div Logged";
-        Log: Codeunit "CEA Log";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Initialize();
         asserterror P.OpenEdit();
         Observer.ObserveError('open');
@@ -3075,8 +3052,10 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
     var
         Observer: Codeunit "Probe Observer";
         P: TestPage "CEA V Div Logged";
-        Log: Codeunit "CEA Log";
+        Log: Codeunit "SH Trace";
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Initialize();
 #if BC29PLUS
         P.OpenView();
@@ -3186,7 +3165,7 @@ codeunit 82090 "CEA Arithmetic Expr Tests"
     local procedure Initialize()
     var
         Row: Record "CEA Row";
-        Log: Codeunit "CEA Log";
+        Log: Codeunit "SH Trace";
     begin
         Row.DeleteAll();
         Row.Init();

@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpagetestpage-caption-method
 // Scope: in-scope
-// Fixtures used: TP Caption Row (60992), TP Static Caption Card (60936), TP Dynamic Caption Card (60937)
+// Fixtures used: PXQ Row (69402), TP Static Caption Card (60936), TP Dynamic Caption Card (60937)
 //
 // Two pages that share a static Caption property; one of them overwrites it at runtime via
 // CurrPage.Caption in OnOpenPage. TestPage.Caption() must reflect the runtime value once it has
@@ -9,7 +9,7 @@
 page 60936 "TP Static Caption Card"
 {
     PageType = Card;
-    SourceTable = "TP Caption Row";
+    SourceTable = "PXQ Row";
     ApplicationArea = All;
     UsageCategory = Administration;
     Caption = 'Static Caption';
@@ -26,7 +26,7 @@ page 60936 "TP Static Caption Card"
 page 60937 "TP Dynamic Caption Card"
 {
     PageType = Card;
-    SourceTable = "TP Caption Row";
+    SourceTable = "PXQ Row";
     ApplicationArea = All;
     UsageCategory = Administration;
     Caption = 'Static Caption';

@@ -6,13 +6,15 @@ List, Dictionary and the array functions (CopyArray, ArrayLen, CompressArray).
 
 - (area folder itself): 36 AL files that are about the area as a whole or were not given a topic yet.
 - `copyarray-procedure-result/`: CopyArray with a procedure result as source or target (1 AL file).
+- `array-result-element/`: reading one element of the array a procedure returns, `P.GetInts()[2]`: receivers, index positions and errors, call order, writes through the result, an index call that changes the source array, three and ten dimensions, and the same access for each element type (3 AL files).
 - `multi-dimension-array-rows/`: rows of multi-dimensional arrays: clear, pass by value and var, CopyArray (1 AL file).
+- `list-set-getrange-matrix/`: List.Set and Dictionary.Set inside a foreach (over the same list, another list, Keys and Values) and List.GetRange on empty and short lists for every Index and Count, result and error, for ten item types (13 AL files; al-runner issue 10206).
 
 A new topic gets a line here in the same pull request (standing rule 8 in CONTRIBUTING.md).
 
 ## Shared fixtures used here
 
-- codeunit 69160 "Probe Observer": 24 files
+- codeunit 69160 "Probe Observer": 27 files
 - table 60000 "ALT Universal": 2 files
 
 ## Other apps

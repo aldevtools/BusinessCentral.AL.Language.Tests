@@ -59,22 +59,6 @@ table 72088 "LT P121 Line"
     }
 }
 
-table 72089 "LT P121 Blob"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Data; Blob) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
-
 table 74989 "LT P121 Log Row"
 {
     fields
@@ -146,7 +130,7 @@ codeunit 72091 "LT P121 Helper"
 
     procedure ExportText(XmlportId: Integer): Text
     var
-        Buf: Record "LT P121 Blob" temporary;
+        Buf: Record "LT Y71 Blob Row" temporary;
         OutS: OutStream;
         InS: InStream;
         Line: Text;
@@ -164,7 +148,7 @@ codeunit 72091 "LT P121 Helper"
 
     procedure ImportText(XmlportId: Integer; Content: Text)
     var
-        Buf: Record "LT P121 Blob" temporary;
+        Buf: Record "LT Y71 Blob Row" temporary;
         OutS: OutStream;
         InS: InStream;
     begin

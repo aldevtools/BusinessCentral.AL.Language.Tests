@@ -1,7 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-subpagelink-property
 // Scope: in-scope
 // local object: the host's and the part's row triggers, which log, are what is under test
-// Fixtures used: shared Assert (60021); own table 97050, log codeunit 97051, pages 97052 and 97053, test codeunit 97054
+// Fixtures used: shared Assert (60021); own table 97050, log codeunit 97051, pages 97052 and 97053, test codeunit 97054; SH Trace (codeunit 53001)
 // Probe (al-runner issue 8188): a List page with OnAfterGetRecord and one CardPart FactBox linked to the row's key
 //   (SubPageLink = "No." = field("No.")), the part logging OnAfterGetRecord and OnAfterGetCurrRecord. Readings: the triggers each step
 //   runs and what the part shows, at the open of an empty view and of a view with one row, New() below that row, the SetValue of the key
@@ -58,7 +58,7 @@ page 97052 "LT FB Rows"
     end;
 
     var
-        Log: Codeunit "LT FB Log";
+        Log: Codeunit "SH Trace";
 }
 
 page 97053 "LT FB Peek"
@@ -86,29 +86,7 @@ page 97053 "LT FB Peek"
     end;
 
     var
-        Log: Codeunit "LT FB Log";
-}
-
-codeunit 97051 "LT FB Log"
-{
-    SingleInstance = true;
-
-    var
-        Buffer: Text;
-
-    procedure Add(Entry: Text)
-    begin
-        Buffer += Entry + ';';
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Buffer;
-        Buffer := '';
-        exit(Result);
-    end;
+        Log: Codeunit "SH Trace";
 }
 
 codeunit 97054 "LT FB Tests"
@@ -118,7 +96,7 @@ codeunit 97054 "LT FB Tests"
 
     var
         Assert: Codeunit Assert;
-        Log: Codeunit "LT FB Log";
+        Log: Codeunit "SH Trace";
         Expected: List of [Text];
         StepNo: Integer;
 
@@ -159,6 +137,7 @@ codeunit 97054 "LT FB Tests"
     var
         Rows: TestPage "LT FB Rows";
     begin
+        Log.Reset();
         Initialize(false, 'open=F.AGCR(); | part= | setno=F.AGCR(); | part2= | setname=F.AGR(B);F.AGCR(B); | part3= | close=');
         Rows.OpenEdit();
         Check('open', Log.Take());
@@ -178,6 +157,7 @@ codeunit 97054 "LT FB Tests"
     var
         Rows: TestPage "LT FB Rows";
     begin
+        Log.Reset();
         Initialize(true, 'open=P.AGR(A);F.AGR(A);F.AGCR(A); | part=Alpha | new= | partnew=Alpha | setno=F.AGCR();F.AGCR(); | part2=' +
             ' | setname=F.AGR(B);F.AGCR(B); | part3= | prev=T/A | prevlog=F.AGR(A);F.AGCR(A); | part4=Alpha' +
             ' | next=T/B | nextlog=F.AGR(B);F.AGCR(B); | part5=N | next2=T/ | next2log=F.AGCR(); | part6= | close=');

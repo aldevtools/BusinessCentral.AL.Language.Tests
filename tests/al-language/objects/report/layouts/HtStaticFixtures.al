@@ -6,29 +6,6 @@
 //   needs are written by hand). Each marker text is unique, ASCII letters and digits, and appears in one place only.
 // BC versions: 27 - 29
 
-table 75220 "HT S Row"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer)
-        {
-        }
-        field(2; Txt; Text[100])
-        {
-        }
-    }
-
-    keys
-    {
-        key(PK; Id)
-        {
-            Clustered = true;
-        }
-    }
-}
-
 report 75221 "HT Static Rpt"
 {
     UsageCategory = None;
@@ -36,7 +13,7 @@ report 75221 "HT Static Rpt"
 
     dataset
     {
-        dataitem(HtSRow; "HT S Row")
+        dataitem(HtSRow; "HT Row")
         {
             column(Txt; Txt)
             {
@@ -79,7 +56,7 @@ report 75222 "HT Empty Rpt"
 
     dataset
     {
-        dataitem(HtSRow; "HT S Row")
+        dataitem(HtSRow; "HT Row")
         {
             DataItemTableView = where(Id = const(-1));
 
