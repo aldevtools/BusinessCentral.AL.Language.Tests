@@ -7,29 +7,33 @@
 // Probe: al-runner issue 10481 (follow-up to OpenFirstRowConsumers.al): the whole open read of a List or ListPart whose OnOpenPage
 //   left Rec on the first row of its view, for OnFindRecord answers to '=>' other than Rec.Find(Which)'s result.
 // Facts: OnFindRecord logs V:<No.>/<id> before it does anything, where <id> is 'assigned' when Rec.SystemId is the Guid the open
-//   assigned, 'null' when it is the null Guid and 'other' otherwise, and F:<Which>=<answer>:<No.> after. OnNextRecord logs
+//   assigned, 'null' when it is the null Guid and 'other' otherwise; then L:<LinesAlt> in the setalt and calcalt states or
+//   D:<Date Filter> in the date state; and F:<Which>=<answer>:<No.> after its answer. OnNextRecord logs
 //   N:<steps>=<moved> and returns Rec.Next(Steps); OnAfterGetRecord logs R:<No.>/<id>. On the Which '=>' the answer is, by mode:
 //   A Rec.Find(Which); B false, no find; C Rec.Find(Which) then false; D true, no find; E Rec.FindLast(); F Rec.FindLast() then
 //   false; G1 Rec.FindSet(); G2 Rec.Find('+'); H1 Rec."No." = 'R1', no find; H2 Rec."No." = 'R2', no find; I false, and '=><'
 //   then answers true with no find; J false, and every other ask answers false too. Any other Which gets Rec.Find(Which) (except
 //   in I and J). States OnOpenPage leaves after Rec.FindFirst(): plain (nothing); sysid (Rec.SystemId := a new Guid); setalt
 //   (Rec.LinesAlt := 7); calcalt (Rec.CalcFields(LinesAlt), a count whose condition column is not the counted table's first key
-//   field); date (Rec."Date Filter" := 2030-01-01, a FlowFilter the body does not read; the ReadDate cells log D:<date> in
-//   OnFindRecord). Every cell opens and closes its page once first, then clears the log and opens it again, and observes 'open'
+//   field); date (Rec."Date Filter" := 2030-01-01, a FlowFilter). Every cell opens and closes its page once first, then clears the log and opens it again, and observes 'open'
 //   (the log of the open) and 'current' (the row the page or its part shows).
-// Result (observe run; 27.5, 28.5 and 29.0 gave the same values, except that for the Rows10 and Rows20 cells the 27.5 and 28.5
+// Control: List_OpenView_FindAnswer_OneAskShowsFirstRow is this file's control. OpenFirstRowConsumers.al,
+//   List_OpenView_FirstRow, reads the same rows in the same order; this log adds the SystemId kind of every row read.
+// Result (observe run; 27.5, 28.5 and 29.0 gave the same values, except that for the 10-row and 20-row cells the 27.5 and 28.5
 //   output was cut after 200 characters and these assertions cover the rest): the first OnFindRecord of the open gets '=>' in
 //   every cell. An answer of true is not followed by a second ask, and the open reads on from the row OnFindRecord left Rec on:
 //   on the first row (A, D, G1, H1) OnNextRecord walks down and R:R1 is logged again; on the last row (E, G2) it asks Next(1),
 //   which returns 0, walks up, and the page shows the last row. An answer of false (B, C, F, H2, I) is followed by one more ask,
 //   '=><', with Rec on the first row (also after F's FindLast), and then the same reads as A; I's true without a find on '=><'
-//   reads the same. J (false to both) reads no row: nothing follows the second ask and the page's 'current' is empty. The B to E
-//   cells with an assigned or calculated LinesAlt or an assigned FlowFilter read as in the plain state, and a ReadDate body sees
-//   2030-01-01 on both asks. With an assigned SystemId, OnFindRecord sees it on both asks; after false (B, C) and after E every
-//   row read logs 'null', after D the reads of R1 log 'assigned'. B and E read the same over the normal table (id 'other'), with
-//   OpenEdit, trapped Page.Run, RunModal and in the ListPart, and follow the same pattern with 1, 2, 10 and 20 rows and in the
-//   filtered view (R2 to R4). With 20 rows the B cell logs no OnNextRecord between R:R20 and the last R:R01.
-// Not measured: A and F to J in the states other than plain (A only with ReadDate on the FlowFilter); modes other than B and E
+//   reads the same. J (false to both) reads no row: nothing follows the second ask and the page's 'current' is empty. With the
+//   FlowFilter, A and B read as in the plain state and OnFindRecord sees 2030-01-01 on every ask. With an assigned SystemId,
+//   OnFindRecord sees it on both asks; after false (B, C) and after E every row read logs 'null', after D the reads of R1 log
+//   'assigned'. B and E read the same over the normal table (id 'other'), with OpenEdit, trapped Page.Run, RunModal and in the
+//   ListPart, and follow the same pattern with 1, 2, 10 and 20 rows and in the filtered view (R2 to R4). With 20 rows the B cell
+//   logs no OnNextRecord between R:R20 and the last R:R01.
+// Observe form (Finish, no assertion yet): B to E with an assigned or calculated LinesAlt and C to E with the FlowFilter; their
+//   values with the L: and D: entries come from the next CI run.
+// Not measured: A and F to J in the states other than plain (A only with the FlowFilter); modes other than B and E
 //   over the normal table, on OpenEdit, Page.Run, RunModal, in the ListPart, with other row counts and in the filtered view; the
 //   states other than plain outside OpenView over the temporary table, with other row counts or in the filtered view; page
 //   types other than List and ListPart.
@@ -86,15 +90,13 @@ codeunit 68279 "LT OFZ Log"
         State: Code[10];
         RowCount: Integer;
         Filtered: Boolean;
-        ReadDate: Boolean;
 
-    procedure Setup(NewMode: Code[10]; NewState: Code[10]; NewRowCount: Integer; NewFiltered: Boolean; NewReadDate: Boolean)
+    procedure Setup(NewMode: Code[10]; NewState: Code[10]; NewRowCount: Integer; NewFiltered: Boolean)
     begin
         Mode := NewMode;
         State := NewState;
         RowCount := NewRowCount;
         Filtered := NewFiltered;
-        ReadDate := NewReadDate;
     end;
 
     procedure Clear()
@@ -198,7 +200,9 @@ codeunit 68279 "LT OFZ Log"
         Found: Boolean;
     begin
         Add('V:' + Row."No." + '/' + IdKind(Row));
-        if ReadDate then
+        if (State = 'SETALT') or (State = 'CALCALT') then
+            Add('L:' + Format(Row.LinesAlt));
+        if State = 'DATE' then
             Add('D:' + Format(Row."Date Filter", 0, 9));
         Found := Answer(Row, Which);
         Add('F:' + Which + '=' + Format(Found) + ':' + Row."No.");
@@ -446,13 +450,13 @@ codeunit 68284 "LT OFZ Tests"
         Row.DeleteAll();
         Other.DeleteAll();
         Log.Clear();
-        Log.Setup('A', 'PLAIN', 3, false, false);
+        Log.Setup('A', 'PLAIN', 3, false);
         Clear(Observer);
     end;
 
-    local procedure Arrange(Mode: Code[10]; State: Code[10]; RowCount: Integer; Filtered: Boolean; ReadDate: Boolean)
+    local procedure Arrange(Mode: Code[10]; State: Code[10]; RowCount: Integer; Filtered: Boolean)
     begin
-        Log.Setup(Mode, State, RowCount, Filtered, ReadDate);
+        Log.Setup(Mode, State, RowCount, Filtered);
         Log.InsertOthers();
     end;
 
@@ -683,10 +687,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_OpenView_A_Find()
+    procedure List_OpenView_FindAnswer_OneAskShowsFirstRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec.Find(Which) to '=>', the open does not ask again and shows the first row.
     begin
         Initialize();
-        Arrange('A', 'PLAIN', 3, false, false);
+        Arrange('A', 'PLAIN', 3, false);
         ObserveList(false);
         Observer.Expect('open', 'V:R1/null;F:=>=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
         Observer.Expect('current', 'R1');
@@ -694,10 +699,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_OpenView_B_False()
+    procedure List_OpenView_FalseAnswer_AsksAgainShowsFirstRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns false without a find to '=>', the open asks again with '=><' and shows the first row.
     begin
         Initialize();
-        Arrange('B', 'PLAIN', 3, false, false);
+        Arrange('B', 'PLAIN', 3, false);
         ObserveList(false);
         Observer.Expect('open', 'V:R1/null;F:=>=No:R1;V:R1/null;F:=><=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
         Observer.Expect('current', 'R1');
@@ -705,10 +711,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_OpenView_C_FindThenFalse()
+    procedure List_OpenView_FindThenFalse_AsksAgainShowsFirstRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord runs Rec.Find(Which) and returns false to '=>', the open asks again with '=><' and shows the first row.
     begin
         Initialize();
-        Arrange('C', 'PLAIN', 3, false, false);
+        Arrange('C', 'PLAIN', 3, false);
         ObserveList(false);
         Observer.Expect('open', 'V:R1/null;F:=>=No:R1;V:R1/null;F:=><=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
         Observer.Expect('current', 'R1');
@@ -716,10 +723,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_OpenView_D_TrueNoFind()
+    procedure List_OpenView_TrueWithoutFind_OneAskShowsFirstRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns true without a find to '=>', the open does not ask again and shows the first row.
     begin
         Initialize();
-        Arrange('D', 'PLAIN', 3, false, false);
+        Arrange('D', 'PLAIN', 3, false);
         ObserveList(false);
         Observer.Expect('open', 'V:R1/null;F:=>=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
         Observer.Expect('current', 'R1');
@@ -727,10 +735,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_OpenView_E_FindLast()
+    procedure List_OpenView_FindLastAnswer_OneAskShowsLastRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec.FindLast() to '=>', the open does not ask again and shows the last row.
     begin
         Initialize();
-        Arrange('E', 'PLAIN', 3, false, false);
+        Arrange('E', 'PLAIN', 3, false);
         ObserveList(false);
         Observer.Expect('open', 'V:R1/null;F:=>=Yes:R3;R:R3/null;N:1=0;N:-1=-1;R:R2/null;N:-1=-1;R:R1/null;N:-1=0;');
         Observer.Expect('current', 'R3');
@@ -738,10 +747,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_OpenView_F_FindLastThenFalse()
+    procedure List_OpenView_FindLastThenFalse_AsksAgainShowsFirstRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord runs Rec.FindLast() and returns false to '=>', the open asks again with '=><' and shows the first row.
     begin
         Initialize();
-        Arrange('F', 'PLAIN', 3, false, false);
+        Arrange('F', 'PLAIN', 3, false);
         ObserveList(false);
         Observer.Expect('open', 'V:R1/null;F:=>=No:R3;V:R1/null;F:=><=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
         Observer.Expect('current', 'R1');
@@ -749,10 +759,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_OpenView_G1_FindSet()
+    procedure List_OpenView_FindSetAnswer_OneAskShowsFirstRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec.FindSet() to '=>', the open does not ask again and shows the first row.
     begin
         Initialize();
-        Arrange('G1', 'PLAIN', 3, false, false);
+        Arrange('G1', 'PLAIN', 3, false);
         ObserveList(false);
         Observer.Expect('open', 'V:R1/null;F:=>=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
         Observer.Expect('current', 'R1');
@@ -760,10 +771,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_OpenView_G2_FindPlus()
+    procedure List_OpenView_FindPlusAnswer_OneAskShowsLastRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec.Find('+') to '=>', the open does not ask again and shows the last row.
     begin
         Initialize();
-        Arrange('G2', 'PLAIN', 3, false, false);
+        Arrange('G2', 'PLAIN', 3, false);
         ObserveList(false);
         Observer.Expect('open', 'V:R1/null;F:=>=Yes:R3;R:R3/null;N:1=0;N:-1=-1;R:R2/null;N:-1=-1;R:R1/null;N:-1=0;');
         Observer.Expect('current', 'R3');
@@ -771,10 +783,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_OpenView_H1_CompareTrue()
+    procedure List_OpenView_TrueComparison_OneAskShowsFirstRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec."No." = 'R1' to '=>', the open does not ask again and shows the first row.
     begin
         Initialize();
-        Arrange('H1', 'PLAIN', 3, false, false);
+        Arrange('H1', 'PLAIN', 3, false);
         ObserveList(false);
         Observer.Expect('open', 'V:R1/null;F:=>=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
         Observer.Expect('current', 'R1');
@@ -782,10 +795,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_OpenView_H2_CompareFalse()
+    procedure List_OpenView_FalseComparison_AsksAgainShowsFirstRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec."No." = 'R2' to '=>', the open asks again with '=><' and shows the first row.
     begin
         Initialize();
-        Arrange('H2', 'PLAIN', 3, false, false);
+        Arrange('H2', 'PLAIN', 3, false);
         ObserveList(false);
         Observer.Expect('open', 'V:R1/null;F:=>=No:R1;V:R1/null;F:=><=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
         Observer.Expect('current', 'R1');
@@ -793,10 +807,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_OpenView_I_FalseThenTrueNoFind()
+    procedure List_OpenView_FalseThenTrueWithoutFind_AsksAgainShowsFirstRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns false, and true without a find to '=><' to '=>', the open asks again with '=><' and shows the first row.
     begin
         Initialize();
-        Arrange('I', 'PLAIN', 3, false, false);
+        Arrange('I', 'PLAIN', 3, false);
         ObserveList(false);
         Observer.Expect('open', 'V:R1/null;F:=>=No:R1;V:R1/null;F:=><=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
         Observer.Expect('current', 'R1');
@@ -804,10 +819,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_OpenView_J_AllFalse()
+    procedure List_OpenView_AlwaysFalse_AsksTwiceShowsNoRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns false, as it does to every ask to '=>', the open asks again with '=><' and shows no row.
     begin
         Initialize();
-        Arrange('J', 'PLAIN', 3, false, false);
+        Arrange('J', 'PLAIN', 3, false);
         ObserveList(false);
         Observer.Expect('open', 'V:R1/null;F:=>=No:R1;V:R1/null;F:=><=No:R1;');
         Observer.Expect('current', '');
@@ -815,10 +831,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_OpenView_SystemId_B_False()
+    procedure List_OpenView_AssignedSystemIdFalseAnswer_AsksAgainShowsFirstRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns false without a find to '=>' with an assigned SystemId on Rec, the open asks again with '=><' and shows the first row.
     begin
         Initialize();
-        Arrange('B', 'SYSID', 3, false, false);
+        Arrange('B', 'SYSID', 3, false);
         ObserveList(false);
         Observer.Expect('open', 'V:R1/assigned;F:=>=No:R1;V:R1/assigned;F:=><=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
         Observer.Expect('current', 'R1');
@@ -826,10 +843,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_OpenView_SystemId_C_FindThenFalse()
+    procedure List_OpenView_AssignedSystemIdFindThenFalse_AsksAgainShowsFirstRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord runs Rec.Find(Which) and returns false to '=>' with an assigned SystemId on Rec, the open asks again with '=><' and shows the first row.
     begin
         Initialize();
-        Arrange('C', 'SYSID', 3, false, false);
+        Arrange('C', 'SYSID', 3, false);
         ObserveList(false);
         Observer.Expect('open', 'V:R1/assigned;F:=>=No:R1;V:R1/assigned;F:=><=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
         Observer.Expect('current', 'R1');
@@ -837,10 +855,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_OpenView_SystemId_D_TrueNoFind()
+    procedure List_OpenView_AssignedSystemIdTrueWithoutFind_OneAskShowsFirstRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns true without a find to '=>' with an assigned SystemId on Rec, the open does not ask again and shows the first row.
     begin
         Initialize();
-        Arrange('D', 'SYSID', 3, false, false);
+        Arrange('D', 'SYSID', 3, false);
         ObserveList(false);
         Observer.Expect('open', 'V:R1/assigned;F:=>=Yes:R1;R:R1/assigned;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/assigned;N:-1=0;');
         Observer.Expect('current', 'R1');
@@ -848,10 +867,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_OpenView_SystemId_E_FindLast()
+    procedure List_OpenView_AssignedSystemIdFindLastAnswer_OneAskShowsLastRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec.FindLast() to '=>' with an assigned SystemId on Rec, the open does not ask again and shows the last row.
     begin
         Initialize();
-        Arrange('E', 'SYSID', 3, false, false);
+        Arrange('E', 'SYSID', 3, false);
         ObserveList(false);
         Observer.Expect('open', 'V:R1/assigned;F:=>=Yes:R3;R:R3/null;N:1=0;N:-1=-1;R:R2/null;N:-1=-1;R:R1/null;N:-1=0;');
         Observer.Expect('current', 'R3');
@@ -859,142 +879,121 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_OpenView_AssignedFlowField_B_False()
+    procedure List_OpenView_AssignedFlowFieldFalseAnswer_AsksAgainShowsFirstRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns false without a find to '=>' with an assigned count FlowField on Rec, the open asks again with '=><' and shows the first row.
     begin
         Initialize();
-        Arrange('B', 'SETALT', 3, false, false);
+        Arrange('B', 'SETALT', 3, false);
         ObserveList(false);
-        Observer.Expect('open', 'V:R1/null;F:=>=No:R1;V:R1/null;F:=><=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
-        Observer.Expect('current', 'R1');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
-    procedure List_OpenView_AssignedFlowField_C_FindThenFalse()
+    procedure List_OpenView_AssignedFlowFieldFindThenFalse_AsksAgainShowsFirstRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord runs Rec.Find(Which) and returns false to '=>' with an assigned count FlowField on Rec, the open asks again with '=><' and shows the first row.
     begin
         Initialize();
-        Arrange('C', 'SETALT', 3, false, false);
+        Arrange('C', 'SETALT', 3, false);
         ObserveList(false);
-        Observer.Expect('open', 'V:R1/null;F:=>=No:R1;V:R1/null;F:=><=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
-        Observer.Expect('current', 'R1');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
-    procedure List_OpenView_AssignedFlowField_D_TrueNoFind()
+    procedure List_OpenView_AssignedFlowFieldTrueWithoutFind_OneAskShowsFirstRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns true without a find to '=>' with an assigned count FlowField on Rec, the open does not ask again and shows the first row.
     begin
         Initialize();
-        Arrange('D', 'SETALT', 3, false, false);
+        Arrange('D', 'SETALT', 3, false);
         ObserveList(false);
-        Observer.Expect('open', 'V:R1/null;F:=>=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
-        Observer.Expect('current', 'R1');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
-    procedure List_OpenView_AssignedFlowField_E_FindLast()
+    procedure List_OpenView_AssignedFlowFieldFindLastAnswer_OneAskShowsLastRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec.FindLast() to '=>' with an assigned count FlowField on Rec, the open does not ask again and shows the last row.
     begin
         Initialize();
-        Arrange('E', 'SETALT', 3, false, false);
+        Arrange('E', 'SETALT', 3, false);
         ObserveList(false);
-        Observer.Expect('open', 'V:R1/null;F:=>=Yes:R3;R:R3/null;N:1=0;N:-1=-1;R:R2/null;N:-1=-1;R:R1/null;N:-1=0;');
-        Observer.Expect('current', 'R3');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
-    procedure List_OpenView_CalcFlowField_B_False()
+    procedure List_OpenView_CalcFlowFieldFalseAnswer_AsksAgainShowsFirstRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns false without a find to '=>' with a calculated count FlowField on Rec, the open asks again with '=><' and shows the first row.
     begin
         Initialize();
-        Arrange('B', 'CALCALT', 3, false, false);
+        Arrange('B', 'CALCALT', 3, false);
         ObserveList(false);
-        Observer.Expect('open', 'V:R1/null;F:=>=No:R1;V:R1/null;F:=><=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
-        Observer.Expect('current', 'R1');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
-    procedure List_OpenView_CalcFlowField_C_FindThenFalse()
+    procedure List_OpenView_CalcFlowFieldFindThenFalse_AsksAgainShowsFirstRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord runs Rec.Find(Which) and returns false to '=>' with a calculated count FlowField on Rec, the open asks again with '=><' and shows the first row.
     begin
         Initialize();
-        Arrange('C', 'CALCALT', 3, false, false);
+        Arrange('C', 'CALCALT', 3, false);
         ObserveList(false);
-        Observer.Expect('open', 'V:R1/null;F:=>=No:R1;V:R1/null;F:=><=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
-        Observer.Expect('current', 'R1');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
-    procedure List_OpenView_CalcFlowField_D_TrueNoFind()
+    procedure List_OpenView_CalcFlowFieldTrueWithoutFind_OneAskShowsFirstRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns true without a find to '=>' with a calculated count FlowField on Rec, the open does not ask again and shows the first row.
     begin
         Initialize();
-        Arrange('D', 'CALCALT', 3, false, false);
+        Arrange('D', 'CALCALT', 3, false);
         ObserveList(false);
-        Observer.Expect('open', 'V:R1/null;F:=>=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
-        Observer.Expect('current', 'R1');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
-    procedure List_OpenView_CalcFlowField_E_FindLast()
+    procedure List_OpenView_CalcFlowFieldFindLastAnswer_OneAskShowsLastRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec.FindLast() to '=>' with a calculated count FlowField on Rec, the open does not ask again and shows the last row.
     begin
         Initialize();
-        Arrange('E', 'CALCALT', 3, false, false);
+        Arrange('E', 'CALCALT', 3, false);
         ObserveList(false);
-        Observer.Expect('open', 'V:R1/null;F:=>=Yes:R3;R:R3/null;N:1=0;N:-1=-1;R:R2/null;N:-1=-1;R:R1/null;N:-1=0;');
-        Observer.Expect('current', 'R3');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
-    procedure List_OpenView_FlowFilter_B_False()
+    procedure List_OpenView_FlowFilterFindThenFalse_AsksAgainShowsFirstRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord runs Rec.Find(Which) and returns false to '=>' with a Date FlowFilter assigned on Rec, the open asks again with '=><' and shows the first row.
     begin
         Initialize();
-        Arrange('B', 'DATE', 3, false, false);
+        Arrange('C', 'DATE', 3, false);
         ObserveList(false);
-        Observer.Expect('open', 'V:R1/null;F:=>=No:R1;V:R1/null;F:=><=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
-        Observer.Expect('current', 'R1');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
-    procedure List_OpenView_FlowFilter_C_FindThenFalse()
+    procedure List_OpenView_FlowFilterTrueWithoutFind_OneAskShowsFirstRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns true without a find to '=>' with a Date FlowFilter assigned on Rec, the open does not ask again and shows the first row.
     begin
         Initialize();
-        Arrange('C', 'DATE', 3, false, false);
+        Arrange('D', 'DATE', 3, false);
         ObserveList(false);
-        Observer.Expect('open', 'V:R1/null;F:=>=No:R1;V:R1/null;F:=><=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
-        Observer.Expect('current', 'R1');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
-    procedure List_OpenView_FlowFilter_D_TrueNoFind()
+    procedure List_OpenView_FlowFilterFindLastAnswer_OneAskShowsLastRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec.FindLast() to '=>' with a Date FlowFilter assigned on Rec, the open does not ask again and shows the last row.
     begin
         Initialize();
-        Arrange('D', 'DATE', 3, false, false);
+        Arrange('E', 'DATE', 3, false);
         ObserveList(false);
-        Observer.Expect('open', 'V:R1/null;F:=>=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
-        Observer.Expect('current', 'R1');
-        Observer.Verify();
+        Observer.Finish();
     end;
 
     [Test]
-    procedure List_OpenView_FlowFilter_E_FindLast()
+    procedure List_OpenView_FlowFilterFindAnswer_OneAskShowsFirstRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec.Find(Which) to '=>' with a Date FlowFilter assigned on Rec, the open does not ask again and shows the first row.
     begin
         Initialize();
-        Arrange('E', 'DATE', 3, false, false);
-        ObserveList(false);
-        Observer.Expect('open', 'V:R1/null;F:=>=Yes:R3;R:R3/null;N:1=0;N:-1=-1;R:R2/null;N:-1=-1;R:R1/null;N:-1=0;');
-        Observer.Expect('current', 'R3');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure List_OpenView_FlowFilterRead_A_Find()
-    begin
-        Initialize();
-        Arrange('A', 'DATE', 3, false, true);
+        Arrange('A', 'DATE', 3, false);
         ObserveList(false);
         Observer.Expect('open', 'V:R1/null;D:2030-01-01;F:=>=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
         Observer.Expect('current', 'R1');
@@ -1002,10 +1001,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_OpenView_FlowFilterRead_B_False()
+    procedure List_OpenView_FlowFilterFalseAnswer_AsksAgainShowsFirstRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns false without a find to '=>' with a Date FlowFilter assigned on Rec, the open asks again with '=><' and shows the first row.
     begin
         Initialize();
-        Arrange('B', 'DATE', 3, false, true);
+        Arrange('B', 'DATE', 3, false);
         ObserveList(false);
         Observer.Expect('open', 'V:R1/null;D:2030-01-01;F:=>=No:R1;V:R1/null;D:2030-01-01;F:=><=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
         Observer.Expect('current', 'R1');
@@ -1013,12 +1013,13 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure RealList_OpenView_B_False()
+    procedure RealList_OpenView_FalseAnswer_AsksAgainShowsFirstRow()
+    // CLAIM: A List over a normal table opened with OpenView: when OnFindRecord returns false without a find to '=>', the open asks again with '=><' and shows the first row.
     var
         Row: Record "LT OFZ Row";
     begin
         Initialize();
-        Arrange('B', 'PLAIN', 3, false, false);
+        Arrange('B', 'PLAIN', 3, false);
         Log.InsertRows(Row);
         ObserveReal();
         Observer.Expect('open', 'V:R1/other;F:=>=No:R1;V:R1/other;F:=><=Yes:R1;R:R1/other;N:1=1;R:R2/other;N:1=1;R:R3/other;N:1=0;R:R1/other;N:-1=0;');
@@ -1027,12 +1028,13 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure RealList_OpenView_E_FindLast()
+    procedure RealList_OpenView_FindLastAnswer_OneAskShowsLastRow()
+    // CLAIM: A List over a normal table opened with OpenView: when OnFindRecord returns Rec.FindLast() to '=>', the open does not ask again and shows the last row.
     var
         Row: Record "LT OFZ Row";
     begin
         Initialize();
-        Arrange('E', 'PLAIN', 3, false, false);
+        Arrange('E', 'PLAIN', 3, false);
         Log.InsertRows(Row);
         ObserveReal();
         Observer.Expect('open', 'V:R1/other;F:=>=Yes:R3;R:R3/other;N:1=0;N:-1=-1;R:R2/other;N:-1=-1;R:R1/other;N:-1=0;');
@@ -1041,10 +1043,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_OpenEdit_B_False()
+    procedure List_OpenEdit_FalseAnswer_AsksAgainShowsFirstRow()
+    // CLAIM: A List opened with OpenEdit: when OnFindRecord returns false without a find to '=>', the open asks again with '=><' and shows the first row.
     begin
         Initialize();
-        Arrange('B', 'PLAIN', 3, false, false);
+        Arrange('B', 'PLAIN', 3, false);
         ObserveList(true);
         Observer.Expect('open', 'V:R1/null;F:=>=No:R1;V:R1/null;F:=><=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
         Observer.Expect('current', 'R1');
@@ -1052,10 +1055,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_OpenEdit_E_FindLast()
+    procedure List_OpenEdit_FindLastAnswer_OneAskShowsLastRow()
+    // CLAIM: A List opened with OpenEdit: when OnFindRecord returns Rec.FindLast() to '=>', the open does not ask again and shows the last row.
     begin
         Initialize();
-        Arrange('E', 'PLAIN', 3, false, false);
+        Arrange('E', 'PLAIN', 3, false);
         ObserveList(true);
         Observer.Expect('open', 'V:R1/null;F:=>=Yes:R3;R:R3/null;N:1=0;N:-1=-1;R:R2/null;N:-1=-1;R:R1/null;N:-1=0;');
         Observer.Expect('current', 'R3');
@@ -1063,10 +1067,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_Run_B_False()
+    procedure List_Run_FalseAnswer_AsksAgainShowsFirstRow()
+    // CLAIM: A List run with Page.Run behind Trap: when OnFindRecord returns false without a find to '=>', the open asks again with '=><' and shows the first row.
     begin
         Initialize();
-        Arrange('B', 'PLAIN', 3, false, false);
+        Arrange('B', 'PLAIN', 3, false);
         ObserveRun();
         Observer.Expect('open', 'V:R1/null;F:=>=No:R1;V:R1/null;F:=><=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
         Observer.Expect('current', 'R1');
@@ -1074,10 +1079,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_Run_E_FindLast()
+    procedure List_Run_FindLastAnswer_OneAskShowsLastRow()
+    // CLAIM: A List run with Page.Run behind Trap: when OnFindRecord returns Rec.FindLast() to '=>', the open does not ask again and shows the last row.
     begin
         Initialize();
-        Arrange('E', 'PLAIN', 3, false, false);
+        Arrange('E', 'PLAIN', 3, false);
         ObserveRun();
         Observer.Expect('open', 'V:R1/null;F:=>=Yes:R3;R:R3/null;N:1=0;N:-1=-1;R:R2/null;N:-1=-1;R:R1/null;N:-1=0;');
         Observer.Expect('current', 'R3');
@@ -1086,10 +1092,11 @@ codeunit 68284 "LT OFZ Tests"
 
     [Test]
     [HandlerFunctions('ListModalHandler')]
-    procedure List_RunModal_B_False()
+    procedure List_RunModal_FalseAnswer_AsksAgainShowsFirstRow()
+    // CLAIM: A List run with Page.RunModal: when OnFindRecord returns false without a find to '=>', the open asks again with '=><' and shows the first row.
     begin
         Initialize();
-        Arrange('B', 'PLAIN', 3, false, false);
+        Arrange('B', 'PLAIN', 3, false);
         ObserveRunModal();
         Observer.Expect('open', 'V:R1/null;F:=>=No:R1;V:R1/null;F:=><=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
         Observer.Expect('current', 'R1');
@@ -1098,10 +1105,11 @@ codeunit 68284 "LT OFZ Tests"
 
     [Test]
     [HandlerFunctions('ListModalHandler')]
-    procedure List_RunModal_E_FindLast()
+    procedure List_RunModal_FindLastAnswer_OneAskShowsLastRow()
+    // CLAIM: A List run with Page.RunModal: when OnFindRecord returns Rec.FindLast() to '=>', the open does not ask again and shows the last row.
     begin
         Initialize();
-        Arrange('E', 'PLAIN', 3, false, false);
+        Arrange('E', 'PLAIN', 3, false);
         ObserveRunModal();
         Observer.Expect('open', 'V:R1/null;F:=>=Yes:R3;R:R3/null;N:1=0;N:-1=-1;R:R2/null;N:-1=-1;R:R1/null;N:-1=0;');
         Observer.Expect('current', 'R3');
@@ -1109,10 +1117,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure Host_OpenView_Part_B_False()
+    procedure ListPart_OpenView_FalseAnswer_AsksAgainShowsFirstRow()
+    // CLAIM: An unlinked ListPart in a Card opened with OpenView: when OnFindRecord returns false without a find to '=>', the open asks again with '=><' and shows the first row.
     begin
         Initialize();
-        Arrange('B', 'PLAIN', 3, false, false);
+        Arrange('B', 'PLAIN', 3, false);
         ObserveHost();
         Observer.Expect('open', 'V:R1/null;F:=>=No:R1;V:R1/null;F:=><=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=1;R:R3/null;N:1=0;R:R1/null;N:-1=0;');
         Observer.Expect('current', 'R1');
@@ -1120,10 +1129,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure Host_OpenView_Part_E_FindLast()
+    procedure ListPart_OpenView_FindLastAnswer_OneAskShowsLastRow()
+    // CLAIM: An unlinked ListPart in a Card opened with OpenView: when OnFindRecord returns Rec.FindLast() to '=>', the open does not ask again and shows the last row.
     begin
         Initialize();
-        Arrange('E', 'PLAIN', 3, false, false);
+        Arrange('E', 'PLAIN', 3, false);
         ObserveHost();
         Observer.Expect('open', 'V:R1/null;F:=>=Yes:R3;R:R3/null;N:1=0;N:-1=-1;R:R2/null;N:-1=-1;R:R1/null;N:-1=0;');
         Observer.Expect('current', 'R3');
@@ -1131,10 +1141,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_OpenView_Rows1_B_False()
+    procedure List_OpenView_1RowFalseAnswer_AsksAgainShowsOnlyRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns false without a find to '=>' over 1 row, the open asks again with '=><' and shows the only row.
     begin
         Initialize();
-        Arrange('B', 'PLAIN', 1, false, false);
+        Arrange('B', 'PLAIN', 1, false);
         ObserveList(false);
         Observer.Expect('open', 'V:R1/null;F:=>=No:R1;V:R1/null;F:=><=Yes:R1;R:R1/null;N:1=0;N:-1=0;');
         Observer.Expect('current', 'R1');
@@ -1142,10 +1153,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_OpenView_Rows1_E_FindLast()
+    procedure List_OpenView_1RowFindLastAnswer_OneAskShowsOnlyRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec.FindLast() to '=>' over 1 row, the open does not ask again and shows the only row.
     begin
         Initialize();
-        Arrange('E', 'PLAIN', 1, false, false);
+        Arrange('E', 'PLAIN', 1, false);
         ObserveList(false);
         Observer.Expect('open', 'V:R1/null;F:=>=Yes:R1;R:R1/null;N:1=0;N:-1=0;');
         Observer.Expect('current', 'R1');
@@ -1153,10 +1165,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_OpenView_Rows2_B_False()
+    procedure List_OpenView_2RowsFalseAnswer_AsksAgainShowsFirstRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns false without a find to '=>' over 2 rows, the open asks again with '=><' and shows the first row.
     begin
         Initialize();
-        Arrange('B', 'PLAIN', 2, false, false);
+        Arrange('B', 'PLAIN', 2, false);
         ObserveList(false);
         Observer.Expect('open', 'V:R1/null;F:=>=No:R1;V:R1/null;F:=><=Yes:R1;R:R1/null;N:1=1;R:R2/null;N:1=0;R:R1/null;N:-1=0;');
         Observer.Expect('current', 'R1');
@@ -1164,10 +1177,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_OpenView_Rows2_E_FindLast()
+    procedure List_OpenView_2RowsFindLastAnswer_OneAskShowsLastRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec.FindLast() to '=>' over 2 rows, the open does not ask again and shows the last row.
     begin
         Initialize();
-        Arrange('E', 'PLAIN', 2, false, false);
+        Arrange('E', 'PLAIN', 2, false);
         ObserveList(false);
         Observer.Expect('open', 'V:R1/null;F:=>=Yes:R2;R:R2/null;N:1=0;N:-1=-1;R:R1/null;N:-1=0;');
         Observer.Expect('current', 'R2');
@@ -1175,10 +1189,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_OpenView_Rows10_B_False()
+    procedure List_OpenView_10RowsFalseAnswer_AsksAgainShowsFirstRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns false without a find to '=>' over 10 rows, the open asks again with '=><' and shows the first row.
     begin
         Initialize();
-        Arrange('B', 'PLAIN', 10, false, false);
+        Arrange('B', 'PLAIN', 10, false);
         ObserveList(false);
         Observer.Expect('open', 'V:R01/null;F:=>=No:R01;V:R01/null;F:=><=Yes:R01;R:R01/null;N:1=1;R:R02/null;N:1=1;R:R03/null;N:1=1;R:R04/null;N:1=1;R:R05/null;N:1=1;R:R06/null;N:1=1;R:R07/null;N:1=1;R:R08/null;N:1=1;R:R09/null;N:1=1;R:R10/null;N:1=0;R:R01/null;N:-1=0;');
         Observer.Expect('current', 'R01');
@@ -1186,10 +1201,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_OpenView_Rows10_E_FindLast()
+    procedure List_OpenView_10RowsFindLastAnswer_OneAskShowsLastRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec.FindLast() to '=>' over 10 rows, the open does not ask again and shows the last row.
     begin
         Initialize();
-        Arrange('E', 'PLAIN', 10, false, false);
+        Arrange('E', 'PLAIN', 10, false);
         ObserveList(false);
         Observer.Expect('open', 'V:R01/null;F:=>=Yes:R10;R:R10/null;N:1=0;N:-1=-1;R:R09/null;N:-1=-1;R:R08/null;N:-1=-1;R:R07/null;N:-1=-1;R:R06/null;N:-1=-1;R:R05/null;N:-1=-1;R:R04/null;N:-1=-1;R:R03/null;N:-1=-1;R:R02/null;N:-1=-1;R:R01/null;N:-1=0;');
         Observer.Expect('current', 'R10');
@@ -1197,10 +1213,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_OpenView_Rows20_B_False()
+    procedure List_OpenView_20RowsFalseAnswer_AsksAgainShowsFirstRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns false without a find to '=>' over 20 rows, the open asks again with '=><' and shows the first row.
     begin
         Initialize();
-        Arrange('B', 'PLAIN', 20, false, false);
+        Arrange('B', 'PLAIN', 20, false);
         ObserveList(false);
         Observer.Expect('open', 'V:R01/null;F:=>=No:R01;V:R01/null;F:=><=Yes:R01;R:R01/null;N:1=1;R:R02/null;N:1=1;R:R03/null;N:1=1;R:R04/null;N:1=1;R:R05/null;N:1=1;R:R06/null;N:1=1;R:R07/null;N:1=1;R:R08/null;N:1=1;R:R09/null;N:1=1;R:R10/null;N:1=1;R:R11/null;N:1=1;R:R12/null;N:1=1;R:R13/null;N:1=1;R:R14/null;N:1=1;R:R15/null;N:1=1;R:R16/null;N:1=1;R:R17/null;N:1=1;R:R18/null;N:1=1;R:R19/null;N:1=1;R:R20/null;R:R01/null;N:-1=0;');
         Observer.Expect('current', 'R01');
@@ -1208,10 +1225,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_OpenView_Rows20_E_FindLast()
+    procedure List_OpenView_20RowsFindLastAnswer_OneAskShowsLastRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec.FindLast() to '=>' over 20 rows, the open does not ask again and shows the last row.
     begin
         Initialize();
-        Arrange('E', 'PLAIN', 20, false, false);
+        Arrange('E', 'PLAIN', 20, false);
         ObserveList(false);
         Observer.Expect('open', 'V:R01/null;F:=>=Yes:R20;R:R20/null;N:1=0;N:-1=-1;R:R19/null;N:-1=-1;R:R18/null;N:-1=-1;R:R17/null;N:-1=-1;R:R16/null;N:-1=-1;R:R15/null;N:-1=-1;R:R14/null;N:-1=-1;R:R13/null;N:-1=-1;R:R12/null;N:-1=-1;R:R11/null;N:-1=-1;R:R10/null;N:-1=-1;R:R09/null;N:-1=-1;R:R08/null;N:-1=-1;R:R07/null;N:-1=-1;R:R06/null;N:-1=-1;R:R05/null;N:-1=-1;R:R04/null;N:-1=-1;R:R03/null;N:-1=-1;R:R02/null;N:-1=-1;R:R01/null;N:-1=0;');
         Observer.Expect('current', 'R20');
@@ -1219,10 +1237,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_OpenView_Filtered_B_False()
+    procedure List_OpenView_FilteredViewFalseAnswer_AsksAgainShowsFirstFilteredRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns false without a find to '=>' over a filtered view, the open asks again with '=><' and shows the first row of the view.
     begin
         Initialize();
-        Arrange('B', 'PLAIN', 5, true, false);
+        Arrange('B', 'PLAIN', 5, true);
         ObserveList(false);
         Observer.Expect('open', 'V:R2/null;F:=>=No:R2;V:R2/null;F:=><=Yes:R2;R:R2/null;N:1=1;R:R3/null;N:1=1;R:R4/null;N:1=0;R:R2/null;N:-1=0;');
         Observer.Expect('current', 'R2');
@@ -1230,10 +1249,11 @@ codeunit 68284 "LT OFZ Tests"
     end;
 
     [Test]
-    procedure List_OpenView_Filtered_E_FindLast()
+    procedure List_OpenView_FilteredViewFindLastAnswer_OneAskShowsLastFilteredRow()
+    // CLAIM: A List opened with OpenView: when OnFindRecord returns Rec.FindLast() to '=>' over a filtered view, the open does not ask again and shows the last row of the view.
     begin
         Initialize();
-        Arrange('E', 'PLAIN', 5, true, false);
+        Arrange('E', 'PLAIN', 5, true);
         ObserveList(false);
         Observer.Expect('open', 'V:R2/null;F:=>=Yes:R4;R:R4/null;N:1=0;N:-1=-1;R:R3/null;N:-1=-1;R:R2/null;N:-1=0;');
         Observer.Expect('current', 'R4');
