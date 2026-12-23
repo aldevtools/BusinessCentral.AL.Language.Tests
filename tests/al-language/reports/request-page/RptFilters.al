@@ -731,10 +731,9 @@ codeunit 73838 "LT RpT Filters"
         Observer.Verify();
     end;
 
-    // Measured on BC 28.5.54976.59776. BC 27.5 and 29.0 are checked by the CI matrix.
-    // Added (al-runner, TestRequestPage filters): what TestRequestPage.<data item>.GetFilter reads for a Boolean, Option and Enum field whose filter
-    // was set by a range on a record (OnOpenPage of the request page, SetTableView), by filter text, or by the handler itself.
-    // The words Yes and No are not asserted: the data item's own GetFilter and a handler-set Boolean filter read them in the language of the session.
+    // TestRequestPage.<data item>.GetFilter of a Boolean, Option and Enum field whose filter was set by a range on a record (OnOpenPage of the request page,
+    // SetTableView), by filter text, or by the handler itself. The words Yes and No are not asserted: the data item's own GetFilter and a Boolean
+    // filter set by the handler read them in the language of the session.
     var
         RpFlag: Text;
         RpAmount: Text;
@@ -787,6 +786,7 @@ codeunit 73838 "LT RpT Filters"
     [Test]
     [HandlerFunctions('FlagOnOpenOk')]
     procedure TestRequestPage_GetFilter_OnOpenPageRanges_BooleanOptionEnumReadAsNumbers()
+    // CLAIM: BC reads a Boolean, Option and Enum range set in OnOpenPage as numbers (1, 1, 1) and an Integer as set (5) in the handler's GetFilter, while the report body reads the member names.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -805,6 +805,7 @@ codeunit 73838 "LT RpT Filters"
     [Test]
     [HandlerFunctions('FlagViewOk')]
     procedure TestRequestPage_GetFilter_SetTableViewRanges_BooleanOptionEnumReadAsNumbers()
+    // CLAIM: BC reads the same ranges, set on a record and passed with SetTableView, as numbers in the handler's GetFilter.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT RpT Flag Row";
@@ -830,6 +831,7 @@ codeunit 73838 "LT RpT Filters"
     [Test]
     [HandlerFunctions('FlagViewOk')]
     procedure TestRequestPage_GetFilter_SetTableViewRanges_FalseAndFirstMembersReadAsZero()
+    // CLAIM: BC reads false and the first Option and Enum member as 0 (not empty), and an unset Integer filter as empty.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT RpT Flag Row";
@@ -854,6 +856,7 @@ codeunit 73838 "LT RpT Filters"
     [Test]
     [HandlerFunctions('FlagViewOk')]
     procedure TestRequestPage_GetFilter_SetTableViewRanges_LastOptionMemberAndRangesOfNumbers()
+    // CLAIM: BC reads the last Option member as 2, an Integer range as 5..9, and ranges over Boolean, Option and Enum as 0..1, 0..2 and 0..1.
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT RpT Flag Row";
@@ -890,6 +893,7 @@ codeunit 73838 "LT RpT Filters"
     [Test]
     [HandlerFunctions('FlagViewOk')]
     procedure TestRequestPage_GetFilter_SetTableViewFilterText_KeepsTheTextOfOptionAndEnum()
+    // CLAIM: BC keeps a multi-value Option filter as text (B|C), reads a single-value Option or Enum text filter as its ordinal (Beta as 1), and an Integer as set (>3).
     var
         Observer: Codeunit "Probe Observer";
         Row: Record "LT RpT Flag Row";
@@ -915,6 +919,7 @@ codeunit 73838 "LT RpT Filters"
     [Test]
     [HandlerFunctions('FlagViewOk')]
     procedure TestRequestPage_GetFilter_NoFilter_ReadsEmpty()
+    // CLAIM: BC reads an empty string for every field when no filter is set, not a default value such as 0.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -933,6 +938,7 @@ codeunit 73838 "LT RpT Filters"
     [Test]
     [HandlerFunctions('FlagViewSetNames')]
     procedure TestRequestPage_SetFilter_OptionAndEnumNames_ReadBackAsGiven()
+    // CLAIM: BC reads back the Option and Enum filter text the handler set with SetFilter as given (B, Beta), while the report body reads the same member names.
     var
         Observer: Codeunit "Probe Observer";
     begin
