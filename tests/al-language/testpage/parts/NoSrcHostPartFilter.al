@@ -1,0 +1,386 @@
+// BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfilter/testfilter-setfilter-method
+// Scope: in-scope
+// Fixtures used: Probe Observer (69160); table 67489, pages 67490 and 67491
+//
+// A TestPage filter, key or order on a ListPart over a temporary table whose host page has NO source table, before and after a
+// second host action refilled the part (from an al-runner issue, #11239). The part's Refill deletes and inserts its rows and ends
+// with CurrPage.Update(false); RefillQuiet does the same without the Update (control).
+// Not measured: a stored part source, a part with a SubPageLink, a Document or ListPlus host without a source table, RunModal
+// and Trap routes.
+
+// local object: the part's temporary rows.
+table 67489 "LT NSPF Row"
+{
+    DataClassification = CustomerContent;
+
+    fields
+    {
+        field(1; "Line No."; Integer) { DataClassification = CustomerContent; }
+        field(2; "Component No."; Code[20]) { DataClassification = CustomerContent; }
+    }
+
+    keys
+    {
+        key(PK; "Line No.") { Clustered = true; }
+        key(Component; "Component No.") { }
+    }
+}
+
+// local object: the part's own refill, with and without CurrPage.Update, is the shape under test.
+page 67490 "LT NSPF Part"
+{
+    PageType = ListPart;
+    SourceTable = "LT NSPF Row";
+    SourceTableTemporary = true;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field(ComponentNo; Rec."Component No.") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    procedure Refill()
+    begin
+        Fill();
+        CurrPage.Update(false);
+    end;
+
+    procedure RefillQuiet()
+    begin
+        Fill();
+    end;
+
+    local procedure Fill()
+    begin
+        Rec.Reset();
+        Rec.DeleteAll();
+        AddLine(10000, 'WHEEL');
+        AddLine(20000, 'SADDLE');
+    end;
+
+    local procedure AddLine(LineNo: Integer; ComponentNo: Code[20])
+    begin
+        Rec.Init();
+        Rec."Line No." := LineNo;
+        Rec."Component No." := ComponentNo;
+        Rec.Insert();
+    end;
+}
+
+// local object: a host without a source table is the shape under test.
+page 67491 "LT NSPF Host"
+{
+    PageType = Card;
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            part(Lines; "LT NSPF Part") { ApplicationArea = All; }
+        }
+    }
+
+    actions
+    {
+        area(Processing)
+        {
+            action(Build)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Lines.Page.Refill();
+                end;
+            }
+            action(BuildQuiet)
+            {
+                ApplicationArea = All;
+
+                trigger OnAction()
+                begin
+                    CurrPage.Lines.Page.RefillQuiet();
+                end;
+            }
+        }
+    }
+}
+
+codeunit 67492 "LT NSPF Test"
+{
+    Subtype = Test;
+    TestPermissions = Disabled;
+
+    var
+        Observer: Codeunit "Probe Observer";
+
+    local procedure Initialize()
+    begin
+        // The only table is the part's temporary source: nothing outlives a test.
+        Observer.Discard();
+    end;
+
+    [Test]
+    procedure EditHost_FilterAfterAction_PartFindsRow()
+    var
+        Host: TestPage "LT NSPF Host";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EditHost_FilterTwiceAroundSecondAction_PartFindsRow()
+    var
+        Host: TestPage "LT NSPF Host";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'build');
+        Step(Host, 'step 4', 'wheel');
+        Look(Host, 'wheel');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ViewHost_FilterTwiceAroundSecondAction_PartFindsRow()
+    var
+        Host: TestPage "LT NSPF Host";
+    begin
+        Initialize();
+        Host.OpenView();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'build');
+        Step(Host, 'step 4', 'wheel');
+        Look(Host, 'wheel');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EditHost_KeyAfterSecondAction_PartRows()
+    var
+        Host: TestPage "LT NSPF Host";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'build');
+        Step(Host, 'step 4', 'key');
+        Look(Host, 'key');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ViewHost_KeyAfterSecondAction_PartRows()
+    var
+        Host: TestPage "LT NSPF Host";
+    begin
+        Initialize();
+        Host.OpenView();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'build');
+        Step(Host, 'step 4', 'key');
+        Look(Host, 'key');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EditHost_DescendingAfterSecondAction_PartRows()
+    var
+        Host: TestPage "LT NSPF Host";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'build');
+        Step(Host, 'step 4', 'descending');
+        Look(Host, 'descending');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ViewHost_DescendingAfterSecondAction_PartRows()
+    var
+        Host: TestPage "LT NSPF Host";
+    begin
+        Initialize();
+        Host.OpenView();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'build');
+        Step(Host, 'step 4', 'descending');
+        Look(Host, 'descending');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EditHost_FilterTwiceAroundQuietRefill_PartFindsRow()
+    var
+        Host: TestPage "LT NSPF Host";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'quiet');
+        Step(Host, 'step 4', 'wheel');
+        Look(Host, 'wheel');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EditHost_FilterWithoutActionBefore_PartEmpty()
+    var
+        Host: TestPage "LT NSPF Host";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Step(Host, 'step 1', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 2', 'build');
+        Step(Host, 'step 3', 'wheel');
+        Look(Host, 'wheel');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ViewHost_FilterWithoutActionBefore_PartEmpty()
+    var
+        Host: TestPage "LT NSPF Host";
+    begin
+        Initialize();
+        Host.OpenView();
+        Step(Host, 'step 1', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 2', 'build');
+        Step(Host, 'step 3', 'wheel');
+        Look(Host, 'wheel');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure ViewHost_KeyWithoutActionBefore_PartEmpty()
+    var
+        Host: TestPage "LT NSPF Host";
+    begin
+        Initialize();
+        Host.OpenView();
+        Step(Host, 'step 1', 'key');
+        Look(Host, 'key');
+        Step(Host, 'step 2', 'build');
+        Step(Host, 'step 3', 'wheel');
+        Look(Host, 'wheel');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    local procedure Step(var Host: TestPage "LT NSPF Host"; Name: Text; What: Text)
+    begin
+        ClearLastError();
+        if not TryStep(Host, What) then
+            Observer.ObserveError(Name);
+    end;
+
+    [TryFunction]
+    local procedure TryStep(var Host: TestPage "LT NSPF Host"; What: Text)
+    begin
+        case What of
+            'build':
+                Host.Build.Invoke();
+            'quiet':
+                Host.BuildQuiet.Invoke();
+            'saddle':
+                Host.Lines.Filter.SetFilter(ComponentNo, 'SADDLE');
+            'wheel':
+                Host.Lines.Filter.SetFilter(ComponentNo, 'WHEEL');
+            'key':
+                Host.Lines.Filter.SetCurrentKey(ComponentNo);
+            'descending':
+                Host.Lines.Filter.Ascending(false);
+            'close':
+                Host.Close();
+        end;
+    end;
+
+    [TryFunction]
+    local procedure TryFirst(var Host: TestPage "LT NSPF Host"; var Found: Boolean)
+    begin
+        Found := Host.Lines.First();
+    end;
+
+    [TryFunction]
+    local procedure TryNext(var Host: TestPage "LT NSPF Host"; var Found: Boolean)
+    begin
+        Found := Host.Lines.Next();
+    end;
+
+    [TryFunction]
+    local procedure TryRead(var Host: TestPage "LT NSPF Host"; var Value: Text)
+    begin
+        Value := Host.Lines.ComponentNo.Value();
+    end;
+
+    // First, the value shown, Next and the value shown.
+    local procedure Look(var Host: TestPage "LT NSPF Host"; Name: Text)
+    var
+        Found: Boolean;
+        Value: Text;
+    begin
+        if TryFirst(Host, Found) then
+            Observer.Observe(Name + ' first', Format(Found))
+        else
+            Observer.ObserveError(Name + ' first');
+        Show(Host, Name + ' value');
+        if TryNext(Host, Found) then
+            Observer.Observe(Name + ' next', Format(Found))
+        else
+            Observer.ObserveError(Name + ' next');
+        Show(Host, Name + ' after next');
+    end;
+
+    local procedure Show(var Host: TestPage "LT NSPF Host"; Name: Text)
+    var
+        Value: Text;
+    begin
+        if TryRead(Host, Value) then
+            Observer.Observe(Name, Value)
+        else
+            Observer.ObserveError(Name);
+    end;
+}
