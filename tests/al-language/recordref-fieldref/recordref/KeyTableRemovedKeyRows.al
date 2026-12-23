@@ -1,6 +1,7 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/properties/devenv-obsoletestate-property
 // Scope: in-scope
-// Fixtures used: own tables 73820 to 73824 and table extension 73820; test codeunit 73826.
+// Fixtures used: own tables 73820 to 73825, 73828 and 73833 to 73835, table extensions 73820 and 73833 to 73836 (folder
+// KeyTableExtensionKeyOrder for the last ones); test codeunit 73826.
 // local object: the keys of the tables are what the tests measure.
 // Probe (AL Runner issue 10802): the rows of the Key virtual table for keys declared with ObsoleteState = Removed, beside live
 //   keys with the same properties. Read: "No.", Key, Enabled, MaintainSIFTIndex, SumIndexFields, Unique, ObsoleteState of every
@@ -292,5 +293,48 @@ codeunit 73826 "LT RKR Removed Key Rows"
             + '[2;A;0;0;Amt;0;0]'
             + '[3;$systemId;1;0;;1;0]',
             Rows(Database::"LT RKR Sift Temporary"), 'rows of the Key table, temporary table');
+    end;
+
+    local procedure Order(TableNo: Integer): Text
+    var
+        KeyRow: Record "Key";
+        Found: Text;
+    begin
+        KeyRow.SetRange(TableNo, TableNo);
+        if KeyRow.FindSet() then
+            repeat
+                Found += StrSubstNo('[%1;%2;%3;%4]', KeyRow."No.", KeyRow."Key", Format(KeyRow.Clustered, 0, 2),
+                    Format(KeyRow.Enabled, 0, 2));
+            until KeyRow.Next() = 0;
+        exit(Found);
+    end;
+
+    [Test]
+    procedure TableWithoutKeys_ExtensionKeysFollowThePrimaryKey()
+    var
+        RecRef: RecordRef;
+    begin
+        Assert.AreEqual(
+            '[1;Id;1;1][2;ELive;0;1][3;EGone;0;1][4;$systemId;0;1]',
+            Order(Database::"LT RKR NK Live Gone"), 'rows: a live and then a Removed extension key');
+        Assert.AreEqual(
+            '[1;Id;1;1][2;EGone;0;1][3;$systemId;0;1]',
+            Order(Database::"LT RKR NK Gone"), 'rows: only a Removed extension key');
+        RecRef.Open(Database::"LT RKR NK Live Gone");
+        Assert.AreEqual(3, RecRef.KeyCount(), 'KeyCount()');
+        Assert.AreEqual('Id', RecRef.KeyIndex(1).FieldIndex(1).Name(), 'KeyIndex(1)');
+        Assert.AreEqual('ELive', RecRef.KeyIndex(2).FieldIndex(1).Name(), 'KeyIndex(2)');
+    end;
+
+    [Test]
+    procedure ExtensionsInTwoFiles_KeysComeInPathOrder()
+    var
+        RecRef: RecordRef;
+    begin
+        Assert.AreEqual(
+            '[1;Id;1;1][2;QGone;0;1][3;QLive;0;1][4;PGone;0;1][5;PLive;0;1][6;$systemId;0;1]',
+            Order(Database::"LT RKR Paths"), 'rows: aa.TableExt.al comes before Zz.TableExt.al');
+        RecRef.Open(Database::"LT RKR Paths");
+        Assert.AreEqual('QLive', RecRef.KeyIndex(2).FieldIndex(1).Name(), 'KeyIndex(2)');
     end;
 }
