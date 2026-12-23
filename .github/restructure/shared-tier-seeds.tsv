@@ -1,7 +1,7 @@
 # path	kind	id	name: shared objects (used from 2+ planned chapters) that were held back and move to the support app (support-app.py --only)
 tests/al-language/codeunits/ISOEventPublisher.Codeunit.al	codeunit	67101	ISO Event Publisher
 tests/al-language/codeunits/ISOEventRow.Table.al	table	67100	ISO Event Row
-tests/al-language/codeunits/clear-instance/ClearSharedCodeunitTempRef.al	table	75586	CLB Row
+tests/al-language/datatypes/system/data-type/ClearSharedCodeunitTempRef.al	table	75586	CLB Row
 tests/al-language/metadata/platform-tables/ReportMetadata.al	codeunit	71578	LT P175 Meta Helper
 tests/al-language/pages/deleted-rows/Y80GoneRows.al	table	94228	LT Y80 Log
 tests/al-language/pages/deleted-rows/Y80GoneRows.al	table	94229	LT Y80 Row
