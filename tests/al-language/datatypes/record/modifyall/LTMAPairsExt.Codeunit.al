@@ -4,7 +4,7 @@
 // Probe (al-runner issue 10437): Record.ModifyAll with several pairs (BC 30) on an extended table, on a table with a unique
 // secondary key, through another array element, and with a date before 1753.
 // NO CI LEG OF THIS REPOSITORY RUNS BC 30. Everything is behind #if BC30PLUS, so no leg compiles or runs this file today.
-// The expected values are measured on a local container, BC 30.0.60403.0.
+// The expected values are measured on a local container, BC 30.0.60403.0, and all 12 tests pass there.
 // BC versions: 30
 
 #if BC30PLUS
