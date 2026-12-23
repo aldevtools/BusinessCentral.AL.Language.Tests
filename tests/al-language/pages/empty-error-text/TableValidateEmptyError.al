@@ -1,12 +1,15 @@
 // BC Documentation: Error method; TestPage field SetValue
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/dialog/dialog-error-string-joker-method
-// Scope: Error('') out of the table validation that a TestPage SetValue runs (al-runner issue 10010).
-// Fixtures used: own tables, pages, page extension and subscribers in this file.
+// Scope: in-scope
+// BC versions: 27.5, 28.5, 29.0
+// local object: own tables, pages, page extension and subscribers in this file
+// Fixtures used: Probe Observer.
 // Probe: written against observed behavior of BC 27.5, 28.5 and 29.0 (same results on all three).
 // Facts: the SetValue ends quietly on a List, Card, Worksheet, Document, a ListPart in a Card or Document and a CardPart in a
 //   Card, with or without an OnValidate trigger on the control, out of the field's OnValidate or an OnBefore/OnAfterValidateEvent
 //   subscriber. The control's trigger does not run, the control shows the old value, the row keeps it, the last error has an
-//   empty text and code NSValidateField:Dialog, and a later SetValue is stored.
+//   empty text and code NSValidateField:Dialog, and a later SetValue is stored. In List_ViaTrigger_True the error comes out of
+//   Rec.Validate inside the control's trigger: the trigger starts and does not go on after Rec.Validate.
 
 table 97870 "EET Tog"
 {
