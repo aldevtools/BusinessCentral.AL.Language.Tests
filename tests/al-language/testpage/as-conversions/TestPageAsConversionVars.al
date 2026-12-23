@@ -9,6 +9,8 @@
 // Not measured: RunModal and Trap; Char, Byte, RecordId and Media controls; other numbers, texts and locales; a control
 //   with OptionCaption, DecimalPlaces or AutoFormat properties; a page with triggers beyond OnOpenPage; a table field on a
 //   host page; SetValue on a table field; another session language or time zone than the CI containers (en-US, UTC).
+// Also pinned, for some cells: testpage/notifications-and-control-values/CaTestPageTests.al (codeunit 84110) and
+//   pages/parts/NewHostNoSourcePartCalls.al.
 // BC versions: 27-29
 
 codeunit 84389 "LT ASC Var Tests"
@@ -22,6 +24,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarTextEmpty_ResultPerMethod()
+    // CLAIM: in the cell Var_TextEmpty, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -48,6 +51,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarTextBlank_ResultPerMethod()
+    // CLAIM: in the cell Var_TextBlank, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -74,6 +78,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarTextWord_ResultPerMethod()
+    // CLAIM: in the cell Var_TextWord, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -100,6 +105,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarTextNum_ResultPerMethod()
+    // CLAIM: in the cell Var_TextNum, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -123,6 +129,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarTextDec_ResultPerMethod()
+    // CLAIM: in the cell Var_TextDec, AsDecimal answers; AsInteger, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -148,6 +155,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarTextYes_ResultPerMethod()
+    // CLAIM: in the cell Var_TextYes, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -174,6 +182,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarTextTrue_ResultPerMethod()
+    // CLAIM: in the cell Var_TextTrue, AsBoolean answers; AsInteger, AsDecimal, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -199,6 +208,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarTextDate_ResultPerMethod()
+    // CLAIM: in the cell Var_TextDate, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -225,6 +235,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarTextTime_ResultPerMethod()
+    // CLAIM: in the cell Var_TextTime, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -251,6 +262,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarTextLocalDate_ResultPerMethod()
+    // CLAIM: in the cell Var_TextLocalDate, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -277,6 +289,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarTextThousand_ResultPerMethod()
+    // CLAIM: in the cell Var_TextThousand, AsDecimal answers; AsInteger, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -302,6 +315,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarTextNegative_ResultPerMethod()
+    // CLAIM: in the cell Var_TextNegative, AsInteger and AsDecimal answer; AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -326,6 +340,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarTextNo_ResultPerMethod()
+    // CLAIM: in the cell Var_TextNo, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -352,6 +367,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarTextZero_ResultPerMethod()
+    // CLAIM: in the cell Var_TextZero, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -375,6 +391,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarTextFalse_ResultPerMethod()
+    // CLAIM: in the cell Var_TextFalse, AsBoolean answers; AsInteger, AsDecimal, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -400,6 +417,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarTextTrueSpaced_ResultPerMethod()
+    // CLAIM: in the cell Var_TextTrueSpaced, AsBoolean answers; AsInteger, AsDecimal, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -425,6 +443,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarTextIntSpaced_ResultPerMethod()
+    // CLAIM: in the cell Var_TextIntSpaced, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -448,6 +467,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarTextPlus_ResultPerMethod()
+    // CLAIM: in the cell Var_TextPlus, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -471,6 +491,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarTextBig_ResultPerMethod()
+    // CLAIM: in the cell Var_TextBig, AsDecimal answers; AsInteger, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -496,6 +517,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarTextExp_ResultPerMethod()
+    // CLAIM: in the cell Var_TextExp, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -522,6 +544,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarCodeEmpty_ResultPerMethod()
+    // CLAIM: in the cell Var_CodeEmpty, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -548,6 +571,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarCodeWord_ResultPerMethod()
+    // CLAIM: in the cell Var_CodeWord, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -574,6 +598,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarCodeNum_ResultPerMethod()
+    // CLAIM: in the cell Var_CodeNum, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -597,6 +622,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarInt0_ResultPerMethod()
+    // CLAIM: in the cell Var_Int0, AsInteger, AsDecimal, AsDate and AsTime answer; AsBoolean raises with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -619,6 +645,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarInt1_ResultPerMethod()
+    // CLAIM: in the cell Var_Int1, AsInteger, AsDecimal, AsDate and AsTime answer; AsBoolean raises with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -641,6 +668,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarInt5_ResultPerMethod()
+    // CLAIM: in the cell Var_Int5, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -664,6 +692,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarBigInt5_ResultPerMethod()
+    // CLAIM: in the cell Var_BigInt5, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -687,6 +716,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarDec0_ResultPerMethod()
+    // CLAIM: in the cell Var_Dec0, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -710,6 +740,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarDec2_ResultPerMethod()
+    // CLAIM: in the cell Var_Dec2, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -733,6 +764,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarDec25_ResultPerMethod()
+    // CLAIM: in the cell Var_Dec25, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -756,6 +788,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarInt1000_ResultPerMethod()
+    // CLAIM: in the cell Var_Int1000, AsInteger, AsDecimal, AsDate and AsTime answer; AsBoolean raises with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -778,6 +811,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarIntNegative_ResultPerMethod()
+    // CLAIM: in the cell Var_IntNegative, AsInteger and AsDecimal answer; AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -802,6 +836,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarDecThousand_ResultPerMethod()
+    // CLAIM: in the cell Var_DecThousand, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -825,6 +860,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarDec27_ResultPerMethod()
+    // CLAIM: in the cell Var_Dec27, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -848,6 +884,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarDec35_ResultPerMethod()
+    // CLAIM: in the cell Var_Dec35, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -871,6 +908,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarDecNegative_ResultPerMethod()
+    // CLAIM: in the cell Var_DecNegative, AsInteger and AsDecimal answer; AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -895,6 +933,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarBoolFalse_ResultPerMethod()
+    // CLAIM: in the cell Var_BoolFalse, AsInteger, AsDecimal, AsBoolean and AsTime answer; AsDate raises with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -917,6 +956,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarBoolTrue_ResultPerMethod()
+    // CLAIM: in the cell Var_BoolTrue, AsInteger, AsDecimal, AsBoolean and AsTime answer; AsDate raises with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -939,6 +979,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarDateBlank_ResultPerMethod()
+    // CLAIM: in the cell Var_DateBlank, AsDate, AsTime and AsDateTime answer; AsBoolean raises with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -959,6 +1000,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarDateSet_ResultPerMethod()
+    // CLAIM: in the cell Var_DateSet, AsDate and AsDateTime answer; AsBoolean and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -980,6 +1022,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarTimeBlank_ResultPerMethod()
+    // CLAIM: in the cell Var_TimeBlank, AsDate, AsTime and AsDateTime answer; AsBoolean raises with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -1000,6 +1043,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarTimeSet_ResultPerMethod()
+    // CLAIM: in the cell Var_TimeSet, AsTime and AsDateTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -1021,6 +1065,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarDtBlank_ResultPerMethod()
+    // CLAIM: in the cell Var_DtBlank, AsDate, AsTime and AsDateTime answer; AsBoolean raises with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -1041,6 +1086,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarDtSet_ResultPerMethod()
+    // CLAIM: in the cell Var_DtSet, AsDateTime answers; AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -1063,6 +1109,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarDur0_ResultPerMethod()
+    // CLAIM: in the cell Var_Dur0, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -1089,6 +1136,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarDurSet_ResultPerMethod()
+    // CLAIM: in the cell Var_DurSet, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -1115,6 +1163,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarOpt0_ResultPerMethod()
+    // CLAIM: in the cell Var_Opt0, AsInteger, AsDecimal, AsDate and AsTime answer; AsBoolean raises with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -1137,6 +1186,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarOpt1_ResultPerMethod()
+    // CLAIM: in the cell Var_Opt1, AsInteger, AsDecimal, AsDate and AsTime answer; AsBoolean raises with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -1159,6 +1209,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarEnum0_ResultPerMethod()
+    // CLAIM: in the cell Var_Enum0, AsInteger, AsDecimal, AsDate and AsTime answer; AsBoolean raises with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -1181,6 +1232,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarEnum5_ResultPerMethod()
+    // CLAIM: in the cell Var_Enum5, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -1204,6 +1256,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarGuidNull_ResultPerMethod()
+    // CLAIM: in the cell Var_GuidNull, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -1230,6 +1283,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarGuidSet_ResultPerMethod()
+    // CLAIM: in the cell Var_GuidSet, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -1256,6 +1310,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarFormulaEmpty_ResultPerMethod()
+    // CLAIM: in the cell Var_FormulaEmpty, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -1282,6 +1337,7 @@ codeunit 84389 "LT ASC Var Tests"
 
     [Test]
     procedure TestField_As_VarFormulaSet_ResultPerMethod()
+    // CLAIM: in the cell Var_FormulaSet, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenView();
@@ -1310,6 +1366,7 @@ codeunit 84389 "LT ASC Var Tests"
     var
         Row: Record "LT ASC Row";
     begin
+        Observer.Discard();
         Row.DeleteAll();
     end;
 

@@ -9,6 +9,8 @@
 // Not measured: RunModal and Trap; Char, Byte, RecordId and Media controls; other numbers, texts and locales; a control
 //   with OptionCaption, DecimalPlaces or AutoFormat properties; a page with triggers beyond OnOpenPage; a table field on a
 //   host page; SetValue on a table field; another session language or time zone than the CI containers (en-US, UTC).
+// Also pinned, for some cells: testpage/notifications-and-control-values/CaTestPageTests.al (codeunit 84110) and
+//   pages/parts/NewHostNoSourcePartCalls.al.
 // BC versions: 27-29
 
 codeunit 84390 "LT ASC Field Tests"
@@ -22,6 +24,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldTextEmpty_ResultPerMethod()
+    // CLAIM: in the cell Field_TextEmpty, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -49,6 +52,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldTextBlank_ResultPerMethod()
+    // CLAIM: in the cell Field_TextBlank, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -76,6 +80,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldTextWord_ResultPerMethod()
+    // CLAIM: in the cell Field_TextWord, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -103,6 +108,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldTextNum_ResultPerMethod()
+    // CLAIM: in the cell Field_TextNum, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -127,6 +133,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldTextDec_ResultPerMethod()
+    // CLAIM: in the cell Field_TextDec, AsDecimal answers; AsInteger, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -153,6 +160,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldTextYes_ResultPerMethod()
+    // CLAIM: in the cell Field_TextYes, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -180,6 +188,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldTextTrue_ResultPerMethod()
+    // CLAIM: in the cell Field_TextTrue, AsBoolean answers; AsInteger, AsDecimal, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -206,6 +215,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldTextDate_ResultPerMethod()
+    // CLAIM: in the cell Field_TextDate, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -233,6 +243,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldTextTime_ResultPerMethod()
+    // CLAIM: in the cell Field_TextTime, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -260,6 +271,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldTextLocalDate_ResultPerMethod()
+    // CLAIM: in the cell Field_TextLocalDate, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -287,6 +299,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldTextThousand_ResultPerMethod()
+    // CLAIM: in the cell Field_TextThousand, AsDecimal answers; AsInteger, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -313,6 +326,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldTextNegative_ResultPerMethod()
+    // CLAIM: in the cell Field_TextNegative, AsInteger and AsDecimal answer; AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -338,6 +352,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldTextNo_ResultPerMethod()
+    // CLAIM: in the cell Field_TextNo, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -365,6 +380,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldTextZero_ResultPerMethod()
+    // CLAIM: in the cell Field_TextZero, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -389,6 +405,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldTextFalse_ResultPerMethod()
+    // CLAIM: in the cell Field_TextFalse, AsBoolean answers; AsInteger, AsDecimal, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -415,6 +432,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldTextTrueSpaced_ResultPerMethod()
+    // CLAIM: in the cell Field_TextTrueSpaced, AsBoolean answers; AsInteger, AsDecimal, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -441,6 +459,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldTextIntSpaced_ResultPerMethod()
+    // CLAIM: in the cell Field_TextIntSpaced, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -465,6 +484,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldTextPlus_ResultPerMethod()
+    // CLAIM: in the cell Field_TextPlus, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -489,6 +509,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldTextBig_ResultPerMethod()
+    // CLAIM: in the cell Field_TextBig, AsDecimal answers; AsInteger, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -515,6 +536,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldTextExp_ResultPerMethod()
+    // CLAIM: in the cell Field_TextExp, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -542,6 +564,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldCodeEmpty_ResultPerMethod()
+    // CLAIM: in the cell Field_CodeEmpty, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -569,6 +592,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldCodeWord_ResultPerMethod()
+    // CLAIM: in the cell Field_CodeWord, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -596,6 +620,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldCodeNum_ResultPerMethod()
+    // CLAIM: in the cell Field_CodeNum, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -620,6 +645,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldInt0_ResultPerMethod()
+    // CLAIM: in the cell Field_Int0, AsInteger, AsDecimal, AsDate and AsTime answer; AsBoolean raises with the values below.
     begin
         Initialize();
         InsertRow();
@@ -643,6 +669,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldInt1_ResultPerMethod()
+    // CLAIM: in the cell Field_Int1, AsInteger, AsDecimal, AsDate and AsTime answer; AsBoolean raises with the values below.
     begin
         Initialize();
         InsertRow();
@@ -666,6 +693,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldInt5_ResultPerMethod()
+    // CLAIM: in the cell Field_Int5, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -690,6 +718,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldBigInt5_ResultPerMethod()
+    // CLAIM: in the cell Field_BigInt5, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -714,6 +743,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldDec0_ResultPerMethod()
+    // CLAIM: in the cell Field_Dec0, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -738,6 +768,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldDec2_ResultPerMethod()
+    // CLAIM: in the cell Field_Dec2, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -762,6 +793,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldDec25_ResultPerMethod()
+    // CLAIM: in the cell Field_Dec25, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -786,6 +818,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldInt1000_ResultPerMethod()
+    // CLAIM: in the cell Field_Int1000, AsInteger, AsDecimal, AsDate and AsTime answer; AsBoolean raises with the values below.
     begin
         Initialize();
         InsertRow();
@@ -809,6 +842,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldIntNegative_ResultPerMethod()
+    // CLAIM: in the cell Field_IntNegative, AsInteger and AsDecimal answer; AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -834,6 +868,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldDecThousand_ResultPerMethod()
+    // CLAIM: in the cell Field_DecThousand, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -858,6 +893,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldDec27_ResultPerMethod()
+    // CLAIM: in the cell Field_Dec27, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -882,6 +918,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldDec35_ResultPerMethod()
+    // CLAIM: in the cell Field_Dec35, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -906,6 +943,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldDecNegative_ResultPerMethod()
+    // CLAIM: in the cell Field_DecNegative, AsInteger and AsDecimal answer; AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -931,6 +969,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldBoolFalse_ResultPerMethod()
+    // CLAIM: in the cell Field_BoolFalse, AsInteger, AsDecimal, AsBoolean and AsTime answer; AsDate raises with the values below.
     begin
         Initialize();
         InsertRow();
@@ -954,6 +993,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldBoolTrue_ResultPerMethod()
+    // CLAIM: in the cell Field_BoolTrue, AsInteger, AsDecimal, AsBoolean and AsTime answer; AsDate raises with the values below.
     begin
         Initialize();
         InsertRow();
@@ -977,6 +1017,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldDateBlank_ResultPerMethod()
+    // CLAIM: in the cell Field_DateBlank, AsDate, AsTime and AsDateTime answer; AsBoolean raises with the values below.
     begin
         Initialize();
         InsertRow();
@@ -998,6 +1039,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldDateSet_ResultPerMethod()
+    // CLAIM: in the cell Field_DateSet, AsDate and AsDateTime answer; AsBoolean and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -1020,6 +1062,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldTimeBlank_ResultPerMethod()
+    // CLAIM: in the cell Field_TimeBlank, AsDate, AsTime and AsDateTime answer; AsBoolean raises with the values below.
     begin
         Initialize();
         InsertRow();
@@ -1041,6 +1084,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldTimeSet_ResultPerMethod()
+    // CLAIM: in the cell Field_TimeSet, AsTime and AsDateTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -1063,6 +1107,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldDtBlank_ResultPerMethod()
+    // CLAIM: in the cell Field_DtBlank, AsDate, AsTime and AsDateTime answer; AsBoolean raises with the values below.
     begin
         Initialize();
         InsertRow();
@@ -1084,6 +1129,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldDtSet_ResultPerMethod()
+    // CLAIM: in the cell Field_DtSet, AsDateTime answers; AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -1107,6 +1153,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldDur0_ResultPerMethod()
+    // CLAIM: in the cell Field_Dur0, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -1134,6 +1181,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldDurSet_ResultPerMethod()
+    // CLAIM: in the cell Field_DurSet, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -1161,6 +1209,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldOpt0_ResultPerMethod()
+    // CLAIM: in the cell Field_Opt0, AsInteger, AsDecimal, AsDate and AsTime answer; AsBoolean raises with the values below.
     begin
         Initialize();
         InsertRow();
@@ -1184,6 +1233,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldOpt1_ResultPerMethod()
+    // CLAIM: in the cell Field_Opt1, AsInteger, AsDecimal, AsDate and AsTime answer; AsBoolean raises with the values below.
     begin
         Initialize();
         InsertRow();
@@ -1207,6 +1257,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldEnum0_ResultPerMethod()
+    // CLAIM: in the cell Field_Enum0, AsInteger, AsDecimal, AsDate and AsTime answer; AsBoolean raises with the values below.
     begin
         Initialize();
         InsertRow();
@@ -1230,6 +1281,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldEnum5_ResultPerMethod()
+    // CLAIM: in the cell Field_Enum5, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -1254,6 +1306,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldGuidNull_ResultPerMethod()
+    // CLAIM: in the cell Field_GuidNull, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -1281,6 +1334,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldGuidSet_ResultPerMethod()
+    // CLAIM: in the cell Field_GuidSet, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -1308,6 +1362,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldFormulaEmpty_ResultPerMethod()
+    // CLAIM: in the cell Field_FormulaEmpty, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -1335,6 +1390,7 @@ codeunit 84390 "LT ASC Field Tests"
 
     [Test]
     procedure TestField_As_FieldFormulaSet_ResultPerMethod()
+    // CLAIM: in the cell Field_FormulaSet, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -1364,6 +1420,7 @@ codeunit 84390 "LT ASC Field Tests"
     var
         Row: Record "LT ASC Row";
     begin
+        Observer.Discard();
         Row.DeleteAll();
     end;
 

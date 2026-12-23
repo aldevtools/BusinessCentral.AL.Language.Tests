@@ -10,6 +10,8 @@
 // Not measured: RunModal and Trap; Char, Byte, RecordId and Media controls; other numbers, texts and locales; a control
 //   with OptionCaption, DecimalPlaces or AutoFormat properties; a page with triggers beyond OnOpenPage; a table field on a
 //   host page; SetValue on a table field; another session language or time zone than the CI containers (en-US, UTC).
+// Also pinned, for some cells: testpage/notifications-and-control-values/CaTestPageTests.al (codeunit 84110) and
+//   pages/parts/NewHostNoSourcePartCalls.al.
 // BC versions: 27-29
 
 codeunit 84391 "LT ASC Shape Tests"
@@ -27,6 +29,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_OtherRoTextEmpty_ResultPerMethod()
+    // CLAIM: in the cell Other_RoTextEmpty, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         O.OpenView();
@@ -53,6 +56,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_OtherRoInt5_ResultPerMethod()
+    // CLAIM: in the cell Other_RoInt5, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         O.OpenView();
@@ -76,6 +80,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_OtherBzInt0_ResultPerMethod()
+    // CLAIM: in the cell Other_BzInt0, AsInteger, AsDecimal, AsDate and AsTime answer; AsBoolean raises with the values below.
     begin
         Initialize();
         O.OpenView();
@@ -98,6 +103,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_OtherBzDec0_ResultPerMethod()
+    // CLAIM: in the cell Other_BzDec0, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         O.OpenView();
@@ -121,6 +127,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_OtherExprText_ResultPerMethod()
+    // CLAIM: in the cell Other_ExprText, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         O.OpenView();
@@ -147,6 +154,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_OtherExprInt_ResultPerMethod()
+    // CLAIM: in the cell Other_ExprInt, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         O.OpenView();
@@ -170,6 +178,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_OpenEditTextEmpty_ResultPerMethod()
+    // CLAIM: in the cell OpenEdit_TextEmpty, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenEdit();
@@ -196,6 +205,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_OpenNewTextEmpty_ResultPerMethod()
+    // CLAIM: in the cell OpenNew_TextEmpty, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         H.OpenNew();
@@ -222,6 +232,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_OpenEditFieldTextEmpty_ResultPerMethod()
+    // CLAIM: in the cell OpenEditField_TextEmpty, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -249,6 +260,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_OpenNewFieldTextEmpty_ResultPerMethod()
+    // CLAIM: in the cell OpenNewField_TextEmpty, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         F.OpenNew();
@@ -275,6 +287,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_OpenEditTextWord_ResultPerMethod()
+    // CLAIM: in the cell OpenEdit_TextWord, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenEdit();
@@ -301,6 +314,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_OpenNewTextWord_ResultPerMethod()
+    // CLAIM: in the cell OpenNew_TextWord, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         H.OpenNew();
@@ -327,6 +341,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_OpenEditFieldTextWord_ResultPerMethod()
+    // CLAIM: in the cell OpenEditField_TextWord, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -354,6 +369,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_OpenNewFieldTextWord_ResultPerMethod()
+    // CLAIM: in the cell OpenNewField_TextWord, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         F.OpenNew();
@@ -380,6 +396,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_OpenEditInt5_ResultPerMethod()
+    // CLAIM: in the cell OpenEdit_Int5, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         V.OpenEdit();
@@ -403,6 +420,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_OpenNewInt5_ResultPerMethod()
+    // CLAIM: in the cell OpenNew_Int5, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         H.OpenNew();
@@ -426,6 +444,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_OpenEditFieldInt5_ResultPerMethod()
+    // CLAIM: in the cell OpenEditField_Int5, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -450,6 +469,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_OpenNewFieldInt5_ResultPerMethod()
+    // CLAIM: in the cell OpenNewField_Int5, AsInteger, AsDecimal, AsDate and AsTime answer; AsBoolean raises with the values below.
     begin
         Initialize();
         F.OpenNew();
@@ -472,6 +492,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_SetValueTextEmpty_ResultPerMethod()
+    // CLAIM: in the cell SetValue_TextEmpty, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenEdit();
@@ -499,6 +520,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_SetValueTextWord_ResultPerMethod()
+    // CLAIM: in the cell SetValue_TextWord, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         V.OpenEdit();
@@ -526,6 +548,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_SetValueInt0_ResultPerMethod()
+    // CLAIM: in the cell SetValue_Int0, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         V.OpenEdit();
@@ -550,6 +573,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_SetValueTextEmptyNum_ResultPerMethod()
+    // CLAIM: in the cell SetValue_TextEmpty_Num, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         V.OpenEdit();
@@ -574,6 +598,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_HostTextEmpty_ResultPerMethod()
+    // CLAIM: in the cell Host_TextEmpty, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -601,6 +626,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_HostTextWord_ResultPerMethod()
+    // CLAIM: in the cell Host_TextWord, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -628,6 +654,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_HostInt5_ResultPerMethod()
+    // CLAIM: in the cell Host_Int5, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -652,6 +679,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_HostPartTextEmpty_ResultPerMethod()
+    // CLAIM: in the cell Host_PartTextEmpty, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -679,6 +707,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_HostPartTextWord_ResultPerMethod()
+    // CLAIM: in the cell Host_PartTextWord, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -706,6 +735,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_HostPartInt5_ResultPerMethod()
+    // CLAIM: in the cell Host_PartInt5, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -730,6 +760,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_HostLinkTextEmpty_ResultPerMethod()
+    // CLAIM: in the cell Host_LinkTextEmpty, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -757,6 +788,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_HostLinkTextWord_ResultPerMethod()
+    // CLAIM: in the cell Host_LinkTextWord, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -784,6 +816,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_HostLinkInt5_ResultPerMethod()
+    // CLAIM: in the cell Host_LinkInt5, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -808,6 +841,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_ListTextEmpty_ResultPerMethod()
+    // CLAIM: in the cell List_TextEmpty, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -835,6 +869,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_ListTextWord_ResultPerMethod()
+    // CLAIM: in the cell List_TextWord, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -862,6 +897,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_ListInt5_ResultPerMethod()
+    // CLAIM: in the cell List_Int5, AsInteger, AsDecimal and AsTime answer; AsBoolean and AsDate raise with the values below.
     begin
         Initialize();
         InsertRow();
@@ -886,6 +922,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_EmptyListTextEmpty_ResultPerMethod()
+    // CLAIM: in the cell EmptyList_TextEmpty, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime answer with the values below.
     begin
         Initialize();
         L.OpenView();
@@ -907,6 +944,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_EmptyListTextWord_ResultPerMethod()
+    // CLAIM: in the cell EmptyList_TextWord, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime answer with the values below.
     begin
         Initialize();
         L.OpenView();
@@ -928,6 +966,7 @@ codeunit 84391 "LT ASC Shape Tests"
 
     [Test]
     procedure TestField_As_EmptyListInt5_ResultPerMethod()
+    // CLAIM: in the cell EmptyList_Int5, AsInteger, AsDecimal, AsBoolean, AsDate and AsTime answer with the values below.
     begin
         Initialize();
         L.OpenView();
@@ -951,6 +990,7 @@ codeunit 84391 "LT ASC Shape Tests"
     var
         Row: Record "LT ASC Row";
     begin
+        Observer.Discard();
         Row.DeleteAll();
     end;
 
