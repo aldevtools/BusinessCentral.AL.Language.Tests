@@ -3,7 +3,7 @@
 // Fixtures used: Probe Observer (69160), LT DK Row (82861) and LT DK Kind (82860) of TranslatedCaptionsDa.al, Translations/AL Language Coverage Tests.da-DK.xlf
 // Probe: al-runner issues 10064 (outside reporter) and 10095; measured with a standalone app, same results on BC 27.5, 28.5 and 29.0.
 // Facts: every reader of the value of a translated Option field (FieldRef.Value, and a Variant holding it) gives the caption of the
-//   language that is current when the value is READ AS TEXT, not when it was taken from the field: StrSubstNo, format tokens, Message,
+//   language that is current when the value is READ AS TEXT, not when it was taken from the field (switch per reader: TranslatedOptionSwitchDa.al): StrSubstNo, format tokens, Message,
 //   Error, a Text parameter, filters, TestField error text, writes into Text and Code fields. Ordinal for <Number>, Integer and
 //   an Option variable (its own member name). A constant Row.Opt::Posted in a Variant gives the ordinal. Text := Variant raises
 //   TypeConversion. An Enum field value behaves the same for Format, StrSubstNo and a later language change.
