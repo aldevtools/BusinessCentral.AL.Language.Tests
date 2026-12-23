@@ -17,6 +17,8 @@
 //     'abc' raises at SetValue.
 // Not repeated here: TestPageReadOnlySetValue.al (codeunit RSV Tests) pins that a field outside the key of a stored Card is written
 //   on OpenView and on RunPageMode = View.
+// Also ignored, with no page or table modify or rename trigger running (the TVM Trg cells): after CurrPage.Editable in OnInit or
+//   OnOpenPage(true), on a row reached by GoToKey, GoToRecord, Next, Last or a filter, and in a part whose host shows no row.
 // Not measured: a composite key on a temporary table, a key field of a stored part row, a page extension or event subscriber on the
 //   field, RunModal and Trap other than through RunPageMode = View.
 // The first cells assert one string: page and control Editable(), whether the SetValue failed, its error text, the value the control reads
@@ -3968,7 +3970,7 @@ codeunit 69308 "TVM Tests"
 
     [Test]
     procedure TestField_SetValue_TrgCard_OpenEdit_Key_Other()
-    // CLAIM: observe round, not asserted yet.
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored Card with page and table triggers raises nothing and changes nothing.
     var
         P: TestPage "TVM Trg Card";
         Seen: Text;
@@ -3986,13 +3988,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR0(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + TrgRows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=q' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_TrgCard_OpenView_Key_Other()
-    // CLAIM: observe round, not asserted yet.
+    // CLAIM: After OpenView, SetValue of another value on the primary key field of a stored Card with page and table triggers raises nothing and changes nothing.
     var
         P: TestPage "TVM Trg Card";
         Seen: Text;
@@ -4010,13 +4012,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR0(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + TrgRows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=q' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_TrgCard_OpenEdit_Key_TooLong()
-    // CLAIM: observe round, not asserted yet.
+    // CLAIM: After OpenEdit, SetValue of a text longer than the field on the primary key field of a stored Card with page and table triggers raises nothing and changes nothing.
     var
         P: TestPage "TVM Trg Card";
         Seen: Text;
@@ -4034,13 +4036,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR0(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + TrgRows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=q' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_TrgCard_OpenEdit_Name_Other()
-    // CLAIM: observe round, not asserted yet.
+    // CLAIM: After OpenEdit, SetValue on a field outside the key of a stored Card with page and table triggers is written, and the table and page modify triggers run.
     var
         P: TestPage "TVM Trg Card";
         Seen: Text;
@@ -4058,13 +4060,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR0(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + TrgRows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ok=Yes;err=;value=K;log=;rows=H/name,;close=Yes/;closed=H/K,;endlog=mMq' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_TrgList_OpenEdit_Key_Other()
-    // CLAIM: observe round, not asserted yet.
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored List with page and table triggers raises nothing and changes nothing.
     var
         P: TestPage "TVM Trg List";
         Seen: Text;
@@ -4082,13 +4084,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR1(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + TrgRows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=q' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_TrgExtCard_OpenEdit_Key_Other()
-    // CLAIM: observe round, not asserted yet.
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored Card whose page extension has OnOpenPage and OnModifyRecord raises nothing and changes nothing.
     var
         P: TestPage "TVM Trg Extended Card";
         Seen: Text;
@@ -4106,13 +4108,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR2(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + TrgRows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ok=Yes;err=;value=H;log=;rows=H/name,;close=Yes/;closed=H/name,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_InitClosedCard_OpenEdit_Key_Other()
-    // CLAIM: observe round, not asserted yet.
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored Card that calls CurrPage.Editable(false) in OnInit raises nothing and changes nothing.
     var
         Row: Record "TVM Row";
         P: TestPage "TVM Init Closed Card";
@@ -4131,13 +4133,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR3(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;close=Yes/;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_InitClosedCard_OpenView_Key_Other()
-    // CLAIM: observe round, not asserted yet.
+    // CLAIM: After OpenView, SetValue of another value on the primary key field of a stored Card that calls CurrPage.Editable(false) in OnInit raises nothing and changes nothing.
     var
         Row: Record "TVM Row";
         P: TestPage "TVM Init Closed Card";
@@ -4156,13 +4158,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR3(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;close=Yes/;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_InitOpenCard_OpenEdit_Key_Other()
-    // CLAIM: observe round, not asserted yet.
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored Card that calls CurrPage.Editable(true) in OnInit raises nothing and changes nothing.
     var
         Row: Record "TVM Row";
         P: TestPage "TVM Init Open Card";
@@ -4181,13 +4183,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR4(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;close=Yes/;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_InitOpenCard_OpenView_Key_Other()
-    // CLAIM: observe round, not asserted yet.
+    // CLAIM: After OpenView, SetValue of another value on the primary key field of a stored Card that calls CurrPage.Editable(true) in OnInit raises nothing and changes nothing.
     var
         Row: Record "TVM Row";
         P: TestPage "TVM Init Open Card";
@@ -4206,13 +4208,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR4(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;close=Yes/;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_OnOpenOpenCard_OpenEdit_Key_Other()
-    // CLAIM: observe round, not asserted yet.
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored Card that calls CurrPage.Editable(true) in OnOpenPage raises nothing and changes nothing.
     var
         Row: Record "TVM Row";
         P: TestPage "TVM Open Open Card";
@@ -4231,13 +4233,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR5(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;close=Yes/;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_OnOpenOpenCard_OpenView_Key_Other()
-    // CLAIM: observe round, not asserted yet.
+    // CLAIM: After OpenView, SetValue of another value on the primary key field of a stored Card that calls CurrPage.Editable(true) in OnOpenPage raises nothing and changes nothing.
     var
         Row: Record "TVM Row";
         P: TestPage "TVM Open Open Card";
@@ -4256,13 +4258,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR5(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;close=Yes/;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_Card_OpenEdit_GoToKey_Key_Other()
-    // CLAIM: observe round, not asserted yet.
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored Card on a row reached by GoToKey raises nothing and changes nothing.
     var
         Row: Record "TVM Row";
         P: TestPage "TVM Stored Card";
@@ -4282,13 +4284,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR6(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ok=Yes;err=;value=R2;log=;rows=R1/////0,R2/////0,R3/////0,;close=Yes/;closed=R1/////0,R2/////0,R3/////0,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_Card_OpenEdit_GoToRecord_Key_Other()
-    // CLAIM: observe round, not asserted yet.
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored Card on a row reached by GoToRecord raises nothing and changes nothing.
     var
         Row: Record "TVM Row";
         P: TestPage "TVM Stored Card";
@@ -4309,13 +4311,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR6(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ok=Yes;err=;value=R2;log=;rows=R1/////0,R2/////0,R3/////0,;close=Yes/;closed=R1/////0,R2/////0,R3/////0,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_Card_OpenEdit_Next_Key_Other()
-    // CLAIM: observe round, not asserted yet.
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored Card on a row reached by Next raises nothing and changes nothing.
     var
         Row: Record "TVM Row";
         P: TestPage "TVM Stored Card";
@@ -4335,13 +4337,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR6(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ok=Yes;err=;value=R2;log=;rows=R1/////0,R2/////0,R3/////0,;close=Yes/;closed=R1/////0,R2/////0,R3/////0,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_Card_OpenEdit_Last_Key_Other()
-    // CLAIM: observe round, not asserted yet.
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored Card on a row reached by Last raises nothing and changes nothing.
     var
         Row: Record "TVM Row";
         P: TestPage "TVM Stored Card";
@@ -4361,13 +4363,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR6(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ok=Yes;err=;value=R3;log=;rows=R1/////0,R2/////0,R3/////0,;close=Yes/;closed=R1/////0,R2/////0,R3/////0,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_Card_OpenEdit_Filter_Key_Other()
-    // CLAIM: observe round, not asserted yet.
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored Card on a row reached by a TestPage filter raises nothing and changes nothing.
     var
         Row: Record "TVM Row";
         P: TestPage "TVM Stored Card";
@@ -4387,13 +4389,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR6(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ok=Yes;err=;value=R2;log=;rows=R1/////0,R2/////0,R3/////0,;close=Yes/;closed=R1/////0,R2/////0,R3/////0,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_Card_OpenEdit_GoToKey_Key_TooLong()
-    // CLAIM: observe round, not asserted yet.
+    // CLAIM: After OpenEdit, SetValue of a text longer than the field on the primary key field of a stored Card on a row reached by GoToKey raises nothing and changes nothing.
     var
         Row: Record "TVM Row";
         P: TestPage "TVM Stored Card";
@@ -4413,13 +4415,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR6(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ok=Yes;err=;value=R2;log=;rows=R1/////0,R2/////0,R3/////0,;close=Yes/;closed=R1/////0,R2/////0,R3/////0,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_Card_OpenView_GoToKey_Key_Other()
-    // CLAIM: observe round, not asserted yet.
+    // CLAIM: After OpenView, SetValue of another value on the primary key field of a stored Card on a row reached by GoToKey raises nothing and changes nothing.
     var
         Row: Record "TVM Row";
         P: TestPage "TVM Stored Card";
@@ -4439,13 +4441,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR6(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ok=Yes;err=;value=R2;log=;rows=R1/////0,R2/////0,R3/////0,;close=Yes/;closed=R1/////0,R2/////0,R3/////0,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_List_OpenEdit_GoToKey_Key_Other()
-    // CLAIM: observe round, not asserted yet.
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored List on a row reached by GoToKey raises nothing and changes nothing.
     var
         Row: Record "TVM Row";
         P: TestPage "TVM Stored List";
@@ -4465,13 +4467,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR7(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ok=Yes;err=;value=R2;log=;rows=R1/////0,R2/////0,R3/////0,;close=Yes/;closed=R1/////0,R2/////0,R3/////0,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_List_OpenEdit_Next_Key_Other()
-    // CLAIM: observe round, not asserted yet.
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored List on a row reached by Next raises nothing and changes nothing.
     var
         Row: Record "TVM Row";
         P: TestPage "TVM Stored List";
@@ -4491,13 +4493,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR7(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ok=Yes;err=;value=R2;log=;rows=R1/////0,R2/////0,R3/////0,;close=Yes/;closed=R1/////0,R2/////0,R3/////0,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_List_OpenEdit_Last_Key_Other()
-    // CLAIM: observe round, not asserted yet.
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored List on a row reached by Last raises nothing and changes nothing.
     var
         Row: Record "TVM Row";
         P: TestPage "TVM Stored List";
@@ -4517,13 +4519,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR7(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ok=Yes;err=;value=R3;log=;rows=R1/////0,R2/////0,R3/////0,;close=Yes/;closed=R1/////0,R2/////0,R3/////0,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_List_OpenEdit_Filter_Key_Other()
-    // CLAIM: observe round, not asserted yet.
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a stored List on a row reached by a TestPage filter raises nothing and changes nothing.
     var
         Row: Record "TVM Row";
         P: TestPage "TVM Stored List";
@@ -4543,13 +4545,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR7(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ok=Yes;err=;value=R2;log=;rows=R1/////0,R2/////0,R3/////0,;close=Yes/;closed=R1/////0,R2/////0,R3/////0,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_List_OpenEdit_Key_TooLong()
-    // CLAIM: observe round, not asserted yet.
+    // CLAIM: After OpenEdit, SetValue of a text longer than the field on the primary key field of a stored List raises nothing and changes nothing.
     var
         Row: Record "TVM Row";
         P: TestPage "TVM Stored List";
@@ -4568,13 +4570,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR7(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ok=Yes;err=;value=H;log=;rows=H/name/C/T/R/1,;close=Yes/;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_TempList_OpenEdit_Key_TooLong()
-    // CLAIM: observe round, not asserted yet.
+    // CLAIM: After OpenEdit, SetValue of a text longer than the field on the primary key field of a temporary List raises nothing and changes nothing.
     var
         P: TestPage "TVM Temp List";
         Seen: Text;
@@ -4591,13 +4593,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR8(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ok=Yes;err=;value=H;log=;rows=;close=Yes/;closed=;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_CardPart_OpenEdit_Key_Other()
-    // CLAIM: observe round, not asserted yet.
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a temporary ListPart on a stored Card raises nothing and changes nothing.
     var
         Row: Record "TVM Row";
         P: TestPage "TVM Stored Card With Part";
@@ -4616,13 +4618,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR9(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ok=Yes;err=;value=R1;log=;rows=H/name/C/T/R/1,;close=Yes/;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_TempCardPart_OpenEdit_Key_Other()
-    // CLAIM: observe round, not asserted yet.
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a temporary ListPart on a temporary Card raises nothing and changes nothing.
     var
         P: TestPage "TVM Temp Card With Part";
         Seen: Text;
@@ -4639,13 +4641,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR10(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ok=Yes;err=;value=R1;log=;rows=;close=Yes/;closed=;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_CardPart_OpenEdit_Key_TooLong()
-    // CLAIM: observe round, not asserted yet.
+    // CLAIM: After OpenEdit, SetValue of a text longer than the field on the primary key field of a temporary ListPart on a stored Card raises nothing and changes nothing.
     var
         Row: Record "TVM Row";
         P: TestPage "TVM Stored Card With Part";
@@ -4664,13 +4666,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR9(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ok=Yes;err=;value=R1;log=;rows=H/name/C/T/R/1,;close=Yes/;closed=H/name/C/T/R/1,;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_TempCardPart_OpenEdit_Key_TooLong()
-    // CLAIM: observe round, not asserted yet.
+    // CLAIM: After OpenEdit, SetValue of a text longer than the field on the primary key field of a temporary ListPart on a temporary Card raises nothing and changes nothing.
     var
         P: TestPage "TVM Temp Card With Part";
         Seen: Text;
@@ -4687,13 +4689,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR10(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ok=Yes;err=;value=R1;log=;rows=;close=Yes/;closed=;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_EmptyHostPart_OpenView_Key_Other()
-    // CLAIM: observe round, not asserted yet.
+    // CLAIM: After OpenView, SetValue of another value on the primary key field of a temporary ListPart whose host Card shows no row raises nothing and changes nothing.
     var
         P: TestPage "TVM Host May Be Empty";
         Seen: Text;
@@ -4710,13 +4712,13 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR11(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ok=Yes;err=;value=R1;log=;rows=;close=Yes/;closed=;endlog=' then
             Error('%1', Seen);
     end;
 
     [Test]
     procedure TestField_SetValue_EmptyHostPart_OpenEdit_Key_Other()
-    // CLAIM: observe round, not asserted yet.
+    // CLAIM: After OpenEdit, SetValue of another value on the primary key field of a temporary ListPart whose host Card shows no row raises nothing and changes nothing.
     var
         P: TestPage "TVM Host May Be Empty";
         Seen: Text;
@@ -4733,7 +4735,7 @@ codeunit 69308 "TVM Tests"
         ClearLastError();
         Seen += ';close=' + Format(TryCloseR11(P)) + '/' + GetLastErrorText();
         Seen += ';closed=' + Rows() + ';endlog=' + Log.Dump();
-        if Seen <> '' then
+        if Seen <> 'ok=Yes;err=;value=R1;log=;rows=;close=Yes/;closed=;endlog=' then
             Error('%1', Seen);
     end;
 
