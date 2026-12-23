@@ -19,14 +19,14 @@
 //   - TestPage.Filter.GetFilter of the filtered field answers the value of a field() relation: LTCFPageLeads.Codeunit.al
 //     (FlowFieldRelation_LookupFilter, "filter=V1");
 //   - OK writes the row the handler stands on, Cancel leaves the value: TRLTests.Codeunit.al.
-// Not derived, the CI run decides:
-//   - filter group 0 for a relation on a table field, and for field() and filter() on a control;
-//   - the whole reading with the host field blank (read here as a filter for the blank value, so only /N1 shows);
-//   - the filter text of a filter() relation (read here as written, P2|'');
-//   - a relation on a control of a page without a source table;
-//   - New() on a StandardDialog after OpenNew.
-// Not measured here: a lookup opened while the control holds a value (LTY80LKTests.Codeunit.al pins that without where()), and
-//   field() in the relation of a control on a page without a source table (does not compile, AL0186).
+// Not derived, measured by the corpus CI run of this file (run 51413845619), all as first guessed: filter group 0 for a table-field relation
+//   and for field() and filter() on a control; the blank host field filters for the blank value (only /N1 shows); a filter() relation reads as
+//   written (P2|''); a control of a page without a source table behaves the same; New() on a StandardDialog after OpenNew works.
+// Guesses of the cells appended at the end of the file ("More shapes"): the CI run decides them; they are listed there.
+// The appended cells cover: a Code[20] host field against a Code[10] related field, a control or page that is not editable or enabled, a filtered
+//   list with no row, a quoted value with a blank in const() and filter(), and a related table with a DrillDownPageId and no LookupPageId.
+// Not measured here: a lookup opened while the control holds a value and the list has rows (LTY80LKTests.Codeunit.al pins that without where()),
+//   and field() in the relation of a control on a page without a source table (does not compile, AL0186).
 // BC versions: 27, 28, 29
 
 table 91570 "LKW Child"
@@ -661,5 +661,898 @@ codeunit 91578 "LKW Lookup Where Relation"
         Value := P.VarByFilter.Value();
         P.Close();
         Check(Value, 'rows=N1,B1,B2, value=N1 tpfilter=P2|'''' groups=g0=Parent Code: P2|'''';');
+    end;
+
+    // ---- More shapes (appended; the cells above keep their lines)
+    // Derived: the Code[20] value that fits, and const() and filter() of a quoted value with a blank, read like the cells above.
+    // Not derived, the CI run decides:
+    //   - a 12 character value of a Code[20] host field against a Code[10] related field: guessed as an empty list, no error (LongHostField_*TwelveCharacters);
+    //   - a control with Editable = false or Enabled = false, or a page with Editable = false: guessed that the list opens and the pick is not written
+    //     (*NotEditable*, ControlNotEnabled);
+    //   - a filtered list with no row: guessed that OK and Cancel raise nothing and leave the value (NoMatchingRow_*);
+    //   - how a quoted value with a blank reads in the filter text (Spaced*). It is in single quotes: in double quotes, const() and
+    //     filter() of a Code field do not compile (AL0186), on a table field or on a control;
+    //   - that a related table with only a DrillDownPageId opens that page, filtered like a LookupPageId page (DrillDownPageOnly_*).
+
+    [Test]
+    [HandlerFunctions('ChildListHandler')]
+    procedure LongHostField_ValueFits_SecondRow_OK()
+    var
+        P: TestPage "LKW Card More";
+        Outcome: Text;
+        Reading: Text;
+    begin
+        Initialize('SECOND');
+        AddHost2('', 'P1');
+        P.OpenEdit();
+        P.GoToKey('H1');
+        Outcome := LookupOutcome(TryLookup_CardMore_FieldByLong(P));
+        Reading := 'lookup=' + Outcome + ' rows=' + Rows + ' value=' + P.FieldByLong.Value() + ' tpfilter=' + TpFilter + ' groups=' + Log.GetGroups();
+        // A registered handler that Lookup() did not call would fail the test: use it up here, after the reading is taken.
+        if Rows = 'handler not run' then
+            Page.RunModal(Page::"LKW Child List");
+        P.Close();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'lookup=none rows=A1,A2, value=A2 tpfilter=P1 groups=g0=Parent Code: P1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ChildListHandler')]
+    procedure LongHostField_TwelveCharacters()
+    var
+        P: TestPage "LKW Card More";
+        Outcome: Text;
+        Reading: Text;
+    begin
+        Initialize('FIRST');
+        AddHost2('', 'ABCDEFGHIJKL');
+        P.OpenEdit();
+        P.GoToKey('H1');
+        Outcome := LookupOutcome(TryLookup_CardMore_FieldByLong(P));
+        Reading := 'lookup=' + Outcome + ' rows=' + Rows + ' value=' + P.FieldByLong.Value() + ' tpfilter=' + TpFilter + ' groups=' + Log.GetGroups();
+        // A registered handler that Lookup() did not call would fail the test: use it up here, after the reading is taken.
+        if Rows = 'handler not run' then
+            Page.RunModal(Page::"LKW Child List");
+        P.Close();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'lookup=none rows= value= tpfilter=ABCDEFGHIJKL groups=g0=Parent Code: ABCDEFGHIJKL;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ChildListHandler')]
+    procedure LongHostField_Control_ValueFits_SecondRow_OK()
+    var
+        P: TestPage "LKW Card More";
+        Outcome: Text;
+        Reading: Text;
+    begin
+        Initialize('SECOND');
+        AddHost2('', 'P1');
+        P.OpenEdit();
+        P.GoToKey('H1');
+        Outcome := LookupOutcome(TryLookup_CardMore_CtlByLong(P));
+        Reading := 'lookup=' + Outcome + ' rows=' + Rows + ' value=' + P.CtlByLong.Value() + ' tpfilter=' + TpFilter + ' groups=' + Log.GetGroups();
+        // A registered handler that Lookup() did not call would fail the test: use it up here, after the reading is taken.
+        if Rows = 'handler not run' then
+            Page.RunModal(Page::"LKW Child List");
+        P.Close();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'lookup=none rows=A1,A2, value=A2 tpfilter=P1 groups=g0=Parent Code: P1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ChildListHandler')]
+    procedure LongHostField_Control_TwelveCharacters()
+    var
+        P: TestPage "LKW Card More";
+        Outcome: Text;
+        Reading: Text;
+    begin
+        Initialize('FIRST');
+        AddHost2('', 'ABCDEFGHIJKL');
+        P.OpenEdit();
+        P.GoToKey('H1');
+        Outcome := LookupOutcome(TryLookup_CardMore_CtlByLong(P));
+        Reading := 'lookup=' + Outcome + ' rows=' + Rows + ' value=' + P.CtlByLong.Value() + ' tpfilter=' + TpFilter + ' groups=' + Log.GetGroups();
+        // A registered handler that Lookup() did not call would fail the test: use it up here, after the reading is taken.
+        if Rows = 'handler not run' then
+            Page.RunModal(Page::"LKW Child List");
+        P.Close();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'lookup=none rows= value= tpfilter=ABCDEFGHIJKL groups=g0=Parent Code: ABCDEFGHIJKL;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ChildListHandler')]
+    procedure ControlNotEditable_SecondRow_OK()
+    var
+        P: TestPage "LKW Card Ctl NotEditable";
+        Host: Record "LKW Host";
+        Outcome: Text;
+        Reading: Text;
+    begin
+        Initialize('SECOND');
+        AddHost('P1');
+        P.OpenEdit();
+        P.GoToKey('H1');
+        Outcome := LookupOutcome(TryLookup_CardCtlNotEditable_FieldByField(P));
+        Reading := 'lookup=' + Outcome + ' rows=' + Rows + ' value=' + P.FieldByField.Value() + ' tpfilter=' + TpFilter + ' groups=' + Log.GetGroups();
+        // A registered handler that Lookup() did not call would fail the test: use it up here, after the reading is taken.
+        if Rows = 'handler not run' then
+            Page.RunModal(Page::"LKW Child List");
+        P.Close();
+        Host.Get('H1');
+        Reading += ' stored=' + Host."By Field";
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'lookup=none rows=A1,A2, value= tpfilter=P1 groups=g0=Parent Code: P1; stored=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ChildListHandler')]
+    procedure ControlNotEnabled_SecondRow_OK()
+    var
+        P: TestPage "LKW Card Ctl NotEnabled";
+        Host: Record "LKW Host";
+        Outcome: Text;
+        Reading: Text;
+    begin
+        Initialize('SECOND');
+        AddHost('P1');
+        P.OpenEdit();
+        P.GoToKey('H1');
+        Outcome := LookupOutcome(TryLookup_CardCtlNotEnabled_FieldByField(P));
+        Reading := 'lookup=' + Outcome + ' rows=' + Rows + ' value=' + P.FieldByField.Value() + ' tpfilter=' + TpFilter + ' groups=' + Log.GetGroups();
+        // A registered handler that Lookup() did not call would fail the test: use it up here, after the reading is taken.
+        if Rows = 'handler not run' then
+            Page.RunModal(Page::"LKW Child List");
+        P.Close();
+        Host.Get('H1');
+        Reading += ' stored=' + Host."By Field";
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'lookup=none rows=A1,A2, value= tpfilter=P1 groups=g0=Parent Code: P1; stored=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ChildListHandler')]
+    procedure PageNotEditable_SecondRow_OK()
+    var
+        P: TestPage "LKW Card Page NotEditable";
+        Host: Record "LKW Host";
+        Outcome: Text;
+        Reading: Text;
+    begin
+        Initialize('SECOND');
+        AddHost('P1');
+        P.OpenEdit();
+        P.GoToKey('H1');
+        Outcome := LookupOutcome(TryLookup_CardPageNotEditable_FieldByField(P));
+        Reading := 'lookup=' + Outcome + ' rows=' + Rows + ' value=' + P.FieldByField.Value() + ' tpfilter=' + TpFilter + ' groups=' + Log.GetGroups();
+        // A registered handler that Lookup() did not call would fail the test: use it up here, after the reading is taken.
+        if Rows = 'handler not run' then
+            Page.RunModal(Page::"LKW Child List");
+        P.Close();
+        Host.Get('H1');
+        Reading += ' stored=' + Host."By Field";
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'lookup=none rows=A1,A2, value= tpfilter=P1 groups=g0=Parent Code: P1; stored=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ChildListHandler')]
+    procedure ControlRelationNotEditable_SecondRow_OK()
+    var
+        P: TestPage "LKW Card Ctl NotEditable";
+        Host: Record "LKW Host";
+        Outcome: Text;
+        Reading: Text;
+    begin
+        Initialize('SECOND');
+        AddHost('P1');
+        P.OpenEdit();
+        P.GoToKey('H1');
+        Outcome := LookupOutcome(TryLookup_CardCtlNotEditable_CtlByField(P));
+        Reading := 'lookup=' + Outcome + ' rows=' + Rows + ' value=' + P.CtlByField.Value() + ' tpfilter=' + TpFilter + ' groups=' + Log.GetGroups();
+        // A registered handler that Lookup() did not call would fail the test: use it up here, after the reading is taken.
+        if Rows = 'handler not run' then
+            Page.RunModal(Page::"LKW Child List");
+        P.Close();
+        Host.Get('H1');
+        Reading += ' stored=' + Host."Plain 1";
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'lookup=none rows=A1,A2, value= tpfilter=P1 groups=g0=Parent Code: P1; stored=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ChildListHandler')]
+    procedure NoMatchingRow_Blank_OK()
+    var
+        P: TestPage "LKW Card";
+        Host: Record "LKW Host";
+        Outcome: Text;
+        Reading: Text;
+    begin
+        Initialize('FIRST');
+        AddHost('P9');
+        P.OpenEdit();
+        P.GoToKey('H1');
+        Outcome := LookupOutcome(TryLookup_Card_FieldByField(P));
+        Reading := 'lookup=' + Outcome + ' rows=' + Rows + ' value=' + P.FieldByField.Value() + ' tpfilter=' + TpFilter + ' groups=' + Log.GetGroups();
+        // A registered handler that Lookup() did not call would fail the test: use it up here, after the reading is taken.
+        if Rows = 'handler not run' then
+            Page.RunModal(Page::"LKW Child List");
+        P.Close();
+        Host.Get('H1');
+        Reading += ' stored=' + Host."By Field";
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'lookup=none rows= value= tpfilter=P9 groups=g0=Parent Code: P9; stored=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ChildListHandler')]
+    procedure NoMatchingRow_Blank_Cancel()
+    var
+        P: TestPage "LKW Card";
+        Host: Record "LKW Host";
+        Outcome: Text;
+        Reading: Text;
+    begin
+        Initialize('CANCEL');
+        AddHost('P9');
+        P.OpenEdit();
+        P.GoToKey('H1');
+        Outcome := LookupOutcome(TryLookup_Card_FieldByField(P));
+        Reading := 'lookup=' + Outcome + ' rows=' + Rows + ' value=' + P.FieldByField.Value() + ' tpfilter=' + TpFilter + ' groups=' + Log.GetGroups();
+        // A registered handler that Lookup() did not call would fail the test: use it up here, after the reading is taken.
+        if Rows = 'handler not run' then
+            Page.RunModal(Page::"LKW Child List");
+        P.Close();
+        Host.Get('H1');
+        Reading += ' stored=' + Host."By Field";
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'lookup=none rows= value= tpfilter=P9 groups=g0=Parent Code: P9; stored=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ChildListHandler')]
+    procedure NoMatchingRow_Held_OK()
+    var
+        P: TestPage "LKW Card";
+        Host: Record "LKW Host";
+        Outcome: Text;
+        Reading: Text;
+    begin
+        Initialize('FIRST');
+        AddHost('P9');
+        Host.Get('H1');
+        Host."By Field" := 'A1';
+        Host.Modify();
+        P.OpenEdit();
+        P.GoToKey('H1');
+        Outcome := LookupOutcome(TryLookup_Card_FieldByField(P));
+        Reading := 'lookup=' + Outcome + ' rows=' + Rows + ' value=' + P.FieldByField.Value() + ' tpfilter=' + TpFilter + ' groups=' + Log.GetGroups();
+        // A registered handler that Lookup() did not call would fail the test: use it up here, after the reading is taken.
+        if Rows = 'handler not run' then
+            Page.RunModal(Page::"LKW Child List");
+        P.Close();
+        Host.Get('H1');
+        Reading += ' stored=' + Host."By Field";
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'lookup=none rows= value=A1 tpfilter=P9 groups=g0=Parent Code: P9; stored=A1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ChildListHandler')]
+    procedure NoMatchingRow_Held_Cancel()
+    var
+        P: TestPage "LKW Card";
+        Host: Record "LKW Host";
+        Outcome: Text;
+        Reading: Text;
+    begin
+        Initialize('CANCEL');
+        AddHost('P9');
+        Host.Get('H1');
+        Host."By Field" := 'A1';
+        Host.Modify();
+        P.OpenEdit();
+        P.GoToKey('H1');
+        Outcome := LookupOutcome(TryLookup_Card_FieldByField(P));
+        Reading := 'lookup=' + Outcome + ' rows=' + Rows + ' value=' + P.FieldByField.Value() + ' tpfilter=' + TpFilter + ' groups=' + Log.GetGroups();
+        // A registered handler that Lookup() did not call would fail the test: use it up here, after the reading is taken.
+        if Rows = 'handler not run' then
+            Page.RunModal(Page::"LKW Child List");
+        P.Close();
+        Host.Get('H1');
+        Reading += ' stored=' + Host."By Field";
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'lookup=none rows= value=A1 tpfilter=P9 groups=g0=Parent Code: P9; stored=A1');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ChildListHandler')]
+    procedure NoMatchingRow_Const_OK()
+    var
+        P: TestPage "LKW Card";
+        Host: Record "LKW Host";
+        Child: Record "LKW Child";
+        Outcome: Text;
+        Reading: Text;
+    begin
+        Initialize('FIRST');
+        AddHost('P1');
+        Child.SetRange("Parent Code", 'P2');
+        Child.DeleteAll();
+        P.OpenEdit();
+        P.GoToKey('H1');
+        Outcome := LookupOutcome(TryLookup_Card_FieldByConst(P));
+        Reading := 'lookup=' + Outcome + ' rows=' + Rows + ' value=' + P.FieldByConst.Value() + ' tpfilter=' + TpFilter + ' groups=' + Log.GetGroups();
+        // A registered handler that Lookup() did not call would fail the test: use it up here, after the reading is taken.
+        if Rows = 'handler not run' then
+            Page.RunModal(Page::"LKW Child List");
+        P.Close();
+        Host.Get('H1');
+        Reading += ' stored=' + Host."By Const";
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'lookup=none rows= value= tpfilter=P2 groups=g0=Parent Code: P2; stored=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ChildListHandler')]
+    procedure NoMatchingRow_ControlByField_OK()
+    var
+        P: TestPage "LKW Card";
+        Host: Record "LKW Host";
+        Outcome: Text;
+        Reading: Text;
+    begin
+        Initialize('FIRST');
+        AddHost('P9');
+        P.OpenEdit();
+        P.GoToKey('H1');
+        Outcome := LookupOutcome(TryLookup_Card_CtlByField(P));
+        Reading := 'lookup=' + Outcome + ' rows=' + Rows + ' value=' + P.CtlByField.Value() + ' tpfilter=' + TpFilter + ' groups=' + Log.GetGroups();
+        // A registered handler that Lookup() did not call would fail the test: use it up here, after the reading is taken.
+        if Rows = 'handler not run' then
+            Page.RunModal(Page::"LKW Child List");
+        P.Close();
+        Host.Get('H1');
+        Reading += ' stored=' + Host."Plain 1";
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'lookup=none rows= value= tpfilter=P9 groups=g0=Parent Code: P9; stored=');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ChildListHandler')]
+    procedure SpacedConst_TableField_OK()
+    var
+        P: TestPage "LKW Card More";
+        Outcome: Text;
+        Reading: Text;
+    begin
+        Initialize('FIRST');
+        AddHost2('', '');
+        AddChild('P 2', 'C1');
+        P.OpenEdit();
+        P.GoToKey('H1');
+        Outcome := LookupOutcome(TryLookup_CardMore_FieldSpacedConst(P));
+        Reading := 'lookup=' + Outcome + ' rows=' + Rows + ' value=' + P.FieldSpacedConst.Value() + ' tpfilter=' + TpFilter + ' groups=' + Log.GetGroups();
+        // A registered handler that Lookup() did not call would fail the test: use it up here, after the reading is taken.
+        if Rows = 'handler not run' then
+            Page.RunModal(Page::"LKW Child List");
+        P.Close();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'lookup=none rows=C1, value=C1 tpfilter=P 2 groups=g0=Parent Code: P 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ChildListHandler')]
+    procedure SpacedFilter_TableField_OK()
+    var
+        P: TestPage "LKW Card More";
+        Outcome: Text;
+        Reading: Text;
+    begin
+        Initialize('FIRST');
+        AddHost2('', '');
+        AddChild('P 2', 'C1');
+        P.OpenEdit();
+        P.GoToKey('H1');
+        Outcome := LookupOutcome(TryLookup_CardMore_FieldSpacedFilter(P));
+        Reading := 'lookup=' + Outcome + ' rows=' + Rows + ' value=' + P.FieldSpacedFilter.Value() + ' tpfilter=' + TpFilter + ' groups=' + Log.GetGroups();
+        // A registered handler that Lookup() did not call would fail the test: use it up here, after the reading is taken.
+        if Rows = 'handler not run' then
+            Page.RunModal(Page::"LKW Child List");
+        P.Close();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'lookup=none rows=N1,C1, value=N1 tpfilter=''P 2''|'''' groups=g0=Parent Code: ''P 2''|'''';');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ChildListHandler')]
+    procedure SpacedConst_Control_OK()
+    var
+        P: TestPage "LKW Card More";
+        Outcome: Text;
+        Reading: Text;
+    begin
+        Initialize('FIRST');
+        AddHost2('', '');
+        AddChild('P 2', 'C1');
+        P.OpenEdit();
+        P.GoToKey('H1');
+        Outcome := LookupOutcome(TryLookup_CardMore_CtlSpacedConst(P));
+        Reading := 'lookup=' + Outcome + ' rows=' + Rows + ' value=' + P.CtlSpacedConst.Value() + ' tpfilter=' + TpFilter + ' groups=' + Log.GetGroups();
+        // A registered handler that Lookup() did not call would fail the test: use it up here, after the reading is taken.
+        if Rows = 'handler not run' then
+            Page.RunModal(Page::"LKW Child List");
+        P.Close();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'lookup=none rows=C1, value=C1 tpfilter=P 2 groups=g0=Parent Code: P 2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('ChildListHandler')]
+    procedure SpacedFilter_Control_OK()
+    var
+        P: TestPage "LKW Card More";
+        Outcome: Text;
+        Reading: Text;
+    begin
+        Initialize('FIRST');
+        AddHost2('', '');
+        AddChild('P 2', 'C1');
+        P.OpenEdit();
+        P.GoToKey('H1');
+        Outcome := LookupOutcome(TryLookup_CardMore_CtlSpacedFilter(P));
+        Reading := 'lookup=' + Outcome + ' rows=' + Rows + ' value=' + P.CtlSpacedFilter.Value() + ' tpfilter=' + TpFilter + ' groups=' + Log.GetGroups();
+        // A registered handler that Lookup() did not call would fail the test: use it up here, after the reading is taken.
+        if Rows = 'handler not run' then
+            Page.RunModal(Page::"LKW Child List");
+        P.Close();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'lookup=none rows=N1,C1, value=N1 tpfilter=''P 2''|'''' groups=g0=Parent Code: ''P 2''|'''';');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('DrillListHandler')]
+    procedure DrillDownPageOnly_ByField_SecondRow_OK()
+    var
+        P: TestPage "LKW Card More";
+        Outcome: Text;
+        Reading: Text;
+    begin
+        Initialize('SECOND');
+        AddHost2('P1', '');
+        SeedDrill();
+        P.OpenEdit();
+        P.GoToKey('H1');
+        Outcome := LookupOutcome(TryLookup_CardMore_DrillByField(P));
+        Reading := 'lookup=' + Outcome + ' rows=' + Rows + ' value=' + P.DrillByField.Value() + ' tpfilter=' + TpFilter + ' groups=' + Log.GetGroups();
+        // A registered handler that Lookup() did not call would fail the test: use it up here, after the reading is taken.
+        if Rows = 'handler not run' then
+            Page.RunModal(Page::"LKW Drill List");
+        P.Close();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'lookup=none rows=A1,A2, value=A2 tpfilter=P1 groups=g0=Parent Code: P1;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('DrillListHandler')]
+    procedure DrillDownPageOnly_ByConst_SecondRow_OK()
+    var
+        P: TestPage "LKW Card More";
+        Outcome: Text;
+        Reading: Text;
+    begin
+        Initialize('SECOND');
+        AddHost2('P1', '');
+        SeedDrill();
+        P.OpenEdit();
+        P.GoToKey('H1');
+        Outcome := LookupOutcome(TryLookup_CardMore_DrillByConst(P));
+        Reading := 'lookup=' + Outcome + ' rows=' + Rows + ' value=' + P.DrillByConst.Value() + ' tpfilter=' + TpFilter + ' groups=' + Log.GetGroups();
+        // A registered handler that Lookup() did not call would fail the test: use it up here, after the reading is taken.
+        if Rows = 'handler not run' then
+            Page.RunModal(Page::"LKW Drill List");
+        P.Close();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'lookup=none rows=B1,B2, value=B2 tpfilter=P2 groups=g0=Parent Code: P2;');
+        Observer.Verify();
+    end;
+
+    [Test]
+    [HandlerFunctions('DrillListHandler')]
+    procedure DrillDownPageOnly_NoWhere_SecondRow_OK()
+    var
+        P: TestPage "LKW Card More";
+        Outcome: Text;
+        Reading: Text;
+    begin
+        Initialize('SECOND');
+        AddHost2('P1', '');
+        SeedDrill();
+        P.OpenEdit();
+        P.GoToKey('H1');
+        Outcome := LookupOutcome(TryLookup_CardMore_DrillPlain(P));
+        Reading := 'lookup=' + Outcome + ' rows=' + Rows + ' value=' + P.DrillPlain.Value() + ' tpfilter=' + TpFilter + ' groups=' + Log.GetGroups();
+        // A registered handler that Lookup() did not call would fail the test: use it up here, after the reading is taken.
+        if Rows = 'handler not run' then
+            Page.RunModal(Page::"LKW Drill List");
+        P.Close();
+        Observer.Observe('reading', Reading);
+        Observer.Expect('reading', 'lookup=none rows=A1,A2,B1,B2, value=A2 tpfilter= groups=');
+        Observer.Verify();
+    end;
+
+    local procedure LookupOutcome(Ok: Boolean): Text
+    var
+        Result: Text;
+    begin
+        if Ok then
+            exit('none');
+        Result := GetLastErrorCode() + ': ' + GetLastErrorText();
+        ClearLastError();
+        exit(Result);
+    end;
+
+    local procedure AddHost2(ParentCode: Code[10]; LongParent: Code[20])
+    var
+        Host: Record "LKW Host More";
+    begin
+        Host.DeleteAll();
+        Host.Init();
+        Host."No." := 'H1';
+        Host."Parent Code" := ParentCode;
+        Host."Long Parent" := LongParent;
+        Host.Insert();
+    end;
+
+    local procedure SeedDrill()
+    var
+        Drill: Record "LKW Drill";
+        Child: Record "LKW Child";
+    begin
+        Drill.DeleteAll();
+        if Child.FindSet() then
+            repeat
+                if Child."Parent Code" <> '' then begin
+                    Drill."Parent Code" := Child."Parent Code";
+                    Drill."Code" := Child."Code";
+                    Drill.Insert();
+                end;
+            until Child.Next() = 0;
+    end;
+
+    [ModalPageHandler]
+    procedure DrillListHandler(var L: TestPage "LKW Drill List")
+    begin
+        TpFilter := L.Filter.GetFilter("Parent Code");
+        Rows := '';
+        if L.First() then
+            repeat
+                Rows += L."Code".Value() + ',';
+            until not L.Next();
+        if L.First() then;
+        if Choice <> 'FIRST' then
+            L.Next();
+        if Choice = 'CANCEL' then
+            L.Cancel().Invoke()
+        else
+            L.OK().Invoke();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_CardMore_FieldByLong(var P: TestPage "LKW Card More")
+    begin
+        P.FieldByLong.Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_CardMore_CtlByLong(var P: TestPage "LKW Card More")
+    begin
+        P.CtlByLong.Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_CardCtlNotEditable_FieldByField(var P: TestPage "LKW Card Ctl NotEditable")
+    begin
+        P.FieldByField.Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_CardCtlNotEnabled_FieldByField(var P: TestPage "LKW Card Ctl NotEnabled")
+    begin
+        P.FieldByField.Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_CardPageNotEditable_FieldByField(var P: TestPage "LKW Card Page NotEditable")
+    begin
+        P.FieldByField.Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_CardCtlNotEditable_CtlByField(var P: TestPage "LKW Card Ctl NotEditable")
+    begin
+        P.CtlByField.Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_Card_FieldByField(var P: TestPage "LKW Card")
+    begin
+        P.FieldByField.Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_Card_FieldByConst(var P: TestPage "LKW Card")
+    begin
+        P.FieldByConst.Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_Card_CtlByField(var P: TestPage "LKW Card")
+    begin
+        P.CtlByField.Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_CardMore_FieldSpacedConst(var P: TestPage "LKW Card More")
+    begin
+        P.FieldSpacedConst.Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_CardMore_FieldSpacedFilter(var P: TestPage "LKW Card More")
+    begin
+        P.FieldSpacedFilter.Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_CardMore_CtlSpacedConst(var P: TestPage "LKW Card More")
+    begin
+        P.CtlSpacedConst.Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_CardMore_CtlSpacedFilter(var P: TestPage "LKW Card More")
+    begin
+        P.CtlSpacedFilter.Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_CardMore_DrillByField(var P: TestPage "LKW Card More")
+    begin
+        P.DrillByField.Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_CardMore_DrillByConst(var P: TestPage "LKW Card More")
+    begin
+        P.DrillByConst.Lookup();
+    end;
+
+    [TryFunction]
+    local procedure TryLookup_CardMore_DrillPlain(var P: TestPage "LKW Card More")
+    begin
+        P.DrillPlain.Lookup();
+    end;
+}
+
+table 51457 "LKW Host More"
+{
+    DataClassification = SystemMetadata;
+
+    fields
+    {
+        field(1; "No."; Code[10]) { DataClassification = SystemMetadata; }
+        field(2; "Parent Code"; Code[10]) { DataClassification = SystemMetadata; }
+        field(3; "Long Parent"; Code[20]) { DataClassification = SystemMetadata; }
+        field(4; "By Long"; Code[10])
+        {
+            DataClassification = SystemMetadata;
+            TableRelation = "LKW Child".Code where("Parent Code" = field("Long Parent"));
+        }
+        field(5; "Spaced Const"; Code[10])
+        {
+            DataClassification = SystemMetadata;
+            TableRelation = "LKW Child".Code where("Parent Code" = const('P 2'));
+        }
+        field(6; "Spaced Filter"; Code[10])
+        {
+            DataClassification = SystemMetadata;
+            TableRelation = "LKW Child".Code where("Parent Code" = filter('P 2' | ''));
+        }
+        field(7; "Drill By Field"; Code[10])
+        {
+            DataClassification = SystemMetadata;
+            TableRelation = "LKW Drill".Code where("Parent Code" = field("Parent Code"));
+        }
+        field(8; "Drill By Const"; Code[10])
+        {
+            DataClassification = SystemMetadata;
+            TableRelation = "LKW Drill".Code where("Parent Code" = const('P2'));
+        }
+        field(9; "Drill Plain"; Code[10])
+        {
+            DataClassification = SystemMetadata;
+            TableRelation = "LKW Drill".Code;
+        }
+        field(10; "Plain 1"; Code[10]) { DataClassification = SystemMetadata; }
+        field(11; "Plain 2"; Code[10]) { DataClassification = SystemMetadata; }
+        field(12; "Plain 3"; Code[10]) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; "No.") { Clustered = true; }
+    }
+}
+
+table 51458 "LKW Drill"
+{
+    DataClassification = SystemMetadata;
+    DrillDownPageId = "LKW Drill List";
+
+    fields
+    {
+        field(1; "Parent Code"; Code[10]) { DataClassification = SystemMetadata; }
+        field(2; "Code"; Code[10]) { DataClassification = SystemMetadata; }
+    }
+
+    keys
+    {
+        key(PK; "Parent Code", "Code") { Clustered = true; }
+    }
+}
+
+page 51457 "LKW Card More"
+{
+    PageType = Card;
+    SourceTable = "LKW Host More";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field("Parent Code"; Rec."Parent Code") { ApplicationArea = All; }
+                field("Long Parent"; Rec."Long Parent") { ApplicationArea = All; }
+                field(FieldByLong; Rec."By Long") { ApplicationArea = All; }
+                field(CtlByLong; Rec."Plain 1") { ApplicationArea = All; TableRelation = "LKW Child".Code where("Parent Code" = field("Long Parent")); }
+                field(FieldSpacedConst; Rec."Spaced Const") { ApplicationArea = All; }
+                field(FieldSpacedFilter; Rec."Spaced Filter") { ApplicationArea = All; }
+                field(CtlSpacedConst; Rec."Plain 2") { ApplicationArea = All; TableRelation = "LKW Child".Code where("Parent Code" = const('P 2')); }
+                field(CtlSpacedFilter; Rec."Plain 3") { ApplicationArea = All; TableRelation = "LKW Child".Code where("Parent Code" = filter('P 2' | '')); }
+                field(DrillByField; Rec."Drill By Field") { ApplicationArea = All; }
+                field(DrillByConst; Rec."Drill By Const") { ApplicationArea = All; }
+                field(DrillPlain; Rec."Drill Plain") { ApplicationArea = All; }
+            }
+        }
+    }
+}
+
+page 51458 "LKW Card Ctl NotEditable"
+{
+    PageType = Card;
+    SourceTable = "LKW Host";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field("Parent Code"; Rec."Parent Code") { ApplicationArea = All; }
+                field(FieldByField; Rec."By Field") { ApplicationArea = All; Editable = false; }
+                field(CtlByField; Rec."Plain 1") { ApplicationArea = All; Editable = false; TableRelation = "LKW Child".Code where("Parent Code" = field("Parent Code")); }
+            }
+        }
+    }
+}
+
+page 51459 "LKW Card Ctl NotEnabled"
+{
+    PageType = Card;
+    SourceTable = "LKW Host";
+    ApplicationArea = All;
+    UsageCategory = None;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field("Parent Code"; Rec."Parent Code") { ApplicationArea = All; }
+                field(FieldByField; Rec."By Field") { ApplicationArea = All; Enabled = false; }
+                field(CtlByField; Rec."Plain 1") { ApplicationArea = All; Enabled = false; TableRelation = "LKW Child".Code where("Parent Code" = field("Parent Code")); }
+            }
+        }
+    }
+}
+
+page 51460 "LKW Card Page NotEditable"
+{
+    PageType = Card;
+    SourceTable = "LKW Host";
+    ApplicationArea = All;
+    UsageCategory = None;
+    Editable = false;
+
+    layout
+    {
+        area(Content)
+        {
+            group(General)
+            {
+                field("No."; Rec."No.") { ApplicationArea = All; }
+                field("Parent Code"; Rec."Parent Code") { ApplicationArea = All; }
+                field(FieldByField; Rec."By Field") { ApplicationArea = All; }
+                field(CtlByField; Rec."Plain 1") { ApplicationArea = All; TableRelation = "LKW Child".Code where("Parent Code" = field("Parent Code")); }
+            }
+        }
+    }
+}
+
+page 51461 "LKW Drill List"
+{
+    PageType = List;
+    SourceTable = "LKW Drill";
+    ApplicationArea = All;
+    UsageCategory = None;
+    Editable = false;
+
+    layout
+    {
+        area(Content)
+        {
+            repeater(Rows)
+            {
+                field("Parent Code"; Rec."Parent Code") { ApplicationArea = All; }
+                field("Code"; Rec."Code") { ApplicationArea = All; }
+            }
+        }
+    }
+
+    trigger OnOpenPage()
+    var
+        Log: Codeunit "LKW Log";
+        Groups: Text;
+        i: Integer;
+    begin
+        for i := 0 to 9 do begin
+            Rec.FilterGroup(i);
+            if Rec.GetFilters() <> '' then
+                Groups += 'g' + Format(i) + '=' + Rec.GetFilters() + ';';
+        end;
+        Rec.FilterGroup(0);
+        Log.SetGroups(Groups);
     end;
 }
