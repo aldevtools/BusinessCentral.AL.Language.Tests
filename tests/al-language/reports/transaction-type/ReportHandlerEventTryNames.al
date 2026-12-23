@@ -8,12 +8,11 @@
 //   handler; TryInsert inserts row 2.
 // Readings: one value per cell: whether it raised, the TryFunction's result ("-" when it did not return), the error code and text (read
 //   right after the TryFunction when it returned), and every row (Id:Tag).
-// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: D1 to D7, C1 and C2. Each refuses the Insert; a
-//   database event subscriber reads as InjectedEventMethodScope, whoever did the Insert or Validate (D1 to D7), a ConfirmHandler names its
-//   caller (C1, C2), and no code carries a TestWrapped: prefix.
-// PREDICTED, not measured yet: D8 to D13, C3 and C4. The further database events and the page event read as InjectedEventMethodScope, a
-//   procedure the subscriber calls names the subscriber, a direct call names the caller, Message reads as Confirm, and only a plain Error
-//   leaving a handler carries TestWrapped:.
+// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: every cell. The Insert is refused; a database event
+//   subscriber reads as InjectedEventMethodScope, whoever did the Insert, Validate, Modify, Delete or Rename (D1 to D10); the page event
+//   raises InvalidFormHandle instead (D11); a procedure the subscriber calls names the subscriber (D12), a direct call names the caller
+//   (D13); a ConfirmHandler or MessageHandler names its caller (C1 to C3), and only a plain Error leaving a handler carries the
+//   TestWrapped: prefix (C4).
 // BC versions: 27, 28, 29 by CI
 
 // local object: the rows the TryFunction writes into.
@@ -491,9 +490,9 @@ codeunit 67980 "RPT HEN Tests"
     end;
 
     [Test]
-    procedure Page_OnOpenPageEvent_NamesInjectedEventScope()
-    // CLAIM: (D11) An OnOpenPageEvent subscriber of an own page the test method opens through a TestPage: the text names
-    //   InjectedEventMethodScope.
+    procedure Page_OnOpenPageEvent_RaisesInvalidFormHandle()
+    // CLAIM: (D11) An OnOpenPageEvent subscriber of an own page that uses the TryFunction, the page opened through a TestPage in the test
+    //   method inside asserterror: raises InvalidFormHandle, not TryFunctionWrite.
     var
         Observer: Codeunit "Probe Observer";
         Card: TestPage "RPT HEN Card";
@@ -506,7 +505,7 @@ codeunit 67980 "RPT HEN Tests"
             Error('cell done');
         end;
         Finish(Returned, Observer);
-        Observer.Expect('reading', 'raised=Yes; result=-; code=TryFunctionWrite; text=Call to the function ''INSERT'' is not allowed inside the call to ''InjectedEventMethodScope'' when it is used as a TryFunction.; rows=1:stored');
+        Observer.Expect('reading', 'raised=Yes; result=-; code=InvalidFormHandle; text=A page with the specified handle has not been registered.; rows=1:stored');
         Observer.Verify();
     end;
 
