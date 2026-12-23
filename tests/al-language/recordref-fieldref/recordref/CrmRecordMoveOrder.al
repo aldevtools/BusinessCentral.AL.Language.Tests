@@ -10,12 +10,13 @@
 // Readings: whether the cell raised, the error code and text; for events also what ran and whether the error call stack names the
 //   subscriber (B29, B30: the called procedure); for Copy the receiver's Name afterwards, read after connecting when it is stored; where a
 //   C or D20 cell reads something, that value (R and G cells too).
-// MEASURED by run 51332280473 of this pull request on BC 27.5, 28.5 and 29.0: every cell here. A stored CRM record is opened at its first
+// MEASURED by an earlier run of this pull request on BC 27.5, 28.5 and 29.0: every cell here. A stored CRM record is opened at its first
 //   use, which needs the connection; an open record keeps its connection, and Clear changes nothing. It keeps the rows of the connection it
 //   was opened under, also after that one is unregistered, is no longer the default, or a new one with the same name is registered (which
 //   starts empty). A move that makes a new stored record needs a connection every time; Validate, Modify and Rename raise; so do SetTable
 //   into a fresh record and Duplicate of a RecordRef. A publisher without a subscriber checks nothing; a record of another table is refused
-//   before the connection is asked for.
+//   before the connection is asked for. B25 is not used: a field write on a fresh record raising is pinned by codeunit 68820
+//   (TestCrmTableNoConnectionContracts.al, RecordOfACrmTable_EveryFirstUse_RaisesTheConnectionError).
 // BC versions: 27, 28, 29 by CI
 
 // local object: an ordinary table that is not the CRM table, for the moves between different tables.
@@ -214,6 +215,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Observer.Observe('site', Format(StrPos(GetLastErrorCallStack(), 'Takes') > 0));
         Observer.Expect('reading', 'raised=No; code=; text=; ran=-');
         Observer.Expect('site', 'No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -228,6 +230,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Observer.Observe('site', Format(StrPos(GetLastErrorCallStack(), 'Takes') > 0));
         Observer.Expect('reading', 'raised=No; code=; text=; ran=-');
         Observer.Expect('site', 'No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -242,6 +245,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Observer.Observe('site', Format(StrPos(GetLastErrorCallStack(), 'TakesE3') > 0));
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-');
         Observer.Expect('site', 'Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -257,6 +261,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Observer.Observe('site', Format(StrPos(GetLastErrorCallStack(), 'TakesE4') > 0));
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-');
         Observer.Expect('site', 'Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -272,6 +277,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Observer.Observe('site', Format(StrPos(GetLastErrorCallStack(), 'TakesE5') > 0));
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-');
         Observer.Expect('site', 'Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -286,6 +292,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Observer.Observe('site', Format(StrPos(GetLastErrorCallStack(), 'Takes') > 0));
         Observer.Expect('reading', 'raised=No; code=; text=; ran=-');
         Observer.Expect('site', 'No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -300,6 +307,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Observer.Observe('site', Format(StrPos(GetLastErrorCallStack(), 'Takes') > 0));
         Observer.Expect('reading', 'raised=No; code=; text=; ran=-');
         Observer.Expect('site', 'No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -314,6 +322,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Observer.Observe('site', Format(StrPos(GetLastErrorCallStack(), 'Takes') > 0));
         Observer.Expect('reading', 'raised=No; code=; text=; ran=-');
         Observer.Expect('site', 'No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -328,6 +337,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Observer.Observe('site', Format(StrPos(GetLastErrorCallStack(), 'TakesE9') > 0));
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-');
         Observer.Expect('site', 'Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -343,13 +353,15 @@ codeunit 59330 "REC CrmOrder Tests"
         Observer.Observe('site', Format(StrPos(GetLastErrorCallStack(), 'TakesE10') > 0));
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-');
         Observer.Expect('site', 'Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
     [Test]
     procedure Event_E11_RaisesArgument()
     // CLAIM: (E11) A by-value record array publisher with a by-value subscriber: raises the connection error inside the subscriber, whose
-    //   body does not run.
+    //   body does not run. The error itself is pinned by W33 (CrmRecordMoves.al, Record_EventArrayValueParameter_RaisesArgument); this cell
+    //   adds the call stack reading.
     var
         Observer: Codeunit "Probe Observer";
     begin
@@ -358,6 +370,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Observer.Observe('site', Format(StrPos(GetLastErrorCallStack(), 'TakesE11') > 0));
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-');
         Observer.Expect('site', 'Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -371,6 +384,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Initialize();
         Run('E12', Observer);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -383,6 +397,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Initialize();
         Run('T1', Observer);
         Observer.Expect('reading', 'raised=Yes; code=NotSupportedOperation; text=The requested operation is not supported.; ran=-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -395,6 +410,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Initialize();
         Run('T2', Observer);
         Observer.Expect('reading', 'raised=Yes; code=NotSupportedOperation; text=The requested operation is not supported.; ran=-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -407,6 +423,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Initialize();
         Run('T3', Observer);
         Observer.Expect('reading', 'raised=Yes; code=NotSupportedOperation; text=The requested operation is not supported.; ran=-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -419,6 +436,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Initialize();
         Run('T4', Observer);
         Observer.Expect('reading', 'raised=Yes; code=NotSupportedOperation; text=The requested operation is not supported.; ran=-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -431,6 +449,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Initialize();
         Run('T5', Observer);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; ran=-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -443,6 +462,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Initialize();
         Run('T6', Observer);
         Observer.Expect('reading', 'raised=No; code=; text=; ran=-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -455,6 +475,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Initialize();
         Run('T7', Observer);
         Observer.Expect('reading', 'raised=Yes; code=NotSupportedOperation; text=The requested operation is not supported.; ran=-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -467,12 +488,14 @@ codeunit 59330 "REC CrmOrder Tests"
         Initialize();
         Run('T8', Observer);
         Observer.Expect('reading', 'raised=Yes; code=NotSupportedOperation; text=The requested operation is not supported.; ran=-');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
     [Test]
     procedure Copy_RecTemp_SrcTemp_NoConn_ShareOmitted_Runs()
-    // CLAIM: Copy without a connection, receiver Temp, source Temp, ShareTable omitted: no error.
+    // CLAIM: Copy without a connection, receiver Temp, source Temp, ShareTable omitted: no error. Also pinned by W39 (CrmRecordMoves.al,
+    //   Record_Copy_TemporaryToTemporary_Runs); this cell adds the receiver's Name and is the matrix control.
     var
         Observer: Codeunit "Probe Observer";
         Target: Record "ALT CRM Entity" temporary;
@@ -490,6 +513,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; name=src');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -513,6 +537,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; name=src');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -536,12 +561,15 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; name=src');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
     [Test]
     procedure Copy_RecTemp_SrcFresh_NoConn_ShareOmitted_RaisesArgument()
-    // CLAIM: Copy without a connection, receiver Temp, source Fresh, ShareTable omitted: the connection error.
+    // CLAIM: Copy without a connection, receiver Temp, source Fresh, ShareTable omitted: the connection error. The error itself is pinned
+    //   by W30 (CrmRecordMoves.al, Record_Copy_StoredToTemporary_RaisesArgument); this cell adds the receiver's Name and is part of the
+    //   matrix.
     var
         Observer: Codeunit "Probe Observer";
         Target: Record "ALT CRM Entity" temporary;
@@ -558,6 +586,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; name=rec');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -580,6 +609,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; name=rec');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -602,6 +632,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; name=rec');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -627,6 +658,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; name=src');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -652,6 +684,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; name=src');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -677,6 +710,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.; name=rec');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -701,6 +735,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; name=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -725,6 +760,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; name=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -749,6 +785,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; name=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -772,6 +809,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; name=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -795,6 +833,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; name=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -818,6 +857,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; name=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -844,6 +884,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; name=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -870,6 +911,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; name=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -896,6 +938,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; name=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -923,6 +966,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; name=src');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -950,6 +994,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; name=src');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -977,6 +1022,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.; name=rec');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1003,6 +1049,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; name=rec');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1029,6 +1076,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; name=rec');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1055,6 +1103,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.; name=rec');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1082,6 +1131,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; name=src');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1109,6 +1159,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; name=src');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1136,6 +1187,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.; name=rec');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1160,6 +1212,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; name=src');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1183,6 +1236,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; name=src');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1206,6 +1260,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; name=src');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1230,6 +1285,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; name=src');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1254,6 +1310,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; name=src');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1277,6 +1334,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.; name=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1301,6 +1359,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; name=src');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1325,6 +1384,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; name=src');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1348,6 +1408,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.; name=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1372,6 +1433,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; name=src');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1396,6 +1458,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; name=src');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1419,6 +1482,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; name=' + Target.Name;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=The COPY function can only be used with the shareTable argument set to true if both records are temporary.; name=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1443,6 +1507,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1466,6 +1531,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1489,6 +1555,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1512,6 +1579,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1535,6 +1603,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1558,6 +1627,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1580,6 +1650,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1602,6 +1673,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1624,6 +1696,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1648,6 +1721,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1671,6 +1745,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1694,6 +1769,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1717,6 +1793,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1740,6 +1817,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1763,6 +1841,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1787,6 +1866,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1810,6 +1890,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1834,6 +1915,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1857,6 +1939,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1880,6 +1963,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1904,6 +1988,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1928,6 +2013,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1952,6 +2038,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -1976,25 +2063,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
-        Observer.Verify();
-    end;
-
-    [Test]
-    procedure B25_WriteFresh_RaisesArgument()
-    // CLAIM: (B25) No connection, a field write on a fresh record: the connection error.
-    var
-        Observer: Codeunit "Probe Observer";
-        Fresh: Record "ALT CRM Entity";
-        Reading: Text;
-    begin
-        Initialize();
-        asserterror begin
-            Fresh.Name := 'x';
-            Error('cell done');
-        end;
-        Reading := Outcome();
-        Observer.Observe('reading', Reading);
-        Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2017,6 +2086,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2037,6 +2107,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2056,6 +2127,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2081,13 +2153,15 @@ codeunit 59330 "REC CrmOrder Tests"
         Observer.Observe('site', Format(StrPos(Stack, 'TakeRow') > 0));
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
         Observer.Expect('site', 'Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
     [Test]
     procedure B30_TemporaryToCalleeParameter_RaisesArgument()
     // CLAIM: (B30) A temporary record to a by-value record parameter of a procedure of a codeunit: the connection error; the call stack
-    //   names the procedure.
+    //   names the procedure. The error itself is pinned by W35 (CrmRecordMoves.al, Record_ValueParameter_TemporaryRecord_RaisesArgument);
+    //   this cell adds another codeunit and the call stack reading.
     var
         Observer: Codeunit "Probe Observer";
         TemporaryRow: Record "ALT CRM Entity" temporary;
@@ -2106,6 +2180,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Observer.Observe('site', Format(StrPos(Stack, 'TakeRow') > 0));
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
         Observer.Expect('site', 'Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2130,6 +2205,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=rec');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2152,6 +2228,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2174,6 +2251,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2196,6 +2274,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2218,6 +2297,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2243,6 +2323,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=Name: y');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2265,6 +2346,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2287,6 +2369,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2311,6 +2394,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=ALT CRM Entity');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2335,6 +2419,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=2');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2359,6 +2444,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=Yes');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2383,6 +2469,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=0');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2405,6 +2492,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=DB:TableIsEmpty; text=The ALT CRM Entity table is empty.');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2427,6 +2515,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=DB:TableIsEmpty; text=The ALT CRM Entity table is empty.');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2450,6 +2539,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=DB:RecordNotFound; text=The ALT CRM Entity does not exist. Identification fields and values: Entity Id=''{00000000-0000-0000-0000-000000000000}''');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2472,6 +2562,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2494,6 +2585,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2516,6 +2608,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2538,6 +2631,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2562,6 +2656,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=ALT CRM Entity: {00000000-0000-0000-0000-000000000000}');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2584,6 +2679,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2608,6 +2704,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2632,6 +2729,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=rec');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2656,6 +2754,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=Name');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2680,6 +2779,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=No');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2705,6 +2805,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2730,6 +2831,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2754,6 +2856,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2779,6 +2882,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2804,6 +2908,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2829,6 +2934,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2854,6 +2960,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2879,6 +2986,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2904,6 +3012,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2928,6 +3037,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2953,6 +3063,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -2977,6 +3088,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3001,6 +3113,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3026,6 +3139,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3051,6 +3165,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3076,6 +3191,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3100,6 +3216,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3125,6 +3242,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3146,6 +3264,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3178,6 +3297,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=held');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3204,6 +3324,7 @@ codeunit 59330 "REC CrmOrder Tests"
         UnregisterTableConnection(TableConnectionType::CRM, 'LTCMOB');
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3231,6 +3352,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=rec');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3256,6 +3378,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3283,6 +3406,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3311,6 +3435,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3335,6 +3460,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3360,6 +3486,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3387,6 +3514,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=0');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3414,6 +3542,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3440,6 +3569,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3467,6 +3597,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=rec');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3493,6 +3624,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3521,6 +3653,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3548,6 +3681,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3577,6 +3711,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=0');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3606,6 +3741,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3639,6 +3775,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=0');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3663,6 +3800,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3687,6 +3825,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3712,6 +3851,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading := Outcome();
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=Yes; code=Argument; text=Table connection  for table type CRM must be registered using RegisterTableConnection or cmdlet New-NAVTableConnection before it can be used.');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3740,6 +3880,7 @@ codeunit 59330 "REC CrmOrder Tests"
         Reading += '; value=' + Held;
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=; value=1');
+        LeaveDisconnected();
         Observer.Verify();
     end;
 
@@ -3759,6 +3900,15 @@ codeunit 59330 "REC CrmOrder Tests"
         Disconnect();
         Log.Reset();
         ClearLastError();
+    end;
+
+    // Every test ends here, before Verify: no connection stays registered for the next test or codeunit.
+    local procedure LeaveDisconnected()
+    begin
+        if HasTableConnection(TableConnectionType::CRM, 'LTCMO') then
+            Disconnect();
+        if HasTableConnection(TableConnectionType::CRM, 'LTCMOB') then
+            UnregisterTableConnection(TableConnectionType::CRM, 'LTCMOB');
     end;
 
     local procedure Connect()
