@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-update-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); pages 93972 and 93973 and the log of app A (tests/al-language-xapp-a/SpCrossAppFixtures.al)
+// Fixtures used: Probe Observer (69160); pages 93972 and 93973 and the log of app A (tests/al-language-xapp-a/testpage/currpage-update-header-field/SpCrossAppFixtures.al)
 // Probe: a page extension in the main test app of a base page in app A (X1, X2).
 // Object ids 64177.
 // BC versions: 27, 28, 29

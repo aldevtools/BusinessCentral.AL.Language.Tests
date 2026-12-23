@@ -2,6 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); LT RZ Line / LT RZ Log Mgt (RzFixtures.al, writer RZ)
 // Fixtures of the sales-prices-shape probe: base pages (64140 - 64148), see SpExtensionTests.al.
+// local object: the triggers, events and properties of these base pages are what the tests measure.
 
 // E1 base: a List with the repeater only and OnAfterGetCurrRecord (the page the extension E1 extends).
 page 64140 "LT SP E1 Base"

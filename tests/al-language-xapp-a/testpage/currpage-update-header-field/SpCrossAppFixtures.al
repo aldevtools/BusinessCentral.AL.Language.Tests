@@ -1,9 +1,10 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-update-method
 // Scope: in-scope
-// Fixtures: base pages in app A for the page extensions of the sales-prices-shape probe (tests/al-language/testpage/SpCrossAppTests.al): a table with the rows
+// Fixtures: base pages in app A for the page extensions of the sales-prices-shape probe (tests/al-language/testpage/currpage-update-header-field/SpCrossAppTests.al): a table with the rows
 //   A G1, B G2, C G1, D G2, E G1, F G2, a log table with its codeunit (the log of RzFixtures.al, moved into app A) and two List pages.
 // Object ids 93971 - 93973, 94444, 94445 (app A).
 // BC versions: 27, 28, 29
+// local object: the extended base pages must be in another app than the page extensions, so app A holds them with their table and log.
 
 table 94444 "LT SP XA Row"
 {

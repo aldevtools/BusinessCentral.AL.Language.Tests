@@ -2,6 +2,7 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); LT RZ Line / LT RZ Log Mgt (RzFixtures.al, writer RZ)
 // Fixtures: the pages of the sales-prices-shape probe, one property each (see the test codeunits). Page ids 64104 and up.
+// local object: each page sets its own page properties and triggers, which are what the tests measure.
 
 // P00: control: the plain page (header group, DelayedInsert, only OnAfterGetCurrRecord).
 page 64104 "LT SP P00"

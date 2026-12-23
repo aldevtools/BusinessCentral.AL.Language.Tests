@@ -1,7 +1,8 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/currpage/currpage-update-method
 // Scope: in-scope
-// Fixtures used: pages 93972 and 93973 and the log of app A (tests/al-language-xapp-a/SpCrossAppFixtures.al)
+// Fixtures used: pages 93972 and 93973 and the log of app A (tests/al-language-xapp-a/testpage/currpage-update-header-field/SpCrossAppFixtures.al)
 // Page extensions in the main test app of two List pages of app A (X1: four header fields; X2: the same plus OnOpenPage and OnAfterGetCurrRecord).
+// local object: page extensions in another app than their base page are what the tests measure.
 
 // X1: a page extension in another app than its base page: the four header fields, no trigger.
 pageextension 64157 "LT SP X1" extends "LT SP XA Base 1"
