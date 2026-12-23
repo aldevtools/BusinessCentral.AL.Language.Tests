@@ -22,7 +22,7 @@
 //     Description); SetValue on a page variable before New();
 //   - SetValue on an OpenEdit row and CurrPage.Caption with a filter on the key, with the page's DataCaptionFields, with both;
 //     SetValue after a move and twice; CurrPage.Caption then Next(), a blank one and one of three spaces.
-//   Every call that may raise goes through a TryFunction; the close after SetValue does not (it saves the row).
+//   Every call that may raise goes through a TryFunction; the close that saves a written row does not.
 // Fact: on every measured shape TestPage.Caption() of a ListPart page opened by itself reads as a Card's: its caption, " - " and
 //   the primary key of the row it stands on, or the table's DataCaptionFields in place of the key; the page's own
 //   DataCaptionFields and the filter add nothing; on a blank key, and on OpenView over no row, its caption alone; a new row from
@@ -47,7 +47,9 @@
 //   Not measured: a successful SetValue of a key field on a new line or a stored row, a key or table data caption field of
 //   another type (Date, Option, Enum, Decimal, Guid, ...), a table data caption field of Code or Integer, two table data
 //   caption fields, a caption set anywhere but OnOpenPage, a page extension that sets a property, the page's
-//   DataCaptionFields with a filter and no row, a Page variable's run, lookup mode, a value read after New() is filled in.
+//   DataCaptionFields with a filter and no row, New() with a filter on the key or on a page with a data caption property or a
+//   caption source, CurrPage.Caption with a filter or DataCaptionFields on a route other than OpenView, a Page variable's run,
+//   lookup mode, a value read after New() is filled in.
 // BC versions: 27-29
 
 table 82830 "LT LPN Line"
@@ -1161,7 +1163,6 @@ codeunit 82850 "LT LPN Tests"
         Note('h Caption', TryLines(P, 'Caption', '', Result), Result);
     end;
 
-    // Lines R1/10000 (D11), R1/20000 (D12) and R2/10000 (D21) in both line tables; K1 and K2; 12345 and 23456; Alpha and Beta.
     // New() after OpenEdit over no row.
     [Test]
     procedure OpenEdit_EmptyTable_New_Caption()
@@ -1664,6 +1665,7 @@ codeunit 82850 "LT LPN Tests"
         Observer.Verify();
     end;
 
+    // Lines R1/10000 (D11), R1/20000 (D12) and R2/10000 (D21) in both line tables; K1 and K2; 12345 and 23456; Alpha and Beta.
     local procedure Initialize()
     var
         Line: Record "LT LPN Line";
