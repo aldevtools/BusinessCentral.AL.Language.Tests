@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testfield/testfield-setvalue-method
 // Scope: in-scope
-// Fixtures used: Assert (own tables 85123 and 85124, pages 85123 - 85136, extensions 85123, codeunits 85123 - 85129 and 85153)
+// Fixtures used: Assert (own tables 90880 and 90881, pages 90880 - 90893, extensions 90880, codeunits 90880 - 90887)
 // Probe: al-runner issue 11383: WHEN Business Central checks the length of a text typed into a TestPage control of a Text[10] or
 //   Code[10] field: at SetValue, or only when the row is saved. Written against BC 28.5; 27 and 29 by the corpus CI.
 //
@@ -21,7 +21,7 @@
 // M= = ",  Message = ", LEN:12<=10 v=X = "The length of the string is 12, but it must be less than or equal to 10 characters. Value: X",
 // (R) = " (Select Refresh to discard errors)".
 
-table 85123 "LT OVL Row"
+table 90880 "LT OVL Row"
 {
     fields
     {
@@ -74,13 +74,13 @@ table 85123 "LT OVL Row"
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-table 85124 "LT OVL Master"
+table 90881 "LT OVL Master"
 {
     fields { field(1; "No."; Code[20]) { } field(2; Note; Text[10]) { } }
     keys { key(PK; "No.") { Clustered = true; } }
 }
 
-codeunit 85123 "LT OVL Log"
+codeunit 90880 "LT OVL Log"
 {
     SingleInstance = true;
     var Entries: Text;
@@ -89,7 +89,7 @@ codeunit 85123 "LT OVL Log"
     procedure Dump(): Text begin exit(Entries); end;
 }
 
-tableextension 85123 "LT OVL Row Ext" extends "LT OVL Row"
+tableextension 90880 "LT OVL Row Ext" extends "LT OVL Row"
 {
     fields
     {
@@ -105,7 +105,7 @@ tableextension 85123 "LT OVL Row Ext" extends "LT OVL Row"
     }
 }
 
-codeunit 85124 "LT OVL Sub TB"
+codeunit 90881 "LT OVL Sub TB"
 {
     [EventSubscriber(ObjectType::Table, Database::"LT OVL Row", 'OnBeforeValidateEvent', 'SubTB', false, false)]
     local procedure H()
@@ -115,7 +115,7 @@ codeunit 85124 "LT OVL Sub TB"
     end;
 }
 
-codeunit 85125 "LT OVL Sub TA"
+codeunit 90882 "LT OVL Sub TA"
 {
     [EventSubscriber(ObjectType::Table, Database::"LT OVL Row", 'OnAfterValidateEvent', 'SubTA', false, false)]
     local procedure H()
@@ -125,7 +125,7 @@ codeunit 85125 "LT OVL Sub TA"
     end;
 }
 
-codeunit 85126 "LT OVL Sub PB"
+codeunit 90883 "LT OVL Sub PB"
 {
     [EventSubscriber(ObjectType::Page, Page::"LT OVL Card", 'OnBeforeValidateEvent', 'SubPB', false, false)]
     local procedure H()
@@ -135,7 +135,7 @@ codeunit 85126 "LT OVL Sub PB"
     end;
 }
 
-codeunit 85127 "LT OVL Sub PA"
+codeunit 90884 "LT OVL Sub PA"
 {
     [EventSubscriber(ObjectType::Page, Page::"LT OVL Card", 'OnAfterValidateEvent', 'SubPA', false, false)]
     local procedure H()
@@ -145,7 +145,7 @@ codeunit 85127 "LT OVL Sub PA"
     end;
 }
 
-codeunit 85128 "LT OVL Sub ManT"
+codeunit 90885 "LT OVL Sub ManT"
 {
     EventSubscriberInstance = Manual;
     [EventSubscriber(ObjectType::Table, Database::"LT OVL Row", 'OnBeforeValidateEvent', 'ManT', false, false)]
@@ -156,7 +156,7 @@ codeunit 85128 "LT OVL Sub ManT"
     end;
 }
 
-codeunit 85129 "LT OVL Sub ManP"
+codeunit 90886 "LT OVL Sub ManP"
 {
     EventSubscriberInstance = Manual;
     [EventSubscriber(ObjectType::Page, Page::"LT OVL Card", 'OnBeforeValidateEvent', 'ManP', false, false)]
@@ -167,7 +167,7 @@ codeunit 85129 "LT OVL Sub ManP"
     end;
 }
 
-page 85123 "LT OVL Card"
+page 90880 "LT OVL Card"
 {
     PageType = Card;
     SourceTable = "LT OVL Row";
@@ -223,7 +223,7 @@ page 85123 "LT OVL Card"
     var VarPlain: Text[10]; VarTrig: Text[10]; VarCode: Code[10]; GRec: Record "LT OVL Row";
 }
 
-pageextension 85123 "LT OVL Card Ext" extends "LT OVL Card"
+pageextension 90880 "LT OVL Card Ext" extends "LT OVL Card"
 {
     layout
     {
@@ -242,7 +242,7 @@ pageextension 85123 "LT OVL Card Ext" extends "LT OVL Card"
     }
 }
 
-page 85124 "LT OVL Bare Card"
+page 90881 "LT OVL Bare Card"
 {
     PageType = Card;
     SourceTable = "LT OVL Row";
@@ -263,7 +263,7 @@ page 85124 "LT OVL Bare Card"
     
 }
 
-page 85125 "LT OVL List"
+page 90882 "LT OVL List"
 {
     PageType = List;
     SourceTable = "LT OVL Row";
@@ -288,7 +288,7 @@ page 85125 "LT OVL List"
     
 }
 
-page 85126 "LT OVL Doc"
+page 90883 "LT OVL Doc"
 {
     PageType = Document;
     SourceTable = "LT OVL Row";
@@ -313,7 +313,7 @@ page 85126 "LT OVL Doc"
     
 }
 
-page 85127 "LT OVL Wks"
+page 90884 "LT OVL Wks"
 {
     PageType = Worksheet;
     SourceTable = "LT OVL Row";
@@ -338,7 +338,7 @@ page 85127 "LT OVL Wks"
     
 }
 
-page 85128 "LT OVL Part"
+page 90885 "LT OVL Part"
 {
     PageType = ListPart;
     SourceTable = "LT OVL Row";
@@ -363,7 +363,7 @@ page 85128 "LT OVL Part"
     
 }
 
-page 85129 "LT OVL Temp Card"
+page 90886 "LT OVL Temp Card"
 {
     PageType = Card;
     SourceTable = "LT OVL Row";
@@ -393,7 +393,7 @@ page 85129 "LT OVL Temp Card"
     end;
 }
 
-page 85130 "LT OVL Temp List"
+page 90887 "LT OVL Temp List"
 {
     PageType = List;
     SourceTable = "LT OVL Row";
@@ -423,7 +423,7 @@ page 85130 "LT OVL Temp List"
     end;
 }
 
-page 85131 "LT OVL Mod Card"
+page 90888 "LT OVL Mod Card"
 {
     PageType = Card;
     SourceTable = "LT OVL Row";
@@ -444,7 +444,7 @@ page 85131 "LT OVL Mod Card"
     trigger OnModifyRecord(): Boolean var Log: Codeunit "LT OVL Log"; begin Log.Add('PM'); end;
 }
 
-page 85135 "LT OVL Dbl Card"
+page 90892 "LT OVL Dbl Card"
 {
     PageType = Card;
     SourceTable = "LT OVL Row";
@@ -466,7 +466,7 @@ page 85135 "LT OVL Dbl Card"
     
 }
 
-page 85136 "LT OVL Delay Card"
+page 90893 "LT OVL Delay Card"
 {
     PageType = Card;
     SourceTable = "LT OVL Row";
@@ -487,7 +487,7 @@ page 85136 "LT OVL Delay Card"
     
 }
 
-page 85132 "LT OVL Host"
+page 90889 "LT OVL Host"
 {
     PageType = Card;
     SourceTable = "LT OVL Master";
@@ -503,14 +503,14 @@ page 85132 "LT OVL Host"
     }
 }
 
-page 85134 "LT OVL Link Part"
+page 90891 "LT OVL Link Part"
 {
     PageType = ListPart;
     SourceTable = "LT OVL Master";
     layout { area(Content) { repeater(G) { field("No."; Rec."No.") { ApplicationArea = All; } field(Note; Rec.Note) { ApplicationArea = All; } } } }
 }
 
-page 85133 "LT OVL Link Card"
+page 90890 "LT OVL Link Card"
 {
     PageType = Card;
     SourceTable = "LT OVL Row";
@@ -533,7 +533,7 @@ page 85133 "LT OVL Link Card"
     
 }
 
-codeunit 85153 "LT OVL Tests"
+codeunit 90887 "LT OVL Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
