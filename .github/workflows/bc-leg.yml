@@ -53,6 +53,7 @@ on:
       assembly_probing_paths: {type: string, default: ""}
       extra_apps:             {type: string, default: ""}
       server_settings:        {type: string, default: ""}
+      session_locale:         {type: string, default: ""}
       # SQL Server memory cap in MB (bc-linux input, MsDyn365Bc.On.Linux #269). 2048 is bc-linux's own default.
       sql_memory_limit_mb:    {type: number, default: 2048}
       # Slim app (.github/scripts/slim-app.py, CONTRIBUTING.md "Slim app in pull requests"): base64 of the JSON list of seed files, or "" for
@@ -96,6 +97,7 @@ jobs:
       assembly_probing_paths: ${{ inputs.assembly_probing_paths }}
       extra_apps:             ${{ inputs.extra_apps }}
       server_settings:        ${{ inputs.server_settings }}
+      session_locale:         ${{ inputs.session_locale }}
       sql_memory_limit_mb:    ${{ inputs.sql_memory_limit_mb }}
       # The corpus tests assume ONE service session for the whole leg (same session, login rows, registration rows). With
       # altool_transport auto, a hub that is not ready in 15 s (the first connection after a restored base database) made bc-linux
@@ -225,6 +227,7 @@ jobs:
       assembly_probing_paths: ${{ inputs.assembly_probing_paths }}
       extra_apps:             ${{ inputs.extra_apps }}
       server_settings:        ${{ inputs.server_settings }}
+      session_locale:         ${{ inputs.session_locale }}
       sql_memory_limit_mb:    ${{ inputs.sql_memory_limit_mb }}
       # The corpus tests assume ONE service session for the whole leg (same session, login rows, registration rows). With
       # altool_transport auto, a hub that is not ready in 15 s (the first connection after a restored base database) made bc-linux

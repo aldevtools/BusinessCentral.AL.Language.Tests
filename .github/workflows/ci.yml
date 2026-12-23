@@ -1726,8 +1726,8 @@ jobs:
 
   # The test app tests/al-language-de-de, in a job of its own: tests whose result needs a de-DE session (language and format region 1031).
   # The other legs run in en-US. The app's install codeunit (DeDeInstall.al) sets Language ID and Locale ID of every "User Personalization"
-  # row to 1031 when the app is published; the tier's test session starts after the publish and takes both from that row. No bc-linux
-  # input is needed. A de-DE test goes into this app, never into tests/al-language: that app's legs would run it in en-US and fail.
+  # row to 1031 when the app is published; session_locale (bc-linux input) gives the test session its format culture:
+  # that row alone left Format en-US on CI. A de-DE test goes into this app, never into tests/al-language: that app's legs would run it in en-US and fail.
   # Objects in 62900..62949.
   #
   # Not a required status check yet: its checks are named "BC de-DE <ver> / test".
@@ -1770,6 +1770,7 @@ jobs:
         tests/al-language-support
         tests/al-language
       test_app_dirs:        "tests/al-language-de-de"
+      session_locale:       "de-DE"
       codeunit_range:       ${{ fromJson(needs.prepare.outputs.subset)['tests/al-language-de-de'] || '62900..62949' }}
       preprocessor_symbols: ${{ matrix.preprocessor_symbols }}
       al_tool_version:      "30.0.43.45776-beta"
