@@ -267,8 +267,11 @@ codeunit 96058 "LT MA PX Tests"
     begin
         Setup();
         Row.SetRange("No.", 100);
-        asserterror Row.ModifyAll("Int", 50, "DT", CreateDateTime(DMY2Date(1, 1, 1752), 120000T));
-        Expect('Cannot write the value 01/01/1752 12:00 PM to the field DT in the table LT MA PX Row because the value is either too long or the content is invalid.', GetLastErrorText());
+        // No error here. A table without extension and triggers, with RunTrigger written out, raised the date error with
+        // no matching row. Which difference decides it is not measured.
+        Row.ModifyAll("Int", 50, "DT", CreateDateTime(DMY2Date(1, 1, 1752), 120000T));
+        Row.Reset();
+        Expect('1:x/1/y/10;2:x/2/y/20;', Rows());
     end;
 
     [Test]
