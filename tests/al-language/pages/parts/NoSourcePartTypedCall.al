@@ -44,17 +44,16 @@ codeunit 62580 "LT NSC Tests"
         Observer: Codeunit "Probe Observer";
         Host: TestPage "LT NSC Card Content";
         Seen: Text;
-        Ok: Boolean;
     begin
         Initialize();
         Host.OpenEdit();
         Host.Note.SetValue('typed');
         Observer.Observe('log set', Log.Take());
         Observer.Observe('row set', StoredNote());
-        Ok := TryValueCardContent(Host, Seen);
-        if not Ok then
-            Seen := 'ERR ' + GetLastErrorCode() + ' ' + GetLastErrorText();
+        ClearLastError();
+        Seen := Host.Sub.PartNote.Value();
         Observer.Observe('call', Seen);
+        Observer.ObserveError('call');
         Observer.Observe('log call', Log.Take());
         Observer.Observe('row call', StoredNote());
         Observer.Observe('note', Host.Note.Value());
@@ -70,17 +69,16 @@ codeunit 62580 "LT NSC Tests"
         Observer: Codeunit "Probe Observer";
         Host: TestPage "LT NSC Card Content";
         Seen: Text;
-        Ok: Boolean;
     begin
         Initialize();
         Host.OpenEdit();
         Host.Note.SetValue('typed');
         Observer.Observe('log set', Log.Take());
         Observer.Observe('row set', StoredNote());
-        Ok := TryVisibleCardContent(Host, Seen);
-        if not Ok then
-            Seen := 'ERR ' + GetLastErrorCode() + ' ' + GetLastErrorText();
+        ClearLastError();
+        Seen := Format(Host.Sub.Visible());
         Observer.Observe('call', Seen);
+        Observer.ObserveError('call');
         Observer.Observe('log call', Log.Take());
         Observer.Observe('row call', StoredNote());
         Observer.Observe('note', Host.Note.Value());
@@ -96,13 +94,16 @@ codeunit 62580 "LT NSC Tests"
         Observer: Codeunit "Probe Observer";
         Host: TestPage "LT NSC Card Content";
         Seen: Text;
-        Ok: Boolean;
     begin
         Initialize();
         Host.OpenEdit();
         Host.Note.SetValue('typed');
         Observer.Observe('log set', Log.Take());
         Observer.Observe('row set', StoredNote());
+        ClearLastError();
+        Seen := 'none';
+        Observer.Observe('call', Seen);
+        Observer.ObserveError('call');
         Observer.Observe('log call', Log.Take());
         Observer.Observe('row call', StoredNote());
         Observer.Observe('note', Host.Note.Value());
@@ -118,17 +119,16 @@ codeunit 62580 "LT NSC Tests"
         Observer: Codeunit "Probe Observer";
         Host: TestPage "LT NSC Card FactBox";
         Seen: Text;
-        Ok: Boolean;
     begin
         Initialize();
         Host.OpenEdit();
         Host.Note.SetValue('typed');
         Observer.Observe('log set', Log.Take());
         Observer.Observe('row set', StoredNote());
-        Ok := TryValueCardFactBox(Host, Seen);
-        if not Ok then
-            Seen := 'ERR ' + GetLastErrorCode() + ' ' + GetLastErrorText();
+        ClearLastError();
+        Seen := Host.Sub.PartNote.Value();
         Observer.Observe('call', Seen);
+        Observer.ObserveError('call');
         Observer.Observe('log call', Log.Take());
         Observer.Observe('row call', StoredNote());
         Observer.Observe('note', Host.Note.Value());
@@ -144,17 +144,16 @@ codeunit 62580 "LT NSC Tests"
         Observer: Codeunit "Probe Observer";
         Host: TestPage "LT NSC Card FactBox";
         Seen: Text;
-        Ok: Boolean;
     begin
         Initialize();
         Host.OpenEdit();
         Host.Note.SetValue('typed');
         Observer.Observe('log set', Log.Take());
         Observer.Observe('row set', StoredNote());
-        Ok := TryVisibleCardFactBox(Host, Seen);
-        if not Ok then
-            Seen := 'ERR ' + GetLastErrorCode() + ' ' + GetLastErrorText();
+        ClearLastError();
+        Seen := Format(Host.Sub.Visible());
         Observer.Observe('call', Seen);
+        Observer.ObserveError('call');
         Observer.Observe('log call', Log.Take());
         Observer.Observe('row call', StoredNote());
         Observer.Observe('note', Host.Note.Value());
@@ -170,13 +169,16 @@ codeunit 62580 "LT NSC Tests"
         Observer: Codeunit "Probe Observer";
         Host: TestPage "LT NSC Card FactBox";
         Seen: Text;
-        Ok: Boolean;
     begin
         Initialize();
         Host.OpenEdit();
         Host.Note.SetValue('typed');
         Observer.Observe('log set', Log.Take());
         Observer.Observe('row set', StoredNote());
+        ClearLastError();
+        Seen := 'none';
+        Observer.Observe('call', Seen);
+        Observer.ObserveError('call');
         Observer.Observe('log call', Log.Take());
         Observer.Observe('row call', StoredNote());
         Observer.Observe('note', Host.Note.Value());
@@ -192,17 +194,16 @@ codeunit 62580 "LT NSC Tests"
         Observer: Codeunit "Probe Observer";
         Host: TestPage "LT NSC ListPlus Content";
         Seen: Text;
-        Ok: Boolean;
     begin
         Initialize();
         Host.OpenEdit();
         Host.Note.SetValue('typed');
         Observer.Observe('log set', Log.Take());
         Observer.Observe('row set', StoredNote());
-        Ok := TryValueListPlusContent(Host, Seen);
-        if not Ok then
-            Seen := 'ERR ' + GetLastErrorCode() + ' ' + GetLastErrorText();
+        ClearLastError();
+        Seen := Host.Sub.PartNote.Value();
         Observer.Observe('call', Seen);
+        Observer.ObserveError('call');
         Observer.Observe('log call', Log.Take());
         Observer.Observe('row call', StoredNote());
         Observer.Observe('note', Host.Note.Value());
@@ -218,17 +219,16 @@ codeunit 62580 "LT NSC Tests"
         Observer: Codeunit "Probe Observer";
         Host: TestPage "LT NSC ListPlus Content";
         Seen: Text;
-        Ok: Boolean;
     begin
         Initialize();
         Host.OpenEdit();
         Host.Note.SetValue('typed');
         Observer.Observe('log set', Log.Take());
         Observer.Observe('row set', StoredNote());
-        Ok := TryVisibleListPlusContent(Host, Seen);
-        if not Ok then
-            Seen := 'ERR ' + GetLastErrorCode() + ' ' + GetLastErrorText();
+        ClearLastError();
+        Seen := Format(Host.Sub.Visible());
         Observer.Observe('call', Seen);
+        Observer.ObserveError('call');
         Observer.Observe('log call', Log.Take());
         Observer.Observe('row call', StoredNote());
         Observer.Observe('note', Host.Note.Value());
@@ -244,13 +244,16 @@ codeunit 62580 "LT NSC Tests"
         Observer: Codeunit "Probe Observer";
         Host: TestPage "LT NSC ListPlus Content";
         Seen: Text;
-        Ok: Boolean;
     begin
         Initialize();
         Host.OpenEdit();
         Host.Note.SetValue('typed');
         Observer.Observe('log set', Log.Take());
         Observer.Observe('row set', StoredNote());
+        ClearLastError();
+        Seen := 'none';
+        Observer.Observe('call', Seen);
+        Observer.ObserveError('call');
         Observer.Observe('log call', Log.Take());
         Observer.Observe('row call', StoredNote());
         Observer.Observe('note', Host.Note.Value());
@@ -266,17 +269,16 @@ codeunit 62580 "LT NSC Tests"
         Observer: Codeunit "Probe Observer";
         Host: TestPage "LT NSC ListPlus FactBox";
         Seen: Text;
-        Ok: Boolean;
     begin
         Initialize();
         Host.OpenEdit();
         Host.Note.SetValue('typed');
         Observer.Observe('log set', Log.Take());
         Observer.Observe('row set', StoredNote());
-        Ok := TryValueListPlusFactBox(Host, Seen);
-        if not Ok then
-            Seen := 'ERR ' + GetLastErrorCode() + ' ' + GetLastErrorText();
+        ClearLastError();
+        Seen := Host.Sub.PartNote.Value();
         Observer.Observe('call', Seen);
+        Observer.ObserveError('call');
         Observer.Observe('log call', Log.Take());
         Observer.Observe('row call', StoredNote());
         Observer.Observe('note', Host.Note.Value());
@@ -292,17 +294,16 @@ codeunit 62580 "LT NSC Tests"
         Observer: Codeunit "Probe Observer";
         Host: TestPage "LT NSC ListPlus FactBox";
         Seen: Text;
-        Ok: Boolean;
     begin
         Initialize();
         Host.OpenEdit();
         Host.Note.SetValue('typed');
         Observer.Observe('log set', Log.Take());
         Observer.Observe('row set', StoredNote());
-        Ok := TryVisibleListPlusFactBox(Host, Seen);
-        if not Ok then
-            Seen := 'ERR ' + GetLastErrorCode() + ' ' + GetLastErrorText();
+        ClearLastError();
+        Seen := Format(Host.Sub.Visible());
         Observer.Observe('call', Seen);
+        Observer.ObserveError('call');
         Observer.Observe('log call', Log.Take());
         Observer.Observe('row call', StoredNote());
         Observer.Observe('note', Host.Note.Value());
@@ -318,13 +319,16 @@ codeunit 62580 "LT NSC Tests"
         Observer: Codeunit "Probe Observer";
         Host: TestPage "LT NSC ListPlus FactBox";
         Seen: Text;
-        Ok: Boolean;
     begin
         Initialize();
         Host.OpenEdit();
         Host.Note.SetValue('typed');
         Observer.Observe('log set', Log.Take());
         Observer.Observe('row set', StoredNote());
+        ClearLastError();
+        Seen := 'none';
+        Observer.Observe('call', Seen);
+        Observer.ObserveError('call');
         Observer.Observe('log call', Log.Take());
         Observer.Observe('row call', StoredNote());
         Observer.Observe('note', Host.Note.Value());
@@ -340,17 +344,16 @@ codeunit 62580 "LT NSC Tests"
         Observer: Codeunit "Probe Observer";
         Host: TestPage "LT NSC Document Content";
         Seen: Text;
-        Ok: Boolean;
     begin
         Initialize();
         Host.OpenEdit();
         Host.Note.SetValue('typed');
         Observer.Observe('log set', Log.Take());
         Observer.Observe('row set', StoredNote());
-        Ok := TryValueDocumentContent(Host, Seen);
-        if not Ok then
-            Seen := 'ERR ' + GetLastErrorCode() + ' ' + GetLastErrorText();
+        ClearLastError();
+        Seen := Host.Sub.PartNote.Value();
         Observer.Observe('call', Seen);
+        Observer.ObserveError('call');
         Observer.Observe('log call', Log.Take());
         Observer.Observe('row call', StoredNote());
         Observer.Observe('note', Host.Note.Value());
@@ -366,17 +369,16 @@ codeunit 62580 "LT NSC Tests"
         Observer: Codeunit "Probe Observer";
         Host: TestPage "LT NSC Document Content";
         Seen: Text;
-        Ok: Boolean;
     begin
         Initialize();
         Host.OpenEdit();
         Host.Note.SetValue('typed');
         Observer.Observe('log set', Log.Take());
         Observer.Observe('row set', StoredNote());
-        Ok := TryVisibleDocumentContent(Host, Seen);
-        if not Ok then
-            Seen := 'ERR ' + GetLastErrorCode() + ' ' + GetLastErrorText();
+        ClearLastError();
+        Seen := Format(Host.Sub.Visible());
         Observer.Observe('call', Seen);
+        Observer.ObserveError('call');
         Observer.Observe('log call', Log.Take());
         Observer.Observe('row call', StoredNote());
         Observer.Observe('note', Host.Note.Value());
@@ -392,13 +394,16 @@ codeunit 62580 "LT NSC Tests"
         Observer: Codeunit "Probe Observer";
         Host: TestPage "LT NSC Document Content";
         Seen: Text;
-        Ok: Boolean;
     begin
         Initialize();
         Host.OpenEdit();
         Host.Note.SetValue('typed');
         Observer.Observe('log set', Log.Take());
         Observer.Observe('row set', StoredNote());
+        ClearLastError();
+        Seen := 'none';
+        Observer.Observe('call', Seen);
+        Observer.ObserveError('call');
         Observer.Observe('log call', Log.Take());
         Observer.Observe('row call', StoredNote());
         Observer.Observe('note', Host.Note.Value());
@@ -414,17 +419,16 @@ codeunit 62580 "LT NSC Tests"
         Observer: Codeunit "Probe Observer";
         Host: TestPage "LT NSC Document FactBox";
         Seen: Text;
-        Ok: Boolean;
     begin
         Initialize();
         Host.OpenEdit();
         Host.Note.SetValue('typed');
         Observer.Observe('log set', Log.Take());
         Observer.Observe('row set', StoredNote());
-        Ok := TryValueDocumentFactBox(Host, Seen);
-        if not Ok then
-            Seen := 'ERR ' + GetLastErrorCode() + ' ' + GetLastErrorText();
+        ClearLastError();
+        Seen := Host.Sub.PartNote.Value();
         Observer.Observe('call', Seen);
+        Observer.ObserveError('call');
         Observer.Observe('log call', Log.Take());
         Observer.Observe('row call', StoredNote());
         Observer.Observe('note', Host.Note.Value());
@@ -440,17 +444,16 @@ codeunit 62580 "LT NSC Tests"
         Observer: Codeunit "Probe Observer";
         Host: TestPage "LT NSC Document FactBox";
         Seen: Text;
-        Ok: Boolean;
     begin
         Initialize();
         Host.OpenEdit();
         Host.Note.SetValue('typed');
         Observer.Observe('log set', Log.Take());
         Observer.Observe('row set', StoredNote());
-        Ok := TryVisibleDocumentFactBox(Host, Seen);
-        if not Ok then
-            Seen := 'ERR ' + GetLastErrorCode() + ' ' + GetLastErrorText();
+        ClearLastError();
+        Seen := Format(Host.Sub.Visible());
         Observer.Observe('call', Seen);
+        Observer.ObserveError('call');
         Observer.Observe('log call', Log.Take());
         Observer.Observe('row call', StoredNote());
         Observer.Observe('note', Host.Note.Value());
@@ -466,13 +469,16 @@ codeunit 62580 "LT NSC Tests"
         Observer: Codeunit "Probe Observer";
         Host: TestPage "LT NSC Document FactBox";
         Seen: Text;
-        Ok: Boolean;
     begin
         Initialize();
         Host.OpenEdit();
         Host.Note.SetValue('typed');
         Observer.Observe('log set', Log.Take());
         Observer.Observe('row set', StoredNote());
+        ClearLastError();
+        Seen := 'none';
+        Observer.Observe('call', Seen);
+        Observer.ObserveError('call');
         Observer.Observe('log call', Log.Take());
         Observer.Observe('row call', StoredNote());
         Observer.Observe('note', Host.Note.Value());
@@ -480,77 +486,5 @@ codeunit 62580 "LT NSC Tests"
         Observer.Observe('log close', Log.Take());
         Observer.Observe('row close', StoredNote());
         Observer.Finish();
-    end;
-
-    [TryFunction]
-    local procedure TryValueCardContent(var Host: TestPage "LT NSC Card Content"; var Seen: Text)
-    begin
-        Seen := Host.Sub.PartNote.Value();
-    end;
-
-    [TryFunction]
-    local procedure TryVisibleCardContent(var Host: TestPage "LT NSC Card Content"; var Seen: Text)
-    begin
-        Seen := Format(Host.Sub.Visible());
-    end;
-
-    [TryFunction]
-    local procedure TryValueCardFactBox(var Host: TestPage "LT NSC Card FactBox"; var Seen: Text)
-    begin
-        Seen := Host.Sub.PartNote.Value();
-    end;
-
-    [TryFunction]
-    local procedure TryVisibleCardFactBox(var Host: TestPage "LT NSC Card FactBox"; var Seen: Text)
-    begin
-        Seen := Format(Host.Sub.Visible());
-    end;
-
-    [TryFunction]
-    local procedure TryValueListPlusContent(var Host: TestPage "LT NSC ListPlus Content"; var Seen: Text)
-    begin
-        Seen := Host.Sub.PartNote.Value();
-    end;
-
-    [TryFunction]
-    local procedure TryVisibleListPlusContent(var Host: TestPage "LT NSC ListPlus Content"; var Seen: Text)
-    begin
-        Seen := Format(Host.Sub.Visible());
-    end;
-
-    [TryFunction]
-    local procedure TryValueListPlusFactBox(var Host: TestPage "LT NSC ListPlus FactBox"; var Seen: Text)
-    begin
-        Seen := Host.Sub.PartNote.Value();
-    end;
-
-    [TryFunction]
-    local procedure TryVisibleListPlusFactBox(var Host: TestPage "LT NSC ListPlus FactBox"; var Seen: Text)
-    begin
-        Seen := Format(Host.Sub.Visible());
-    end;
-
-    [TryFunction]
-    local procedure TryValueDocumentContent(var Host: TestPage "LT NSC Document Content"; var Seen: Text)
-    begin
-        Seen := Host.Sub.PartNote.Value();
-    end;
-
-    [TryFunction]
-    local procedure TryVisibleDocumentContent(var Host: TestPage "LT NSC Document Content"; var Seen: Text)
-    begin
-        Seen := Format(Host.Sub.Visible());
-    end;
-
-    [TryFunction]
-    local procedure TryValueDocumentFactBox(var Host: TestPage "LT NSC Document FactBox"; var Seen: Text)
-    begin
-        Seen := Host.Sub.PartNote.Value();
-    end;
-
-    [TryFunction]
-    local procedure TryVisibleDocumentFactBox(var Host: TestPage "LT NSC Document FactBox"; var Seen: Text)
-    begin
-        Seen := Format(Host.Sub.Visible());
     end;
 }

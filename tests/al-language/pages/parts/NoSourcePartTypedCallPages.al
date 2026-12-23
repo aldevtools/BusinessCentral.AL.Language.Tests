@@ -5,6 +5,7 @@
 // The pages of NoSourcePartTypedCall.al (codeunit 62580): a sourceless CardPart, in the content or in the FactBoxes of a
 // Card, a ListPlus and a Document host whose OnModifyRecord logs.
 
+// local object: the log of the host pages' OnModifyRecord, read by codeunit 62580 only.
 codeunit 62581 "LT NSC Log"
 {
     SingleInstance = true;
@@ -32,6 +33,7 @@ codeunit 62581 "LT NSC Log"
     end;
 }
 
+// local object: the part without a source table is the shape under test.
 page 62582 "LT NSC Part"
 {
     PageType = CardPart;
@@ -55,6 +57,7 @@ page 62582 "LT NSC Part"
         PartNote: Text;
 }
 
+// local object: the host type, the area of its part and its OnModifyRecord are under test.
 page 62583 "LT NSC Card Content"
 {
     PageType = Card;
@@ -82,6 +85,7 @@ page 62583 "LT NSC Card Content"
     end;
 }
 
+// local object: the host type, the area of its part and its OnModifyRecord are under test.
 page 62584 "LT NSC Card FactBox"
 {
     PageType = Card;
@@ -112,6 +116,7 @@ page 62584 "LT NSC Card FactBox"
     end;
 }
 
+// local object: the host type, the area of its part and its OnModifyRecord are under test.
 page 62585 "LT NSC ListPlus Content"
 {
     PageType = ListPlus;
@@ -139,6 +144,7 @@ page 62585 "LT NSC ListPlus Content"
     end;
 }
 
+// local object: the host type, the area of its part and its OnModifyRecord are under test.
 page 62586 "LT NSC ListPlus FactBox"
 {
     PageType = ListPlus;
@@ -169,6 +175,7 @@ page 62586 "LT NSC ListPlus FactBox"
     end;
 }
 
+// local object: the host type, the area of its part and its OnModifyRecord are under test.
 page 62587 "LT NSC Document Content"
 {
     PageType = Document;
@@ -196,6 +203,7 @@ page 62587 "LT NSC Document Content"
     end;
 }
 
+// local object: the host type, the area of its part and its OnModifyRecord are under test.
 page 62588 "LT NSC Document FactBox"
 {
     PageType = Document;
