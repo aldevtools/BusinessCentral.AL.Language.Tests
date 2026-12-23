@@ -8,7 +8,9 @@
 // Not measured: a stored part source, a part with a SubPageLink, a Document or ListPlus host without a source table, RunModal
 // and Trap routes, OpenNew, page triggers on the host or the part, a refill with other rows than WHEEL and SADDLE, a filter on
 // another field than "Component No.", the refill without CurrPage.Update through OpenView or before a key or order, and
-// Ascending(false) after SetCurrentKey.
+// Ascending(false) after SetCurrentKey, a key or order while a filter is set after the action, Ascending or OpenEdit
+// without an action before, a filter that matches no row, WHEEL filtered before SADDLE, a part no test call read before the
+// second action, and a host with a second part.
 
 // local object: the part's temporary rows.
 table 67489 "LT NSPF Row"
@@ -310,8 +312,43 @@ codeunit 67492 "LT NSPF Test"
         Step(Host, 'step 1', 'key');
         Look(Host, 'key');
         Step(Host, 'step 2', 'build');
+        Look(Host, 'built');
         Step(Host, 'step 3', 'wheel');
         Look(Host, 'wheel');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EditHost_KeyRightAfterSecondAction_PartRows()
+    var
+        Host: TestPage "LT NSPF Host";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'build');
+        Step(Host, 'step 4', 'key');
+        Look(Host, 'key');
+        Step(Host, 'close', 'close');
+        Observer.Finish();
+    end;
+
+    [Test]
+    procedure EditHost_DescendingRightAfterSecondAction_PartRows()
+    var
+        Host: TestPage "LT NSPF Host";
+    begin
+        Initialize();
+        Host.OpenEdit();
+        Step(Host, 'step 1', 'build');
+        Step(Host, 'step 2', 'saddle');
+        Look(Host, 'saddle');
+        Step(Host, 'step 3', 'build');
+        Step(Host, 'step 4', 'descending');
+        Look(Host, 'descending');
         Step(Host, 'close', 'close');
         Observer.Finish();
     end;
