@@ -693,7 +693,7 @@ tableextension 64901 "LT DKC Row Ext" extends "LT DKC Row"
 
 }
 
-codeunit 64902 "LT DKC Log"
+codeunit 64914 "LT DKC Log"
 {
     SingleInstance = true;
 
@@ -726,7 +726,7 @@ codeunit 64902 "LT DKC Log"
     end;
 }
 
-codeunit 64903 "LT DKC Mode"
+codeunit 64915 "LT DKC Mode"
 {
     SingleInstance = true;
 
@@ -767,7 +767,7 @@ codeunit 64903 "LT DKC Mode"
     end;
 }
 
-codeunit 64904 "LT DKC Nest"
+codeunit 64916 "LT DKC Nest"
 {
     procedure RenameVar(var R: Record "LT DKC Row")
     begin
@@ -814,7 +814,7 @@ codeunit 64904 "LT DKC Nest"
     end;
 }
 
-codeunit 64905 "LT DKC Worker"
+codeunit 64917 "LT DKC Worker"
 {
     trigger OnRun()
     var

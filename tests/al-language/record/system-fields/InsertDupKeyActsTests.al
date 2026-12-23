@@ -1,7 +1,7 @@
 // Probe (al-runner 10948): one act on Rec in insert and delete triggers of a table and its extension.
 // BC versions: 27, 28, 29
 
-codeunit 64906 "LT DKC Tests"
+codeunit 64918 "LT DKC Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

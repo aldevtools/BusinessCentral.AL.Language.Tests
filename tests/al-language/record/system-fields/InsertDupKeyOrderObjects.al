@@ -4,7 +4,7 @@
 // 4 a Get of a committed row. States: 1 Get, 2 SetLoadFields, 3 Copy, 4 temporary, 5 fresh.
 // BC versions: 27, 28, 29
 
-table 64980 "LT DKO Row"
+table 64921 "LT DKO Row"
 {
     DataClassification = CustomerContent;
     fields
@@ -124,7 +124,7 @@ tableextension 64981 "LT DKO Row Ext" extends "LT DKO Row"
     end;
 }
 
-codeunit 64982 "LT DKO Mode"
+codeunit 64920 "LT DKO Mode"
 {
     SingleInstance = true;
 

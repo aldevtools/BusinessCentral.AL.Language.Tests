@@ -8,8 +8,8 @@
 // Facts (the tests are the evidence; observed in a standalone app on BC 28.5):
 //   1. The xRec of a call is one buffer: what a trigger leaves in it the later triggers read. SetLoadFields alone and a
 //      by-value procedure leave it unchanged.
-//   2. Every row of a DeleteAll(true) has its own xRec. Clear(xRec) there also lifts the caller's filter: DeleteAll over one
-//      row goes on to the other rows.
+//   2. Every row of a DeleteAll(true) has its own xRec. From BC 28, Clear(xRec) there also lifts the caller's filter: DeleteAll
+//      over one row goes on to the other rows. BC 27.5 stays within the caller's filter.
 //   3. A partial record reads a field not loaded without InconsistentRead after only its key or SystemId changed; after its
 //      own Insert under a new key the read comes from the inserted row.
 // The cell names are those of the runner's assumption entry xrec-insert-delete-call.
@@ -652,6 +652,7 @@ codeunit 85047 "LT XAB Tests"
         Observer.Expect('log 2', 'T.D x=// r=K1/a1/b1');
         Observer.Expect('log 3', 'E.D x=// r=K1/a1/b1');
         Observer.Expect('log 4', 'E.AD x=// r=K1/a1/b1');
+#if BC28PLUS
         Observer.Expect('log 5', 'E.BD x=K2/a2/b2 r=K2/a2/b2');
         Observer.Expect('log 6', 'T.D x=K2/a2/b2 r=K2/a2/b2');
         Observer.Expect('log 7', 'E.D x=K2/a2/b2 r=K2/a2/b2');
@@ -667,6 +668,11 @@ codeunit 85047 "LT XAB Tests"
         Observer.Expect('log 17', 'ret r=//');
         Observer.Expect('log lines', '17');
         Observer.Expect('rows', '');
+#else
+        Observer.Expect('log 5', 'ret r=//');
+        Observer.Expect('log lines', '5');
+        Observer.Expect('rows', 'K2/a2/b2/c2;K3/a3/b3/c3;K4/a4/b4/c4;');
+#endif
         Observer.Verify();
     end;
 
@@ -748,6 +754,7 @@ codeunit 85047 "LT XAB Tests"
         Observer.Expect('log 2', 'T.D x=// r=K1/a1/b1');
         Observer.Expect('log 3', 'E.D x=// r=K1/a1/b1');
         Observer.Expect('log 4', 'E.AD x=// r=K1/a1/b1');
+#if BC28PLUS
         Observer.Expect('log 5', 'E.BD x=K2/a2/b2 r=K2/a2/b2');
         Observer.Expect('log 6', 'T.D x=K2/a2/b2 r=K2/a2/b2');
         Observer.Expect('log 7', 'E.D x=K2/a2/b2 r=K2/a2/b2');
@@ -763,6 +770,11 @@ codeunit 85047 "LT XAB Tests"
         Observer.Expect('log 17', 'ret r=//');
         Observer.Expect('log lines', '17');
         Observer.Expect('rows', '');
+#else
+        Observer.Expect('log 5', 'ret r=//');
+        Observer.Expect('log lines', '5');
+        Observer.Expect('rows', 'K2/a2/b2/c2;K3/a3/b3/c3;K4/a4/b4/c4;');
+#endif
         Observer.Verify();
     end;
 
@@ -847,6 +859,7 @@ codeunit 85047 "LT XAB Tests"
         Observer.Expect('log 10', 'T.D x=K3/a3/b3 r=K3/a3/b3');
         Observer.Expect('log 11', 'E.D x=K3/a3/b3 r=K3/a3/b3');
         Observer.Expect('log 12', 'E.AD x=K3/a3/b3 r=K3/a3/b3');
+#if BC28PLUS
         Observer.Expect('log 13', 'E.BD x=K4/a4/b4 r=K4/a4/b4');
         Observer.Expect('log 14', 'T.D x=K4/a4/b4 r=K4/a4/b4');
         Observer.Expect('log 15', 'E.D x=K4/a4/b4 r=K4/a4/b4');
@@ -854,6 +867,11 @@ codeunit 85047 "LT XAB Tests"
         Observer.Expect('log 17', 'ret r=//');
         Observer.Expect('log lines', '17');
         Observer.Expect('rows', '');
+#else
+        Observer.Expect('log 13', 'ret r=//');
+        Observer.Expect('log lines', '13');
+        Observer.Expect('rows', 'K4/a4/b4/c4;');
+#endif
         Observer.Verify();
     end;
 
@@ -938,6 +956,7 @@ codeunit 85047 "LT XAB Tests"
         Observer.Expect('log 10', 'T.D x=K3/a3/b3 r=K3/a3/b3');
         Observer.Expect('log 11', 'E.D x=K3/a3/b3 r=K3/a3/b3');
         Observer.Expect('log 12', 'E.AD x=K3/a3/b3 r=K3/a3/b3');
+#if BC28PLUS
         Observer.Expect('log 13', 'E.BD x=K4/a4/b4 r=K4/a4/b4');
         Observer.Expect('log 14', 'T.D x=K4/a4/b4 r=K4/a4/b4');
         Observer.Expect('log 15', 'E.D x=K4/a4/b4 r=K4/a4/b4');
@@ -945,6 +964,11 @@ codeunit 85047 "LT XAB Tests"
         Observer.Expect('log 17', 'ret r=//');
         Observer.Expect('log lines', '17');
         Observer.Expect('rows', '');
+#else
+        Observer.Expect('log 13', 'ret r=//');
+        Observer.Expect('log lines', '13');
+        Observer.Expect('rows', 'K4/a4/b4/c4;');
+#endif
         Observer.Verify();
     end;
 
