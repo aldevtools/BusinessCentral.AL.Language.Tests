@@ -9,26 +9,16 @@
 //   variables.
 // Readings: 'reading' is whether the measured statement raised, the error code and text, and for some cells a value; 'after' is what is
 //   read from the receiver after a run (for the copy cells the name and temporary state), or - when the statement raised.
-// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: every reading here except the ones named
-//   below. RecordRef.Copy behaves as Record.Copy: a source never used needs the connection, and that error comes before the ShareTable
-//   error; everything else runs without a connection, ShareTable true raises unless both are temporary, and the receiver keeps its own
-//   temporary state. Every method of a RecordRef or FieldRef and every Record method here that reads no row runs on an open record;
-//   Validate and Modify raise. CopyFilters and CopyFilter need the connection when either side is a stored record never used. SetAscending
-//   and GetAscending of a field outside the current key raise. CopyFilter between the CRM table and the ordinary table "ALT Base" (60007,
-//   field Name) follows the same rule.
+// MEASURED by run 51374373109 of this pull request, the same on BC 27.5, 28.5 and 29.0: every reading here. RecordRef.Copy behaves as
+//   Record.Copy: a source never used needs the connection, and that error comes before the ShareTable error; everything else runs without a
+//   connection, ShareTable true raises unless both are temporary, and the receiver keeps its own temporary state. Every method of a
+//   RecordRef or FieldRef and every Record method here that reads no row runs on an open record; Validate and Modify raise. CopyFilters and
+//   CopyFilter need the connection when either side is a stored record never used. SetAscending and GetAscending of a field outside the
+//   current key raise. CopyFilter between the CRM table and the ordinary table "ALT Base" (60007, field Name) follows the same rule.
 // A field value read through a RecordRef opened or filled while connected is pinned by R1_ReadFieldAfterGetTable_Runs and
 //   R5_ReadFieldAfterOpen_Runs of CrmRecordMoveOrder.al (corpus pull request 2581). Cells that insert rows leave no row behind for a later
 //   codeunit: a registration starts empty (G6_CountFreshAfterReregister_CountsZero_Runs of CrmRecordMoveOrder.al) and every test
 //   unregisters.
-// PREDICTED, not measured yet: the after readings of RecordRef_SetView_Bound_Runs, RecordRef_SetPosition_Bound_Runs,
-//   FieldRef_Value_BoundWrite_Runs, FieldRef_SetRange_Bound_Runs, FieldRef_SetFilter_Bound_Runs, RecordRef_Init_Opened_Runs,
-//   FieldRef_SetRange_Opened_Runs, FieldRef_SetFilter_Opened_Runs, RecordRef_Mark_Bound_Runs, RecordRef_MarkedOnly_Bound_Runs,
-//   Record_SetView_Bound_Runs, Record_SetPosition_Bound_Runs, Record_Mark_Bound_Runs, Record_MarkedOnly_Bound_Runs,
-//   Record_SetView_Connected_Runs, Record_SetPosition_Connected_Runs, Record_SetAscending_BoundKey_Runs,
-//   Record_SetAscending_ConnectedKey_Runs.
-// Also predicted, because the state before the call changed: the reading of RecordRef_SetView_Bound_Runs, Record_SetView_Bound_Runs,
-//   Record_SetView_Connected_Runs, RecordRef_SetPosition_Bound_Runs, Record_SetPosition_Bound_Runs, Record_SetPosition_Connected_Runs,
-//   RecordRef_Init_Opened_Runs.
 // BC versions: 27, 28, 29 by CI
 
 codeunit 59332 "REC CrmRefMove Tests"
