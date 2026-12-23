@@ -176,33 +176,8 @@ codeunit 55406 "MX T C0"
         Cfg.Finish('err=TestWrapped:One or more errors occurred while closing the page.\\E:H.cy|t=hd H.q(LookupCancel) H.qx(LookupCancel) H.qy(LookupCancel) H.qe(1) H.qf(1) H.c H.cx H.cy|rows=|g=-1', -1);
     end;
 
-    [ModalPageHandler]
-    procedure Hdl(var TP: TestPage "MX C0")
-    begin
-        Cfg.Note('hd');
-        if Cfg.InActionMode() then
-            TP.Fail.Invoke()
-        else
-            Error('HERR');
-    end;
-
-    [MessageHandler]
-    procedure MH(Msg: Text[1024])
-    begin
-        Cfg.Note('m[' + Msg + ']');
-    end;
-}
-
-codeunit 55410 "MX T C2"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Cfg: Codeunit "MX Cfg";
-
     [Test]
-    [HandlerFunctions('Hdl')]
+    [HandlerFunctions('Hdl2')]
     procedure C2_V_Herr_Allow()
     var
         Src: Record "MX Src";
@@ -216,7 +191,7 @@ codeunit 55410 "MX T C2"
     end;
 
     [Test]
-    [HandlerFunctions('Hdl')]
+    [HandlerFunctions('Hdl2')]
     procedure C2_V_Herr_Bqx_F()
     var
         Src: Record "MX Src";
@@ -230,7 +205,7 @@ codeunit 55410 "MX T C2"
     end;
 
     [Test]
-    [HandlerFunctions('Hdl')]
+    [HandlerFunctions('Hdl2')]
     procedure C2_V_Herr_Bqy_E()
     var
         Src: Record "MX Src";
@@ -244,7 +219,7 @@ codeunit 55410 "MX T C2"
     end;
 
     [Test]
-    [HandlerFunctions('Hdl')]
+    [HandlerFunctions('Hdl2')]
     procedure C2_V_Herr_Bcy_E()
     var
         Src: Record "MX Src";
@@ -258,7 +233,7 @@ codeunit 55410 "MX T C2"
     end;
 
     [Test]
-    [HandlerFunctions('Hdl')]
+    [HandlerFunctions('Hdl2')]
     procedure C2_V_Herr_Acy_E()
     var
         Src: Record "MX Src";
@@ -272,7 +247,7 @@ codeunit 55410 "MX T C2"
     end;
 
     [Test]
-    [HandlerFunctions('Hdl')]
+    [HandlerFunctions('Hdl2')]
     procedure C2_V_Herr_Bcx_E__Bcy_E()
     var
         Src: Record "MX Src";
@@ -285,33 +260,8 @@ codeunit 55410 "MX T C2"
         Cfg.Finish('err=TestWrapped:One or more errors occurred while closing the page.\\E:B.cx|t=hd B.q(None) B.qx(None) B.qy(None) B.qe(1) B.qf(1) A.q(None) A.qx(None) A.qy(None) A.qe(1) A.qf(1) H.q(OK) H.qx(OK) H.qy(OK) H.qe(1) H.qf(1) B.c B.cx A.c A.cx A.cy A.ce A.cf H.c H.cx H.cy H.ce H.cf|rows=|g=0', P.GetG());
     end;
 
-    [ModalPageHandler]
-    procedure Hdl(var TP: TestPage "MX C2")
-    begin
-        Cfg.Note('hd');
-        if Cfg.InActionMode() then
-            TP.Fail.Invoke()
-        else
-            Error('HERR');
-    end;
-
-    [MessageHandler]
-    procedure MH(Msg: Text[1024])
-    begin
-        Cfg.Note('m[' + Msg + ']');
-    end;
-}
-
-codeunit 55411 "MX T L0"
-{
-    Subtype = Test;
-    TestPermissions = Disabled;
-
-    var
-        Cfg: Codeunit "MX Cfg";
-
     [Test]
-    [HandlerFunctions('Hdl')]
+    [HandlerFunctions('HdlL')]
     procedure L0_V_Herr_Allow()
     var
         Src: Record "MX Src";
@@ -325,7 +275,7 @@ codeunit 55411 "MX T L0"
     end;
 
     [Test]
-    [HandlerFunctions('Hdl')]
+    [HandlerFunctions('HdlL')]
     procedure L0_V_Herr_Hqy_F()
     var
         Src: Record "MX Src";
@@ -339,7 +289,27 @@ codeunit 55411 "MX T L0"
     end;
 
     [ModalPageHandler]
-    procedure Hdl(var TP: TestPage "MX L0")
+    procedure Hdl(var TP: TestPage "MX C0")
+    begin
+        Cfg.Note('hd');
+        if Cfg.InActionMode() then
+            TP.Fail.Invoke()
+        else
+            Error('HERR');
+    end;
+
+    [ModalPageHandler]
+    procedure Hdl2(var TP: TestPage "MX C2")
+    begin
+        Cfg.Note('hd');
+        if Cfg.InActionMode() then
+            TP.Fail.Invoke()
+        else
+            Error('HERR');
+    end;
+
+    [ModalPageHandler]
+    procedure HdlL(var TP: TestPage "MX L0")
     begin
         Cfg.Note('hd');
         if Cfg.InActionMode() then
@@ -354,4 +324,3 @@ codeunit 55411 "MX T L0"
         Cfg.Note('m[' + Msg + ']');
     end;
 }
-
