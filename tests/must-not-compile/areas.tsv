@@ -2840,3 +2840,6 @@ stem	area
 6098-modifyall-pairs-field-of-function-result	record
 6099-modifyall-pairs-bare-field-of-enclosing-table	record
 6096-modifyall-pairs-up-to-29	record
+5050-field-into-same-named-enum-query-trigger	queries
+5051-field-into-same-named-enum-report-requestpage	reports
+5052-field-into-same-named-enum-xmlport-requestpage	xmlports

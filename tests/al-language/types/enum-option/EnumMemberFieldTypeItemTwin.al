@@ -1,15 +1,20 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/devenv-extensible-enums
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160); Base Application table Item (read only, one row read by the report).
-// Probe: al-runner issue 9912 (outside reporter); measured with a standalone app, same results on BC 27.5, 28.5 and 29.0.
+// Fixtures used: Probe Observer (69160); Base Application table Item (read only; one report reads one row, the two request page
+//   reports run over every Item row).
+// Probe: al-runner issue 9912 (outside reporter). First measured with a standalone app; this file measures every cell below
+//   on BC 27.5, 28.5 and 29.0.
+// local object: the twin enum's namespace and the object kinds that read the field are under test.
 // Facts: this namespace declares its own enum "Item Type" (Service at ordinal 5). `Field::Service` on Item.Type still names the
 //   field enum (ordinal 1) in a page extension (bare field with a global variable of the twin enum, bare, Rec, xRec, local and
 //   global record), a page (global record, xRec), a report extension, a report trigger, an xmlport, a table (bare, Rec, xRec), a
 //   codeunit with TableNo, a `with` record, an array element, `this.` and a call result. Also a query trigger (local and global
 //   record), a report request page (Rec, bare field, local, global and dataitem record), a report extension request page
 //   (local and dataitem record; it cannot read Rec, AL0161), an xmlport request page (OnInit; a test cannot open it), a table
-//   trigger (xRec, global record), a value and a var parameter, a global record of a codeunit and of a report. The field into a
-//   variable of the twin enum does not compile (AL0122) in a codeunit, query trigger and request page.
+//   trigger (xRec, global record), a value and a var parameter, a global record of a codeunit and of a report.
+//   The field into a variable of the twin enum does not compile (AL0122): tests/must-not-compile/cases/3291 (codeunit), 5050
+//   (query trigger), 5051 (report request page) and 5052 (xmlport request page). The request page extension cannot read
+//   Rec (AL0161): tests/must-not-compile/cases/0950.
 // BC versions: 27+
 
 namespace ALLanguage.Coverage.EmfItemTwin;
@@ -48,6 +53,7 @@ pageextension 52383 "LT EMF I Item List Twin" extends "Item List"
 
     procedure RecField(): Integer
     begin
+        Rec.Type := Rec.Type::Inventory;
         Rec.Type := Rec.Type::Service;
         exit(Rec.Type.AsInteger());
     end;
@@ -117,6 +123,7 @@ report 52386 "LT EMF I Twin Report"
             begin
                 Type := Type::Service;
                 BareOrdinal := Item.Type.AsInteger();
+                Item.Type := Item.Type::Inventory;
                 Item.Type := Item.Type::Service;
                 DataItemOrdinal := Item.Type.AsInteger();
                 CurrReport.Break();
@@ -174,6 +181,7 @@ table 52388 "LT EMF I Twin Table"
 
     procedure RecInTable(): Integer
     begin
+        Rec.Kind := Rec.Kind::Inventory;
         Rec.Kind := Rec.Kind::Service;
         exit(Rec.Kind.AsInteger());
     end;
@@ -193,6 +201,7 @@ codeunit 52389 "LT EMF I Twin TableNo"
     begin
         Rec.Type := Rec.Type::Service;
         Rec."Low-Level Code" := Rec.Type.AsInteger();
+        Rec.Type := Rec.Type::Inventory;
         Type := Type::Service;
         Rec."Reorder Point" := Rec.Type.AsInteger();
     end;
@@ -312,6 +321,7 @@ report 52393 "LT EMF I Twin Request"
 
     trigger OnPreReport()
     begin
+        GlobalItem.Type := GlobalItem.Type::Inventory;
         GlobalItem.Type := GlobalItem.Type::Service;
         PreReportOrdinal := GlobalItem.Type.AsInteger();
     end;
@@ -406,6 +416,7 @@ reportextension 52399 "LT EMF I Twin Request Bare Ext" extends "LT EMF I Twin Re
 
         trigger OnOpenPage()
         begin
+            Item.Type := Item.Type::Inventory;
             Item.Type := Item.Type::Service;
             ExtDataItemOrdinals := Format(Item.Type.AsInteger());
         end;
@@ -502,11 +513,13 @@ codeunit 52391 "LT EMF I Twin Tests"
         Observer: Codeunit "Probe Observer";
 
     [Test]
-    procedure PageExtensions()
+    procedure FieldMember_InPageExtension_IsTheFieldsEnumMember()
+    // CLAIM: Field::Member in a page extension is the member of the field's enum, not of the twin enum.
     var
         Card: Page "Item Card";
         List: Page "Item List";
     begin
+        Initialize();
         Observer.Observe('bare_with_global_of_twin', Format(Card.BareWithGlobalOfTwin()));
         Observer.Observe('bare', Format(List.BareField()));
         Observer.Observe('rec', Format(List.RecField()));
@@ -523,10 +536,12 @@ codeunit 52391 "LT EMF I Twin Tests"
     end;
 
     [Test]
-    procedure PageGlobalAndXRec()
+    procedure FieldMember_InPage_GlobalRecordAndXRec_IsTheFieldsEnumMember()
+    // CLAIM: Field::Member on a global record and on xRec of a page is the member of the field's enum.
     var
         P: Page "LT EMF I Twin Page";
     begin
+        Initialize();
         Observer.Observe('page_global_record', Format(P.GlobalRecord()));
         Observer.Observe('page_xrec', Format(P.XRecField()));
         Observer.Expect('page_global_record', '1');
@@ -535,13 +550,15 @@ codeunit 52391 "LT EMF I Twin Tests"
     end;
 
     [Test]
-    procedure ReportsAndXmlPort()
+    procedure FieldMember_InReportAndXmlPortCode_IsTheFieldsEnumMember()
+    // CLAIM: Field::Member in a report extension, a report trigger and an xmlport is the member of the field's enum.
     var
         Item: Record Item;
         Ext: Report "Inventory - List";
         Rep: Report "LT EMF I Twin Report";
         Xml: XmlPort "LT EMF I Twin XmlPort";
     begin
+        Initialize();
         Observer.Observe('reportextension_dataitem', Format(Ext.DataItemRecord()));
         Item.FindFirst();
         Item.SetRecFilter();
@@ -556,11 +573,13 @@ codeunit 52391 "LT EMF I Twin Tests"
     end;
 
     [Test]
-    procedure TableAndTableNo()
+    procedure FieldMember_InTableAndTableNoCodeunit_IsTheFieldsEnumMember()
+    // CLAIM: Field::Member in table code and in a codeunit with TableNo is the member of the field's enum.
     var
         Row: Record "LT EMF I Twin Table";
         Item: Record Item;
     begin
+        Initialize();
         Observer.Observe('table_bare', Format(Row.BareInTable()));
         Observer.Observe('table_rec', Format(Row.RecInTable()));
         Observer.Observe('table_xrec', Format(Row.XRecInTable()));
@@ -576,10 +595,12 @@ codeunit 52391 "LT EMF I Twin Tests"
     end;
 
     [Test]
-    procedure CodeunitReceivers()
+    procedure FieldMember_OnWithArrayThisAndCallResult_IsTheFieldsEnumMember()
+    // CLAIM: Field::Member on a `with` record, an array element, `this.` and a call result is the member of the field's enum.
     var
         R: Codeunit "LT EMF I Twin Receivers";
     begin
+        Initialize();
         Observer.Observe('with_record', Format(R.WithRecord()));
         Observer.Observe('array_element', Format(R.ArrayElement()));
         Observer.Observe('this_global', Format(R.ThisGlobal()));
@@ -592,10 +613,12 @@ codeunit 52391 "LT EMF I Twin Tests"
     end;
 
     [Test]
-    procedure QueryTrigger()
+    procedure FieldMember_InQueryTrigger_IsTheFieldsEnumMember()
+    // CLAIM: Field::Member in a query trigger is the member of the field's enum.
     var
         Q: Query "LT EMF I Twin Query";
     begin
+        Initialize();
         Q.Open();
         Q.Close();
         Observer.Observe('query_local_and_global_record', Q.Ordinals());
@@ -605,10 +628,12 @@ codeunit 52391 "LT EMF I Twin Tests"
 
     [Test]
     [HandlerFunctions('TwinRequestHandler')]
-    procedure ReportRequestPages()
+    procedure FieldMember_InReportRequestPage_IsTheFieldsEnumMember()
+    // CLAIM: Field::Member in a report request page and its extension is the member of the field's enum.
     var
         Rep: Report "LT EMF I Twin Request";
     begin
+        Initialize();
         Rep.UseRequestPage(true);
         Rep.RunModal();
         Observer.Observe('report_global_record', Format(Rep.GlobalInTrigger()));
@@ -630,10 +655,12 @@ codeunit 52391 "LT EMF I Twin Tests"
 
     [Test]
     [HandlerFunctions('TwinBareRequestHandler')]
-    procedure ReportRequestPagesBareAndDataItem()
+    procedure FieldMember_InRequestPage_BareAndDataItem_IsTheFieldsEnumMember()
+    // CLAIM: Field::Member on a bare field and on a data item record in a request page is the member of the field's enum.
     var
         Rep: Report "LT EMF I Twin Request Bare";
     begin
+        Initialize();
         Rep.UseRequestPage(true);
         Rep.RunModal();
         Observer.Expect('requestpage_bare_and_dataitem', '1|1');
@@ -650,10 +677,12 @@ codeunit 52391 "LT EMF I Twin Tests"
     end;
 
     [Test]
-    procedure XmlPortRequestPage()
+    procedure FieldMember_InXmlPortRequestPage_IsTheFieldsEnumMember()
+    // CLAIM: Field::Member in an xmlport request page is the member of the field's enum.
     var
         Xml: XmlPort "LT EMF I Twin Request XmlPort";
     begin
+        Initialize();
         asserterror Xml.Run();
         Observer.Observe('xmlport_requestpage_local_and_tableelement', GetLastErrorText());
         Observer.Expect('xmlport_requestpage_local_and_tableelement', '1|1');
@@ -661,12 +690,14 @@ codeunit 52391 "LT EMF I Twin Tests"
     end;
 
     [Test]
-    procedure TableTriggerAndParameters()
+    procedure FieldMember_InTableTriggerAndParameters_IsTheFieldsEnumMember()
+    // CLAIM: Field::Member in a table trigger, on parameters and on a codeunit global is the member of the field's enum.
     var
         Row: Record "LT EMF I Twin Trigger";
         Item: Record Item;
         P: Codeunit "LT EMF I Twin Parameters";
     begin
+        Initialize();
         Row.Insert(true);
         Observer.Observe('table_trigger_xrec', Format(Row.XRecOrdinal));
         Observer.Observe('table_trigger_global_record', Format(Row.GlobalOrdinal));
@@ -679,5 +710,15 @@ codeunit 52391 "LT EMF I Twin Tests"
         Observer.Expect('var_parameter', '1');
         Observer.Expect('codeunit_global_record', '1');
         Observer.Verify();
+    end;
+
+    local procedure Initialize()
+    var
+        Triggered: Record "LT EMF I Twin Trigger";
+        Row: Record "LT EMF I Twin Table";
+    begin
+        Clear(Observer);
+        Triggered.DeleteAll();
+        Row.DeleteAll();
     end;
 }
