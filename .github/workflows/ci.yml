@@ -179,6 +179,10 @@ jobs:
       - run: python3 .github/scripts/test-install-triggers.py
       - run: python3 .github/scripts/check-install-triggers.py .
 
+      # A path that Windows refuses stops every checkout there: the Windows nightly and contributors on Windows.
+      - run: python3 .github/scripts/test-file-names.py
+      - run: python3 .github/scripts/check-file-names.py .
+
   object-ids:
     # Two PRs can each declare the SAME object id, each compile green in isolation, and break master the moment both
     # merge -- neither PR's own CI can see the other. Branch protection's "require branches to be up to date" used to

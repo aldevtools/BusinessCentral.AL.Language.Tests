@@ -2853,10 +2853,16 @@ stem	area
 4143-moved-stub-second-dep-propagates-database	table-objects
 4144-moved-stub-via-propagating-app-record	table-objects
 4145-moved-stub-via-propagating-app-database	table-objects
+5764-tablerelation-if-const-blank-option-not-defined	table-objects
+5765-tablerelation-if-const-named-option-not-defined	table-objects
+5766-tablerelation-if-filter-option-not-defined	table-objects
 6090-modifyall-pairs-field-twice	record
 6091-modifyall-pairs-variable-for-field	record
 6092-modifyall-pairs-literal-for-field	record
 6093-modifyall-pairs-field-of-other-variable	record
 6094-modifyall-pairs-first-field-of-other-variable	record
 6095-modifyall-pairs-field-of-other-table	record
+6097-modifyall-pairs-field-of-variable-on-function-result	record
+6098-modifyall-pairs-field-of-function-result	record
+6099-modifyall-pairs-bare-field-of-enclosing-table	record
 6096-modifyall-pairs-up-to-29	record
