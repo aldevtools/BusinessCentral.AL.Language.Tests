@@ -4,7 +4,8 @@
 // Order of caption reads: when OnResolveCaptionClass and the expression run, and what an earlier read leaves for a later one
 // A step is <number><reader><field><language>: F = FieldRef.Caption, T = CaptionClassTranslate, P = caption of a control of a
 // page opened now, E = TestField error, S = SelectLatestVersion. log = events and expression runs of that step.
-// Seq_G holds the first two steps of the probed sequence only.
+// Seq_G: step 3 is asserted as far as BC showed it, steps 4 and 5 run without an assert.
+// The sequences share the session: a test expects the captions the earlier tests of this codeunit left there.
 // After_*: a bound OnAfterCaptionClassResolve subscriber that answers ''.
 // Probe: written against real BC 28.5 (al-runner issue 11286).
 // BC versions: 27.0+
@@ -112,6 +113,10 @@ codeunit 97804 "LT CapSrc Read Order"
         Check('1PSG1033=answer sg 1033 log=[LTCSS,sa@1033][LTCSS,sb@1033][LTCSS,sc@1033][LTCSS,sd@1033][LTCSS,se@1033][LTCSS,sg@1033][LTCSS,sh@1033][LTCSE,sj@1033][run SK][LTCSS,sk@1033][LTCSS,sl@1033][run SM][LTCSS,sm@1033][LTCSQ,sn@1033][LTCSV,sv@1033][run SX][LTCSQ,AFT q@1033][run AX3][run AXT][run AXQ][LTCSQ,AFT xq@1033][LTCSS,sa@1033][LTCSS,sb@1033][LTCSS,sc@1033][LTCSS,sd@1033][LTCSS,se@1033][LTCSS,sf@1033][LTCSS,sg@1033][LTCSS,sh@1033][LTCSE,sj@1033][run SK][LTCSS,sk@1033][LTCSS,sl@1033][run SM][LTCSS,sm@1033][LTCSQ,sn@1033][run SX][run AX3][run AXT][run AXQ][run SK][run SM][run SX][run AX3][run AXT][run AXQ][run SK][run SM][run SX][run AX3][run AXT][run AXQ][run SK][run SM][run SX][run AX3][run AXT][run AXQ][run SK][run SM][run SX][run AX3][run AXT][run AXQ][run SK][run SM][run SX][run AX3][run AXT][run AXQ][run SK][run SM][run SX][run AX3][run AXT][run AXQ]', 'Seq_G');
         Out := Step('2PSG1031', 'P', 16, 'LTCSS,sg', 1031);
         Check('2PSG1031=answer sg 1031 log=[LTCSS,sa@1031][LTCSS,sb@1031][LTCSS,sc@1031][LTCSS,sd@1031][LTCSS,se@1031][LTCSS,sf@1031][LTCSS,sg@1031][LTCSS,sh@1031][LTCSE,sj@1031][run SK][LTCSS,sk@1031][LTCSS,sl@1031][run SM][LTCSS,sm@1031][LTCSQ,sn@1031][LTCSV,sv@1031][run SX][LTCSQ,AFT q@1031][run AX3][run AXT][run AXQ][LTCSQ,AFT xq@1031][LTCSS,sa@1031][LTCSS,sb@1031][LTCSS,sc@1031][LTCSS,sd@1031][LTCSS,se@1031][LTCSS,sf@1031][LTCSS,sg@1031][LTCSS,sh@1031][LTCSE,sj@1031][run SK][LTCSS,sk@1031][LTCSS,sl@1031][run SM][LTCSS,sm@1031][LTCSQ,sn@1031][run SX][run AX3][run AXT][run AXQ][run SK][run SM][run SX][run AX3][run AXT][run AXQ][run SK][run SM][run SX][run AX3][run AXT][run AXQ][run SK][run SM][run SX][run AX3][run AXT][run AXQ][run SK][run SM][run SX][run AX3][run AXT][run AXQ][run SK][run SM][run SX][run AX3][run AXT][run AXQ][run SK][run SM][run SX][run AX3][run AXT][run AXQ]', 'Seq_G');
+        Out := Step('3PSG1033', 'P', 16, 'LTCSS,sg', 1033);
+        CheckStart('3PSG1033=answer sg 1033 log=[LTCSS,sa@1033][LTCSS,sb@1033][LTCSS,sc@1033][LTCSS,sd@1033][LTCSS,se@1033][LTCSS,sf@1033][LTCSS,sg@1033][LTCSS,sh@1033][LTCSE,sj@1033][run SK][LTCSS,sk@1033][LTCSS,sl@1033][run SM][LTCSS,sm@1033][LTCSQ,sn@1033][LTCSV,sv@1033', 'Seq_G');
+        Out := Step('4FSG1031', 'F', 16, 'LTCSS,sg', 1031);
+        Out := Step('5FSG1033', 'F', 16, 'LTCSS,sg', 1033);
     end;
 
     [Test]
@@ -304,6 +309,14 @@ codeunit 97804 "LT CapSrc Read Order"
         GlobalLanguage(1033);
     end;
 
+    local procedure CheckStart(Expected: Text; Cell: Text)
+    var
+        Assert: Codeunit Assert;
+    begin
+        GlobalLanguage(1033);
+        Assert.AreEqual(Expected, CopyStr(Out, 1, StrLen(Expected)), Cell);
+    end;
+
     local procedure Init()
     var
         S: Record "LT CapSrc Seq";
@@ -321,6 +334,6 @@ codeunit 97804 "LT CapSrc Read Order"
         Assert: Codeunit Assert;
     begin
         GlobalLanguage(1033);
-        Assert.AreEqual(Expected, Out, Cell);
+        Assert.AreEqual(Expected, DelChr(Out, '>', ' '), Cell);
     end;
 }

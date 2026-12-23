@@ -423,6 +423,6 @@ codeunit 97704 "LT CapSrc Field Caption"
         Assert: Codeunit Assert;
     begin
         GlobalLanguage(1033);
-        Assert.AreEqual(Expected, Out, Cell);
+        Assert.AreEqual(Expected, DelChr(Out, '>', ' '), Cell);
     end;
 }

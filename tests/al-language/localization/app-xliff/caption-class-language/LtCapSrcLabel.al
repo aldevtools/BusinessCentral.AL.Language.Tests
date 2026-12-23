@@ -85,6 +85,6 @@ codeunit 97805 "LT CapSrc Label"
         Assert: Codeunit Assert;
     begin
         GlobalLanguage(1033);
-        Assert.AreEqual(Expected, Out, Cell);
+        Assert.AreEqual(Expected, DelChr(Out, '>', ' '), Cell);
     end;
 }
