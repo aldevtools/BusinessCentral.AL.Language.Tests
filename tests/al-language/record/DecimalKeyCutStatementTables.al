@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160, support app); own objects tables 52360-52378, table extensions 52360-52365
+// Fixtures used: Probe Observer (69160, support app); own objects tables 52379-52397, table extensions 52367-52372
 // Probe: AL Runner pull request 10988. The tables of the statement cells: every trigger place of a modify and of a delete, one table per place and shape.
 // local object: a table trigger, a table extension trigger, a subscriber and a database trigger each need their own table; P has the Decimal
 // field as its whole primary key, S holds it in a unique key, a plain key and no key.
@@ -8,7 +8,7 @@
 //   one unit of the 20th decimal below and above Hit. Rows: Id 1 = Lo (Amt 1), Id 2 = Hit (Amt 10), Id 3 = Hi (Amt 100).
 // BC versions: 27+
 
-table 52360 "DKR P None"
+table 52379 "DKR P None"
 {
     DataClassification = SystemMetadata;
 
@@ -26,7 +26,7 @@ table 52360 "DKR P None"
     }
 }
 
-table 52361 "DKR P Table"
+table 52380 "DKR P Table"
 {
     DataClassification = SystemMetadata;
 
@@ -58,7 +58,7 @@ table 52361 "DKR P Table"
     end;
 }
 
-table 52362 "DKR P ExtBefore"
+table 52381 "DKR P ExtBefore"
 {
     DataClassification = SystemMetadata;
 
@@ -76,7 +76,7 @@ table 52362 "DKR P ExtBefore"
     }
 }
 
-table 52363 "DKR P ExtOn"
+table 52382 "DKR P ExtOn"
 {
     DataClassification = SystemMetadata;
 
@@ -94,7 +94,7 @@ table 52363 "DKR P ExtOn"
     }
 }
 
-table 52364 "DKR P ExtAfter"
+table 52383 "DKR P ExtAfter"
 {
     DataClassification = SystemMetadata;
 
@@ -112,7 +112,7 @@ table 52364 "DKR P ExtAfter"
     }
 }
 
-table 52365 "DKR P SubBefore"
+table 52384 "DKR P SubBefore"
 {
     DataClassification = SystemMetadata;
 
@@ -130,7 +130,7 @@ table 52365 "DKR P SubBefore"
     }
 }
 
-table 52366 "DKR P SubAfter"
+table 52385 "DKR P SubAfter"
 {
     DataClassification = SystemMetadata;
 
@@ -148,7 +148,7 @@ table 52366 "DKR P SubAfter"
     }
 }
 
-table 52367 "DKR P Db"
+table 52386 "DKR P Db"
 {
     DataClassification = SystemMetadata;
 
@@ -166,7 +166,7 @@ table 52367 "DKR P Db"
     }
 }
 
-table 52368 "DKR S None"
+table 52387 "DKR S None"
 {
     DataClassification = SystemMetadata;
 
@@ -188,7 +188,7 @@ table 52368 "DKR S None"
     }
 }
 
-table 52369 "DKR S Table"
+table 52388 "DKR S Table"
 {
     DataClassification = SystemMetadata;
 
@@ -224,7 +224,7 @@ table 52369 "DKR S Table"
     end;
 }
 
-table 52370 "DKR S ExtBefore"
+table 52389 "DKR S ExtBefore"
 {
     DataClassification = SystemMetadata;
 
@@ -246,7 +246,7 @@ table 52370 "DKR S ExtBefore"
     }
 }
 
-table 52371 "DKR S ExtOn"
+table 52390 "DKR S ExtOn"
 {
     DataClassification = SystemMetadata;
 
@@ -268,7 +268,7 @@ table 52371 "DKR S ExtOn"
     }
 }
 
-table 52372 "DKR S ExtAfter"
+table 52391 "DKR S ExtAfter"
 {
     DataClassification = SystemMetadata;
 
@@ -290,7 +290,7 @@ table 52372 "DKR S ExtAfter"
     }
 }
 
-table 52373 "DKR S SubBefore"
+table 52392 "DKR S SubBefore"
 {
     DataClassification = SystemMetadata;
 
@@ -312,7 +312,7 @@ table 52373 "DKR S SubBefore"
     }
 }
 
-table 52374 "DKR S SubAfter"
+table 52393 "DKR S SubAfter"
 {
     DataClassification = SystemMetadata;
 
@@ -334,7 +334,7 @@ table 52374 "DKR S SubAfter"
     }
 }
 
-table 52375 "DKR S Db"
+table 52394 "DKR S Db"
 {
     DataClassification = SystemMetadata;
 
@@ -356,7 +356,7 @@ table 52375 "DKR S Db"
     }
 }
 
-tableextension 52360 "DKR P ExtBefore Ext" extends "DKR P ExtBefore"
+tableextension 52367 "DKR P ExtBefore Ext" extends "DKR P ExtBefore"
 {
     trigger OnBeforeModify()
     var
@@ -373,7 +373,7 @@ tableextension 52360 "DKR P ExtBefore Ext" extends "DKR P ExtBefore"
     end;
 }
 
-tableextension 52361 "DKR P ExtOn Ext" extends "DKR P ExtOn"
+tableextension 52368 "DKR P ExtOn Ext" extends "DKR P ExtOn"
 {
     trigger OnModify()
     var
@@ -390,7 +390,7 @@ tableextension 52361 "DKR P ExtOn Ext" extends "DKR P ExtOn"
     end;
 }
 
-tableextension 52362 "DKR P ExtAfter Ext" extends "DKR P ExtAfter"
+tableextension 52369 "DKR P ExtAfter Ext" extends "DKR P ExtAfter"
 {
     trigger OnAfterModify()
     var
@@ -407,7 +407,7 @@ tableextension 52362 "DKR P ExtAfter Ext" extends "DKR P ExtAfter"
     end;
 }
 
-tableextension 52363 "DKR S ExtBefore Ext" extends "DKR S ExtBefore"
+tableextension 52370 "DKR S ExtBefore Ext" extends "DKR S ExtBefore"
 {
     trigger OnBeforeModify()
     var
@@ -424,7 +424,7 @@ tableextension 52363 "DKR S ExtBefore Ext" extends "DKR S ExtBefore"
     end;
 }
 
-tableextension 52364 "DKR S ExtOn Ext" extends "DKR S ExtOn"
+tableextension 52371 "DKR S ExtOn Ext" extends "DKR S ExtOn"
 {
     trigger OnModify()
     var
@@ -441,7 +441,7 @@ tableextension 52364 "DKR S ExtOn Ext" extends "DKR S ExtOn"
     end;
 }
 
-tableextension 52365 "DKR S ExtAfter Ext" extends "DKR S ExtAfter"
+tableextension 52372 "DKR S ExtAfter Ext" extends "DKR S ExtAfter"
 {
     trigger OnAfterModify()
     var
@@ -458,7 +458,7 @@ tableextension 52365 "DKR S ExtAfter Ext" extends "DKR S ExtAfter"
     end;
 }
 
-table 52376 "DKR Log"
+table 52395 "DKR Log"
 {
     DataClassification = SystemMetadata;
 

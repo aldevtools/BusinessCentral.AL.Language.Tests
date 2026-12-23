@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160, support app); own objects table 52377, codeunit 52367
+// Fixtures used: Probe Observer (69160, support app); own objects table 52396, codeunit 52381
 // Probe: AL Runner pull request 10988. Exist, Lookup, Min, Max, Average, Sum and Count FlowFields whose where-condition gets Long or Hit from a field of the host
 // row (K) or from a FlowFilter (KF), over the four columns. A key is <column> <method> <source> <decimals of the value>.
 // Fact: Lookup on the whole primary key with the 28-decimal value finds nothing; every other method and column finds row 2.
@@ -8,7 +8,7 @@
 //   one unit of the 20th decimal below and above Hit. Rows: Id 1 = Lo (Amt 1), Id 2 = Hit (Amt 10), Id 3 = Hi (Amt 100).
 // BC versions: 27+
 
-table 52377 "DKR Host"
+table 52396 "DKR Host"
 {
     DataClassification = SystemMetadata;
 
@@ -81,7 +81,7 @@ table 52377 "DKR Host"
     }
 }
 
-codeunit 52367 "DKR FlowField Tests"
+codeunit 52381 "DKR FlowField Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

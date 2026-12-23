@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160, support app); own objects codeunit 52366
+// Fixtures used: Probe Observer (69160, support app); own objects codeunit 52380
 // Probe: AL Runner pull request 10988. ModifyAll(Info, x, RunTrigger), Record only (RecordRef.ModifyAll is runtime 30) of the rows a filter of one value finds, the value being Long on a column that holds Hit: whole primary key (Pk),
 // unique secondary key (Uq), plain secondary key (Plain), no key (NoKey). One test per trigger place; a key is
 // <column> <access> <RunTrigger>. Fact: where the statement goes row by row for the place's trigger, the filter on the whole
@@ -9,7 +9,7 @@
 //   one unit of the 20th decimal below and above Hit. Rows: Id 1 = Lo (Amt 1), Id 2 = Hit (Amt 10), Id 3 = Hi (Amt 100).
 // BC versions: 27+
 
-codeunit 52366 "DKR ModifyAll Tests"
+codeunit 52380 "DKR ModifyAll Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

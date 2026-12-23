@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160, support app); own objects table 52378, pages 52360-52361, codeunits 52364, 52368
+// Fixtures used: Probe Observer (69160, support app); own objects table 52397, pages 52362-52363, codeunit 52378, codeunit 52382
 // Probe: AL Runner pull request 10988. A list page over the rows of a filter, opened by the test (RunModal, TestPage OpenView + SetFilter) and by code inside a
 // record statement (an OnValidate trigger, an OnInsert trigger of Insert(true)). A key is <column> <filter form><decimals>,
 // a value the Ids the page shows, in page order, and the filter text.
@@ -9,7 +9,7 @@
 //   one unit of the 20th decimal below and above Hit. Rows: Id 1 = Lo (Amt 1), Id 2 = Hit (Amt 10), Id 3 = Hi (Amt 100).
 // BC versions: 27+
 
-page 52360 "DKR P List"
+page 52362 "DKR P List"
 {
     PageType = List;
     SourceTable = "DKR P None";
@@ -38,7 +38,7 @@ page 52360 "DKR P List"
         FilterText: Text;
 }
 
-page 52361 "DKR S List"
+page 52363 "DKR S List"
 {
     PageType = List;
     SourceTable = "DKR S None";
@@ -67,7 +67,7 @@ page 52361 "DKR S List"
         FilterText: Text;
 }
 
-table 52378 "DKR Trigger Host"
+table 52397 "DKR Trigger Host"
 {
     DataClassification = SystemMetadata;
 
@@ -104,7 +104,7 @@ table 52378 "DKR Trigger Host"
     end;
 }
 
-codeunit 52364 "DKR Page Opener"
+codeunit 52378 "DKR Page Opener"
 {
     procedure Open(Col: Code[10]; Form: Code[10]; Decimals: Integer; ValueSet: Code[10])
     var
@@ -167,7 +167,7 @@ codeunit 52364 "DKR Page Opener"
     end;
 }
 
-codeunit 52368 "DKR Nested Page Tests"
+codeunit 52382 "DKR Nested Page Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

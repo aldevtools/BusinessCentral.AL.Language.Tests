@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160, support app); own objects codeunit 52369, table extension 52366
+// Fixtures used: Probe Observer (69160, support app); own objects codeunit 52383, table extension 52373
 // Probe: AL Runner pull request 10988. What an Insert of Long leaves in a Decimal field, read back from the database: every Decimal column holds 20 decimals,
 // in the whole primary key, in a unique key, in a plain key, in no key and in a table extension field.
 // local object: the table extension adds the field to the trigger host table, which no statement cell seeds.
@@ -8,7 +8,7 @@
 //   one unit of the 20th decimal below and above Hit. Rows: Id 1 = Lo (Amt 1), Id 2 = Hit (Amt 10), Id 3 = Hi (Amt 100).
 // BC versions: 27+
 
-tableextension 52366 "DKR Ext Field" extends "DKR Trigger Host"
+tableextension 52373 "DKR Ext Field" extends "DKR Trigger Host"
 {
     fields
     {
@@ -16,7 +16,7 @@ tableextension 52366 "DKR Ext Field" extends "DKR Trigger Host"
     }
 }
 
-codeunit 52369 "DKR Stored Value Tests"
+codeunit 52383 "DKR Stored Value Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;

@@ -1,12 +1,12 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/record/record-data-type
 // Scope: in-scope
-// Fixtures used: Probe Observer (69160, support app); own objects codeunits 52360-52363
+// Fixtures used: Probe Observer (69160, support app); own objects codeunits 52374-52377
 // Probe: AL Runner pull request 10988. Seeding, the trigger log and the state read back after a statement; the subscribers of the SubBefore, SubAfter and Db places.
 // Values: Hit = 0.00000000001234567891 (20 decimals), Long = 0.0000000000123456789199999999 (28 decimals, cut to 20 it is Hit), Lo and Hi
 //   one unit of the 20th decimal below and above Hit. Rows: Id 1 = Lo (Amt 1), Id 2 = Hit (Amt 10), Id 3 = Hi (Amt 100).
 // BC versions: 27+
 
-codeunit 52360 "DKR Fixture"
+codeunit 52374 "DKR Fixture"
 {
     procedure Hit(): Decimal
     begin
@@ -128,7 +128,7 @@ codeunit 52360 "DKR Fixture"
     end;
 }
 
-codeunit 52361 "DKR SubBefore"
+codeunit 52375 "DKR SubBefore"
 {
     [EventSubscriber(ObjectType::Table, Database::"DKR P SubBefore", OnBeforeModifyEvent, '', false, false)]
     local procedure PModify(var Rec: Record "DKR P SubBefore"; var xRec: Record "DKR P SubBefore"; RunTrigger: Boolean)
@@ -167,7 +167,7 @@ codeunit 52361 "DKR SubBefore"
     end;
 }
 
-codeunit 52362 "DKR SubAfter"
+codeunit 52376 "DKR SubAfter"
 {
     [EventSubscriber(ObjectType::Table, Database::"DKR P SubAfter", OnAfterModifyEvent, '', false, false)]
     local procedure PModify(var Rec: Record "DKR P SubAfter"; var xRec: Record "DKR P SubAfter"; RunTrigger: Boolean)
@@ -206,7 +206,7 @@ codeunit 52362 "DKR SubAfter"
     end;
 }
 
-codeunit 52363 "DKR Db Triggers"
+codeunit 52377 "DKR Db Triggers"
 {
     [EventSubscriber(ObjectType::Codeunit, Codeunit::"Global Triggers", 'GetDatabaseTableTriggerSetup', '', false, false)]
     local procedure Setup(TableId: Integer; var OnDatabaseInsert: Boolean; var OnDatabaseModify: Boolean; var OnDatabaseDelete: Boolean; var OnDatabaseRename: Boolean)
