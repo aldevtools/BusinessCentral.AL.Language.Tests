@@ -6,6 +6,8 @@
 // Not asserted: a conversion that raises an exception no AL code catches (asserterror does not catch it either) ends the
 //   test, so no test calls it: AsDateTime() on a value that is no Date, Time or DateTime (also with no row), and
 //   AsInteger() and AsDecimal() on a Date, Time or DateTime value.
+// Not measured: RunModal and Trap; Char, Byte, RecordId and Media controls; other numbers, texts and locales; a control
+//   with OptionCaption, DecimalPlaces or AutoFormat properties; a page with triggers beyond OnOpenPage.
 // BC versions: 27-29
 
 codeunit 84390 "LT ASC Field Tests"
