@@ -1,6 +1,6 @@
 // BC Documentation: https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/methods-auto/testpage/testpage-gotokey-method
 // Scope: in-scope
-// Fixtures used: Probe Observer (codeunit 69160); self-contained objects 90796-90799
+// Fixtures used: Probe Observer (codeunit 69160); self-contained objects 90796, 90798-90799, 53001; SH Trace (codeunit 53001)
 // Probe: written against al-runner issue 6363. A lookup opened with Page.RunModal(Page, Rec) on a list that sorts descending on a key other than the primary key
 //        and declares OnAfterGetRecord and OnAfterGetCurrRecord (the shape of Posted Sales Invoices): what a ModalPageHandler sees after GoToKey (result, current
 //        row, trigger log) and what Rec holds after OK. The same list ascending is the comparison. R:<no> = OnAfterGetRecord, C:<no> = OnAfterGetCurrRecord.
@@ -28,30 +28,6 @@ table 90796 "LT WD Doc"
     }
 }
 
-codeunit 90797 "LT WD Doc Log"
-{
-    SingleInstance = true;
-
-    var
-        Lines: Text;
-
-    procedure Add(Line: Text)
-    begin
-        if Lines <> '' then
-            Lines += ',';
-        Lines += Line;
-    end;
-
-    procedure Take(): Text
-    var
-        Result: Text;
-    begin
-        Result := Lines;
-        Lines := '';
-        exit(Result);
-    end;
-}
-
 page 90796 "LT WD Docs Desc"
 {
     PageType = List;
@@ -75,14 +51,14 @@ page 90796 "LT WD Docs Desc"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT WD Doc Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('R:' + Rec."No.");
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT WD Doc Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('C:' + Rec."No.");
     end;
@@ -111,14 +87,14 @@ page 90798 "LT WD Docs Asc"
 
     trigger OnAfterGetRecord()
     var
-        Log: Codeunit "LT WD Doc Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('R:' + Rec."No.");
     end;
 
     trigger OnAfterGetCurrRecord()
     var
-        Log: Codeunit "LT WD Doc Log";
+        Log: Codeunit "SH Trace";
     begin
         Log.Add('C:' + Rec."No.");
     end;
@@ -136,8 +112,11 @@ codeunit 90799 "LT WD Modal GoToKey Desc"
     local procedure Seed(Rows: Integer)
     var
         Doc: Record "LT WD Doc";
+        Log: Codeunit "SH Trace";
         i: Integer;
     begin
+        Log.Reset();
+        Log.SetSeparator(',', true);
         Doc.DeleteAll();
         for i := 1 to Rows do begin
             Doc."No." := 'D' + Format(i, 2, '<Integer,2><Filler Character,0>');
@@ -291,7 +270,7 @@ codeunit 90799 "LT WD Modal GoToKey Desc"
     [ModalPageHandler]
     procedure PickDescHandler(var Docs: TestPage "LT WD Docs Desc")
     var
-        Log: Codeunit "LT WD Doc Log";
+        Log: Codeunit "SH Trace";
     begin
         Observer.Observe('opening log', Log.Take());
         Observer.Observe('GoToKey', Format(Docs.GoToKey(WantedNo)));
@@ -303,7 +282,7 @@ codeunit 90799 "LT WD Modal GoToKey Desc"
     [ModalPageHandler]
     procedure PickAscHandler(var Docs: TestPage "LT WD Docs Asc")
     var
-        Log: Codeunit "LT WD Doc Log";
+        Log: Codeunit "SH Trace";
     begin
         Observer.Observe('opening log', Log.Take());
         Observer.Observe('GoToKey', Format(Docs.GoToKey(WantedNo)));

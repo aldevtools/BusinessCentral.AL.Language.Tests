@@ -2,23 +2,7 @@
 //  - SqlJoinType = CrossJoin with a DataItemLink: settled by the compiler (AL0365), no runtime probe
 //  - DataItemTableFilter forms other than filter('>=2')
 //  - several grouped columns with no OrderBy: the output order when the grouping columns do / do not start with the root key
-// Fixtures: tables 69753 / 69754 / 69755, queries 69756..69759, codeunit 69760.
-
-table 69753 "PW Q A"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; Id; Integer) { }
-        field(2; Name; Text[20]) { }
-    }
-
-    keys
-    {
-        key(PK; Id) { Clustered = true; }
-    }
-}
+// Fixtures: tables 74880 / 69754 / 69755, queries 69756..69759, codeunit 69760.
 
 table 69754 "PW Q B"
 {
@@ -92,7 +76,7 @@ query 69759 "PW Q Table Filter Forms"
 
     elements
     {
-        dataitem(A; "PW Q A")
+        dataitem(A; "LT THR Row")
         {
             column(Id; Id) { }
             column(Name; Name) { }
@@ -110,7 +94,7 @@ codeunit 69760 "PW Query Probe"
 
     local procedure Seed()
     var
-        A: Record "PW Q A";
+        A: Record "LT THR Row";
         B: Record "PW Q B";
         G: Record "PW Q G";
     begin
@@ -134,7 +118,7 @@ codeunit 69760 "PW Query Probe"
 
     local procedure AddA(Id: Integer; Name: Text)
     var
-        A: Record "PW Q A";
+        A: Record "LT THR Row";
     begin
         A.Id := Id;
         A.Name := CopyStr(Name, 1, MaxStrLen(A.Name));

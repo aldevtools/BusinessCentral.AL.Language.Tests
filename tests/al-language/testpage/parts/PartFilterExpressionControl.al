@@ -2,7 +2,7 @@
 //   https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/developer/triggers-auto/page/devenv-onfindrecord-page-trigger
 // Scope: in-scope
 // Fixtures used: Probe Observer (codeunit 69160); Base Application codeunit PeriodPageManagement and the virtual table Date; own tables
-//   62650 62651, log codeunit 62652, part pages 62653..62655, host page 62656, test codeunit 62657
+//   62630 62651, log codeunit 62652, part pages 62653..62655, host page 62656, test codeunit 62657
 // Probe: observe-only. Area: what a ListPart shows after TestPart.Filter.SetFilter, for a control over a record field, a control
 //   over an expression that calls a codeunit, and a control over a page variable that OnAfterGetRecord sets.
 //   TestTestFilter.al (TestPart filter, record field after First) pins the record field of a plain part. Not pinned (al-runner issue
@@ -16,21 +16,6 @@
 // Observed: the values the part row shows and how often each part trigger ran since the last observation (log).
 // local object: the find triggers of the parts and the expression controls are what the test checks
 // BC versions: 27, 28, 29
-
-table 62650 "TP PF Item"
-{
-    DataClassification = SystemMetadata;
-
-    fields
-    {
-        field(1; "No."; Code[10]) { DataClassification = SystemMetadata; }
-    }
-
-    keys
-    {
-        key(PK; "No.") { Clustered = true; }
-    }
-}
 
 table 62651 "TP PF Entry"
 {
@@ -249,7 +234,7 @@ page 62655 "TP PF Entry Find Part"
 page 62656 "TP PF Host"
 {
     PageType = ListPlus;
-    SourceTable = "TP PF Item";
+    SourceTable = "PG NV Head";
     ApplicationArea = All;
     UsageCategory = None;
 
@@ -297,7 +282,7 @@ codeunit 62657 "TP PF Part Filter Expression"
 
     local procedure Seed()
     var
-        Item: Record "TP PF Item";
+        Item: Record "PG NV Head";
         Entry: Record "TP PF Entry";
     begin
         Entry.DeleteAll();
@@ -315,7 +300,7 @@ codeunit 62657 "TP PF Part Filter Expression"
 
     local procedure AddItem(No: Code[10])
     var
-        Item: Record "TP PF Item";
+        Item: Record "PG NV Head";
     begin
         Item."No." := No;
         Item.Insert();
