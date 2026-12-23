@@ -8,11 +8,13 @@
 //   handler; TryInsert inserts row 2.
 // Readings: one value per cell: whether it raised, the TryFunction's result ("-" when it did not return), the error code and text (read
 //   right after the TryFunction when it returned), and every row (Id:Tag).
-// MEASURED in run 51246282138, the same on BC 27.5, 28.5 and 29.0: every cell as written here. The Insert is refused; a database event
-//   subscriber reads as InjectedEventMethodScope, whoever did the Insert, Validate, Modify, Delete or Rename (D1 to D10); the page event
-//   raises InvalidFormHandle instead (D11); a procedure the subscriber calls names the subscriber (D12), a direct call names the caller
-//   (D13); a ConfirmHandler or MessageHandler names its caller (C1 to C3), and only a plain Error leaving a handler carries the
+// MEASURED by an earlier run of this pull request, the same on BC 27.5, 28.5 and 29.0: D1 to D13 and C1 to C4. The Insert is refused; a
+//   database event subscriber reads as InjectedEventMethodScope, whoever did the Insert, Validate, Modify, Delete or Rename (D1 to D10);
+//   the page event raises InvalidFormHandle instead (D11); a procedure the subscriber calls names the subscriber (D12), a direct call names
+//   the caller (D13); a ConfirmHandler or MessageHandler names its caller (C1 to C3), and only a plain Error leaving a handler carries the
 //   TestWrapped: prefix (C4).
+// PREDICTED, not measured yet: D14 to D19. The Before events of the table read as InjectedEventMethodScope (D14 to D17), and the page
+//   control events raise InvalidFormHandle as D11 (D18, D19).
 // BC versions: 27, 28, 29 by CI
 
 // local object: the rows the TryFunction writes into.
@@ -191,6 +193,78 @@ codeunit 67979 "RPT HEN Subscriber"
                 Log.SetTry(true);
     end;
 
+    [EventSubscriber(ObjectType::Table, Database::"RPT HEN Trigger", 'OnBeforeModifyEvent', '', false, false)]
+    local procedure BeforeModify(var Rec: Record "RPT HEN Trigger")
+    var
+        Log: Codeunit "RPT HEN Log";
+    begin
+        if Log.Call() = 'D14' then
+            if not TryInsert() then
+                Log.SetTry(false)
+            else
+                Log.SetTry(true);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"RPT HEN Trigger", 'OnBeforeDeleteEvent', '', false, false)]
+    local procedure BeforeDelete(var Rec: Record "RPT HEN Trigger")
+    var
+        Log: Codeunit "RPT HEN Log";
+    begin
+        if Log.Call() = 'D15' then
+            if not TryInsert() then
+                Log.SetTry(false)
+            else
+                Log.SetTry(true);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"RPT HEN Trigger", 'OnBeforeRenameEvent', '', false, false)]
+    local procedure BeforeRename(var Rec: Record "RPT HEN Trigger")
+    var
+        Log: Codeunit "RPT HEN Log";
+    begin
+        if Log.Call() = 'D16' then
+            if not TryInsert() then
+                Log.SetTry(false)
+            else
+                Log.SetTry(true);
+    end;
+
+    [EventSubscriber(ObjectType::Table, Database::"RPT HEN Trigger", 'OnBeforeValidateEvent', 'Tag', false, false)]
+    local procedure BeforeValidate(var Rec: Record "RPT HEN Trigger")
+    var
+        Log: Codeunit "RPT HEN Log";
+    begin
+        if Log.Call() = 'D17' then
+            if not TryInsert() then
+                Log.SetTry(false)
+            else
+                Log.SetTry(true);
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"RPT HEN Card", 'OnAfterValidateEvent', 'Tag', false, false)]
+    local procedure CardAfterValidate(var Rec: Record "RPT HEN Trigger")
+    var
+        Log: Codeunit "RPT HEN Log";
+    begin
+        if Log.Call() = 'D18' then
+            if not TryInsert() then
+                Log.SetTry(false)
+            else
+                Log.SetTry(true);
+    end;
+
+    [EventSubscriber(ObjectType::Page, Page::"RPT HEN Card", 'OnBeforeValidateEvent', 'Tag', false, false)]
+    local procedure CardBeforeValidate(var Rec: Record "RPT HEN Trigger")
+    var
+        Log: Codeunit "RPT HEN Log";
+    begin
+        if Log.Call() = 'D19' then
+            if not TryInsert() then
+                Log.SetTry(false)
+            else
+                Log.SetTry(true);
+    end;
+
     // D13: the subscriber procedure called as a normal procedure.
     procedure CallDirectly()
     var
@@ -254,6 +328,7 @@ page 67977 "RPT HEN Card"
         area(Content)
         {
             field(Id; Rec.Id) { }
+            field(Tag; Rec.Tag) { }
         }
     }
 }
@@ -585,6 +660,119 @@ codeunit 67980 "RPT HEN Tests"
         end;
         Finish(Returned, Observer);
         Observer.Expect('reading', 'raised=Yes; result=-; code=TestWrapped:Dialog; text=x; rows=1:stored');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Database_BeforeModifyByHelper_NamesInjectedEventScope()
+    // CLAIM: (D14) The same for an OnBeforeModifyEvent subscriber, the modify in a procedure of the test codeunit.
+    var
+        Observer: Codeunit "Probe Observer";
+        Returned: Text;
+    begin
+        Initialize('D14');
+        asserterror begin
+            HelperModifies();
+            Returned := Listed();
+            Error('cell done');
+        end;
+        Finish(Returned, Observer);
+        Observer.Expect('reading', 'raised=Yes; result=-; code=TryFunctionWrite; text=Call to the function ''INSERT'' is not allowed inside the call to ''InjectedEventMethodScope'' when it is used as a TryFunction.; rows=1:stored');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Database_BeforeDeleteByHelper_NamesInjectedEventScope()
+    // CLAIM: (D15) The same for an OnBeforeDeleteEvent subscriber.
+    var
+        Observer: Codeunit "Probe Observer";
+        Returned: Text;
+    begin
+        Initialize('D15');
+        asserterror begin
+            HelperDeletes();
+            Returned := Listed();
+            Error('cell done');
+        end;
+        Finish(Returned, Observer);
+        Observer.Expect('reading', 'raised=Yes; result=-; code=TryFunctionWrite; text=Call to the function ''INSERT'' is not allowed inside the call to ''InjectedEventMethodScope'' when it is used as a TryFunction.; rows=1:stored');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Database_BeforeRenameByHelper_NamesInjectedEventScope()
+    // CLAIM: (D16) The same for an OnBeforeRenameEvent subscriber.
+    var
+        Observer: Codeunit "Probe Observer";
+        Returned: Text;
+    begin
+        Initialize('D16');
+        asserterror begin
+            HelperRenames();
+            Returned := Listed();
+            Error('cell done');
+        end;
+        Finish(Returned, Observer);
+        Observer.Expect('reading', 'raised=Yes; result=-; code=TryFunctionWrite; text=Call to the function ''INSERT'' is not allowed inside the call to ''InjectedEventMethodScope'' when it is used as a TryFunction.; rows=1:stored');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Database_BeforeValidateByHelper_NamesInjectedEventScope()
+    // CLAIM: (D17) The same for the table field's OnBeforeValidateEvent subscriber.
+    var
+        Observer: Codeunit "Probe Observer";
+        Returned: Text;
+    begin
+        Initialize('D17');
+        asserterror begin
+            HelperValidates();
+            Returned := Listed();
+            Error('cell done');
+        end;
+        Finish(Returned, Observer);
+        Observer.Expect('reading', 'raised=Yes; result=-; code=TryFunctionWrite; text=Call to the function ''INSERT'' is not allowed inside the call to ''InjectedEventMethodScope'' when it is used as a TryFunction.; rows=1:stored');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Page_OnAfterValidateEvent_RaisesInvalidFormHandle()
+    // CLAIM: (D18) An own page's OnAfterValidateEvent subscriber of a control, the value set through a TestPage in the test method: raises
+    //   InvalidFormHandle.
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "RPT HEN Card";
+        Returned: Text;
+    begin
+        Initialize('D18');
+        asserterror begin
+            Card.OpenNew();
+            Card.Tag.SetValue('validated');
+            Returned := Listed();
+            Error('cell done');
+        end;
+        Finish(Returned, Observer);
+        Observer.Expect('reading', 'raised=Yes; result=-; code=InvalidFormHandle; text=A page with the specified handle has not been registered.; rows=1:stored');
+        Observer.Verify();
+    end;
+
+    [Test]
+    procedure Page_OnBeforeValidateEvent_RaisesInvalidFormHandle()
+    // CLAIM: (D19) The same for the page's OnBeforeValidateEvent of the control.
+    var
+        Observer: Codeunit "Probe Observer";
+        Card: TestPage "RPT HEN Card";
+        Returned: Text;
+    begin
+        Initialize('D19');
+        asserterror begin
+            Card.OpenNew();
+            Card.Tag.SetValue('validated');
+            Returned := Listed();
+            Error('cell done');
+        end;
+        Finish(Returned, Observer);
+        Observer.Expect('reading', 'raised=Yes; result=-; code=InvalidFormHandle; text=A page with the specified handle has not been registered.; rows=1:stored');
         Observer.Verify();
     end;
 
