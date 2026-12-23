@@ -27,7 +27,7 @@
 //     Empty table: Visible(), Editable(), First(), Last(), New() of the part, Value() of a part field, on all three routes.
 //     OtherRows: the same six calls on the same three routes. MatchRow: Visible(), First(), New(), Value() after OpenNew and
 //     OpenEdit. OtherAndMatchRow: Value() after OpenEdit.
-//   - The same part in the FactBoxes, empty table or OtherRows: its first Visible() saves nothing (`read_log` = `[]`), and
+//   - The same part in the FactBoxes, empty table or OtherRows (OtherRows: after OpenNew and OpenEdit): its first Visible() saves nothing (`read_log` = `[]`), and
 //     Close saves the edit.
 //   - Empty table with no call on the part: Close saves the edit (`close_log` = `[H.OnModify:/N1;]`, `[H.OnModify:H1/N1;]` after
 //     OpenEdit).
@@ -37,7 +37,7 @@
 //     (no row shown). MatchRow: First() true and Value() `30000`. OtherAndMatchRow: Value() `30000`.
 //   - With rows in the part table, it holds the same rows after Close; New() of the part with no SetValue in it adds none.
 // Not measured: more than one part; a part with a Provider, a SubPageView or other link fields; more than one row that matches
-//   the link; other row counts or keys; with rows in the part table, Close with no part call; with a matching row, Editable(),
+//   the link; other row counts or keys (with no matching row, non-matching rows that sort before the linked value); with rows in the part table, Close with no part call; with a matching row, Editable(),
 //   Last() and the OpenNew + New() route; with other rows and a matching row, anything but Value() after OpenEdit; in the
 //   FactBoxes, calls other than Visible(), and with rows in the table a matching row and the OpenNew + New() route; host or part
 //   page triggers; a host opened in another way (OpenView, Page.Run under Trap, RunModal); host page types other than ListPlus,
