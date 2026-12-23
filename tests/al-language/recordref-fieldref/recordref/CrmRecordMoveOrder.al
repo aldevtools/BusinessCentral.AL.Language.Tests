@@ -3200,6 +3200,7 @@ codeunit 59330 "REC CrmOrder Tests"
             Error('cell done');
         end;
         Reading := Outcome();
+        UnregisterTableConnection(TableConnectionType::CRM, 'LTCMOB');
         Observer.Observe('reading', Reading);
         Observer.Expect('reading', 'raised=No; code=; text=');
         Observer.Verify();
