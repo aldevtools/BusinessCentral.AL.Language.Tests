@@ -2,8 +2,8 @@
 // Scope: in-scope
 // Fixtures used: Probe Observer (69160); own tables 57520 and 57521, codeunits 57554 and 57556 (walkers) and 57555 (tests), pages 57520 to 57527
 // local object: what a ListPart reads and logs when its OnOpenPage leaves Rec on a row whose open window reaches neither the first
-//   nor the last row, after its First and Last, and what a part opens on when its OnOpenPage finds a row without a Get after the
-//   host set its order.
+//   nor the last row, after its First and Last, and what a part opens on after its host set its order, when its OnOpenPage finds
+//   a row without a Get, does not touch Rec, or runs one of the statements of round 11 below.
 // Probe (al-runner issue 10534, review of runner PR 10543, round 8d): round 8c measured the part's First and Last with unread rows
 //   on one side of the window. This file measures:
 //   - E1 to E4, with a ListPart over a temporary source without a link (rows 1 to 100, Seq = No., its OnOpenPage gets row 40) on
@@ -34,6 +34,12 @@
 //   SetCurrentKey(Seq), SetCurrentKey("No.") and SetRange with the rows filled by the part's OnOpenPage first; and controls
 //   without a host order for the no-access body and each of the six with the rows filled by the host (codeunit 57556, pages
 //   57524 to 57527). G1 and G2 above cover FindFirst and Find('-') after a fill in OnOpenPage.
+// Result of round 11 (the same on 27.5, 28.5 and 29.0): none of these bodies keeps the host's descending order. The part's
+//   OnOpenPage starts in the primary key ascending (S(No.,Yes)), and the open reads ascending or in the order the OnOpenPage
+//   itself set: without Rec access rows 1 to 7, then 1; with the rows filled by the host, FindFirst, Find('-'), Get(1) and
+//   both SetCurrentKey bodies read rows 1 to 7, then 1 (SetCurrentKey(Seq) leaves E(Seq,Yes)), and SetRange reads 2 to 6,
+//   then 2. With the rows filled by the part, Get(1) reads 1 to 7, then 1; both SetCurrentKey bodies leave Rec on row 7 and
+//   read 7, then 7 down to 1; SetRange reads 6 down to 2. The controls without a host order read the same, without K.
 // BC versions: 27-29
 
 // Rows numbered by No. with a second key on Seq (Seq = No.).
@@ -697,7 +703,8 @@ codeunit 57555 "LT PX Edge Tests"
         Result := Host.Lines."No.".Value();
     end;
 
-    // Round 11: the host sets Seq descending; the part's OnOpenPage does not touch Rec.
+    // Cell: the host sets Seq descending; the part's OnOpenPage does not touch Rec.
+    // CLAIM: BC opens on row 1 with K;O;P1;..P7;P1; -- Close reads nothing
     [Test]
     procedure OpenEdit_HostSeqDesc_PartNoRecAccess()
     var
@@ -719,10 +726,13 @@ codeunit 57555 "LT PX Edge Tests"
         Host.Close();
         Observer.Observe('close', ResetWalker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '1|K;O;' + Reads('P', 1, 7) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: control of the cell above with no order set by the host.
+    // Cell: control of the cell above with no order set by the host.
+    // CLAIM: BC opens on row 1 with O;P1;..P7;P1; -- Close reads nothing
     [Test]
     procedure OpenEdit_NoHostOrder_PartNoRecAccess()
     var
@@ -744,10 +754,13 @@ codeunit 57555 "LT PX Edge Tests"
         Host.Close();
         Observer.Observe('close', ResetWalker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '1|O;' + Reads('P', 1, 7) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: the host fills the rows and sets Seq descending before the part opens; the part's OnOpenPage runs FindFirst.
+    // Cell: the host fills the rows and sets Seq descending before the part opens; the part's OnOpenPage runs FindFirst.
+    // CLAIM: BC opens on row 1 with K;S(No.,Yes);O1;E(No.,Yes);P1;..P7;P1; -- Close reads nothing
     [Test]
     procedure OpenEdit_HostSeqDesc_RowsBefore_FindFirst()
     var
@@ -769,10 +782,13 @@ codeunit 57555 "LT PX Edge Tests"
         Host.Close();
         Observer.Observe('close', ResetWalker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '1|K;S(No.,Yes);O1;E(No.,Yes);' + Reads('P', 1, 7) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: the host fills the rows and sets Seq descending before the part opens; the part's OnOpenPage runs FindMinus.
+    // Cell: the host fills the rows and sets Seq descending before the part opens; the part's OnOpenPage runs Find('-').
+    // CLAIM: BC opens on row 1 with K;S(No.,Yes);O1;E(No.,Yes);P1;..P7;P1; -- Close reads nothing
     [Test]
     procedure OpenEdit_HostSeqDesc_RowsBefore_FindMinus()
     var
@@ -794,10 +810,13 @@ codeunit 57555 "LT PX Edge Tests"
         Host.Close();
         Observer.Observe('close', ResetWalker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '1|K;S(No.,Yes);O1;E(No.,Yes);' + Reads('P', 1, 7) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: the host fills the rows and sets Seq descending before the part opens; the part's OnOpenPage runs GetFirstRow.
+    // Cell: the host fills the rows and sets Seq descending before the part opens; the part's OnOpenPage runs Get(1).
+    // CLAIM: BC opens on row 1 with K;S(No.,Yes);O1;E(No.,Yes);P1;..P7;P1; -- Close reads nothing
     [Test]
     procedure OpenEdit_HostSeqDesc_RowsBefore_GetFirstRow()
     var
@@ -819,10 +838,14 @@ codeunit 57555 "LT PX Edge Tests"
         Host.Close();
         Observer.Observe('close', ResetWalker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '1|K;S(No.,Yes);O1;E(No.,Yes);' + Reads('P', 1, 7) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: the host fills the rows and sets Seq descending before the part opens; the part's OnOpenPage runs SetCurrentKeySeq.
+    // Cell: the host fills the rows and sets Seq descending before the part opens; the part's OnOpenPage runs
+    //   SetCurrentKey(Seq).
+    // CLAIM: BC opens on row 1 with K;S(No.,Yes);O0;E(Seq,Yes);P1;..P7;P1; -- Close reads nothing
     [Test]
     procedure OpenEdit_HostSeqDesc_RowsBefore_SetCurrentKeySeq()
     var
@@ -844,10 +867,14 @@ codeunit 57555 "LT PX Edge Tests"
         Host.Close();
         Observer.Observe('close', ResetWalker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '1|K;S(No.,Yes);O0;E(Seq,Yes);' + Reads('P', 1, 7) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: the host fills the rows and sets Seq descending before the part opens; the part's OnOpenPage runs SetCurrentKeyNo.
+    // Cell: the host fills the rows and sets Seq descending before the part opens; the part's OnOpenPage runs
+    //   SetCurrentKey("No.").
+    // CLAIM: BC opens on row 1 with K;S(No.,Yes);O0;E(No.,Yes);P1;..P7;P1; -- Close reads nothing
     [Test]
     procedure OpenEdit_HostSeqDesc_RowsBefore_SetCurrentKeyNo()
     var
@@ -869,10 +896,14 @@ codeunit 57555 "LT PX Edge Tests"
         Host.Close();
         Observer.Observe('close', ResetWalker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '1|K;S(No.,Yes);O0;E(No.,Yes);' + Reads('P', 1, 7) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: the host fills the rows and sets Seq descending before the part opens; the part's OnOpenPage runs SetRange.
+    // Cell: the host fills the rows and sets Seq descending before the part opens; the part's OnOpenPage runs SetRange("No.",
+    //   2, 6).
+    // CLAIM: BC opens on row 2 with K;S(No.,Yes);O0;E(No.,Yes);P2;..P6;P2; -- Close reads nothing
     [Test]
     procedure OpenEdit_HostSeqDesc_RowsBefore_SetRange()
     var
@@ -894,10 +925,13 @@ codeunit 57555 "LT PX Edge Tests"
         Host.Close();
         Observer.Observe('close', ResetWalker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|K;S(No.,Yes);O0;E(No.,Yes);' + Reads('P', 2, 6) + 'P2;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: control of the SetRange cell with no order set by the host.
+    // Cell: control of the SetRange cell with no order set by the host.
+    // CLAIM: BC opens on row 2 with S(No.,Yes);O0;E(No.,Yes);P2;..P6;P2; -- Close reads nothing
     [Test]
     procedure OpenEdit_NoHostOrder_RowsBefore_SetRange()
     var
@@ -919,10 +953,13 @@ codeunit 57555 "LT PX Edge Tests"
         Host.Close();
         Observer.Observe('close', ResetWalker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|S(No.,Yes);O0;E(No.,Yes);' + Reads('P', 2, 6) + 'P2;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: the host sets Seq descending; the part's OnOpenPage fills the rows, then runs GetFirstRow.
+    // Cell: the host sets Seq descending; the part's OnOpenPage fills the rows, then runs Get(1).
+    // CLAIM: BC opens on row 1 with K;S(No.,Yes);O1;E(No.,Yes);P1;..P7;P1; -- Close reads nothing
     [Test]
     procedure OpenEdit_HostSeqDesc_RowsInPart_GetFirstRow()
     var
@@ -944,10 +981,13 @@ codeunit 57555 "LT PX Edge Tests"
         Host.Close();
         Observer.Observe('close', ResetWalker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '1|K;S(No.,Yes);O1;E(No.,Yes);' + Reads('P', 1, 7) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: the host sets Seq descending; the part's OnOpenPage fills the rows, then runs SetCurrentKeySeq.
+    // Cell: the host sets Seq descending; the part's OnOpenPage fills the rows, then runs SetCurrentKey(Seq).
+    // CLAIM: BC opens on row 7 with K;S(No.,Yes);O7;E(Seq,Yes);P7;P7;..P1; -- Close reads P7;
     [Test]
     procedure OpenEdit_HostSeqDesc_RowsInPart_SetCurrentKeySeq()
     var
@@ -969,10 +1009,13 @@ codeunit 57555 "LT PX Edge Tests"
         Host.Close();
         Observer.Observe('close', ResetWalker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '7|K;S(No.,Yes);O7;E(Seq,Yes);P7;' + Reads('P', 7, 1));
+        Observer.Expect('close', 'P7;');
+        Observer.Verify();
     end;
 
-    // Round 11: the host sets Seq descending; the part's OnOpenPage fills the rows, then runs SetRange.
+    // Cell: the host sets Seq descending; the part's OnOpenPage fills the rows, then runs SetRange("No.", 2, 6).
+    // CLAIM: BC opens on row 6 with K;S(No.,Yes);O7;E(No.,Yes);P6;..P2; -- Close reads P6;
     [Test]
     procedure OpenEdit_HostSeqDesc_RowsInPart_SetRange()
     var
@@ -994,10 +1037,13 @@ codeunit 57555 "LT PX Edge Tests"
         Host.Close();
         Observer.Observe('close', ResetWalker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '6|K;S(No.,Yes);O7;E(No.,Yes);' + Reads('P', 6, 2));
+        Observer.Expect('close', 'P6;');
+        Observer.Verify();
     end;
 
-    // Round 11: control with no order set by the host; the host fills the rows; the part's OnOpenPage runs FindFirst.
+    // Cell: control with no order set by the host; the host fills the rows; the part's OnOpenPage runs FindFirst.
+    // CLAIM: BC opens on row 1 with S(No.,Yes);O1;E(No.,Yes);P1;..P7;P1; -- Close reads nothing
     [Test]
     procedure OpenEdit_NoHostOrder_RowsBefore_FindFirst()
     var
@@ -1019,10 +1065,13 @@ codeunit 57555 "LT PX Edge Tests"
         Host.Close();
         Observer.Observe('close', ResetWalker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '1|S(No.,Yes);O1;E(No.,Yes);' + Reads('P', 1, 7) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: control with no order set by the host; the host fills the rows; the part's OnOpenPage runs FindMinus.
+    // Cell: control with no order set by the host; the host fills the rows; the part's OnOpenPage runs Find('-').
+    // CLAIM: BC opens on row 1 with S(No.,Yes);O1;E(No.,Yes);P1;..P7;P1; -- Close reads nothing
     [Test]
     procedure OpenEdit_NoHostOrder_RowsBefore_FindMinus()
     var
@@ -1044,10 +1093,13 @@ codeunit 57555 "LT PX Edge Tests"
         Host.Close();
         Observer.Observe('close', ResetWalker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '1|S(No.,Yes);O1;E(No.,Yes);' + Reads('P', 1, 7) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: control with no order set by the host; the host fills the rows; the part's OnOpenPage runs GetFirstRow.
+    // Cell: control with no order set by the host; the host fills the rows; the part's OnOpenPage runs Get(1).
+    // CLAIM: BC opens on row 1 with S(No.,Yes);O1;E(No.,Yes);P1;..P7;P1; -- Close reads nothing
     [Test]
     procedure OpenEdit_NoHostOrder_RowsBefore_GetFirstRow()
     var
@@ -1069,10 +1121,13 @@ codeunit 57555 "LT PX Edge Tests"
         Host.Close();
         Observer.Observe('close', ResetWalker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '1|S(No.,Yes);O1;E(No.,Yes);' + Reads('P', 1, 7) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: control with no order set by the host; the host fills the rows; the part's OnOpenPage runs SetCurrentKeySeq.
+    // Cell: control with no order set by the host; the host fills the rows; the part's OnOpenPage runs SetCurrentKey(Seq).
+    // CLAIM: BC opens on row 1 with S(No.,Yes);O0;E(Seq,Yes);P1;..P7;P1; -- Close reads nothing
     [Test]
     procedure OpenEdit_NoHostOrder_RowsBefore_SetCurrentKeySeq()
     var
@@ -1094,10 +1149,13 @@ codeunit 57555 "LT PX Edge Tests"
         Host.Close();
         Observer.Observe('close', ResetWalker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '1|S(No.,Yes);O0;E(Seq,Yes);' + Reads('P', 1, 7) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: control with no order set by the host; the host fills the rows; the part's OnOpenPage runs SetCurrentKeyNo.
+    // Cell: control with no order set by the host; the host fills the rows; the part's OnOpenPage runs SetCurrentKey("No.").
+    // CLAIM: BC opens on row 1 with S(No.,Yes);O0;E(No.,Yes);P1;..P7;P1; -- Close reads nothing
     [Test]
     procedure OpenEdit_NoHostOrder_RowsBefore_SetCurrentKeyNo()
     var
@@ -1119,10 +1177,13 @@ codeunit 57555 "LT PX Edge Tests"
         Host.Close();
         Observer.Observe('close', ResetWalker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '1|S(No.,Yes);O0;E(No.,Yes);' + Reads('P', 1, 7) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: the host sets Seq descending; the part's OnOpenPage fills the rows, then runs SetCurrentKeyNo.
+    // Cell: the host sets Seq descending; the part's OnOpenPage fills the rows, then runs SetCurrentKey("No.").
+    // CLAIM: BC opens on row 7 with K;S(No.,Yes);O7;E(No.,Yes);P7;..P1; -- Close reads P7;
     [Test]
     procedure OpenEdit_HostSeqDesc_RowsInPart_SetCurrentKeyNo()
     var
@@ -1144,7 +1205,9 @@ codeunit 57555 "LT PX Edge Tests"
         Host.Close();
         Observer.Observe('close', ResetWalker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '7|K;S(No.,Yes);O7;E(No.,Yes);' + Reads('P', 7, 1));
+        Observer.Expect('close', 'P7;');
+        Observer.Verify();
     end;
 
     // The log of the second open without a repeated leading O<n>;. On BC 29.0.54011.55816 the part's OnOpenPage is sometimes

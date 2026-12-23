@@ -36,9 +36,12 @@
 //   there is not measured: each cell strips one repeated leading O<n>; (OpenLog, which says where it was seen) and asserts the
 //   rest of the log in full.
 // Round 11 (review of runner PR 10543): A1 to A3 with Rec on the last of 10, 30 and 60 rows; A4 with Rec on the last of 10, 30
-//   and 60 rows, on row 2 of 30 and row 1 of 60 (rows unread below only), and at (60, 58) five times (_Try1 to _Try5, which
-//   also observe the second open's log as logged, 'openraw'). The (60, 58) write was left out in round 8d because its open
-//   logged the part's OnOpenPage once in one run and twice in another.
+//   and 60 rows, on row 2 of 30 and row 1 of 60, and at (60, 58), which round 8d left out because its open logged the part's
+//   OnOpenPage once in one run and twice in another.
+// Result of round 11 (the same on 27.5, 28.5 and 29.0): on the last row R, A1 and A3 read P<R>, A and P<R> back to P<R - 20>
+//   (or row 1), A2 reads P<R>, P<R>, B, P<R> and the same rows, and the close reads P<R>. A4 reads P<R>, V<R> and the close
+//   nothing; on row 1 it reads V1 alone. At (60, 58) five runs of the same cell, on each of the three versions, gave one value
+//   for the open, the write and the close, with one O58 at each open, so it is one cell (OpenEdit_N60R58_PartField_ValidatedWrite).
 // BC versions: 27-29
 
 // Rows numbered by No. with a second key on Seq (Seq = No.) and a Note.
@@ -763,7 +766,8 @@ codeunit 57551 "LT PP Position Tests"
         end;
     end;
 
-    // Round 11: a host action that only logs A, rows 1 to 10, Rec on the last row.
+    // Cell: a host action that only logs A, rows 1 to 10, Rec on the last row.
+    // CLAIM: BC opens on row 10 with O10;P10;..P1; -- call gives 10 and reads or logs P10;A;P10;..P1; -- Close reads P10;
     [Test]
     procedure OpenEdit_N10R10_HostAction_LogsA()
     var
@@ -779,10 +783,15 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '10|O10;' + Reads('P', 10, 1));
+        Observer.Expect('call', '10|P10;A;' + Reads('P', 10, 1));
+        Observer.Expect('close', 'P10;');
+        Observer.Verify();
     end;
 
-    // Round 11: an action of the part that only logs B, rows 1 to 10, Rec on the last row.
+    // Cell: an action of the part that only logs B, rows 1 to 10, Rec on the last row.
+    // CLAIM: BC opens on row 10 with O10;P10;..P1; -- call gives 10 and reads or logs P10;P10;B;P10;P10;..P1; -- Close reads
+    //   P10;
     [Test]
     procedure OpenEdit_N10R10_PartAction_LogsB()
     var
@@ -798,10 +807,14 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '10|O10;' + Reads('P', 10, 1));
+        Observer.Expect('call', '10|P10;P10;B;P10;' + Reads('P', 10, 1));
+        Observer.Expect('close', 'P10;');
+        Observer.Verify();
     end;
 
-    // Round 11: a host action that logs A and calls CurrPage.Update(false), rows 1 to 10, Rec on the last row.
+    // Cell: a host action that logs A and calls CurrPage.Update(false), rows 1 to 10, Rec on the last row.
+    // CLAIM: BC opens on row 10 with O10;P10;..P1; -- call gives 10 and reads or logs P10;A;P10;..P1; -- Close reads P10;
     [Test]
     procedure OpenEdit_N10R10_HostAction_LogsAThenUpdateFalse()
     var
@@ -817,10 +830,14 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '10|O10;' + Reads('P', 10, 1));
+        Observer.Expect('call', '10|P10;A;' + Reads('P', 10, 1));
+        Observer.Expect('close', 'P10;');
+        Observer.Verify();
     end;
 
-    // Round 11: a host action that only logs A, rows 1 to 30, Rec on the last row.
+    // Cell: a host action that only logs A, rows 1 to 30, Rec on the last row.
+    // CLAIM: BC opens on row 30 with O30;P30;..P10; -- call gives 30 and reads or logs P30;A;P30;..P10; -- Close reads P30;
     [Test]
     procedure OpenEdit_N30R30_HostAction_LogsA()
     var
@@ -836,10 +853,15 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O30;' + Reads('P', 30, 10));
+        Observer.Expect('call', '30|P30;A;' + Reads('P', 30, 10));
+        Observer.Expect('close', 'P30;');
+        Observer.Verify();
     end;
 
-    // Round 11: an action of the part that only logs B, rows 1 to 30, Rec on the last row.
+    // Cell: an action of the part that only logs B, rows 1 to 30, Rec on the last row.
+    // CLAIM: BC opens on row 30 with O30;P30;..P10; -- call gives 30 and reads or logs P30;P30;B;P30;P30;..P10; -- Close reads
+    //   P30;
     [Test]
     procedure OpenEdit_N30R30_PartAction_LogsB()
     var
@@ -855,10 +877,14 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O30;' + Reads('P', 30, 10));
+        Observer.Expect('call', '30|P30;P30;B;P30;' + Reads('P', 30, 10));
+        Observer.Expect('close', 'P30;');
+        Observer.Verify();
     end;
 
-    // Round 11: a host action that logs A and calls CurrPage.Update(false), rows 1 to 30, Rec on the last row.
+    // Cell: a host action that logs A and calls CurrPage.Update(false), rows 1 to 30, Rec on the last row.
+    // CLAIM: BC opens on row 30 with O30;P30;..P10; -- call gives 30 and reads or logs P30;A;P30;..P10; -- Close reads P30;
     [Test]
     procedure OpenEdit_N30R30_HostAction_LogsAThenUpdateFalse()
     var
@@ -874,10 +900,14 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O30;' + Reads('P', 30, 10));
+        Observer.Expect('call', '30|P30;A;' + Reads('P', 30, 10));
+        Observer.Expect('close', 'P30;');
+        Observer.Verify();
     end;
 
-    // Round 11: a host action that only logs A, rows 1 to 60, Rec on the last row.
+    // Cell: a host action that only logs A, rows 1 to 60, Rec on the last row.
+    // CLAIM: BC opens on row 60 with O60;P60;..P40; -- call gives 60 and reads or logs P60;A;P60;..P40; -- Close reads P60;
     [Test]
     procedure OpenEdit_N60R60_HostAction_LogsA()
     var
@@ -893,10 +923,15 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '60|O60;' + Reads('P', 60, 40));
+        Observer.Expect('call', '60|P60;A;' + Reads('P', 60, 40));
+        Observer.Expect('close', 'P60;');
+        Observer.Verify();
     end;
 
-    // Round 11: an action of the part that only logs B, rows 1 to 60, Rec on the last row.
+    // Cell: an action of the part that only logs B, rows 1 to 60, Rec on the last row.
+    // CLAIM: BC opens on row 60 with O60;P60;..P40; -- call gives 60 and reads or logs P60;P60;B;P60;P60;..P40; -- Close reads
+    //   P60;
     [Test]
     procedure OpenEdit_N60R60_PartAction_LogsB()
     var
@@ -912,10 +947,14 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '60|O60;' + Reads('P', 60, 40));
+        Observer.Expect('call', '60|P60;P60;B;P60;' + Reads('P', 60, 40));
+        Observer.Expect('close', 'P60;');
+        Observer.Verify();
     end;
 
-    // Round 11: a host action that logs A and calls CurrPage.Update(false), rows 1 to 60, Rec on the last row.
+    // Cell: a host action that logs A and calls CurrPage.Update(false), rows 1 to 60, Rec on the last row.
+    // CLAIM: BC opens on row 60 with O60;P60;..P40; -- call gives 60 and reads or logs P60;A;P60;..P40; -- Close reads P60;
     [Test]
     procedure OpenEdit_N60R60_HostAction_LogsAThenUpdateFalse()
     var
@@ -931,10 +970,14 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '60|O60;' + Reads('P', 60, 40));
+        Observer.Expect('call', '60|P60;A;' + Reads('P', 60, 40));
+        Observer.Expect('close', 'P60;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the part's Note, whose OnValidate logs V<n>, rows 1 to 10, Rec on row 10.
+    // Cell: a value typed into the part's Note, whose OnValidate logs V<n>, rows 1 to 10, Rec on row 10.
+    // CLAIM: BC opens on row 10 with O10;P10;..P1; -- call gives 10 and reads or logs P10;V10; -- Close reads nothing
     [Test]
     procedure OpenEdit_N10R10_PartField_ValidatedWrite()
     var
@@ -950,10 +993,14 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '10|O10;' + Reads('P', 10, 1));
+        Observer.Expect('call', '10|P10;V10;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the part's Note, whose OnValidate logs V<n>, rows 1 to 30, Rec on row 30.
+    // Cell: a value typed into the part's Note, whose OnValidate logs V<n>, rows 1 to 30, Rec on row 30.
+    // CLAIM: BC opens on row 30 with O30;P30;..P10; -- call gives 30 and reads or logs P30;V30; -- Close reads nothing
     [Test]
     procedure OpenEdit_N30R30_PartField_ValidatedWrite()
     var
@@ -969,10 +1016,14 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O30;' + Reads('P', 30, 10));
+        Observer.Expect('call', '30|P30;V30;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the part's Note, whose OnValidate logs V<n>, rows 1 to 60, Rec on row 60.
+    // Cell: a value typed into the part's Note, whose OnValidate logs V<n>, rows 1 to 60, Rec on row 60.
+    // CLAIM: BC opens on row 60 with O60;P60;..P40; -- call gives 60 and reads or logs P60;V60; -- Close reads nothing
     [Test]
     procedure OpenEdit_N60R60_PartField_ValidatedWrite()
     var
@@ -988,10 +1039,14 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '60|O60;' + Reads('P', 60, 40));
+        Observer.Expect('call', '60|P60;V60;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the part's Note, whose OnValidate logs V<n>, rows 1 to 30, Rec on row 2.
+    // Cell: a value typed into the part's Note, whose OnValidate logs V<n>, rows 1 to 30, Rec on row 2.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- call gives 2 and reads or logs P2;V2; -- Close reads nothing
     [Test]
     procedure OpenEdit_N30R2_PartField_ValidatedWrite()
     var
@@ -1007,10 +1062,14 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('call', '2|P2;V2;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the part's Note, whose OnValidate logs V<n>, rows 1 to 60, Rec on row 1.
+    // Cell: a value typed into the part's Note, whose OnValidate logs V<n>, rows 1 to 60, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;P1;..P20;P1; -- call gives 1 and reads or logs V1; -- Close reads nothing
     [Test]
     procedure OpenEdit_N60R1_PartField_ValidatedWrite()
     var
@@ -1026,117 +1085,34 @@ codeunit 57551 "LT PP Position Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('call', '1|V1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: the logging write with rows unread above only (row 58 of 60), try 1 of 5 of the same cell.
+    // Cell: the logging write with rows unread above only (row 58 of 60).
+    // CLAIM: BC opens on row 58 with O58;P58;P59;P60;P58;..P38; -- call gives 58 and reads or logs P58;V58; -- Close reads
+    //   nothing
     [Test]
-    procedure OpenEdit_N60R58_PartField_ValidatedWrite_Try1()
+    procedure OpenEdit_N60R58_PartField_ValidatedWrite()
     var
         Host: TestPage "LT PP Moving Host";
-        Log: Text;
     begin
         Initialize(60, 58);
         Host.OpenEdit();
         Host.Close();
         Walker.Take();
         Host.OpenEdit();
-        Log := Walker.Take();
-        Observer.Observe('openraw', Log);
-        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Log));
+        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Walker.Take()));
         ObserveNote(Host, 'call');
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
-    end;
-
-    // Round 11: the logging write with rows unread above only (row 58 of 60), try 2 of 5 of the same cell.
-    [Test]
-    procedure OpenEdit_N60R58_PartField_ValidatedWrite_Try2()
-    var
-        Host: TestPage "LT PP Moving Host";
-        Log: Text;
-    begin
-        Initialize(60, 58);
-        Host.OpenEdit();
-        Host.Close();
-        Walker.Take();
-        Host.OpenEdit();
-        Log := Walker.Take();
-        Observer.Observe('openraw', Log);
-        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Log));
-        ObserveNote(Host, 'call');
-        Host.Close();
-        Observer.Observe('close', Walker.Take());
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // Round 11: the logging write with rows unread above only (row 58 of 60), try 3 of 5 of the same cell.
-    [Test]
-    procedure OpenEdit_N60R58_PartField_ValidatedWrite_Try3()
-    var
-        Host: TestPage "LT PP Moving Host";
-        Log: Text;
-    begin
-        Initialize(60, 58);
-        Host.OpenEdit();
-        Host.Close();
-        Walker.Take();
-        Host.OpenEdit();
-        Log := Walker.Take();
-        Observer.Observe('openraw', Log);
-        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Log));
-        ObserveNote(Host, 'call');
-        Host.Close();
-        Observer.Observe('close', Walker.Take());
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // Round 11: the logging write with rows unread above only (row 58 of 60), try 4 of 5 of the same cell.
-    [Test]
-    procedure OpenEdit_N60R58_PartField_ValidatedWrite_Try4()
-    var
-        Host: TestPage "LT PP Moving Host";
-        Log: Text;
-    begin
-        Initialize(60, 58);
-        Host.OpenEdit();
-        Host.Close();
-        Walker.Take();
-        Host.OpenEdit();
-        Log := Walker.Take();
-        Observer.Observe('openraw', Log);
-        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Log));
-        ObserveNote(Host, 'call');
-        Host.Close();
-        Observer.Observe('close', Walker.Take());
-        Cleanup();
-        Observer.Finish();
-    end;
-
-    // Round 11: the logging write with rows unread above only (row 58 of 60), try 5 of 5 of the same cell.
-    [Test]
-    procedure OpenEdit_N60R58_PartField_ValidatedWrite_Try5()
-    var
-        Host: TestPage "LT PP Moving Host";
-        Log: Text;
-    begin
-        Initialize(60, 58);
-        Host.OpenEdit();
-        Host.Close();
-        Walker.Take();
-        Host.OpenEdit();
-        Log := Walker.Take();
-        Observer.Observe('openraw', Log);
-        Observer.Observe('open', Host.Lines."No.".Value() + '|' + OpenLog(Log));
-        ObserveNote(Host, 'call');
-        Host.Close();
-        Observer.Observe('close', Walker.Take());
-        Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '58|O58;P58;P59;P60;' + Reads('P', 58, 38));
+        Observer.Expect('call', '58|P58;V58;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
     // The log of the second open without a repeated leading O<n>;. On BC 29.0.54011.55816 the part's OnOpenPage is sometimes

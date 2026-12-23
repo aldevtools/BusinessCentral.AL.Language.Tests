@@ -39,6 +39,14 @@
 //   (PartOpenOnMovedRecCalls.al, PartOpenOnMovedRecCloses.al). Fixed: rows 1 to 30, Rec on row 2, OpenEdit, ListParts over
 //   temporary sources. Not measured: part 3's own Next, part 2's or 3's Previous, a part's First or Last in a sequence, a
 //   value typed between moves, a landed host Previous as the first call, a host GoToRecord to another row than B.
+// Result of round 11 (the same on 27.5, 28.5 and 29.0): in every one of these sequences each step gives the same, whatever
+//   came before it. A part's Next or Previous moves that part by one row and reads nothing. A host move that lands (Next,
+//   Previous, Last, GoToRecord, and First also on the first row) reads nothing on a host that asks nothing; on an asking host
+//   it asks every part, then each part in part order reads its row R (not on row 1) and its rows R to R + 19 and R back to
+//   R - 20, within 1 to 30; GoToRecord does the whole round twice. HostPrevious on the first host row answers No and reads
+//   nothing. The close reads each part's row, the last part first, and nothing for a part on row 1.
+// Open log (round 11 cells): the part's OnOpenPage is sometimes logged twice at the second open, so these cells strip one
+//   repeated leading O<n>; (OpenLog).
 // BC versions: 27-29
 
 // Rows numbered by No. with a second key on Seq (Seq = No.).
@@ -2186,7 +2194,8 @@ codeunit 97617 "LT PD Part Count Tests"
         end;
     end;
 
-    // Round 11: 1 ListParts, a host that asks nothing; PartNext; then Close.
+    // Cell: 1 ListParts, a host that asks nothing; PartNext; then Close.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- PartNext gives Yes|A|3 and reads or logs nothing -- Close reads P3;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_NoAsk_PartNext()
     var
@@ -2202,10 +2211,15 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3|');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks nothing; HostPrevious; then Close.
+    // Cell: 1 ListParts, a host that asks nothing; HostPrevious; then Close.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- HostPrevious gives No|A|2 and reads or logs nothing -- Close reads
+    //   P2;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_NoAsk_HostPrevious()
     var
@@ -2221,10 +2235,15 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 HostPrevious', 'No|A|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks nothing; PartNext, PartNext; then Close.
+    // Cell: 1 ListParts, a host that asks nothing; PartNext, PartNext; then Close.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- PartNext gives Yes|A|3 and reads or logs nothing -- PartNext gives
+    //   Yes|A|4 and reads or logs nothing -- Close reads P4;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_NoAsk_PartNext_PartNext()
     var
@@ -2241,10 +2260,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3|');
+        Observer.Expect('step2 PartNext', 'Yes|A|4|');
+        Observer.Expect('close', 'P4;');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks nothing; HostNext, PartNext; then Close.
+    // Cell: 1 ListParts, a host that asks nothing; HostNext, PartNext; then Close.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- HostNext gives Yes|B|2 and reads or logs nothing -- PartNext gives
+    //   Yes|B|3 and reads or logs nothing -- Close reads P3;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_NoAsk_HostNext_PartNext()
     var
@@ -2261,10 +2286,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2|');
+        Observer.Expect('step2 PartNext', 'Yes|B|3|');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks nothing; HostNext, HostPrevious; then Close.
+    // Cell: 1 ListParts, a host that asks nothing; HostNext, HostPrevious; then Close.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- HostNext gives Yes|B|2 and reads or logs nothing -- HostPrevious
+    //   gives Yes|A|2 and reads or logs nothing -- Close reads P2;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_NoAsk_HostNext_HostPrevious()
     var
@@ -2281,10 +2312,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2|');
+        Observer.Expect('step2 HostPrevious', 'Yes|A|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks nothing; HostNext, HostNext, HostPrevious, HostPrevious; then Close.
+    // Cell: 1 ListParts, a host that asks nothing; HostNext, HostNext, HostPrevious, HostPrevious; then Close.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- HostNext gives Yes|B|2 and reads or logs nothing -- HostNext gives
+    //   Yes|C|2 and reads or logs nothing -- HostPrevious gives Yes|B|2 and reads or logs nothing -- HostPrevious gives Yes|A|2
+    //   and reads or logs nothing -- Close reads P2;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_NoAsk_HostNext_HostNext_HostPrevious_HostPrevious()
     var
@@ -2303,10 +2341,18 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2|');
+        Observer.Expect('step2 HostNext', 'Yes|C|2|');
+        Observer.Expect('step3 HostPrevious', 'Yes|B|2|');
+        Observer.Expect('step4 HostPrevious', 'Yes|A|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks nothing; HostNext, PartNext, HostPrevious; then Close.
+    // Cell: 1 ListParts, a host that asks nothing; HostNext, PartNext, HostPrevious; then Close.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- HostNext gives Yes|B|2 and reads or logs nothing -- PartNext gives
+    //   Yes|B|3 and reads or logs nothing -- HostPrevious gives Yes|A|3 and reads or logs nothing -- Close reads P3;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_NoAsk_HostNext_PartNext_HostPrevious()
     var
@@ -2324,10 +2370,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2|');
+        Observer.Expect('step2 PartNext', 'Yes|B|3|');
+        Observer.Expect('step3 HostPrevious', 'Yes|A|3|');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks nothing; HostNext, HostPrevious, PartNext; then Close.
+    // Cell: 1 ListParts, a host that asks nothing; HostNext, HostPrevious, PartNext; then Close.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- HostNext gives Yes|B|2 and reads or logs nothing -- HostPrevious
+    //   gives Yes|A|2 and reads or logs nothing -- PartNext gives Yes|A|3 and reads or logs nothing -- Close reads P3;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_NoAsk_HostNext_HostPrevious_PartNext()
     var
@@ -2345,7 +2398,12 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2|');
+        Observer.Expect('step2 HostPrevious', 'Yes|A|2|');
+        Observer.Expect('step3 PartNext', 'Yes|A|3|');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
     // One move on host 02 (6 host First, 7 host Last, 8 host GoToRecord to row B, 5 part 1 Previous, 1 host Next, 2 host Previous, 3 part 1 Next).
@@ -2387,7 +2445,9 @@ codeunit 97617 "LT PD Part Count Tests"
         end;
     end;
 
-    // Round 11: 1 ListParts, a host that asks each part's Update(false); PartNext; then Close.
+    // Cell: 1 ListParts, a host that asks each part's Update(false); PartNext; then Close.
+    // CLAIM: BC opens on row 2 with O2;U(G1);P2;..P21;P2;P1;P2;P2;..P21;P2;P1; -- PartNext gives Yes|A|3 and reads or logs
+    //   nothing -- Close reads P3;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_AskUpdateFalse_PartNext()
     var
@@ -2403,10 +2463,15 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G1);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3|');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks each part's Update(false); HostPrevious; then Close.
+    // Cell: 1 ListParts, a host that asks each part's Update(false); HostPrevious; then Close.
+    // CLAIM: BC opens on row 2 with O2;U(G1);P2;..P21;P2;P1;P2;P2;..P21;P2;P1; -- HostPrevious gives No|A|2 and reads or logs
+    //   nothing -- Close reads P2;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_AskUpdateFalse_HostPrevious()
     var
@@ -2422,10 +2487,15 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G1);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 HostPrevious', 'No|A|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks each part's Update(false); PartNext, PartNext; then Close.
+    // Cell: 1 ListParts, a host that asks each part's Update(false); PartNext, PartNext; then Close.
+    // CLAIM: BC opens on row 2 with O2;U(G1);P2;..P21;P2;P1;P2;P2;..P21;P2;P1; -- PartNext gives Yes|A|3 and reads or logs
+    //   nothing -- PartNext gives Yes|A|4 and reads or logs nothing -- Close reads P4;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_AskUpdateFalse_PartNext_PartNext()
     var
@@ -2442,10 +2512,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G1);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3|');
+        Observer.Expect('step2 PartNext', 'Yes|A|4|');
+        Observer.Expect('close', 'P4;');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks each part's Update(false); HostNext, PartNext; then Close.
+    // Cell: 1 ListParts, a host that asks each part's Update(false); HostNext, PartNext; then Close.
+    // CLAIM: BC opens on row 2 with O2;U(G1);P2;..P21;P2;P1;P2;P2;..P21;P2;P1; -- HostNext gives Yes|B|2 and reads or logs
+    //   U(G1);P2;P2;..P21;P2;P1; -- PartNext gives Yes|B|3 and reads or logs nothing -- Close reads P3;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_AskUpdateFalse_HostNext_PartNext()
     var
@@ -2462,10 +2538,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G1);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2|U(G1);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step2 PartNext', 'Yes|B|3|');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks each part's Update(false); HostNext, HostPrevious; then Close.
+    // Cell: 1 ListParts, a host that asks each part's Update(false); HostNext, HostPrevious; then Close.
+    // CLAIM: BC opens on row 2 with O2;U(G1);P2;..P21;P2;P1;P2;P2;..P21;P2;P1; -- HostNext gives Yes|B|2 and reads or logs
+    //   U(G1);P2;P2;..P21;P2;P1; -- HostPrevious gives Yes|A|2 and reads or logs U(G1);P2;P2;..P21;P2;P1; -- Close reads P2;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_AskUpdateFalse_HostNext_HostPrevious()
     var
@@ -2482,10 +2564,19 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G1);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2|U(G1);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step2 HostPrevious', 'Yes|A|2|U(G1);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks each part's Update(false); HostNext, HostNext, HostPrevious, HostPrevious; then Close.
+    // Cell: 1 ListParts, a host that asks each part's Update(false); HostNext, HostNext, HostPrevious, HostPrevious; then
+    //   Close.
+    // CLAIM: BC opens on row 2 with O2;U(G1);P2;..P21;P2;P1;P2;P2;..P21;P2;P1; -- HostNext gives Yes|B|2 and reads or logs
+    //   U(G1);P2;P2;..P21;P2;P1; -- HostNext gives Yes|C|2 and reads or logs U(G1);P2;P2;..P21;P2;P1; -- HostPrevious gives
+    //   Yes|B|2 and reads or logs U(G1);P2;P2;..P21;P2;P1; -- HostPrevious gives Yes|A|2 and reads or logs
+    //   U(G1);P2;P2;..P21;P2;P1; -- Close reads P2;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_AskUpdateFalse_HostNext_HostNext_HostPrevious_HostPrevious()
     var
@@ -2504,10 +2595,19 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G1);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2|U(G1);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step2 HostNext', 'Yes|C|2|U(G1);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step3 HostPrevious', 'Yes|B|2|U(G1);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step4 HostPrevious', 'Yes|A|2|U(G1);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks each part's Update(false); HostNext, PartNext, HostPrevious; then Close.
+    // Cell: 1 ListParts, a host that asks each part's Update(false); HostNext, PartNext, HostPrevious; then Close.
+    // CLAIM: BC opens on row 2 with O2;U(G1);P2;..P21;P2;P1;P2;P2;..P21;P2;P1; -- HostNext gives Yes|B|2 and reads or logs
+    //   U(G1);P2;P2;..P21;P2;P1; -- PartNext gives Yes|B|3 and reads or logs nothing -- HostPrevious gives Yes|A|3 and reads or
+    //   logs U(G1);P3;P3;..P22;P3;P2;P1; -- Close reads P3;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_AskUpdateFalse_HostNext_PartNext_HostPrevious()
     var
@@ -2525,10 +2625,18 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G1);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2|U(G1);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step2 PartNext', 'Yes|B|3|');
+        Observer.Expect('step3 HostPrevious', 'Yes|A|3|U(G1);P3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks each part's Update(false); HostNext, HostPrevious, PartNext; then Close.
+    // Cell: 1 ListParts, a host that asks each part's Update(false); HostNext, HostPrevious, PartNext; then Close.
+    // CLAIM: BC opens on row 2 with O2;U(G1);P2;..P21;P2;P1;P2;P2;..P21;P2;P1; -- HostNext gives Yes|B|2 and reads or logs
+    //   U(G1);P2;P2;..P21;P2;P1; -- HostPrevious gives Yes|A|2 and reads or logs U(G1);P2;P2;..P21;P2;P1; -- PartNext gives
+    //   Yes|A|3 and reads or logs nothing -- Close reads P3;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_AskUpdateFalse_HostNext_HostPrevious_PartNext()
     var
@@ -2546,7 +2654,12 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G1);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2|U(G1);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step2 HostPrevious', 'Yes|A|2|U(G1);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step3 PartNext', 'Yes|A|3|');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
     // One move on host 03 (6 host First, 7 host Last, 8 host GoToRecord to row B, 5 part 1 Previous, 1 host Next, 2 host Previous, 3 part 1 Next, 4 part 2 Next).
@@ -2590,7 +2703,9 @@ codeunit 97617 "LT PD Part Count Tests"
         end;
     end;
 
-    // Round 11: 2 ListParts, a host that asks nothing; PartNext; then Close.
+    // Cell: 2 ListParts, a host that asks nothing; PartNext; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1; -- PartNext gives Yes|A|3/2 and reads or logs
+    //   nothing -- Close reads Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_NoAsk_PartNext()
     var
@@ -2606,10 +2721,15 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3/2|');
+        Observer.Expect('close', 'Q2;P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: 2 ListParts, a host that asks nothing; HostPrevious; then Close.
+    // Cell: 2 ListParts, a host that asks nothing; HostPrevious; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1; -- HostPrevious gives No|A|2/2 and reads or logs
+    //   nothing -- Close reads Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_NoAsk_HostPrevious()
     var
@@ -2625,10 +2745,15 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 HostPrevious', 'No|A|2/2|');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 2 ListParts, a host that asks nothing; PartNext, PartNext; then Close.
+    // Cell: 2 ListParts, a host that asks nothing; PartNext, PartNext; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1; -- PartNext gives Yes|A|3/2 and reads or logs
+    //   nothing -- PartNext gives Yes|A|4/2 and reads or logs nothing -- Close reads Q2;P4;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_NoAsk_PartNext_PartNext()
     var
@@ -2645,10 +2770,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3/2|');
+        Observer.Expect('step2 PartNext', 'Yes|A|4/2|');
+        Observer.Expect('close', 'Q2;P4;');
+        Observer.Verify();
     end;
 
-    // Round 11: 2 ListParts, a host that asks nothing; PartNext, HostNext; then Close.
+    // Cell: 2 ListParts, a host that asks nothing; PartNext, HostNext; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1; -- PartNext gives Yes|A|3/2 and reads or logs
+    //   nothing -- HostNext gives Yes|B|3/2 and reads or logs nothing -- Close reads Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_NoAsk_PartNext_HostNext()
     var
@@ -2665,10 +2796,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3/2|');
+        Observer.Expect('step2 HostNext', 'Yes|B|3/2|');
+        Observer.Expect('close', 'Q2;P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: 2 ListParts, a host that asks nothing; HostNext, PartNext; then Close.
+    // Cell: 2 ListParts, a host that asks nothing; HostNext, PartNext; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1; -- HostNext gives Yes|B|2/2 and reads or logs
+    //   nothing -- PartNext gives Yes|B|3/2 and reads or logs nothing -- Close reads Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_NoAsk_HostNext_PartNext()
     var
@@ -2685,10 +2822,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2|');
+        Observer.Expect('step2 PartNext', 'Yes|B|3/2|');
+        Observer.Expect('close', 'Q2;P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: 2 ListParts, a host that asks nothing; HostNext, HostNext; then Close.
+    // Cell: 2 ListParts, a host that asks nothing; HostNext, HostNext; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1; -- HostNext gives Yes|B|2/2 and reads or logs
+    //   nothing -- HostNext gives Yes|C|2/2 and reads or logs nothing -- Close reads Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_NoAsk_HostNext_HostNext()
     var
@@ -2705,10 +2848,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2|');
+        Observer.Expect('step2 HostNext', 'Yes|C|2/2|');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 2 ListParts, a host that asks nothing; HostNext, HostPrevious; then Close.
+    // Cell: 2 ListParts, a host that asks nothing; HostNext, HostPrevious; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1; -- HostNext gives Yes|B|2/2 and reads or logs
+    //   nothing -- HostPrevious gives Yes|A|2/2 and reads or logs nothing -- Close reads Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_NoAsk_HostNext_HostPrevious()
     var
@@ -2725,10 +2874,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2|');
+        Observer.Expect('step2 HostPrevious', 'Yes|A|2/2|');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 2 ListParts, a host that asks nothing; HostNext, HostNext, HostPrevious, HostPrevious; then Close.
+    // Cell: 2 ListParts, a host that asks nothing; HostNext, HostNext, HostPrevious, HostPrevious; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1; -- HostNext gives Yes|B|2/2 and reads or logs
+    //   nothing -- HostNext gives Yes|C|2/2 and reads or logs nothing -- HostPrevious gives Yes|B|2/2 and reads or logs nothing
+    //   -- HostPrevious gives Yes|A|2/2 and reads or logs nothing -- Close reads Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_NoAsk_HostNext_HostNext_HostPrevious_HostPrevious()
     var
@@ -2747,10 +2903,19 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2|');
+        Observer.Expect('step2 HostNext', 'Yes|C|2/2|');
+        Observer.Expect('step3 HostPrevious', 'Yes|B|2/2|');
+        Observer.Expect('step4 HostPrevious', 'Yes|A|2/2|');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 2 ListParts, a host that asks nothing; HostNext, PartNext, HostPrevious; then Close.
+    // Cell: 2 ListParts, a host that asks nothing; HostNext, PartNext, HostPrevious; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1; -- HostNext gives Yes|B|2/2 and reads or logs
+    //   nothing -- PartNext gives Yes|B|3/2 and reads or logs nothing -- HostPrevious gives Yes|A|3/2 and reads or logs nothing
+    //   -- Close reads Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_NoAsk_HostNext_PartNext_HostPrevious()
     var
@@ -2768,10 +2933,18 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2|');
+        Observer.Expect('step2 PartNext', 'Yes|B|3/2|');
+        Observer.Expect('step3 HostPrevious', 'Yes|A|3/2|');
+        Observer.Expect('close', 'Q2;P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: 2 ListParts, a host that asks nothing; HostNext, HostPrevious, PartNext; then Close.
+    // Cell: 2 ListParts, a host that asks nothing; HostNext, HostPrevious, PartNext; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1; -- HostNext gives Yes|B|2/2 and reads or logs
+    //   nothing -- HostPrevious gives Yes|A|2/2 and reads or logs nothing -- PartNext gives Yes|A|3/2 and reads or logs nothing
+    //   -- Close reads Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_NoAsk_HostNext_HostPrevious_PartNext()
     var
@@ -2789,10 +2962,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2|');
+        Observer.Expect('step2 HostPrevious', 'Yes|A|2/2|');
+        Observer.Expect('step3 PartNext', 'Yes|A|3/2|');
+        Observer.Expect('close', 'Q2;P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: 2 ListParts, a host that asks nothing; Part2Next; then Close.
+    // Cell: 2 ListParts, a host that asks nothing; Part2Next; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1; -- Part2Next gives Yes|A|2/3 and reads or logs
+    //   nothing -- Close reads Q3;P2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_NoAsk_Part2Next()
     var
@@ -2808,10 +2988,15 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 Part2Next', 'Yes|A|2/3|');
+        Observer.Expect('close', 'Q3;P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 2 ListParts, a host that asks nothing; Part2Next, HostNext; then Close.
+    // Cell: 2 ListParts, a host that asks nothing; Part2Next, HostNext; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1; -- Part2Next gives Yes|A|2/3 and reads or logs
+    //   nothing -- HostNext gives Yes|B|2/3 and reads or logs nothing -- Close reads Q3;P2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_NoAsk_Part2Next_HostNext()
     var
@@ -2828,7 +3013,11 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 Part2Next', 'Yes|A|2/3|');
+        Observer.Expect('step2 HostNext', 'Yes|B|2/3|');
+        Observer.Expect('close', 'Q3;P2;');
+        Observer.Verify();
     end;
 
     // One move on host 04 (6 host First, 7 host Last, 8 host GoToRecord to row B, 5 part 1 Previous, 1 host Next, 2 host Previous, 3 part 1 Next, 4 part 2 Next).
@@ -2872,7 +3061,9 @@ codeunit 97617 "LT PD Part Count Tests"
         end;
     end;
 
-    // Round 11: 2 ListParts, a host that asks each part's Update(false); PartNext; then Close.
+    // Cell: 2 ListParts, a host that asks each part's Update(false); PartNext; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;U(G1);U(G2);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; --
+    //   PartNext gives Yes|A|3/2 and reads or logs nothing -- Close reads Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_PartNext()
     var
@@ -2888,16 +3079,15 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3/2|');
+        Observer.Expect('close', 'Q2;P3;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_PartNext_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 2 ListParts, a host that asks each part's Update(false); HostPrevious; then Close.
+    // Cell: 2 ListParts, a host that asks each part's Update(false); HostPrevious; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;U(G1);U(G2);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; --
+    //   HostPrevious gives No|A|2/2 and reads or logs nothing -- Close reads Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostPrevious()
     var
@@ -2913,16 +3103,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 HostPrevious', 'No|A|2/2|');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostPrevious_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 2 ListParts, a host that asks each part's Update(false); PartNext, PartNext; then Close.
+    // Cell: 2 ListParts, a host that asks each part's Update(false); PartNext, PartNext; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;U(G1);U(G2);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; --
+    //   PartNext gives Yes|A|3/2 and reads or logs nothing -- PartNext gives Yes|A|4/2 and reads or logs nothing -- Close reads
+    //   Q2;P4;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_PartNext_PartNext()
     var
@@ -2939,16 +3129,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3/2|');
+        Observer.Expect('step2 PartNext', 'Yes|A|4/2|');
+        Observer.Expect('close', 'Q2;P4;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_PartNext_PartNext_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 2 ListParts, a host that asks each part's Update(false); PartNext, HostNext; then Close.
+    // Cell: 2 ListParts, a host that asks each part's Update(false); PartNext, HostNext; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;U(G1);U(G2);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; --
+    //   PartNext gives Yes|A|3/2 and reads or logs nothing -- HostNext gives Yes|B|3/2 and reads or logs
+    //   U(G1);U(G2);P3;P3;..P22;P3;P2;P1;Q2;Q2;..Q21;Q2;Q1; -- Close reads Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_PartNext_HostNext()
     var
@@ -2965,16 +3156,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3/2|');
+        Observer.Expect('step2 HostNext', 'Yes|B|3/2|U(G1);U(G2);P3;' + Reads('P', 3, 22) + 'P3;P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('close', 'Q2;P3;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_PartNext_HostNext_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 2 ListParts, a host that asks each part's Update(false); HostNext, PartNext; then Close.
+    // Cell: 2 ListParts, a host that asks each part's Update(false); HostNext, PartNext; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;U(G1);U(G2);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; --
+    //   HostNext gives Yes|B|2/2 and reads or logs U(G1);U(G2);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; -- PartNext gives Yes|B|3/2
+    //   and reads or logs nothing -- Close reads Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostNext_PartNext()
     var
@@ -2991,16 +3183,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2|U(G1);U(G2);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step2 PartNext', 'Yes|B|3/2|');
+        Observer.Expect('close', 'Q2;P3;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostNext_PartNext_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 2 ListParts, a host that asks each part's Update(false); HostNext, HostNext; then Close.
+    // Cell: 2 ListParts, a host that asks each part's Update(false); HostNext, HostNext; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;U(G1);U(G2);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; --
+    //   HostNext gives Yes|B|2/2 and reads or logs U(G1);U(G2);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; -- HostNext gives Yes|C|2/2
+    //   and reads or logs U(G1);U(G2);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; -- Close reads Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostNext_HostNext()
     var
@@ -3017,16 +3210,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2|U(G1);U(G2);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step2 HostNext', 'Yes|C|2/2|U(G1);U(G2);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostNext_HostNext_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 2 ListParts, a host that asks each part's Update(false); HostNext, HostPrevious; then Close.
+    // Cell: 2 ListParts, a host that asks each part's Update(false); HostNext, HostPrevious; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;U(G1);U(G2);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; --
+    //   HostNext gives Yes|B|2/2 and reads or logs U(G1);U(G2);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; -- HostPrevious gives
+    //   Yes|A|2/2 and reads or logs U(G1);U(G2);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; -- Close reads Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostNext_HostPrevious()
     var
@@ -3043,16 +3237,20 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2|U(G1);U(G2);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step2 HostPrevious', 'Yes|A|2/2|U(G1);U(G2);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostNext_HostPrevious_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 2 ListParts, a host that asks each part's Update(false); HostNext, HostNext, HostPrevious, HostPrevious; then Close.
+    // Cell: 2 ListParts, a host that asks each part's Update(false); HostNext, HostNext, HostPrevious, HostPrevious; then
+    //   Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;U(G1);U(G2);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; --
+    //   HostNext gives Yes|B|2/2 and reads or logs U(G1);U(G2);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; -- HostNext gives Yes|C|2/2
+    //   and reads or logs U(G1);U(G2);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; -- HostPrevious gives Yes|B|2/2 and reads or logs
+    //   U(G1);U(G2);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; -- HostPrevious gives Yes|A|2/2 and reads or logs
+    //   U(G1);U(G2);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; -- Close reads Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostNext_HostNext_HostPrevious_HostPrevious()
     var
@@ -3071,16 +3269,20 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2|U(G1);U(G2);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step2 HostNext', 'Yes|C|2/2|U(G1);U(G2);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step3 HostPrevious', 'Yes|B|2/2|U(G1);U(G2);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step4 HostPrevious', 'Yes|A|2/2|U(G1);U(G2);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostNext_HostNext_HostPrevious_HostPrevious_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 2 ListParts, a host that asks each part's Update(false); HostNext, PartNext, HostPrevious; then Close.
+    // Cell: 2 ListParts, a host that asks each part's Update(false); HostNext, PartNext, HostPrevious; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;U(G1);U(G2);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; --
+    //   HostNext gives Yes|B|2/2 and reads or logs U(G1);U(G2);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; -- PartNext gives Yes|B|3/2
+    //   and reads or logs nothing -- HostPrevious gives Yes|A|3/2 and reads or logs
+    //   U(G1);U(G2);P3;P3;..P22;P3;P2;P1;Q2;Q2;..Q21;Q2;Q1; -- Close reads Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostNext_PartNext_HostPrevious()
     var
@@ -3098,16 +3300,19 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2|U(G1);U(G2);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step2 PartNext', 'Yes|B|3/2|');
+        Observer.Expect('step3 HostPrevious', 'Yes|A|3/2|U(G1);U(G2);P3;' + Reads('P', 3, 22) + 'P3;P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('close', 'Q2;P3;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostNext_PartNext_HostPrevious_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 2 ListParts, a host that asks each part's Update(false); HostNext, HostPrevious, PartNext; then Close.
+    // Cell: 2 ListParts, a host that asks each part's Update(false); HostNext, HostPrevious, PartNext; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;U(G1);U(G2);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; --
+    //   HostNext gives Yes|B|2/2 and reads or logs U(G1);U(G2);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; -- HostPrevious gives
+    //   Yes|A|2/2 and reads or logs U(G1);U(G2);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; -- PartNext gives Yes|A|3/2 and reads or
+    //   logs nothing -- Close reads Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostNext_HostPrevious_PartNext()
     var
@@ -3125,16 +3330,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2|U(G1);U(G2);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step2 HostPrevious', 'Yes|A|2/2|U(G1);U(G2);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step3 PartNext', 'Yes|A|3/2|');
+        Observer.Expect('close', 'Q2;P3;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostNext_HostPrevious_PartNext_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 2 ListParts, a host that asks each part's Update(false); Part2Next; then Close.
+    // Cell: 2 ListParts, a host that asks each part's Update(false); Part2Next; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;U(G1);U(G2);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; --
+    //   Part2Next gives Yes|A|2/3 and reads or logs nothing -- Close reads Q3;P2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_Part2Next()
     var
@@ -3150,16 +3356,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 Part2Next', 'Yes|A|2/3|');
+        Observer.Expect('close', 'Q3;P2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_Part2Next_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 2 ListParts, a host that asks each part's Update(false); Part2Next, HostNext; then Close.
+    // Cell: 2 ListParts, a host that asks each part's Update(false); Part2Next, HostNext; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;U(G1);U(G2);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; --
+    //   Part2Next gives Yes|A|2/3 and reads or logs nothing -- HostNext gives Yes|B|2/3 and reads or logs
+    //   U(G1);U(G2);P2;P2;..P21;P2;P1;Q3;Q3;..Q22;Q3;Q2;Q1; -- Close reads Q3;P2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_Part2Next_HostNext()
     var
@@ -3176,13 +3382,11 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_Part2Next_HostNext_More1()
-    begin
-        Observer.More();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 Part2Next', 'Yes|A|2/3|');
+        Observer.Expect('step2 HostNext', 'Yes|B|2/3|U(G1);U(G2);P2;' + Reads('P', 2, 21) + 'P2;P1;Q3;' + Reads('Q', 3, 22) + 'Q3;Q2;Q1;');
+        Observer.Expect('close', 'Q3;P2;');
+        Observer.Verify();
     end;
 
     // One move on host 05 (6 host First, 7 host Last, 8 host GoToRecord to row B, 5 part 1 Previous, 1 host Next, 2 host Previous, 3 part 1 Next, 4 part 2 Next).
@@ -3226,7 +3430,9 @@ codeunit 97617 "LT PD Part Count Tests"
         end;
     end;
 
-    // Round 11: 3 ListParts, a host that asks nothing; PartNext; then Close.
+    // Cell: 3 ListParts, a host that asks nothing; PartNext; then Close.
+    // CLAIM: BC opens on row 2/2/2 with O2;R2;T2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1; -- PartNext gives Yes|A|3/2/2
+    //   and reads or logs nothing -- Close reads S2;Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_NoAsk_PartNext()
     var
@@ -3242,10 +3448,15 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3/2/2|');
+        Observer.Expect('close', 'S2;Q2;P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: 3 ListParts, a host that asks nothing; HostPrevious; then Close.
+    // Cell: 3 ListParts, a host that asks nothing; HostPrevious; then Close.
+    // CLAIM: BC opens on row 2/2/2 with O2;R2;T2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1; -- HostPrevious gives No|A|2/2/2
+    //   and reads or logs nothing -- Close reads S2;Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_NoAsk_HostPrevious()
     var
@@ -3261,10 +3472,15 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 HostPrevious', 'No|A|2/2/2|');
+        Observer.Expect('close', 'S2;Q2;P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 3 ListParts, a host that asks nothing; PartNext, PartNext; then Close.
+    // Cell: 3 ListParts, a host that asks nothing; PartNext, PartNext; then Close.
+    // CLAIM: BC opens on row 2/2/2 with O2;R2;T2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1; -- PartNext gives Yes|A|3/2/2
+    //   and reads or logs nothing -- PartNext gives Yes|A|4/2/2 and reads or logs nothing -- Close reads S2;Q2;P4;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_NoAsk_PartNext_PartNext()
     var
@@ -3281,10 +3497,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3/2/2|');
+        Observer.Expect('step2 PartNext', 'Yes|A|4/2/2|');
+        Observer.Expect('close', 'S2;Q2;P4;');
+        Observer.Verify();
     end;
 
-    // Round 11: 3 ListParts, a host that asks nothing; PartNext, HostNext; then Close.
+    // Cell: 3 ListParts, a host that asks nothing; PartNext, HostNext; then Close.
+    // CLAIM: BC opens on row 2/2/2 with O2;R2;T2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1; -- PartNext gives Yes|A|3/2/2
+    //   and reads or logs nothing -- HostNext gives Yes|B|3/2/2 and reads or logs nothing -- Close reads S2;Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_NoAsk_PartNext_HostNext()
     var
@@ -3301,10 +3523,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3/2/2|');
+        Observer.Expect('step2 HostNext', 'Yes|B|3/2/2|');
+        Observer.Expect('close', 'S2;Q2;P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: 3 ListParts, a host that asks nothing; HostNext, PartNext; then Close.
+    // Cell: 3 ListParts, a host that asks nothing; HostNext, PartNext; then Close.
+    // CLAIM: BC opens on row 2/2/2 with O2;R2;T2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1; -- HostNext gives Yes|B|2/2/2
+    //   and reads or logs nothing -- PartNext gives Yes|B|3/2/2 and reads or logs nothing -- Close reads S2;Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_NoAsk_HostNext_PartNext()
     var
@@ -3321,10 +3549,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2/2|');
+        Observer.Expect('step2 PartNext', 'Yes|B|3/2/2|');
+        Observer.Expect('close', 'S2;Q2;P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: 3 ListParts, a host that asks nothing; HostNext, HostNext; then Close.
+    // Cell: 3 ListParts, a host that asks nothing; HostNext, HostNext; then Close.
+    // CLAIM: BC opens on row 2/2/2 with O2;R2;T2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1; -- HostNext gives Yes|B|2/2/2
+    //   and reads or logs nothing -- HostNext gives Yes|C|2/2/2 and reads or logs nothing -- Close reads S2;Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_NoAsk_HostNext_HostNext()
     var
@@ -3341,10 +3575,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2/2|');
+        Observer.Expect('step2 HostNext', 'Yes|C|2/2/2|');
+        Observer.Expect('close', 'S2;Q2;P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 3 ListParts, a host that asks nothing; HostNext, HostPrevious; then Close.
+    // Cell: 3 ListParts, a host that asks nothing; HostNext, HostPrevious; then Close.
+    // CLAIM: BC opens on row 2/2/2 with O2;R2;T2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1; -- HostNext gives Yes|B|2/2/2
+    //   and reads or logs nothing -- HostPrevious gives Yes|A|2/2/2 and reads or logs nothing -- Close reads S2;Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_NoAsk_HostNext_HostPrevious()
     var
@@ -3361,10 +3601,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2/2|');
+        Observer.Expect('step2 HostPrevious', 'Yes|A|2/2/2|');
+        Observer.Expect('close', 'S2;Q2;P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 3 ListParts, a host that asks nothing; HostNext, HostNext, HostPrevious, HostPrevious; then Close.
+    // Cell: 3 ListParts, a host that asks nothing; HostNext, HostNext, HostPrevious, HostPrevious; then Close.
+    // CLAIM: BC opens on row 2/2/2 with O2;R2;T2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1; -- HostNext gives Yes|B|2/2/2
+    //   and reads or logs nothing -- HostNext gives Yes|C|2/2/2 and reads or logs nothing -- HostPrevious gives Yes|B|2/2/2 and
+    //   reads or logs nothing -- HostPrevious gives Yes|A|2/2/2 and reads or logs nothing -- Close reads S2;Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_NoAsk_HostNext_HostNext_HostPrevious_HostPrevious()
     var
@@ -3383,10 +3630,19 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2/2|');
+        Observer.Expect('step2 HostNext', 'Yes|C|2/2/2|');
+        Observer.Expect('step3 HostPrevious', 'Yes|B|2/2/2|');
+        Observer.Expect('step4 HostPrevious', 'Yes|A|2/2/2|');
+        Observer.Expect('close', 'S2;Q2;P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 3 ListParts, a host that asks nothing; HostNext, PartNext, HostPrevious; then Close.
+    // Cell: 3 ListParts, a host that asks nothing; HostNext, PartNext, HostPrevious; then Close.
+    // CLAIM: BC opens on row 2/2/2 with O2;R2;T2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1; -- HostNext gives Yes|B|2/2/2
+    //   and reads or logs nothing -- PartNext gives Yes|B|3/2/2 and reads or logs nothing -- HostPrevious gives Yes|A|3/2/2 and
+    //   reads or logs nothing -- Close reads S2;Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_NoAsk_HostNext_PartNext_HostPrevious()
     var
@@ -3404,10 +3660,18 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2/2|');
+        Observer.Expect('step2 PartNext', 'Yes|B|3/2/2|');
+        Observer.Expect('step3 HostPrevious', 'Yes|A|3/2/2|');
+        Observer.Expect('close', 'S2;Q2;P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: 3 ListParts, a host that asks nothing; HostNext, HostPrevious, PartNext; then Close.
+    // Cell: 3 ListParts, a host that asks nothing; HostNext, HostPrevious, PartNext; then Close.
+    // CLAIM: BC opens on row 2/2/2 with O2;R2;T2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1; -- HostNext gives Yes|B|2/2/2
+    //   and reads or logs nothing -- HostPrevious gives Yes|A|2/2/2 and reads or logs nothing -- PartNext gives Yes|A|3/2/2 and
+    //   reads or logs nothing -- Close reads S2;Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_NoAsk_HostNext_HostPrevious_PartNext()
     var
@@ -3425,7 +3689,12 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2/2|');
+        Observer.Expect('step2 HostPrevious', 'Yes|A|2/2/2|');
+        Observer.Expect('step3 PartNext', 'Yes|A|3/2/2|');
+        Observer.Expect('close', 'S2;Q2;P3;');
+        Observer.Verify();
     end;
 
     // One move on host 06 (6 host First, 7 host Last, 8 host GoToRecord to row B, 5 part 1 Previous, 1 host Next, 2 host Previous, 3 part 1 Next, 4 part 2 Next).
@@ -3469,7 +3738,10 @@ codeunit 97617 "LT PD Part Count Tests"
         end;
     end;
 
-    // Round 11: 3 ListParts, a host that asks each part's Update(false); PartNext; then Close.
+    // Cell: 3 ListParts, a host that asks each part's Update(false); PartNext; then Close.
+    // CLAIM: BC opens on row 2/2/2 with
+    //   O2;R2;T2;U(G1);U(G2);U(G3);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;
+    //   -- PartNext gives Yes|A|3/2/2 and reads or logs nothing -- Close reads S2;Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_PartNext()
     var
@@ -3485,16 +3757,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;U(G1);U(G2);U(G3);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3/2/2|');
+        Observer.Expect('close', 'S2;Q2;P3;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_PartNext_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 3 ListParts, a host that asks each part's Update(false); HostPrevious; then Close.
+    // Cell: 3 ListParts, a host that asks each part's Update(false); HostPrevious; then Close.
+    // CLAIM: BC opens on row 2/2/2 with
+    //   O2;R2;T2;U(G1);U(G2);U(G3);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;
+    //   -- HostPrevious gives No|A|2/2/2 and reads or logs nothing -- Close reads S2;Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostPrevious()
     var
@@ -3510,16 +3782,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;U(G1);U(G2);U(G3);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 HostPrevious', 'No|A|2/2/2|');
+        Observer.Expect('close', 'S2;Q2;P2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostPrevious_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 3 ListParts, a host that asks each part's Update(false); PartNext, PartNext; then Close.
+    // Cell: 3 ListParts, a host that asks each part's Update(false); PartNext, PartNext; then Close.
+    // CLAIM: BC opens on row 2/2/2 with
+    //   O2;R2;T2;U(G1);U(G2);U(G3);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;
+    //   -- PartNext gives Yes|A|3/2/2 and reads or logs nothing -- PartNext gives Yes|A|4/2/2 and reads or logs nothing --
+    //   Close reads S2;Q2;P4;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_PartNext_PartNext()
     var
@@ -3536,16 +3809,18 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;U(G1);U(G2);U(G3);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3/2/2|');
+        Observer.Expect('step2 PartNext', 'Yes|A|4/2/2|');
+        Observer.Expect('close', 'S2;Q2;P4;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_PartNext_PartNext_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 3 ListParts, a host that asks each part's Update(false); PartNext, HostNext; then Close.
+    // Cell: 3 ListParts, a host that asks each part's Update(false); PartNext, HostNext; then Close.
+    // CLAIM: BC opens on row 2/2/2 with
+    //   O2;R2;T2;U(G1);U(G2);U(G3);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;
+    //   -- PartNext gives Yes|A|3/2/2 and reads or logs nothing -- HostNext gives Yes|B|3/2/2 and reads or logs
+    //   U(G1);U(G2);U(G3);P3;P3;..P22;P3;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1; -- Close reads S2;Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_PartNext_HostNext()
     var
@@ -3562,16 +3837,19 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;U(G1);U(G2);U(G3);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3/2/2|');
+        Observer.Expect('step2 HostNext', 'Yes|B|3/2/2|U(G1);U(G2);U(G3);P3;' + Reads('P', 3, 22) + 'P3;P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('close', 'S2;Q2;P3;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_PartNext_HostNext_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 3 ListParts, a host that asks each part's Update(false); HostNext, PartNext; then Close.
+    // Cell: 3 ListParts, a host that asks each part's Update(false); HostNext, PartNext; then Close.
+    // CLAIM: BC opens on row 2/2/2 with
+    //   O2;R2;T2;U(G1);U(G2);U(G3);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;
+    //   -- HostNext gives Yes|B|2/2/2 and reads or logs
+    //   U(G1);U(G2);U(G3);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1; -- PartNext gives Yes|B|3/2/2 and reads or
+    //   logs nothing -- Close reads S2;Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostNext_PartNext()
     var
@@ -3588,16 +3866,19 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;U(G1);U(G2);U(G3);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2/2|U(G1);U(G2);U(G3);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step2 PartNext', 'Yes|B|3/2/2|');
+        Observer.Expect('close', 'S2;Q2;P3;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostNext_PartNext_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 3 ListParts, a host that asks each part's Update(false); HostNext, HostNext; then Close.
+    // Cell: 3 ListParts, a host that asks each part's Update(false); HostNext, HostNext; then Close.
+    // CLAIM: BC opens on row 2/2/2 with
+    //   O2;R2;T2;U(G1);U(G2);U(G3);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;
+    //   -- HostNext gives Yes|B|2/2/2 and reads or logs
+    //   U(G1);U(G2);U(G3);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1; -- HostNext gives Yes|C|2/2/2 and reads or
+    //   logs U(G1);U(G2);U(G3);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1; -- Close reads S2;Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostNext_HostNext()
     var
@@ -3614,16 +3895,19 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;U(G1);U(G2);U(G3);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2/2|U(G1);U(G2);U(G3);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step2 HostNext', 'Yes|C|2/2/2|U(G1);U(G2);U(G3);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('close', 'S2;Q2;P2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostNext_HostNext_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 3 ListParts, a host that asks each part's Update(false); HostNext, HostPrevious; then Close.
+    // Cell: 3 ListParts, a host that asks each part's Update(false); HostNext, HostPrevious; then Close.
+    // CLAIM: BC opens on row 2/2/2 with
+    //   O2;R2;T2;U(G1);U(G2);U(G3);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;
+    //   -- HostNext gives Yes|B|2/2/2 and reads or logs
+    //   U(G1);U(G2);U(G3);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1; -- HostPrevious gives Yes|A|2/2/2 and reads or
+    //   logs U(G1);U(G2);U(G3);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1; -- Close reads S2;Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostNext_HostPrevious()
     var
@@ -3640,16 +3924,23 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;U(G1);U(G2);U(G3);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2/2|U(G1);U(G2);U(G3);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step2 HostPrevious', 'Yes|A|2/2/2|U(G1);U(G2);U(G3);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('close', 'S2;Q2;P2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostNext_HostPrevious_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 3 ListParts, a host that asks each part's Update(false); HostNext, HostNext, HostPrevious, HostPrevious; then Close.
+    // Cell: 3 ListParts, a host that asks each part's Update(false); HostNext, HostNext, HostPrevious, HostPrevious; then
+    //   Close.
+    // CLAIM: BC opens on row 2/2/2 with
+    //   O2;R2;T2;U(G1);U(G2);U(G3);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;
+    //   -- HostNext gives Yes|B|2/2/2 and reads or logs
+    //   U(G1);U(G2);U(G3);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1; -- HostNext gives Yes|C|2/2/2 and reads or
+    //   logs U(G1);U(G2);U(G3);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1; -- HostPrevious gives Yes|B|2/2/2 and
+    //   reads or logs U(G1);U(G2);U(G3);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1; -- HostPrevious gives
+    //   Yes|A|2/2/2 and reads or logs U(G1);U(G2);U(G3);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1; -- Close reads
+    //   S2;Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostNext_HostNext_HostPrevious_HostPrevious()
     var
@@ -3668,16 +3959,22 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;U(G1);U(G2);U(G3);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2/2|U(G1);U(G2);U(G3);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step2 HostNext', 'Yes|C|2/2/2|U(G1);U(G2);U(G3);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step3 HostPrevious', 'Yes|B|2/2/2|U(G1);U(G2);U(G3);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step4 HostPrevious', 'Yes|A|2/2/2|U(G1);U(G2);U(G3);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('close', 'S2;Q2;P2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostNext_HostNext_HostPrevious_HostPrevious_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 3 ListParts, a host that asks each part's Update(false); HostNext, PartNext, HostPrevious; then Close.
+    // Cell: 3 ListParts, a host that asks each part's Update(false); HostNext, PartNext, HostPrevious; then Close.
+    // CLAIM: BC opens on row 2/2/2 with
+    //   O2;R2;T2;U(G1);U(G2);U(G3);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;
+    //   -- HostNext gives Yes|B|2/2/2 and reads or logs
+    //   U(G1);U(G2);U(G3);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1; -- PartNext gives Yes|B|3/2/2 and reads or
+    //   logs nothing -- HostPrevious gives Yes|A|3/2/2 and reads or logs
+    //   U(G1);U(G2);U(G3);P3;P3;..P22;P3;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1; -- Close reads S2;Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostNext_PartNext_HostPrevious()
     var
@@ -3695,16 +3992,21 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;U(G1);U(G2);U(G3);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2/2|U(G1);U(G2);U(G3);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step2 PartNext', 'Yes|B|3/2/2|');
+        Observer.Expect('step3 HostPrevious', 'Yes|A|3/2/2|U(G1);U(G2);U(G3);P3;' + Reads('P', 3, 22) + 'P3;P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('close', 'S2;Q2;P3;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostNext_PartNext_HostPrevious_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 3 ListParts, a host that asks each part's Update(false); HostNext, HostPrevious, PartNext; then Close.
+    // Cell: 3 ListParts, a host that asks each part's Update(false); HostNext, HostPrevious, PartNext; then Close.
+    // CLAIM: BC opens on row 2/2/2 with
+    //   O2;R2;T2;U(G1);U(G2);U(G3);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;
+    //   -- HostNext gives Yes|B|2/2/2 and reads or logs
+    //   U(G1);U(G2);U(G3);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1; -- HostPrevious gives Yes|A|2/2/2 and reads or
+    //   logs U(G1);U(G2);U(G3);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1; -- PartNext gives Yes|A|3/2/2 and reads
+    //   or logs nothing -- Close reads S2;Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostNext_HostPrevious_PartNext()
     var
@@ -3722,16 +4024,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;U(G1);U(G2);U(G3);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2/2|U(G1);U(G2);U(G3);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step2 HostPrevious', 'Yes|A|2/2/2|U(G1);U(G2);U(G3);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step3 PartNext', 'Yes|A|3/2/2|');
+        Observer.Expect('close', 'S2;Q2;P3;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostNext_HostPrevious_PartNext_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 1 ListParts, a host that asks nothing; PartNext, HostPrevious; then Close.
+    // Cell: 1 ListParts, a host that asks nothing; PartNext, HostPrevious; then Close.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- PartNext gives Yes|A|3 and reads or logs nothing -- HostPrevious
+    //   gives No|A|3 and reads or logs nothing -- Close reads P3;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_NoAsk_PartNext_HostPrevious()
     var
@@ -3748,10 +4051,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3|');
+        Observer.Expect('step2 HostPrevious', 'No|A|3|');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks nothing; HostPrevious, PartNext; then Close.
+    // Cell: 1 ListParts, a host that asks nothing; HostPrevious, PartNext; then Close.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- HostPrevious gives No|A|2 and reads or logs nothing -- PartNext gives
+    //   Yes|A|3 and reads or logs nothing -- Close reads P3;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_NoAsk_HostPrevious_PartNext()
     var
@@ -3768,10 +4077,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 HostPrevious', 'No|A|2|');
+        Observer.Expect('step2 PartNext', 'Yes|A|3|');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks nothing; HostPrevious, HostNext; then Close.
+    // Cell: 1 ListParts, a host that asks nothing; HostPrevious, HostNext; then Close.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- HostPrevious gives No|A|2 and reads or logs nothing -- HostNext gives
+    //   Yes|B|2 and reads or logs nothing -- Close reads P2;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_NoAsk_HostPrevious_HostNext()
     var
@@ -3788,10 +4103,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 HostPrevious', 'No|A|2|');
+        Observer.Expect('step2 HostNext', 'Yes|B|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks nothing; HostNext, HostPrevious, HostNext; then Close.
+    // Cell: 1 ListParts, a host that asks nothing; HostNext, HostPrevious, HostNext; then Close.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- HostNext gives Yes|B|2 and reads or logs nothing -- HostPrevious
+    //   gives Yes|A|2 and reads or logs nothing -- HostNext gives Yes|B|2 and reads or logs nothing -- Close reads P2;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_NoAsk_HostNext_HostPrevious_HostNext()
     var
@@ -3809,10 +4130,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2|');
+        Observer.Expect('step2 HostPrevious', 'Yes|A|2|');
+        Observer.Expect('step3 HostNext', 'Yes|B|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks nothing; PartPrevious; then Close.
+    // Cell: 1 ListParts, a host that asks nothing; PartPrevious; then Close.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- PartPrevious gives Yes|A|1 and reads or logs nothing -- Close reads
+    //   nothing
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_NoAsk_PartPrevious()
     var
@@ -3828,10 +4156,15 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 PartPrevious', 'Yes|A|1|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks nothing; PartPrevious, HostNext; then Close.
+    // Cell: 1 ListParts, a host that asks nothing; PartPrevious, HostNext; then Close.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- PartPrevious gives Yes|A|1 and reads or logs nothing -- HostNext
+    //   gives Yes|B|1 and reads or logs nothing -- Close reads nothing
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_NoAsk_PartPrevious_HostNext()
     var
@@ -3848,10 +4181,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 PartPrevious', 'Yes|A|1|');
+        Observer.Expect('step2 HostNext', 'Yes|B|1|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks each part's Update(false); PartNext, HostPrevious; then Close.
+    // Cell: 1 ListParts, a host that asks each part's Update(false); PartNext, HostPrevious; then Close.
+    // CLAIM: BC opens on row 2 with O2;U(G1);P2;..P21;P2;P1;P2;P2;..P21;P2;P1; -- PartNext gives Yes|A|3 and reads or logs
+    //   nothing -- HostPrevious gives No|A|3 and reads or logs nothing -- Close reads P3;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_AskUpdateFalse_PartNext_HostPrevious()
     var
@@ -3868,10 +4207,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G1);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3|');
+        Observer.Expect('step2 HostPrevious', 'No|A|3|');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks each part's Update(false); HostPrevious, PartNext; then Close.
+    // Cell: 1 ListParts, a host that asks each part's Update(false); HostPrevious, PartNext; then Close.
+    // CLAIM: BC opens on row 2 with O2;U(G1);P2;..P21;P2;P1;P2;P2;..P21;P2;P1; -- HostPrevious gives No|A|2 and reads or logs
+    //   nothing -- PartNext gives Yes|A|3 and reads or logs nothing -- Close reads P3;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_AskUpdateFalse_HostPrevious_PartNext()
     var
@@ -3888,10 +4233,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G1);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 HostPrevious', 'No|A|2|');
+        Observer.Expect('step2 PartNext', 'Yes|A|3|');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks each part's Update(false); HostPrevious, HostNext; then Close.
+    // Cell: 1 ListParts, a host that asks each part's Update(false); HostPrevious, HostNext; then Close.
+    // CLAIM: BC opens on row 2 with O2;U(G1);P2;..P21;P2;P1;P2;P2;..P21;P2;P1; -- HostPrevious gives No|A|2 and reads or logs
+    //   nothing -- HostNext gives Yes|B|2 and reads or logs U(G1);P2;P2;..P21;P2;P1; -- Close reads P2;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_AskUpdateFalse_HostPrevious_HostNext()
     var
@@ -3908,10 +4259,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G1);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 HostPrevious', 'No|A|2|');
+        Observer.Expect('step2 HostNext', 'Yes|B|2|U(G1);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks each part's Update(false); HostNext, HostPrevious, HostNext; then Close.
+    // Cell: 1 ListParts, a host that asks each part's Update(false); HostNext, HostPrevious, HostNext; then Close.
+    // CLAIM: BC opens on row 2 with O2;U(G1);P2;..P21;P2;P1;P2;P2;..P21;P2;P1; -- HostNext gives Yes|B|2 and reads or logs
+    //   U(G1);P2;P2;..P21;P2;P1; -- HostPrevious gives Yes|A|2 and reads or logs U(G1);P2;P2;..P21;P2;P1; -- HostNext gives
+    //   Yes|B|2 and reads or logs U(G1);P2;P2;..P21;P2;P1; -- Close reads P2;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_AskUpdateFalse_HostNext_HostPrevious_HostNext()
     var
@@ -3929,10 +4287,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G1);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2|U(G1);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step2 HostPrevious', 'Yes|A|2|U(G1);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step3 HostNext', 'Yes|B|2|U(G1);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks each part's Update(false); PartPrevious; then Close.
+    // Cell: 1 ListParts, a host that asks each part's Update(false); PartPrevious; then Close.
+    // CLAIM: BC opens on row 2 with O2;U(G1);P2;..P21;P2;P1;P2;P2;..P21;P2;P1; -- PartPrevious gives Yes|A|1 and reads or logs
+    //   nothing -- Close reads nothing
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_AskUpdateFalse_PartPrevious()
     var
@@ -3948,10 +4313,15 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G1);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 PartPrevious', 'Yes|A|1|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks each part's Update(false); PartPrevious, HostNext; then Close.
+    // Cell: 1 ListParts, a host that asks each part's Update(false); PartPrevious, HostNext; then Close.
+    // CLAIM: BC opens on row 2 with O2;U(G1);P2;..P21;P2;P1;P2;P2;..P21;P2;P1; -- PartPrevious gives Yes|A|1 and reads or logs
+    //   nothing -- HostNext gives Yes|B|1 and reads or logs U(G1);P1;..P20;P1; -- Close reads nothing
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_AskUpdateFalse_PartPrevious_HostNext()
     var
@@ -3968,10 +4338,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G1);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 PartPrevious', 'Yes|A|1|');
+        Observer.Expect('step2 HostNext', 'Yes|B|1|U(G1);' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: 2 ListParts, a host that asks nothing; PartNext, HostPrevious; then Close.
+    // Cell: 2 ListParts, a host that asks nothing; PartNext, HostPrevious; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1; -- PartNext gives Yes|A|3/2 and reads or logs
+    //   nothing -- HostPrevious gives No|A|3/2 and reads or logs nothing -- Close reads Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_NoAsk_PartNext_HostPrevious()
     var
@@ -3988,10 +4364,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3/2|');
+        Observer.Expect('step2 HostPrevious', 'No|A|3/2|');
+        Observer.Expect('close', 'Q2;P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: 2 ListParts, a host that asks nothing; HostPrevious, PartNext; then Close.
+    // Cell: 2 ListParts, a host that asks nothing; HostPrevious, PartNext; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1; -- HostPrevious gives No|A|2/2 and reads or logs
+    //   nothing -- PartNext gives Yes|A|3/2 and reads or logs nothing -- Close reads Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_NoAsk_HostPrevious_PartNext()
     var
@@ -4008,10 +4390,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 HostPrevious', 'No|A|2/2|');
+        Observer.Expect('step2 PartNext', 'Yes|A|3/2|');
+        Observer.Expect('close', 'Q2;P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: 2 ListParts, a host that asks nothing; HostPrevious, HostNext; then Close.
+    // Cell: 2 ListParts, a host that asks nothing; HostPrevious, HostNext; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1; -- HostPrevious gives No|A|2/2 and reads or logs
+    //   nothing -- HostNext gives Yes|B|2/2 and reads or logs nothing -- Close reads Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_NoAsk_HostPrevious_HostNext()
     var
@@ -4028,10 +4416,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 HostPrevious', 'No|A|2/2|');
+        Observer.Expect('step2 HostNext', 'Yes|B|2/2|');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 2 ListParts, a host that asks nothing; HostNext, HostPrevious, HostNext; then Close.
+    // Cell: 2 ListParts, a host that asks nothing; HostNext, HostPrevious, HostNext; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1; -- HostNext gives Yes|B|2/2 and reads or logs
+    //   nothing -- HostPrevious gives Yes|A|2/2 and reads or logs nothing -- HostNext gives Yes|B|2/2 and reads or logs nothing
+    //   -- Close reads Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_NoAsk_HostNext_HostPrevious_HostNext()
     var
@@ -4049,10 +4444,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2|');
+        Observer.Expect('step2 HostPrevious', 'Yes|A|2/2|');
+        Observer.Expect('step3 HostNext', 'Yes|B|2/2|');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 2 ListParts, a host that asks nothing; PartPrevious; then Close.
+    // Cell: 2 ListParts, a host that asks nothing; PartPrevious; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1; -- PartPrevious gives Yes|A|1/2 and reads or logs
+    //   nothing -- Close reads Q2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_NoAsk_PartPrevious()
     var
@@ -4068,10 +4470,15 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 PartPrevious', 'Yes|A|1/2|');
+        Observer.Expect('close', 'Q2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 2 ListParts, a host that asks nothing; PartPrevious, HostNext; then Close.
+    // Cell: 2 ListParts, a host that asks nothing; PartPrevious, HostNext; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1; -- PartPrevious gives Yes|A|1/2 and reads or logs
+    //   nothing -- HostNext gives Yes|B|1/2 and reads or logs nothing -- Close reads Q2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_NoAsk_PartPrevious_HostNext()
     var
@@ -4088,10 +4495,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 PartPrevious', 'Yes|A|1/2|');
+        Observer.Expect('step2 HostNext', 'Yes|B|1/2|');
+        Observer.Expect('close', 'Q2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 2 ListParts, a host that asks each part's Update(false); PartNext, HostPrevious; then Close.
+    // Cell: 2 ListParts, a host that asks each part's Update(false); PartNext, HostPrevious; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;U(G1);U(G2);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; --
+    //   PartNext gives Yes|A|3/2 and reads or logs nothing -- HostPrevious gives No|A|3/2 and reads or logs nothing -- Close
+    //   reads Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_PartNext_HostPrevious()
     var
@@ -4108,16 +4522,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3/2|');
+        Observer.Expect('step2 HostPrevious', 'No|A|3/2|');
+        Observer.Expect('close', 'Q2;P3;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_PartNext_HostPrevious_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 2 ListParts, a host that asks each part's Update(false); HostPrevious, PartNext; then Close.
+    // Cell: 2 ListParts, a host that asks each part's Update(false); HostPrevious, PartNext; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;U(G1);U(G2);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; --
+    //   HostPrevious gives No|A|2/2 and reads or logs nothing -- PartNext gives Yes|A|3/2 and reads or logs nothing -- Close
+    //   reads Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostPrevious_PartNext()
     var
@@ -4134,16 +4549,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 HostPrevious', 'No|A|2/2|');
+        Observer.Expect('step2 PartNext', 'Yes|A|3/2|');
+        Observer.Expect('close', 'Q2;P3;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostPrevious_PartNext_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 2 ListParts, a host that asks each part's Update(false); HostPrevious, HostNext; then Close.
+    // Cell: 2 ListParts, a host that asks each part's Update(false); HostPrevious, HostNext; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;U(G1);U(G2);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; --
+    //   HostPrevious gives No|A|2/2 and reads or logs nothing -- HostNext gives Yes|B|2/2 and reads or logs
+    //   U(G1);U(G2);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; -- Close reads Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostPrevious_HostNext()
     var
@@ -4160,16 +4576,18 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 HostPrevious', 'No|A|2/2|');
+        Observer.Expect('step2 HostNext', 'Yes|B|2/2|U(G1);U(G2);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostPrevious_HostNext_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 2 ListParts, a host that asks each part's Update(false); HostNext, HostPrevious, HostNext; then Close.
+    // Cell: 2 ListParts, a host that asks each part's Update(false); HostNext, HostPrevious, HostNext; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;U(G1);U(G2);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; --
+    //   HostNext gives Yes|B|2/2 and reads or logs U(G1);U(G2);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; -- HostPrevious gives
+    //   Yes|A|2/2 and reads or logs U(G1);U(G2);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; -- HostNext gives Yes|B|2/2 and reads or
+    //   logs U(G1);U(G2);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; -- Close reads Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostNext_HostPrevious_HostNext()
     var
@@ -4187,16 +4605,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2|U(G1);U(G2);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step2 HostPrevious', 'Yes|A|2/2|U(G1);U(G2);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step3 HostNext', 'Yes|B|2/2|U(G1);U(G2);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostNext_HostPrevious_HostNext_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 2 ListParts, a host that asks each part's Update(false); PartPrevious; then Close.
+    // Cell: 2 ListParts, a host that asks each part's Update(false); PartPrevious; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;U(G1);U(G2);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; --
+    //   PartPrevious gives Yes|A|1/2 and reads or logs nothing -- Close reads Q2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_PartPrevious()
     var
@@ -4212,16 +4631,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 PartPrevious', 'Yes|A|1/2|');
+        Observer.Expect('close', 'Q2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_PartPrevious_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 2 ListParts, a host that asks each part's Update(false); PartPrevious, HostNext; then Close.
+    // Cell: 2 ListParts, a host that asks each part's Update(false); PartPrevious, HostNext; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;U(G1);U(G2);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; --
+    //   PartPrevious gives Yes|A|1/2 and reads or logs nothing -- HostNext gives Yes|B|1/2 and reads or logs
+    //   U(G1);U(G2);P1;..P20;P1;Q2;Q2;..Q21;Q2;Q1; -- Close reads Q2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_PartPrevious_HostNext()
     var
@@ -4238,16 +4657,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 PartPrevious', 'Yes|A|1/2|');
+        Observer.Expect('step2 HostNext', 'Yes|B|1/2|U(G1);U(G2);' + Reads('P', 1, 20) + 'P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('close', 'Q2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_PartPrevious_HostNext_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 3 ListParts, a host that asks nothing; PartNext, HostPrevious; then Close.
+    // Cell: 3 ListParts, a host that asks nothing; PartNext, HostPrevious; then Close.
+    // CLAIM: BC opens on row 2/2/2 with O2;R2;T2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1; -- PartNext gives Yes|A|3/2/2
+    //   and reads or logs nothing -- HostPrevious gives No|A|3/2/2 and reads or logs nothing -- Close reads S2;Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_NoAsk_PartNext_HostPrevious()
     var
@@ -4264,10 +4683,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3/2/2|');
+        Observer.Expect('step2 HostPrevious', 'No|A|3/2/2|');
+        Observer.Expect('close', 'S2;Q2;P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: 3 ListParts, a host that asks nothing; HostPrevious, PartNext; then Close.
+    // Cell: 3 ListParts, a host that asks nothing; HostPrevious, PartNext; then Close.
+    // CLAIM: BC opens on row 2/2/2 with O2;R2;T2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1; -- HostPrevious gives No|A|2/2/2
+    //   and reads or logs nothing -- PartNext gives Yes|A|3/2/2 and reads or logs nothing -- Close reads S2;Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_NoAsk_HostPrevious_PartNext()
     var
@@ -4284,10 +4709,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 HostPrevious', 'No|A|2/2/2|');
+        Observer.Expect('step2 PartNext', 'Yes|A|3/2/2|');
+        Observer.Expect('close', 'S2;Q2;P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: 3 ListParts, a host that asks nothing; HostPrevious, HostNext; then Close.
+    // Cell: 3 ListParts, a host that asks nothing; HostPrevious, HostNext; then Close.
+    // CLAIM: BC opens on row 2/2/2 with O2;R2;T2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1; -- HostPrevious gives No|A|2/2/2
+    //   and reads or logs nothing -- HostNext gives Yes|B|2/2/2 and reads or logs nothing -- Close reads S2;Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_NoAsk_HostPrevious_HostNext()
     var
@@ -4304,10 +4735,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 HostPrevious', 'No|A|2/2/2|');
+        Observer.Expect('step2 HostNext', 'Yes|B|2/2/2|');
+        Observer.Expect('close', 'S2;Q2;P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 3 ListParts, a host that asks nothing; HostNext, HostPrevious, HostNext; then Close.
+    // Cell: 3 ListParts, a host that asks nothing; HostNext, HostPrevious, HostNext; then Close.
+    // CLAIM: BC opens on row 2/2/2 with O2;R2;T2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1; -- HostNext gives Yes|B|2/2/2
+    //   and reads or logs nothing -- HostPrevious gives Yes|A|2/2/2 and reads or logs nothing -- HostNext gives Yes|B|2/2/2 and
+    //   reads or logs nothing -- Close reads S2;Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_NoAsk_HostNext_HostPrevious_HostNext()
     var
@@ -4325,10 +4763,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2/2|');
+        Observer.Expect('step2 HostPrevious', 'Yes|A|2/2/2|');
+        Observer.Expect('step3 HostNext', 'Yes|B|2/2/2|');
+        Observer.Expect('close', 'S2;Q2;P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 3 ListParts, a host that asks nothing; PartPrevious; then Close.
+    // Cell: 3 ListParts, a host that asks nothing; PartPrevious; then Close.
+    // CLAIM: BC opens on row 2/2/2 with O2;R2;T2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1; -- PartPrevious gives
+    //   Yes|A|1/2/2 and reads or logs nothing -- Close reads S2;Q2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_NoAsk_PartPrevious()
     var
@@ -4344,10 +4789,15 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 PartPrevious', 'Yes|A|1/2/2|');
+        Observer.Expect('close', 'S2;Q2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 3 ListParts, a host that asks nothing; PartPrevious, HostNext; then Close.
+    // Cell: 3 ListParts, a host that asks nothing; PartPrevious, HostNext; then Close.
+    // CLAIM: BC opens on row 2/2/2 with O2;R2;T2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1; -- PartPrevious gives
+    //   Yes|A|1/2/2 and reads or logs nothing -- HostNext gives Yes|B|1/2/2 and reads or logs nothing -- Close reads S2;Q2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_NoAsk_PartPrevious_HostNext()
     var
@@ -4364,10 +4814,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 PartPrevious', 'Yes|A|1/2/2|');
+        Observer.Expect('step2 HostNext', 'Yes|B|1/2/2|');
+        Observer.Expect('close', 'S2;Q2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 3 ListParts, a host that asks nothing; Part2Next; then Close.
+    // Cell: 3 ListParts, a host that asks nothing; Part2Next; then Close.
+    // CLAIM: BC opens on row 2/2/2 with O2;R2;T2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1; -- Part2Next gives Yes|A|2/3/2
+    //   and reads or logs nothing -- Close reads S2;Q3;P2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_NoAsk_Part2Next()
     var
@@ -4383,10 +4839,15 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 Part2Next', 'Yes|A|2/3/2|');
+        Observer.Expect('close', 'S2;Q3;P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 3 ListParts, a host that asks nothing; Part2Next, HostNext; then Close.
+    // Cell: 3 ListParts, a host that asks nothing; Part2Next, HostNext; then Close.
+    // CLAIM: BC opens on row 2/2/2 with O2;R2;T2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1; -- Part2Next gives Yes|A|2/3/2
+    //   and reads or logs nothing -- HostNext gives Yes|B|2/3/2 and reads or logs nothing -- Close reads S2;Q3;P2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_NoAsk_Part2Next_HostNext()
     var
@@ -4403,10 +4864,18 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 Part2Next', 'Yes|A|2/3/2|');
+        Observer.Expect('step2 HostNext', 'Yes|B|2/3/2|');
+        Observer.Expect('close', 'S2;Q3;P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 3 ListParts, a host that asks each part's Update(false); PartNext, HostPrevious; then Close.
+    // Cell: 3 ListParts, a host that asks each part's Update(false); PartNext, HostPrevious; then Close.
+    // CLAIM: BC opens on row 2/2/2 with
+    //   O2;R2;T2;U(G1);U(G2);U(G3);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;
+    //   -- PartNext gives Yes|A|3/2/2 and reads or logs nothing -- HostPrevious gives No|A|3/2/2 and reads or logs nothing --
+    //   Close reads S2;Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_PartNext_HostPrevious()
     var
@@ -4423,16 +4892,18 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;U(G1);U(G2);U(G3);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3/2/2|');
+        Observer.Expect('step2 HostPrevious', 'No|A|3/2/2|');
+        Observer.Expect('close', 'S2;Q2;P3;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_PartNext_HostPrevious_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 3 ListParts, a host that asks each part's Update(false); HostPrevious, PartNext; then Close.
+    // Cell: 3 ListParts, a host that asks each part's Update(false); HostPrevious, PartNext; then Close.
+    // CLAIM: BC opens on row 2/2/2 with
+    //   O2;R2;T2;U(G1);U(G2);U(G3);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;
+    //   -- HostPrevious gives No|A|2/2/2 and reads or logs nothing -- PartNext gives Yes|A|3/2/2 and reads or logs nothing --
+    //   Close reads S2;Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostPrevious_PartNext()
     var
@@ -4449,16 +4920,18 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;U(G1);U(G2);U(G3);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 HostPrevious', 'No|A|2/2/2|');
+        Observer.Expect('step2 PartNext', 'Yes|A|3/2/2|');
+        Observer.Expect('close', 'S2;Q2;P3;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostPrevious_PartNext_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 3 ListParts, a host that asks each part's Update(false); HostPrevious, HostNext; then Close.
+    // Cell: 3 ListParts, a host that asks each part's Update(false); HostPrevious, HostNext; then Close.
+    // CLAIM: BC opens on row 2/2/2 with
+    //   O2;R2;T2;U(G1);U(G2);U(G3);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;
+    //   -- HostPrevious gives No|A|2/2/2 and reads or logs nothing -- HostNext gives Yes|B|2/2/2 and reads or logs
+    //   U(G1);U(G2);U(G3);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1; -- Close reads S2;Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostPrevious_HostNext()
     var
@@ -4475,16 +4948,20 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;U(G1);U(G2);U(G3);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 HostPrevious', 'No|A|2/2/2|');
+        Observer.Expect('step2 HostNext', 'Yes|B|2/2/2|U(G1);U(G2);U(G3);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('close', 'S2;Q2;P2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostPrevious_HostNext_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 3 ListParts, a host that asks each part's Update(false); HostNext, HostPrevious, HostNext; then Close.
+    // Cell: 3 ListParts, a host that asks each part's Update(false); HostNext, HostPrevious, HostNext; then Close.
+    // CLAIM: BC opens on row 2/2/2 with
+    //   O2;R2;T2;U(G1);U(G2);U(G3);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;
+    //   -- HostNext gives Yes|B|2/2/2 and reads or logs
+    //   U(G1);U(G2);U(G3);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1; -- HostPrevious gives Yes|A|2/2/2 and reads or
+    //   logs U(G1);U(G2);U(G3);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1; -- HostNext gives Yes|B|2/2/2 and reads
+    //   or logs U(G1);U(G2);U(G3);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1; -- Close reads S2;Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostNext_HostPrevious_HostNext()
     var
@@ -4502,16 +4979,18 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;U(G1);U(G2);U(G3);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2/2|U(G1);U(G2);U(G3);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step2 HostPrevious', 'Yes|A|2/2/2|U(G1);U(G2);U(G3);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step3 HostNext', 'Yes|B|2/2/2|U(G1);U(G2);U(G3);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('close', 'S2;Q2;P2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostNext_HostPrevious_HostNext_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 3 ListParts, a host that asks each part's Update(false); PartPrevious; then Close.
+    // Cell: 3 ListParts, a host that asks each part's Update(false); PartPrevious; then Close.
+    // CLAIM: BC opens on row 2/2/2 with
+    //   O2;R2;T2;U(G1);U(G2);U(G3);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;
+    //   -- PartPrevious gives Yes|A|1/2/2 and reads or logs nothing -- Close reads S2;Q2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_PartPrevious()
     var
@@ -4527,16 +5006,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;U(G1);U(G2);U(G3);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 PartPrevious', 'Yes|A|1/2/2|');
+        Observer.Expect('close', 'S2;Q2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_PartPrevious_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 3 ListParts, a host that asks each part's Update(false); PartPrevious, HostNext; then Close.
+    // Cell: 3 ListParts, a host that asks each part's Update(false); PartPrevious, HostNext; then Close.
+    // CLAIM: BC opens on row 2/2/2 with
+    //   O2;R2;T2;U(G1);U(G2);U(G3);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;
+    //   -- PartPrevious gives Yes|A|1/2/2 and reads or logs nothing -- HostNext gives Yes|B|1/2/2 and reads or logs
+    //   U(G1);U(G2);U(G3);P1;..P20;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1; -- Close reads S2;Q2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_PartPrevious_HostNext()
     var
@@ -4553,16 +5033,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;U(G1);U(G2);U(G3);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 PartPrevious', 'Yes|A|1/2/2|');
+        Observer.Expect('step2 HostNext', 'Yes|B|1/2/2|U(G1);U(G2);U(G3);' + Reads('P', 1, 20) + 'P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('close', 'S2;Q2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_PartPrevious_HostNext_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 3 ListParts, a host that asks each part's Update(false); Part2Next; then Close.
+    // Cell: 3 ListParts, a host that asks each part's Update(false); Part2Next; then Close.
+    // CLAIM: BC opens on row 2/2/2 with
+    //   O2;R2;T2;U(G1);U(G2);U(G3);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;
+    //   -- Part2Next gives Yes|A|2/3/2 and reads or logs nothing -- Close reads S2;Q3;P2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_Part2Next()
     var
@@ -4578,16 +5059,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;U(G1);U(G2);U(G3);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 Part2Next', 'Yes|A|2/3/2|');
+        Observer.Expect('close', 'S2;Q3;P2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_Part2Next_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 3 ListParts, a host that asks each part's Update(false); Part2Next, HostNext; then Close.
+    // Cell: 3 ListParts, a host that asks each part's Update(false); Part2Next, HostNext; then Close.
+    // CLAIM: BC opens on row 2/2/2 with
+    //   O2;R2;T2;U(G1);U(G2);U(G3);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;
+    //   -- Part2Next gives Yes|A|2/3/2 and reads or logs nothing -- HostNext gives Yes|B|2/3/2 and reads or logs
+    //   U(G1);U(G2);U(G3);P2;P2;..P21;P2;P1;Q3;Q3;..Q22;Q3;Q2;Q1;S2;S2;..S21;S2;S1; -- Close reads S2;Q3;P2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_Part2Next_HostNext()
     var
@@ -4604,16 +5086,15 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;U(G1);U(G2);U(G3);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 Part2Next', 'Yes|A|2/3/2|');
+        Observer.Expect('step2 HostNext', 'Yes|B|2/3/2|U(G1);U(G2);U(G3);P2;' + Reads('P', 2, 21) + 'P2;P1;Q3;' + Reads('Q', 3, 22) + 'Q3;Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('close', 'S2;Q3;P2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_Part2Next_HostNext_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 1 ListParts, a host that asks nothing; HostFirst; then Close.
+    // Cell: 1 ListParts, a host that asks nothing; HostFirst; then Close.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- HostFirst gives Yes|A|2 and reads or logs nothing -- Close reads P2;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_NoAsk_HostFirst()
     var
@@ -4629,10 +5110,15 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 HostFirst', 'Yes|A|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks nothing; HostNext, PartPrevious; then Close.
+    // Cell: 1 ListParts, a host that asks nothing; HostNext, PartPrevious; then Close.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- HostNext gives Yes|B|2 and reads or logs nothing -- PartPrevious
+    //   gives Yes|B|1 and reads or logs nothing -- Close reads nothing
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_NoAsk_HostNext_PartPrevious()
     var
@@ -4649,10 +5135,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2|');
+        Observer.Expect('step2 PartPrevious', 'Yes|B|1|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks nothing; PartNext, PartPrevious; then Close.
+    // Cell: 1 ListParts, a host that asks nothing; PartNext, PartPrevious; then Close.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- PartNext gives Yes|A|3 and reads or logs nothing -- PartPrevious
+    //   gives Yes|A|2 and reads or logs nothing -- Close reads P2;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_NoAsk_PartNext_PartPrevious()
     var
@@ -4669,10 +5161,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3|');
+        Observer.Expect('step2 PartPrevious', 'Yes|A|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks nothing; PartPrevious, PartNext; then Close.
+    // Cell: 1 ListParts, a host that asks nothing; PartPrevious, PartNext; then Close.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- PartPrevious gives Yes|A|1 and reads or logs nothing -- PartNext
+    //   gives Yes|A|2 and reads or logs nothing -- Close reads P2;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_NoAsk_PartPrevious_PartNext()
     var
@@ -4689,10 +5187,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 PartPrevious', 'Yes|A|1|');
+        Observer.Expect('step2 PartNext', 'Yes|A|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks nothing; PartNext, HostGoToRecordB, HostNext; then Close.
+    // Cell: 1 ListParts, a host that asks nothing; PartNext, HostGoToRecordB, HostNext; then Close.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- PartNext gives Yes|A|3 and reads or logs nothing -- HostGoToRecordB
+    //   gives Yes|B|3 and reads or logs nothing -- HostNext gives Yes|C|3 and reads or logs nothing -- Close reads P3;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_NoAsk_PartNext_HostGoToRecordB_HostNext()
     var
@@ -4710,10 +5214,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3|');
+        Observer.Expect('step2 HostGoToRecordB', 'Yes|B|3|');
+        Observer.Expect('step3 HostNext', 'Yes|C|3|');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks each part's Update(false); HostFirst; then Close.
+    // Cell: 1 ListParts, a host that asks each part's Update(false); HostFirst; then Close.
+    // CLAIM: BC opens on row 2 with O2;U(G1);P2;..P21;P2;P1;P2;P2;..P21;P2;P1; -- HostFirst gives Yes|A|2 and reads or logs
+    //   U(G1);P2;P2;..P21;P2;P1; -- Close reads P2;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_AskUpdateFalse_HostFirst()
     var
@@ -4729,10 +5240,15 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G1);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 HostFirst', 'Yes|A|2|U(G1);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks each part's Update(false); HostNext, PartPrevious; then Close.
+    // Cell: 1 ListParts, a host that asks each part's Update(false); HostNext, PartPrevious; then Close.
+    // CLAIM: BC opens on row 2 with O2;U(G1);P2;..P21;P2;P1;P2;P2;..P21;P2;P1; -- HostNext gives Yes|B|2 and reads or logs
+    //   U(G1);P2;P2;..P21;P2;P1; -- PartPrevious gives Yes|B|1 and reads or logs nothing -- Close reads nothing
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_AskUpdateFalse_HostNext_PartPrevious()
     var
@@ -4749,10 +5265,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G1);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2|U(G1);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step2 PartPrevious', 'Yes|B|1|');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks each part's Update(false); PartNext, PartPrevious; then Close.
+    // Cell: 1 ListParts, a host that asks each part's Update(false); PartNext, PartPrevious; then Close.
+    // CLAIM: BC opens on row 2 with O2;U(G1);P2;..P21;P2;P1;P2;P2;..P21;P2;P1; -- PartNext gives Yes|A|3 and reads or logs
+    //   nothing -- PartPrevious gives Yes|A|2 and reads or logs nothing -- Close reads P2;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_AskUpdateFalse_PartNext_PartPrevious()
     var
@@ -4769,10 +5291,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G1);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3|');
+        Observer.Expect('step2 PartPrevious', 'Yes|A|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks each part's Update(false); PartPrevious, PartNext; then Close.
+    // Cell: 1 ListParts, a host that asks each part's Update(false); PartPrevious, PartNext; then Close.
+    // CLAIM: BC opens on row 2 with O2;U(G1);P2;..P21;P2;P1;P2;P2;..P21;P2;P1; -- PartPrevious gives Yes|A|1 and reads or logs
+    //   nothing -- PartNext gives Yes|A|2 and reads or logs nothing -- Close reads P2;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_AskUpdateFalse_PartPrevious_PartNext()
     var
@@ -4789,10 +5317,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G1);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 PartPrevious', 'Yes|A|1|');
+        Observer.Expect('step2 PartNext', 'Yes|A|2|');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 1 ListParts, a host that asks each part's Update(false); PartNext, HostGoToRecordB, HostNext; then Close.
+    // Cell: 1 ListParts, a host that asks each part's Update(false); PartNext, HostGoToRecordB, HostNext; then Close.
+    // CLAIM: BC opens on row 2 with O2;U(G1);P2;..P21;P2;P1;P2;P2;..P21;P2;P1; -- PartNext gives Yes|A|3 and reads or logs
+    //   nothing -- HostGoToRecordB gives Yes|B|3 and reads or logs U(G1);P3;P3;..P22;P3;P2;P1;U(G1);P3;P3;..P22;P3;P2;P1; --
+    //   HostNext gives Yes|C|3 and reads or logs U(G1);P3;P3;..P22;P3;P2;P1; -- Close reads P3;
     [Test]
     procedure OpenEdit_ListPlus_1ListParts_AskUpdateFalse_PartNext_HostGoToRecordB_HostNext()
     var
@@ -4810,10 +5345,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;U(G1);' + Reads('P', 2, 21) + 'P2;P1;P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3|');
+        Observer.Expect('step2 HostGoToRecordB', 'Yes|B|3|U(G1);P3;' + Reads('P', 3, 22) + 'P3;P2;P1;U(G1);P3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('step3 HostNext', 'Yes|C|3|U(G1);P3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: 2 ListParts, a host that asks nothing; HostFirst; then Close.
+    // Cell: 2 ListParts, a host that asks nothing; HostFirst; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1; -- HostFirst gives Yes|A|2/2 and reads or logs
+    //   nothing -- Close reads Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_NoAsk_HostFirst()
     var
@@ -4829,10 +5371,15 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 HostFirst', 'Yes|A|2/2|');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 2 ListParts, a host that asks nothing; HostNext, PartPrevious; then Close.
+    // Cell: 2 ListParts, a host that asks nothing; HostNext, PartPrevious; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1; -- HostNext gives Yes|B|2/2 and reads or logs
+    //   nothing -- PartPrevious gives Yes|B|1/2 and reads or logs nothing -- Close reads Q2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_NoAsk_HostNext_PartPrevious()
     var
@@ -4849,10 +5396,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2|');
+        Observer.Expect('step2 PartPrevious', 'Yes|B|1/2|');
+        Observer.Expect('close', 'Q2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 2 ListParts, a host that asks nothing; PartNext, PartPrevious; then Close.
+    // Cell: 2 ListParts, a host that asks nothing; PartNext, PartPrevious; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1; -- PartNext gives Yes|A|3/2 and reads or logs
+    //   nothing -- PartPrevious gives Yes|A|2/2 and reads or logs nothing -- Close reads Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_NoAsk_PartNext_PartPrevious()
     var
@@ -4869,10 +5422,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3/2|');
+        Observer.Expect('step2 PartPrevious', 'Yes|A|2/2|');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 2 ListParts, a host that asks nothing; PartPrevious, PartNext; then Close.
+    // Cell: 2 ListParts, a host that asks nothing; PartPrevious, PartNext; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1; -- PartPrevious gives Yes|A|1/2 and reads or logs
+    //   nothing -- PartNext gives Yes|A|2/2 and reads or logs nothing -- Close reads Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_NoAsk_PartPrevious_PartNext()
     var
@@ -4889,10 +5448,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 PartPrevious', 'Yes|A|1/2|');
+        Observer.Expect('step2 PartNext', 'Yes|A|2/2|');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 2 ListParts, a host that asks nothing; PartNext, HostGoToRecordB, HostNext; then Close.
+    // Cell: 2 ListParts, a host that asks nothing; PartNext, HostGoToRecordB, HostNext; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1; -- PartNext gives Yes|A|3/2 and reads or logs
+    //   nothing -- HostGoToRecordB gives Yes|B|3/2 and reads or logs nothing -- HostNext gives Yes|C|3/2 and reads or logs
+    //   nothing -- Close reads Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_NoAsk_PartNext_HostGoToRecordB_HostNext()
     var
@@ -4910,10 +5476,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3/2|');
+        Observer.Expect('step2 HostGoToRecordB', 'Yes|B|3/2|');
+        Observer.Expect('step3 HostNext', 'Yes|C|3/2|');
+        Observer.Expect('close', 'Q2;P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: 2 ListParts, a host that asks nothing; HostLast; then Close.
+    // Cell: 2 ListParts, a host that asks nothing; HostLast; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1; -- HostLast gives Yes|C|2/2 and reads or logs
+    //   nothing -- Close reads Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_NoAsk_HostLast()
     var
@@ -4929,10 +5502,15 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 HostLast', 'Yes|C|2/2|');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 2 ListParts, a host that asks nothing; HostNext, HostFirst; then Close.
+    // Cell: 2 ListParts, a host that asks nothing; HostNext, HostFirst; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1; -- HostNext gives Yes|B|2/2 and reads or logs
+    //   nothing -- HostFirst gives Yes|A|2/2 and reads or logs nothing -- Close reads Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_NoAsk_HostNext_HostFirst()
     var
@@ -4949,10 +5527,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2|');
+        Observer.Expect('step2 HostFirst', 'Yes|A|2/2|');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 2 ListParts, a host that asks nothing; HostGoToRecordB; then Close.
+    // Cell: 2 ListParts, a host that asks nothing; HostGoToRecordB; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1; -- HostGoToRecordB gives Yes|B|2/2 and reads or logs
+    //   nothing -- Close reads Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_NoAsk_HostGoToRecordB()
     var
@@ -4968,10 +5552,15 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 HostGoToRecordB', 'Yes|B|2/2|');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 2 ListParts, a host that asks nothing; PartNext, Part2Next; then Close.
+    // Cell: 2 ListParts, a host that asks nothing; PartNext, Part2Next; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1; -- PartNext gives Yes|A|3/2 and reads or logs
+    //   nothing -- Part2Next gives Yes|A|3/3 and reads or logs nothing -- Close reads Q3;P3;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_NoAsk_PartNext_Part2Next()
     var
@@ -4988,10 +5577,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3/2|');
+        Observer.Expect('step2 Part2Next', 'Yes|A|3/3|');
+        Observer.Expect('close', 'Q3;P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: 2 ListParts, a host that asks nothing; Part2Next, PartNext; then Close.
+    // Cell: 2 ListParts, a host that asks nothing; Part2Next, PartNext; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1; -- Part2Next gives Yes|A|2/3 and reads or logs
+    //   nothing -- PartNext gives Yes|A|3/3 and reads or logs nothing -- Close reads Q3;P3;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_NoAsk_Part2Next_PartNext()
     var
@@ -5008,10 +5603,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 Part2Next', 'Yes|A|2/3|');
+        Observer.Expect('step2 PartNext', 'Yes|A|3/3|');
+        Observer.Expect('close', 'Q3;P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: 2 ListParts, a host that asks each part's Update(false); HostFirst; then Close.
+    // Cell: 2 ListParts, a host that asks each part's Update(false); HostFirst; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;U(G1);U(G2);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; --
+    //   HostFirst gives Yes|A|2/2 and reads or logs U(G1);U(G2);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; -- Close reads Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostFirst()
     var
@@ -5027,16 +5628,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 HostFirst', 'Yes|A|2/2|U(G1);U(G2);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostFirst_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 2 ListParts, a host that asks each part's Update(false); HostNext, PartPrevious; then Close.
+    // Cell: 2 ListParts, a host that asks each part's Update(false); HostNext, PartPrevious; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;U(G1);U(G2);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; --
+    //   HostNext gives Yes|B|2/2 and reads or logs U(G1);U(G2);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; -- PartPrevious gives
+    //   Yes|B|1/2 and reads or logs nothing -- Close reads Q2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostNext_PartPrevious()
     var
@@ -5053,16 +5654,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2|U(G1);U(G2);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step2 PartPrevious', 'Yes|B|1/2|');
+        Observer.Expect('close', 'Q2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostNext_PartPrevious_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 2 ListParts, a host that asks each part's Update(false); PartNext, PartPrevious; then Close.
+    // Cell: 2 ListParts, a host that asks each part's Update(false); PartNext, PartPrevious; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;U(G1);U(G2);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; --
+    //   PartNext gives Yes|A|3/2 and reads or logs nothing -- PartPrevious gives Yes|A|2/2 and reads or logs nothing -- Close
+    //   reads Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_PartNext_PartPrevious()
     var
@@ -5079,16 +5681,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3/2|');
+        Observer.Expect('step2 PartPrevious', 'Yes|A|2/2|');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_PartNext_PartPrevious_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 2 ListParts, a host that asks each part's Update(false); PartPrevious, PartNext; then Close.
+    // Cell: 2 ListParts, a host that asks each part's Update(false); PartPrevious, PartNext; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;U(G1);U(G2);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; --
+    //   PartPrevious gives Yes|A|1/2 and reads or logs nothing -- PartNext gives Yes|A|2/2 and reads or logs nothing -- Close
+    //   reads Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_PartPrevious_PartNext()
     var
@@ -5105,16 +5708,18 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 PartPrevious', 'Yes|A|1/2|');
+        Observer.Expect('step2 PartNext', 'Yes|A|2/2|');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_PartPrevious_PartNext_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 2 ListParts, a host that asks each part's Update(false); PartNext, HostGoToRecordB, HostNext; then Close.
+    // Cell: 2 ListParts, a host that asks each part's Update(false); PartNext, HostGoToRecordB, HostNext; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;U(G1);U(G2);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; --
+    //   PartNext gives Yes|A|3/2 and reads or logs nothing -- HostGoToRecordB gives Yes|B|3/2 and reads or logs
+    //   U(G1);U(G2);P3;P3;..P22;P3;P2;P1;Q2;Q2;..Q21;Q2;Q1;U(G1);U(G2);P3;P3;..P22;P3;P2;P1;Q2;Q2;..Q21;Q2;Q1; -- HostNext
+    //   gives Yes|C|3/2 and reads or logs U(G1);U(G2);P3;P3;..P22;P3;P2;P1;Q2;Q2;..Q21;Q2;Q1; -- Close reads Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_PartNext_HostGoToRecordB_HostNext()
     var
@@ -5132,16 +5737,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3/2|');
+        Observer.Expect('step2 HostGoToRecordB', 'Yes|B|3/2|U(G1);U(G2);P3;' + Reads('P', 3, 22) + 'P3;P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;U(G1);U(G2);P3;' + Reads('P', 3, 22) + 'P3;P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step3 HostNext', 'Yes|C|3/2|U(G1);U(G2);P3;' + Reads('P', 3, 22) + 'P3;P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('close', 'Q2;P3;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_PartNext_HostGoToRecordB_HostNext_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 2 ListParts, a host that asks each part's Update(false); HostLast; then Close.
+    // Cell: 2 ListParts, a host that asks each part's Update(false); HostLast; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;U(G1);U(G2);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; --
+    //   HostLast gives Yes|C|2/2 and reads or logs U(G1);U(G2);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; -- Close reads Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostLast()
     var
@@ -5157,16 +5763,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 HostLast', 'Yes|C|2/2|U(G1);U(G2);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostLast_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 2 ListParts, a host that asks each part's Update(false); HostNext, HostFirst; then Close.
+    // Cell: 2 ListParts, a host that asks each part's Update(false); HostNext, HostFirst; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;U(G1);U(G2);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; --
+    //   HostNext gives Yes|B|2/2 and reads or logs U(G1);U(G2);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; -- HostFirst gives
+    //   Yes|A|2/2 and reads or logs U(G1);U(G2);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; -- Close reads Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostNext_HostFirst()
     var
@@ -5183,16 +5789,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2|U(G1);U(G2);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step2 HostFirst', 'Yes|A|2/2|U(G1);U(G2);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostNext_HostFirst_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 2 ListParts, a host that asks each part's Update(false); HostGoToRecordB; then Close.
+    // Cell: 2 ListParts, a host that asks each part's Update(false); HostGoToRecordB; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;U(G1);U(G2);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; --
+    //   HostGoToRecordB gives Yes|B|2/2 and reads or logs
+    //   U(G1);U(G2);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;U(G1);U(G2);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; -- Close reads Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostGoToRecordB()
     var
@@ -5208,16 +5815,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 HostGoToRecordB', 'Yes|B|2/2|U(G1);U(G2);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;U(G1);U(G2);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('close', 'Q2;P2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_HostGoToRecordB_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 2 ListParts, a host that asks each part's Update(false); PartNext, Part2Next; then Close.
+    // Cell: 2 ListParts, a host that asks each part's Update(false); PartNext, Part2Next; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;U(G1);U(G2);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; --
+    //   PartNext gives Yes|A|3/2 and reads or logs nothing -- Part2Next gives Yes|A|3/3 and reads or logs nothing -- Close
+    //   reads Q3;P3;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_PartNext_Part2Next()
     var
@@ -5234,16 +5841,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3/2|');
+        Observer.Expect('step2 Part2Next', 'Yes|A|3/3|');
+        Observer.Expect('close', 'Q3;P3;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_PartNext_Part2Next_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 2 ListParts, a host that asks each part's Update(false); Part2Next, PartNext; then Close.
+    // Cell: 2 ListParts, a host that asks each part's Update(false); Part2Next, PartNext; then Close.
+    // CLAIM: BC opens on row 2/2 with O2;R2;U(G1);U(G2);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1; --
+    //   Part2Next gives Yes|A|2/3 and reads or logs nothing -- PartNext gives Yes|A|3/3 and reads or logs nothing -- Close
+    //   reads Q3;P3;
     [Test]
     procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_Part2Next_PartNext()
     var
@@ -5260,16 +5868,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2|O2;R2;U(G1);U(G2);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;');
+        Observer.Expect('step1 Part2Next', 'Yes|A|2/3|');
+        Observer.Expect('step2 PartNext', 'Yes|A|3/3|');
+        Observer.Expect('close', 'Q3;P3;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_2ListParts_AskUpdateFalse_Part2Next_PartNext_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 3 ListParts, a host that asks nothing; HostFirst; then Close.
+    // Cell: 3 ListParts, a host that asks nothing; HostFirst; then Close.
+    // CLAIM: BC opens on row 2/2/2 with O2;R2;T2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1; -- HostFirst gives Yes|A|2/2/2
+    //   and reads or logs nothing -- Close reads S2;Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_NoAsk_HostFirst()
     var
@@ -5285,10 +5893,15 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 HostFirst', 'Yes|A|2/2/2|');
+        Observer.Expect('close', 'S2;Q2;P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 3 ListParts, a host that asks nothing; HostNext, PartPrevious; then Close.
+    // Cell: 3 ListParts, a host that asks nothing; HostNext, PartPrevious; then Close.
+    // CLAIM: BC opens on row 2/2/2 with O2;R2;T2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1; -- HostNext gives Yes|B|2/2/2
+    //   and reads or logs nothing -- PartPrevious gives Yes|B|1/2/2 and reads or logs nothing -- Close reads S2;Q2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_NoAsk_HostNext_PartPrevious()
     var
@@ -5305,10 +5918,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2/2|');
+        Observer.Expect('step2 PartPrevious', 'Yes|B|1/2/2|');
+        Observer.Expect('close', 'S2;Q2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 3 ListParts, a host that asks nothing; PartNext, PartPrevious; then Close.
+    // Cell: 3 ListParts, a host that asks nothing; PartNext, PartPrevious; then Close.
+    // CLAIM: BC opens on row 2/2/2 with O2;R2;T2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1; -- PartNext gives Yes|A|3/2/2
+    //   and reads or logs nothing -- PartPrevious gives Yes|A|2/2/2 and reads or logs nothing -- Close reads S2;Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_NoAsk_PartNext_PartPrevious()
     var
@@ -5325,10 +5944,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3/2/2|');
+        Observer.Expect('step2 PartPrevious', 'Yes|A|2/2/2|');
+        Observer.Expect('close', 'S2;Q2;P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 3 ListParts, a host that asks nothing; PartPrevious, PartNext; then Close.
+    // Cell: 3 ListParts, a host that asks nothing; PartPrevious, PartNext; then Close.
+    // CLAIM: BC opens on row 2/2/2 with O2;R2;T2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1; -- PartPrevious gives
+    //   Yes|A|1/2/2 and reads or logs nothing -- PartNext gives Yes|A|2/2/2 and reads or logs nothing -- Close reads S2;Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_NoAsk_PartPrevious_PartNext()
     var
@@ -5345,10 +5970,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 PartPrevious', 'Yes|A|1/2/2|');
+        Observer.Expect('step2 PartNext', 'Yes|A|2/2/2|');
+        Observer.Expect('close', 'S2;Q2;P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 3 ListParts, a host that asks nothing; PartNext, HostGoToRecordB, HostNext; then Close.
+    // Cell: 3 ListParts, a host that asks nothing; PartNext, HostGoToRecordB, HostNext; then Close.
+    // CLAIM: BC opens on row 2/2/2 with O2;R2;T2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1; -- PartNext gives Yes|A|3/2/2
+    //   and reads or logs nothing -- HostGoToRecordB gives Yes|B|3/2/2 and reads or logs nothing -- HostNext gives Yes|C|3/2/2
+    //   and reads or logs nothing -- Close reads S2;Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_NoAsk_PartNext_HostGoToRecordB_HostNext()
     var
@@ -5366,10 +5998,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3/2/2|');
+        Observer.Expect('step2 HostGoToRecordB', 'Yes|B|3/2/2|');
+        Observer.Expect('step3 HostNext', 'Yes|C|3/2/2|');
+        Observer.Expect('close', 'S2;Q2;P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: 3 ListParts, a host that asks nothing; HostLast; then Close.
+    // Cell: 3 ListParts, a host that asks nothing; HostLast; then Close.
+    // CLAIM: BC opens on row 2/2/2 with O2;R2;T2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1; -- HostLast gives Yes|C|2/2/2
+    //   and reads or logs nothing -- Close reads S2;Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_NoAsk_HostLast()
     var
@@ -5385,10 +6024,15 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 HostLast', 'Yes|C|2/2/2|');
+        Observer.Expect('close', 'S2;Q2;P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 3 ListParts, a host that asks nothing; HostNext, HostFirst; then Close.
+    // Cell: 3 ListParts, a host that asks nothing; HostNext, HostFirst; then Close.
+    // CLAIM: BC opens on row 2/2/2 with O2;R2;T2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1; -- HostNext gives Yes|B|2/2/2
+    //   and reads or logs nothing -- HostFirst gives Yes|A|2/2/2 and reads or logs nothing -- Close reads S2;Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_NoAsk_HostNext_HostFirst()
     var
@@ -5405,10 +6049,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2/2|');
+        Observer.Expect('step2 HostFirst', 'Yes|A|2/2/2|');
+        Observer.Expect('close', 'S2;Q2;P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 3 ListParts, a host that asks nothing; HostGoToRecordB; then Close.
+    // Cell: 3 ListParts, a host that asks nothing; HostGoToRecordB; then Close.
+    // CLAIM: BC opens on row 2/2/2 with O2;R2;T2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1; -- HostGoToRecordB gives
+    //   Yes|B|2/2/2 and reads or logs nothing -- Close reads S2;Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_NoAsk_HostGoToRecordB()
     var
@@ -5424,10 +6074,15 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 HostGoToRecordB', 'Yes|B|2/2/2|');
+        Observer.Expect('close', 'S2;Q2;P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: 3 ListParts, a host that asks nothing; PartNext, Part2Next; then Close.
+    // Cell: 3 ListParts, a host that asks nothing; PartNext, Part2Next; then Close.
+    // CLAIM: BC opens on row 2/2/2 with O2;R2;T2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1; -- PartNext gives Yes|A|3/2/2
+    //   and reads or logs nothing -- Part2Next gives Yes|A|3/3/2 and reads or logs nothing -- Close reads S2;Q3;P3;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_NoAsk_PartNext_Part2Next()
     var
@@ -5444,10 +6099,16 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3/2/2|');
+        Observer.Expect('step2 Part2Next', 'Yes|A|3/3/2|');
+        Observer.Expect('close', 'S2;Q3;P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: 3 ListParts, a host that asks nothing; Part2Next, PartNext; then Close.
+    // Cell: 3 ListParts, a host that asks nothing; Part2Next, PartNext; then Close.
+    // CLAIM: BC opens on row 2/2/2 with O2;R2;T2;P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1; -- Part2Next gives Yes|A|2/3/2
+    //   and reads or logs nothing -- PartNext gives Yes|A|3/3/2 and reads or logs nothing -- Close reads S2;Q3;P3;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_NoAsk_Part2Next_PartNext()
     var
@@ -5464,10 +6125,18 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 Part2Next', 'Yes|A|2/3/2|');
+        Observer.Expect('step2 PartNext', 'Yes|A|3/3/2|');
+        Observer.Expect('close', 'S2;Q3;P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: 3 ListParts, a host that asks each part's Update(false); HostFirst; then Close.
+    // Cell: 3 ListParts, a host that asks each part's Update(false); HostFirst; then Close.
+    // CLAIM: BC opens on row 2/2/2 with
+    //   O2;R2;T2;U(G1);U(G2);U(G3);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;
+    //   -- HostFirst gives Yes|A|2/2/2 and reads or logs
+    //   U(G1);U(G2);U(G3);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1; -- Close reads S2;Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostFirst()
     var
@@ -5483,16 +6152,18 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;U(G1);U(G2);U(G3);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 HostFirst', 'Yes|A|2/2/2|U(G1);U(G2);U(G3);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('close', 'S2;Q2;P2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostFirst_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 3 ListParts, a host that asks each part's Update(false); HostNext, PartPrevious; then Close.
+    // Cell: 3 ListParts, a host that asks each part's Update(false); HostNext, PartPrevious; then Close.
+    // CLAIM: BC opens on row 2/2/2 with
+    //   O2;R2;T2;U(G1);U(G2);U(G3);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;
+    //   -- HostNext gives Yes|B|2/2/2 and reads or logs
+    //   U(G1);U(G2);U(G3);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1; -- PartPrevious gives Yes|B|1/2/2 and reads or
+    //   logs nothing -- Close reads S2;Q2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostNext_PartPrevious()
     var
@@ -5509,16 +6180,18 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;U(G1);U(G2);U(G3);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2/2|U(G1);U(G2);U(G3);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step2 PartPrevious', 'Yes|B|1/2/2|');
+        Observer.Expect('close', 'S2;Q2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostNext_PartPrevious_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 3 ListParts, a host that asks each part's Update(false); PartNext, PartPrevious; then Close.
+    // Cell: 3 ListParts, a host that asks each part's Update(false); PartNext, PartPrevious; then Close.
+    // CLAIM: BC opens on row 2/2/2 with
+    //   O2;R2;T2;U(G1);U(G2);U(G3);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;
+    //   -- PartNext gives Yes|A|3/2/2 and reads or logs nothing -- PartPrevious gives Yes|A|2/2/2 and reads or logs nothing --
+    //   Close reads S2;Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_PartNext_PartPrevious()
     var
@@ -5535,16 +6208,18 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;U(G1);U(G2);U(G3);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3/2/2|');
+        Observer.Expect('step2 PartPrevious', 'Yes|A|2/2/2|');
+        Observer.Expect('close', 'S2;Q2;P2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_PartNext_PartPrevious_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 3 ListParts, a host that asks each part's Update(false); PartPrevious, PartNext; then Close.
+    // Cell: 3 ListParts, a host that asks each part's Update(false); PartPrevious, PartNext; then Close.
+    // CLAIM: BC opens on row 2/2/2 with
+    //   O2;R2;T2;U(G1);U(G2);U(G3);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;
+    //   -- PartPrevious gives Yes|A|1/2/2 and reads or logs nothing -- PartNext gives Yes|A|2/2/2 and reads or logs nothing --
+    //   Close reads S2;Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_PartPrevious_PartNext()
     var
@@ -5561,16 +6236,20 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;U(G1);U(G2);U(G3);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 PartPrevious', 'Yes|A|1/2/2|');
+        Observer.Expect('step2 PartNext', 'Yes|A|2/2/2|');
+        Observer.Expect('close', 'S2;Q2;P2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_PartPrevious_PartNext_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 3 ListParts, a host that asks each part's Update(false); PartNext, HostGoToRecordB, HostNext; then Close.
+    // Cell: 3 ListParts, a host that asks each part's Update(false); PartNext, HostGoToRecordB, HostNext; then Close.
+    // CLAIM: BC opens on row 2/2/2 with
+    //   O2;R2;T2;U(G1);U(G2);U(G3);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;
+    //   -- PartNext gives Yes|A|3/2/2 and reads or logs nothing -- HostGoToRecordB gives Yes|B|3/2/2 and reads or logs
+    //   U(G1);U(G2);U(G3);P3;P3;..P22;P3;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;U(G1);U(G2);U(G3);P3;P3;..P22;P3;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;
+    //   -- HostNext gives Yes|C|3/2/2 and reads or logs
+    //   U(G1);U(G2);U(G3);P3;P3;..P22;P3;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1; -- Close reads S2;Q2;P3;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_PartNext_HostGoToRecordB_HostNext()
     var
@@ -5588,16 +6267,19 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;U(G1);U(G2);U(G3);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3/2/2|');
+        Observer.Expect('step2 HostGoToRecordB', 'Yes|B|3/2/2|U(G1);U(G2);U(G3);P3;' + Reads('P', 3, 22) + 'P3;P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;U(G1);U(G2);U(G3);P3;' + Reads('P', 3, 22) + 'P3;P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step3 HostNext', 'Yes|C|3/2/2|U(G1);U(G2);U(G3);P3;' + Reads('P', 3, 22) + 'P3;P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('close', 'S2;Q2;P3;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_PartNext_HostGoToRecordB_HostNext_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 3 ListParts, a host that asks each part's Update(false); HostLast; then Close.
+    // Cell: 3 ListParts, a host that asks each part's Update(false); HostLast; then Close.
+    // CLAIM: BC opens on row 2/2/2 with
+    //   O2;R2;T2;U(G1);U(G2);U(G3);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;
+    //   -- HostLast gives Yes|C|2/2/2 and reads or logs
+    //   U(G1);U(G2);U(G3);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1; -- Close reads S2;Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostLast()
     var
@@ -5613,16 +6295,18 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;U(G1);U(G2);U(G3);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 HostLast', 'Yes|C|2/2/2|U(G1);U(G2);U(G3);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('close', 'S2;Q2;P2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostLast_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 3 ListParts, a host that asks each part's Update(false); HostNext, HostFirst; then Close.
+    // Cell: 3 ListParts, a host that asks each part's Update(false); HostNext, HostFirst; then Close.
+    // CLAIM: BC opens on row 2/2/2 with
+    //   O2;R2;T2;U(G1);U(G2);U(G3);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;
+    //   -- HostNext gives Yes|B|2/2/2 and reads or logs
+    //   U(G1);U(G2);U(G3);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1; -- HostFirst gives Yes|A|2/2/2 and reads or
+    //   logs U(G1);U(G2);U(G3);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1; -- Close reads S2;Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostNext_HostFirst()
     var
@@ -5639,16 +6323,19 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;U(G1);U(G2);U(G3);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 HostNext', 'Yes|B|2/2/2|U(G1);U(G2);U(G3);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step2 HostFirst', 'Yes|A|2/2/2|U(G1);U(G2);U(G3);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('close', 'S2;Q2;P2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostNext_HostFirst_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 3 ListParts, a host that asks each part's Update(false); HostGoToRecordB; then Close.
+    // Cell: 3 ListParts, a host that asks each part's Update(false); HostGoToRecordB; then Close.
+    // CLAIM: BC opens on row 2/2/2 with
+    //   O2;R2;T2;U(G1);U(G2);U(G3);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;
+    //   -- HostGoToRecordB gives Yes|B|2/2/2 and reads or logs
+    //   U(G1);U(G2);U(G3);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;U(G1);U(G2);U(G3);P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;
+    //   -- Close reads S2;Q2;P2;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostGoToRecordB()
     var
@@ -5664,16 +6351,17 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;U(G1);U(G2);U(G3);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 HostGoToRecordB', 'Yes|B|2/2/2|U(G1);U(G2);U(G3);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;U(G1);U(G2);U(G3);P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('close', 'S2;Q2;P2;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_HostGoToRecordB_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 3 ListParts, a host that asks each part's Update(false); PartNext, Part2Next; then Close.
+    // Cell: 3 ListParts, a host that asks each part's Update(false); PartNext, Part2Next; then Close.
+    // CLAIM: BC opens on row 2/2/2 with
+    //   O2;R2;T2;U(G1);U(G2);U(G3);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;
+    //   -- PartNext gives Yes|A|3/2/2 and reads or logs nothing -- Part2Next gives Yes|A|3/3/2 and reads or logs nothing --
+    //   Close reads S2;Q3;P3;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_PartNext_Part2Next()
     var
@@ -5690,16 +6378,18 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;U(G1);U(G2);U(G3);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 PartNext', 'Yes|A|3/2/2|');
+        Observer.Expect('step2 Part2Next', 'Yes|A|3/3/2|');
+        Observer.Expect('close', 'S2;Q3;P3;');
+        Observer.Verify();
     end;
 
-    [Test]
-    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_PartNext_Part2Next_More1()
-    begin
-        Observer.More();
-    end;
-
-    // Round 11: 3 ListParts, a host that asks each part's Update(false); Part2Next, PartNext; then Close.
+    // Cell: 3 ListParts, a host that asks each part's Update(false); Part2Next, PartNext; then Close.
+    // CLAIM: BC opens on row 2/2/2 with
+    //   O2;R2;T2;U(G1);U(G2);U(G3);P2;..P21;P2;P1;Q2;..Q21;Q2;Q1;S2;..S21;S2;S1;P2;P2;..P21;P2;P1;Q2;Q2;..Q21;Q2;Q1;S2;S2;..S21;S2;S1;
+    //   -- Part2Next gives Yes|A|2/3/2 and reads or logs nothing -- PartNext gives Yes|A|3/3/2 and reads or logs nothing --
+    //   Close reads S2;Q3;P3;
     [Test]
     procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_Part2Next_PartNext()
     var
@@ -5716,13 +6406,11 @@ codeunit 97617 "LT PD Part Count Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
-    end;
-
-    [Test]
-    procedure OpenEdit_ListPlus_3ListParts_AskUpdateFalse_Part2Next_PartNext_More1()
-    begin
-        Observer.More();
+        Observer.Expect('open', '2/2/2|O2;R2;T2;U(G1);U(G2);U(G3);' + Reads('P', 2, 21) + 'P2;P1;' + Reads('Q', 2, 21) + 'Q2;Q1;' + Reads('S', 2, 21) + 'S2;S1;P2;' + Reads('P', 2, 21) + 'P2;P1;Q2;' + Reads('Q', 2, 21) + 'Q2;Q1;S2;' + Reads('S', 2, 21) + 'S2;S1;');
+        Observer.Expect('step1 Part2Next', 'Yes|A|2/3/2|');
+        Observer.Expect('step2 PartNext', 'Yes|A|3/3/2|');
+        Observer.Expect('close', 'S2;Q3;P3;');
+        Observer.Verify();
     end;
 
     // The log of the second open without a repeated leading O<n>;. BC 29.0.54011.55816 sometimes logs the part's OnOpenPage

@@ -46,6 +46,14 @@
 //   CurrPage.Update(false), asks the part's Update(false) or gets row 4 of the part (cells OpenEdit_N<rows>R<row>_HostValidate*)
 //   with the part on rows 1, 2, 3, the middle and the last of 10, 30 and 60 rows, without (30, 2), measured above. These
 //   writes are not in a TryFunction: they change a stored row, and these containers refuse a write inside one.
+// Result of round 11 (the same on 27.5, 28.5 and 29.0): with the part on row R, CurrPage.Update(false) reads P<R> and the
+//   window from R and the close reads P<R>; asking the part reads U(V), P<R> and the window, and the close P<R>. On row 1 P1 is
+//   not read first and the close reads nothing. The OnValidate that gets row 4 reads nothing and the close reads P<R>, on row 1
+//   too (P1).
+//   "The window from R" is P<R> to P<R + 19> (or the last row), then P<R> back to P<R - 20> (or row 1); on the last row of the
+//   table it is P<R> back to P<R - 20> alone.
+// Open log (round 11 cells): the part's OnOpenPage is sometimes logged twice at the second open, so these cells strip one
+//   repeated leading O<n>; (OpenLog).
 // BC versions: 27-29
 
 // Rows numbered by No. with a second key on Seq (Seq = No.) and a note.
@@ -1705,7 +1713,8 @@ codeunit 76881 "LT OPR Call Tests"
         Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 10, Rec on row 1.
+    // Cell: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 10, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;P1;..P10;P1; -- setvalue gives A|1 and reads or logs P1;..P10;P1; -- Close reads nothing
     [Test]
     procedure OpenEdit_N10R1_HostValidateUpdatesHost()
     var
@@ -1723,10 +1732,15 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 10) + 'P1;');
+        Observer.Expect('setvalue', 'A|1|' + Reads('P', 1, 10) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 10, Rec on row 1.
+    // Cell: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 10, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;P1;..P10;P1; -- setvalue gives A|1 and reads or logs U(V);P1;..P10;P1; -- Close reads
+    //   nothing
     [Test]
     procedure OpenEdit_N10R1_HostValidateAsksPart()
     var
@@ -1744,10 +1758,14 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 10) + 'P1;');
+        Observer.Expect('setvalue', 'A|1|U(V);' + Reads('P', 1, 10) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 10, Rec on row 1.
+    // Cell: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 10, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;P1;..P10;P1; -- setvalue gives A|1 and reads or logs G4; -- Close reads P1;
     [Test]
     procedure OpenEdit_N10R1_HostValidateMovesPart()
     var
@@ -1765,10 +1783,14 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 10) + 'P1;');
+        Observer.Expect('setvalue', 'A|1|G4;');
+        Observer.Expect('close', 'P1;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 10, Rec on row 10.
+    // Cell: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 10, Rec on row 10.
+    // CLAIM: BC opens on row 10 with O10;P10;..P1; -- setvalue gives A|10 and reads or logs P10;P10;..P1; -- Close reads P10;
     [Test]
     procedure OpenEdit_N10R10_HostValidateUpdatesHost()
     var
@@ -1786,10 +1808,15 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '10|O10;' + Reads('P', 10, 1));
+        Observer.Expect('setvalue', 'A|10|P10;' + Reads('P', 10, 1));
+        Observer.Expect('close', 'P10;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 10, Rec on row 10.
+    // Cell: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 10, Rec on row 10.
+    // CLAIM: BC opens on row 10 with O10;P10;..P1; -- setvalue gives A|10 and reads or logs U(V);P10;P10;..P1; -- Close reads
+    //   P10;
     [Test]
     procedure OpenEdit_N10R10_HostValidateAsksPart()
     var
@@ -1807,10 +1834,14 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '10|O10;' + Reads('P', 10, 1));
+        Observer.Expect('setvalue', 'A|10|U(V);P10;' + Reads('P', 10, 1));
+        Observer.Expect('close', 'P10;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 10, Rec on row 10.
+    // Cell: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 10, Rec on row 10.
+    // CLAIM: BC opens on row 10 with O10;P10;..P1; -- setvalue gives A|10 and reads or logs G4; -- Close reads P10;
     [Test]
     procedure OpenEdit_N10R10_HostValidateMovesPart()
     var
@@ -1828,10 +1859,14 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '10|O10;' + Reads('P', 10, 1));
+        Observer.Expect('setvalue', 'A|10|G4;');
+        Observer.Expect('close', 'P10;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 30, Rec on row 1.
+    // Cell: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 30, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;P1;..P20;P1; -- setvalue gives A|1 and reads or logs P1;..P20;P1; -- Close reads nothing
     [Test]
     procedure OpenEdit_N30R1_HostValidateUpdatesHost()
     var
@@ -1849,10 +1884,15 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('setvalue', 'A|1|' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 30, Rec on row 1.
+    // Cell: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 30, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;P1;..P20;P1; -- setvalue gives A|1 and reads or logs U(V);P1;..P20;P1; -- Close reads
+    //   nothing
     [Test]
     procedure OpenEdit_N30R1_HostValidateAsksPart()
     var
@@ -1870,10 +1910,14 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('setvalue', 'A|1|U(V);' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 30, Rec on row 1.
+    // Cell: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 30, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;P1;..P20;P1; -- setvalue gives A|1 and reads or logs G4; -- Close reads P1;
     [Test]
     procedure OpenEdit_N30R1_HostValidateMovesPart()
     var
@@ -1891,10 +1935,15 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('setvalue', 'A|1|G4;');
+        Observer.Expect('close', 'P1;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 30, Rec on row 3.
+    // Cell: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 30, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;P3;..P22;P3;P2;P1; -- setvalue gives A|3 and reads or logs P3;P3;..P22;P3;P2;P1; --
+    //   Close reads P3;
     [Test]
     procedure OpenEdit_N30R3_HostValidateUpdatesHost()
     var
@@ -1912,10 +1961,15 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('setvalue', 'A|3|P3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 30, Rec on row 3.
+    // Cell: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 30, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;P3;..P22;P3;P2;P1; -- setvalue gives A|3 and reads or logs U(V);P3;P3;..P22;P3;P2;P1; --
+    //   Close reads P3;
     [Test]
     procedure OpenEdit_N30R3_HostValidateAsksPart()
     var
@@ -1933,10 +1987,14 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('setvalue', 'A|3|U(V);P3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 30, Rec on row 3.
+    // Cell: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 30, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;P3;..P22;P3;P2;P1; -- setvalue gives A|3 and reads or logs G4; -- Close reads P3;
     [Test]
     procedure OpenEdit_N30R3_HostValidateMovesPart()
     var
@@ -1954,10 +2012,15 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('setvalue', 'A|3|G4;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 30, Rec on row 15.
+    // Cell: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 30, Rec on row 15.
+    // CLAIM: BC opens on row 15 with O15;P15;..P30;P15;..P1; -- setvalue gives A|15 and reads or logs P15;P15;..P30;P15;..P1;
+    //   -- Close reads P15;
     [Test]
     procedure OpenEdit_N30R15_HostValidateUpdatesHost()
     var
@@ -1975,10 +2038,15 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '15|O15;' + Reads('P', 15, 30) + Reads('P', 15, 1));
+        Observer.Expect('setvalue', 'A|15|P15;' + Reads('P', 15, 30) + Reads('P', 15, 1));
+        Observer.Expect('close', 'P15;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 30, Rec on row 15.
+    // Cell: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 30, Rec on row 15.
+    // CLAIM: BC opens on row 15 with O15;P15;..P30;P15;..P1; -- setvalue gives A|15 and reads or logs
+    //   U(V);P15;P15;..P30;P15;..P1; -- Close reads P15;
     [Test]
     procedure OpenEdit_N30R15_HostValidateAsksPart()
     var
@@ -1996,10 +2064,14 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '15|O15;' + Reads('P', 15, 30) + Reads('P', 15, 1));
+        Observer.Expect('setvalue', 'A|15|U(V);P15;' + Reads('P', 15, 30) + Reads('P', 15, 1));
+        Observer.Expect('close', 'P15;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 30, Rec on row 15.
+    // Cell: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 30, Rec on row 15.
+    // CLAIM: BC opens on row 15 with O15;P15;..P30;P15;..P1; -- setvalue gives A|15 and reads or logs G4; -- Close reads P15;
     [Test]
     procedure OpenEdit_N30R15_HostValidateMovesPart()
     var
@@ -2017,10 +2089,14 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '15|O15;' + Reads('P', 15, 30) + Reads('P', 15, 1));
+        Observer.Expect('setvalue', 'A|15|G4;');
+        Observer.Expect('close', 'P15;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 30, Rec on row 30.
+    // Cell: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 30, Rec on row 30.
+    // CLAIM: BC opens on row 30 with O30;P30;..P10; -- setvalue gives A|30 and reads or logs P30;P30;..P10; -- Close reads P30;
     [Test]
     procedure OpenEdit_N30R30_HostValidateUpdatesHost()
     var
@@ -2038,10 +2114,15 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O30;' + Reads('P', 30, 10));
+        Observer.Expect('setvalue', 'A|30|P30;' + Reads('P', 30, 10));
+        Observer.Expect('close', 'P30;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 30, Rec on row 30.
+    // Cell: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 30, Rec on row 30.
+    // CLAIM: BC opens on row 30 with O30;P30;..P10; -- setvalue gives A|30 and reads or logs U(V);P30;P30;..P10; -- Close reads
+    //   P30;
     [Test]
     procedure OpenEdit_N30R30_HostValidateAsksPart()
     var
@@ -2059,10 +2140,14 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O30;' + Reads('P', 30, 10));
+        Observer.Expect('setvalue', 'A|30|U(V);P30;' + Reads('P', 30, 10));
+        Observer.Expect('close', 'P30;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 30, Rec on row 30.
+    // Cell: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 30, Rec on row 30.
+    // CLAIM: BC opens on row 30 with O30;P30;..P10; -- setvalue gives A|30 and reads or logs G4; -- Close reads P30;
     [Test]
     procedure OpenEdit_N30R30_HostValidateMovesPart()
     var
@@ -2080,10 +2165,15 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O30;' + Reads('P', 30, 10));
+        Observer.Expect('setvalue', 'A|30|G4;');
+        Observer.Expect('close', 'P30;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 60, Rec on row 2.
+    // Cell: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 60, Rec on row 2.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- setvalue gives A|2 and reads or logs P2;P2;..P21;P2;P1; -- Close
+    //   reads P2;
     [Test]
     procedure OpenEdit_N60R2_HostValidateUpdatesHost()
     var
@@ -2101,10 +2191,15 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('setvalue', 'A|2|P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 60, Rec on row 2.
+    // Cell: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 60, Rec on row 2.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- setvalue gives A|2 and reads or logs U(V);P2;P2;..P21;P2;P1; -- Close
+    //   reads P2;
     [Test]
     procedure OpenEdit_N60R2_HostValidateAsksPart()
     var
@@ -2122,10 +2217,14 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('setvalue', 'A|2|U(V);P2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 60, Rec on row 2.
+    // Cell: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 60, Rec on row 2.
+    // CLAIM: BC opens on row 2 with O2;P2;..P21;P2;P1; -- setvalue gives A|2 and reads or logs G4; -- Close reads P2;
     [Test]
     procedure OpenEdit_N60R2_HostValidateMovesPart()
     var
@@ -2143,10 +2242,15 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 21) + 'P2;P1;');
+        Observer.Expect('setvalue', 'A|2|G4;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 60, Rec on row 30.
+    // Cell: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 60, Rec on row 30.
+    // CLAIM: BC opens on row 30 with O30;P30;..P49;P30;..P10; -- setvalue gives A|30 and reads or logs P30;P30;..P49;P30;..P10;
+    //   -- Close reads P30;
     [Test]
     procedure OpenEdit_N60R30_HostValidateUpdatesHost()
     var
@@ -2164,10 +2268,15 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O30;' + Reads('P', 30, 49) + Reads('P', 30, 10));
+        Observer.Expect('setvalue', 'A|30|P30;' + Reads('P', 30, 49) + Reads('P', 30, 10));
+        Observer.Expect('close', 'P30;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 60, Rec on row 30.
+    // Cell: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 60, Rec on row 30.
+    // CLAIM: BC opens on row 30 with O30;P30;..P49;P30;..P10; -- setvalue gives A|30 and reads or logs
+    //   U(V);P30;P30;..P49;P30;..P10; -- Close reads P30;
     [Test]
     procedure OpenEdit_N60R30_HostValidateAsksPart()
     var
@@ -2185,10 +2294,14 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O30;' + Reads('P', 30, 49) + Reads('P', 30, 10));
+        Observer.Expect('setvalue', 'A|30|U(V);P30;' + Reads('P', 30, 49) + Reads('P', 30, 10));
+        Observer.Expect('close', 'P30;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 60, Rec on row 30.
+    // Cell: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 60, Rec on row 30.
+    // CLAIM: BC opens on row 30 with O30;P30;..P49;P30;..P10; -- setvalue gives A|30 and reads or logs G4; -- Close reads P30;
     [Test]
     procedure OpenEdit_N60R30_HostValidateMovesPart()
     var
@@ -2206,10 +2319,14 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '30|O30;' + Reads('P', 30, 49) + Reads('P', 30, 10));
+        Observer.Expect('setvalue', 'A|30|G4;');
+        Observer.Expect('close', 'P30;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 60, Rec on row 60.
+    // Cell: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 60, Rec on row 60.
+    // CLAIM: BC opens on row 60 with O60;P60;..P40; -- setvalue gives A|60 and reads or logs P60;P60;..P40; -- Close reads P60;
     [Test]
     procedure OpenEdit_N60R60_HostValidateUpdatesHost()
     var
@@ -2227,10 +2344,15 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '60|O60;' + Reads('P', 60, 40));
+        Observer.Expect('setvalue', 'A|60|P60;' + Reads('P', 60, 40));
+        Observer.Expect('close', 'P60;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 60, Rec on row 60.
+    // Cell: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 60, Rec on row 60.
+    // CLAIM: BC opens on row 60 with O60;P60;..P40; -- setvalue gives A|60 and reads or logs U(V);P60;P60;..P40; -- Close reads
+    //   P60;
     [Test]
     procedure OpenEdit_N60R60_HostValidateAsksPart()
     var
@@ -2248,10 +2370,14 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '60|O60;' + Reads('P', 60, 40));
+        Observer.Expect('setvalue', 'A|60|U(V);P60;' + Reads('P', 60, 40));
+        Observer.Expect('close', 'P60;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 60, Rec on row 60.
+    // Cell: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 60, Rec on row 60.
+    // CLAIM: BC opens on row 60 with O60;P60;..P40; -- setvalue gives A|60 and reads or logs G4; -- Close reads P60;
     [Test]
     procedure OpenEdit_N60R60_HostValidateMovesPart()
     var
@@ -2269,10 +2395,15 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '60|O60;' + Reads('P', 60, 40));
+        Observer.Expect('setvalue', 'A|60|G4;');
+        Observer.Expect('close', 'P60;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 10, Rec on row 2.
+    // Cell: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 10, Rec on row 2.
+    // CLAIM: BC opens on row 2 with O2;P2;..P10;P2;P1; -- setvalue gives A|2 and reads or logs P2;P2;..P10;P2;P1; -- Close
+    //   reads P2;
     [Test]
     procedure OpenEdit_N10R2_HostValidateUpdatesHost()
     var
@@ -2290,10 +2421,15 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('setvalue', 'A|2|P2;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 10, Rec on row 2.
+    // Cell: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 10, Rec on row 2.
+    // CLAIM: BC opens on row 2 with O2;P2;..P10;P2;P1; -- setvalue gives A|2 and reads or logs U(V);P2;P2;..P10;P2;P1; -- Close
+    //   reads P2;
     [Test]
     procedure OpenEdit_N10R2_HostValidateAsksPart()
     var
@@ -2311,10 +2447,14 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('setvalue', 'A|2|U(V);P2;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 10, Rec on row 2.
+    // Cell: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 10, Rec on row 2.
+    // CLAIM: BC opens on row 2 with O2;P2;..P10;P2;P1; -- setvalue gives A|2 and reads or logs G4; -- Close reads P2;
     [Test]
     procedure OpenEdit_N10R2_HostValidateMovesPart()
     var
@@ -2332,10 +2472,15 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '2|O2;' + Reads('P', 2, 10) + 'P2;P1;');
+        Observer.Expect('setvalue', 'A|2|G4;');
+        Observer.Expect('close', 'P2;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 10, Rec on row 3.
+    // Cell: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 10, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;P3;..P10;P3;P2;P1; -- setvalue gives A|3 and reads or logs P3;P3;..P10;P3;P2;P1; --
+    //   Close reads P3;
     [Test]
     procedure OpenEdit_N10R3_HostValidateUpdatesHost()
     var
@@ -2353,10 +2498,15 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 10) + 'P3;P2;P1;');
+        Observer.Expect('setvalue', 'A|3|P3;' + Reads('P', 3, 10) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 10, Rec on row 3.
+    // Cell: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 10, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;P3;..P10;P3;P2;P1; -- setvalue gives A|3 and reads or logs U(V);P3;P3;..P10;P3;P2;P1; --
+    //   Close reads P3;
     [Test]
     procedure OpenEdit_N10R3_HostValidateAsksPart()
     var
@@ -2374,10 +2524,14 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 10) + 'P3;P2;P1;');
+        Observer.Expect('setvalue', 'A|3|U(V);P3;' + Reads('P', 3, 10) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 10, Rec on row 3.
+    // Cell: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 10, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;P3;..P10;P3;P2;P1; -- setvalue gives A|3 and reads or logs G4; -- Close reads P3;
     [Test]
     procedure OpenEdit_N10R3_HostValidateMovesPart()
     var
@@ -2395,10 +2549,15 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 10) + 'P3;P2;P1;');
+        Observer.Expect('setvalue', 'A|3|G4;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 10, Rec on row 5.
+    // Cell: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 10, Rec on row 5.
+    // CLAIM: BC opens on row 5 with O5;P5;..P10;P5;..P1; -- setvalue gives A|5 and reads or logs P5;P5;..P10;P5;..P1; -- Close
+    //   reads P5;
     [Test]
     procedure OpenEdit_N10R5_HostValidateUpdatesHost()
     var
@@ -2416,10 +2575,15 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;' + Reads('P', 5, 10) + Reads('P', 5, 1));
+        Observer.Expect('setvalue', 'A|5|P5;' + Reads('P', 5, 10) + Reads('P', 5, 1));
+        Observer.Expect('close', 'P5;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 10, Rec on row 5.
+    // Cell: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 10, Rec on row 5.
+    // CLAIM: BC opens on row 5 with O5;P5;..P10;P5;..P1; -- setvalue gives A|5 and reads or logs U(V);P5;P5;..P10;P5;..P1; --
+    //   Close reads P5;
     [Test]
     procedure OpenEdit_N10R5_HostValidateAsksPart()
     var
@@ -2437,10 +2601,14 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;' + Reads('P', 5, 10) + Reads('P', 5, 1));
+        Observer.Expect('setvalue', 'A|5|U(V);P5;' + Reads('P', 5, 10) + Reads('P', 5, 1));
+        Observer.Expect('close', 'P5;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 10, Rec on row 5.
+    // Cell: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 10, Rec on row 5.
+    // CLAIM: BC opens on row 5 with O5;P5;..P10;P5;..P1; -- setvalue gives A|5 and reads or logs G4; -- Close reads P5;
     [Test]
     procedure OpenEdit_N10R5_HostValidateMovesPart()
     var
@@ -2458,10 +2626,14 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '5|O5;' + Reads('P', 5, 10) + Reads('P', 5, 1));
+        Observer.Expect('setvalue', 'A|5|G4;');
+        Observer.Expect('close', 'P5;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 60, Rec on row 1.
+    // Cell: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 60, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;P1;..P20;P1; -- setvalue gives A|1 and reads or logs P1;..P20;P1; -- Close reads nothing
     [Test]
     procedure OpenEdit_N60R1_HostValidateUpdatesHost()
     var
@@ -2479,10 +2651,15 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('setvalue', 'A|1|' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 60, Rec on row 1.
+    // Cell: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 60, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;P1;..P20;P1; -- setvalue gives A|1 and reads or logs U(V);P1;..P20;P1; -- Close reads
+    //   nothing
     [Test]
     procedure OpenEdit_N60R1_HostValidateAsksPart()
     var
@@ -2500,10 +2677,14 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('setvalue', 'A|1|U(V);' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('close', '');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 60, Rec on row 1.
+    // Cell: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 60, Rec on row 1.
+    // CLAIM: BC opens on row 1 with O1;P1;..P20;P1; -- setvalue gives A|1 and reads or logs G4; -- Close reads P1;
     [Test]
     procedure OpenEdit_N60R1_HostValidateMovesPart()
     var
@@ -2521,10 +2702,15 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '1|O1;' + Reads('P', 1, 20) + 'P1;');
+        Observer.Expect('setvalue', 'A|1|G4;');
+        Observer.Expect('close', 'P1;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 60, Rec on row 3.
+    // Cell: a value typed into the host field whose OnValidate calls CurrPage.Update(false), rows 1 to 60, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;P3;..P22;P3;P2;P1; -- setvalue gives A|3 and reads or logs P3;P3;..P22;P3;P2;P1; --
+    //   Close reads P3;
     [Test]
     procedure OpenEdit_N60R3_HostValidateUpdatesHost()
     var
@@ -2542,10 +2728,15 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('setvalue', 'A|3|P3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 60, Rec on row 3.
+    // Cell: a value typed into the host field whose OnValidate asks the part's Update(false), rows 1 to 60, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;P3;..P22;P3;P2;P1; -- setvalue gives A|3 and reads or logs U(V);P3;P3;..P22;P3;P2;P1; --
+    //   Close reads P3;
     [Test]
     procedure OpenEdit_N60R3_HostValidateAsksPart()
     var
@@ -2563,10 +2754,14 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('setvalue', 'A|3|U(V);P3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
-    // Round 11: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 60, Rec on row 3.
+    // Cell: a value typed into the host field whose OnValidate gets row 4 of the part's Rec, rows 1 to 60, Rec on row 3.
+    // CLAIM: BC opens on row 3 with O3;P3;..P22;P3;P2;P1; -- setvalue gives A|3 and reads or logs G4; -- Close reads P3;
     [Test]
     procedure OpenEdit_N60R3_HostValidateMovesPart()
     var
@@ -2584,7 +2779,10 @@ codeunit 76881 "LT OPR Call Tests"
         Host.Close();
         Observer.Observe('close', Walker.Take());
         Cleanup();
-        Observer.Finish();
+        Observer.Expect('open', '3|O3;' + Reads('P', 3, 22) + 'P3;P2;P1;');
+        Observer.Expect('setvalue', 'A|3|G4;');
+        Observer.Expect('close', 'P3;');
+        Observer.Verify();
     end;
 
     // The log of the second open without a repeated leading O<n>;. BC 29.0.54011.55816 sometimes logs the part's OnOpenPage
