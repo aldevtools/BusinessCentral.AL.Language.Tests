@@ -666,6 +666,7 @@ codeunit 87008 "LT GL ListPart"
     end;
 }
 
+// singleinstance-shared-on-purpose: the trigger log of every cell codeunit that uses these pages. Each cell empties it with Take() before it opens the page, so the order of the codeunits cannot change a result.
 codeunit 87009 "LT GL Trace"
 {
     SingleInstance = true;
