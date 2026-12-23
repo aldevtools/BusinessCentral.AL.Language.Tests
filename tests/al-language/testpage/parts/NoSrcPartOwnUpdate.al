@@ -61,8 +61,9 @@
 //               the host action (OnAfterGetRecord, and the Quiet control); PartEmpty = the part shows no text (OnOpenPage
 //               runs before the host has a row; OpenNew). The log Expect lines give the trigger order of each step.
 // Cells for al-runner issue 10372, measured on BC 27.5, 28.5 and 29.0 (CI), the same values on all three, no version guard.
-//               Each observation is one step: its value or error, then the trigger log of that step in brackets. In the
-//               hosted cells the action "action" asks Update(false) and "saved" asks Update(true).
+//               In the Find, Navigate, Dialog and Body cells each observation is one step: its value or error, then the trigger
+//               log of that step in brackets; step "action" invokes ShowMsg (Update(false)), "saved" ShowMsgSaved
+//               (Update(true)).
 //               FindHost(AGCR): a List host with OnFindRecord/OnNextRecord. Both actions succeed, the part shows the text, and
 //               the host's find triggers run again after the action; with the part also called from OnAfterGetCurrRecord,
 //               Next runs that call and the part shows the next row.
@@ -72,9 +73,10 @@
 //               BodyHost: a part procedure calls a codeunit and Update(false), and the part's OnAfterGetCurrRecord appends to
 //               the shown global; that trigger runs at the open and after the action, not on Next.
 //               Card and Document routes: OpenEdit, a trapped Page.Run, a trapped Page variable Run and RunModal all show the
-//               text on the host's row. Card also: OpenNew keeps a typed text in the part; lookup mode shows the text; a second
+//               text on the host's row. Card also: on OpenNew, after a text is typed in the
+//               host's field, the action shows it in the part; lookup mode shows the text; a second
 //               RunModal of the same Page variable opens with the part still showing the first run's text.
-// Not measured by these: a Card-type page holding a part used as a part (a CardPart or ListPart cannot hold one, AL0215); a
+// Not measured by these: a part holding a nested part (a CardPart or ListPart cannot hold one, AL0215); a
 //               call from a RoleCenter (it cannot have triggers, AL0378); a part of PageType = Card beyond cell 32; whether
 //               the host's find triggers run again after an action that calls no part Update; the other routes on hosts other
 //               than Card and Document, and OpenNew, lookup mode and a second modal run on the Document; Update(true) on the
@@ -3285,8 +3287,6 @@ codeunit 62470 "TP NSU Own Update Tests"
     procedure Card_RunModal_ActionPartUpdate()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "ALT Universal";
-        PageVar: Page "TP NSU Plain Card";
     begin
         Initialize();
         SeedRows();
@@ -3306,8 +3306,6 @@ codeunit 62470 "TP NSU Own Update Tests"
     procedure Doc_RunModal_ActionPartUpdate()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "ALT Universal";
-        PageVar: Page "TP NSU Doc Host";
     begin
         Initialize();
         SeedRows();
@@ -3327,7 +3325,6 @@ codeunit 62470 "TP NSU Own Update Tests"
     procedure Card_LookupMode_ActionPartUpdate()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "ALT Universal";
         PageVar: Page "TP NSU Plain Card";
     begin
         Initialize();
@@ -3349,7 +3346,6 @@ codeunit 62470 "TP NSU Own Update Tests"
     procedure Card_ModalReopen_ActionPartUpdate()
     var
         Observer: Codeunit "Probe Observer";
-        Row: Record "ALT Universal";
         PageVar: Page "TP NSU Plain Card";
     begin
         Initialize();
@@ -3625,12 +3621,6 @@ codeunit 62470 "TP NSU Own Update Tests"
     end;
 
     [TryFunction]
-    local procedure TryOpenViewNsuRc(var Host: TestPage "TP NSU Plain Card")
-    begin
-        Host.OpenView();
-    end;
-
-    [TryFunction]
     local procedure TryReadNsuRc(var Host: TestPage "TP NSU Plain Card"; var PartText: Text)
     begin
         PartText := Host.MessagePart.MsgText.Value();
@@ -3646,12 +3636,6 @@ codeunit 62470 "TP NSU Own Update Tests"
     local procedure TryRowNsuRc(var Host: TestPage "TP NSU Plain Card"; var RowText: Text)
     begin
         RowText := Host.RowNo.Value();
-    end;
-
-    [TryFunction]
-    local procedure TryNextNsuRc(var Host: TestPage "TP NSU Plain Card"; var Found: Boolean)
-    begin
-        Found := Host.Next();
     end;
 
     [TryFunction]
@@ -3687,12 +3671,6 @@ codeunit 62470 "TP NSU Own Update Tests"
     end;
 
     [TryFunction]
-    local procedure TryOpenViewNsuRd(var Host: TestPage "TP NSU Doc Host")
-    begin
-        Host.OpenView();
-    end;
-
-    [TryFunction]
     local procedure TryReadNsuRd(var Host: TestPage "TP NSU Doc Host"; var PartText: Text)
     begin
         PartText := Host.MessagePart.MsgText.Value();
@@ -3711,12 +3689,6 @@ codeunit 62470 "TP NSU Own Update Tests"
     end;
 
     [TryFunction]
-    local procedure TryNextNsuRd(var Host: TestPage "TP NSU Doc Host"; var Found: Boolean)
-    begin
-        Found := Host.Next();
-    end;
-
-    [TryFunction]
     local procedure TryCloseNsuRd(var Host: TestPage "TP NSU Doc Host")
     begin
         Host.Close();
@@ -3726,12 +3698,6 @@ codeunit 62470 "TP NSU Own Update Tests"
     local procedure TryOpenEditNsuRd(var Host: TestPage "TP NSU Doc Host")
     begin
         Host.OpenEdit();
-    end;
-
-    [TryFunction]
-    local procedure TryOpenNewNsuRd(var Host: TestPage "TP NSU Doc Host")
-    begin
-        Host.OpenNew();
     end;
 
     [TryFunction]
