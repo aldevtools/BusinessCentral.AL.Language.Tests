@@ -5,7 +5,7 @@
 // Area: CurrPage.Close() in a list action that leaves another row in Rec (al-runner 11249): the triggers that run, the row Rec and xRec
 // hold in the action after the call and in the close triggers, and what is stored.
 
-codeunit 88590 "TPG CAM Tests"
+codeunit 65270 "TPG CAM Tests"
 {
     Subtype = Test;
     TestPermissions = Disabled;
